@@ -289,7 +289,7 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function rect() { return viewport.getBoundingClientRect(); }
   function apply() { fitMode = false; canvas.style.transform = 'translate(' + view.x.toFixed(1) + 'px,' + view.y.toFixed(1) + 'px) scale(' + view.s.toFixed(4) + ')'; updateMini(); updatePct(); }
-  function fitScale() { var r = rect(); return Math.min(r.width / W, r.height / H); }
+  function fitScale() { var f = freeRect(); return Math.min(f.r / W, f.b / H); } // по свободной от карточки части окна
   function fit() {
     // во весь экран с открытой карточкой схема вписывается в свободную от карточки часть окна
     var f = freeRect(), s = Math.min(f.r / W, f.b / H);
@@ -297,8 +297,7 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
     fitMode = true;
   }
   function zoomAt(f, cx, cy) {
-    var r = rect();
-    if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+    if (cx == null) { var fr = freeRect(); cx = fr.r / 2; cy = fr.b / 2; } // без указателя – от центра свободной части окна
     var ns = clamp(view.s * f, fitScale() * 0.6, 2.5), k = ns / view.s;
     view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns; apply();
   }
@@ -472,7 +471,7 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function miniGo(e) {
     var b = mc.getBoundingClientRect(), r = rect();
     var sx = clamp((e.clientX - b.left) / mk, 0, W), sy = clamp((e.clientY - b.top) / mk, 0, H);
-    if (view.s <= fitScale() * 1.02) view.s = clamp(1, fitScale() * 0.6, 2.5); // со всей схемы – сразу к читаемому масштабу
+    if (fitMode) view.s = clamp(1, fitScale() * 0.6, 2.5); // из «Вся схема» – сразу к читаемому масштабу, ручной масштаб сохраняется
     view.x = visW() / 2 - sx * view.s; view.y = r.height / 2 - sy * view.s; apply();
   }
   if (mini) {
