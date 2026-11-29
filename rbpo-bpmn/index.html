@@ -672,13 +672,22 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   // area – где шаг должен оказаться ({r, t, b} в координатах окна схемы); без неё – свободная от карточки часть окна
   function ensureVisible(id, area) {
     var n = N[id]; if (!n || !n.b) return;
-    var f = area || freeRect(), right = f.r, top = f.t || 0, bottom = f.b, pad = 24, dx = 0, dy = 0;
-    var x0 = n.b[0] * view.s + view.x, x1 = (n.b[0] + n.b[2]) * view.s + view.x;
-    var y0 = n.b[1] * view.s + view.y, y1 = (n.b[1] + n.b[3]) * view.s + view.y;
-    if (x1 > right - pad) dx = right - pad - x1;
-    if (x0 + dx < pad) dx = pad - x0;
-    if (y1 > bottom - pad) dy = bottom - pad - y1;
-    if (y0 + dy < top + pad) dy = top + pad - y0; // высокий шаг – верхом в видимую часть
+    var f = area || freeRect(), pad = 24;
+    // по каждой оси: помещается – сдвиг ровно настолько, чтобы фигура была видна целиком;
+    // шире (выше) видимой части – только чтобы её центр остался виден, без скачка к краю
+    function shift(a0, a1, lo, hi) {
+      if (a1 - a0 <= hi - lo - 2 * pad) {
+        if (a1 > hi - pad) return hi - pad - a1;
+        if (a0 < lo + pad) return lo + pad - a0;
+        return 0;
+      }
+      var c = (a0 + a1) / 2;
+      if (c > hi - pad) return hi - pad - c;
+      if (c < lo + pad) return lo + pad - c;
+      return 0;
+    }
+    var dx = shift(n.b[0] * view.s + view.x, (n.b[0] + n.b[2]) * view.s + view.x, f.l || 0, f.r);
+    var dy = shift(n.b[1] * view.s + view.y, (n.b[1] + n.b[3]) * view.s + view.y, f.t || 0, f.b);
     if (!dx && !dy) return;
     view.x += dx; view.y += dy;
     if (!reduced) { canvas.style.transition = 'transform .3s ease'; setTimeout(function () { canvas.style.transition = ''; }, 330); }
