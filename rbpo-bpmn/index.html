@@ -325,18 +325,35 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function pick(id) {
     var small = view.s < READABLE; // масштаб до открытия карточки: во весь экран select() иначе вписал бы схему заново
     select(id, false, small ? { zoom: true } : null);
-    if (small) centerOn(id, READABLE, clickArea()); // после показа карточки: в обычном режиме она сужает окно схемы
+    if (small) centerOn(id, READABLE, clickArea(id, READABLE)); // после показа карточки: в обычном режиме она сужает окно схемы
+    // на читаемом масштабе шаг минимально сдвигается в видимую часть – рядом с карточкой или над закреплённой внизу; масштаб прежний
+    // (во весь экран это делает select())
+    else if (!full) ensureVisible(id, clickArea(id, view.s));
   }
-  // видимая на экране часть окна схемы, не закрытая карточкой и закреплённым оглавлением
-  function clickArea() {
-    var r = rect(), f = freeRect(), t = 0, b = f.b;
-    if (!full) {
-      var nav = document.querySelector('nav.toc');
-      t = Math.max(0, (nav ? nav.getBoundingClientRect().bottom : 0) - r.top);
-      b = Math.min(b, window.innerHeight - r.top);
-      if (!card.hidden && getComputedStyle(card).position === 'fixed') b = Math.min(b, card.getBoundingClientRect().top - r.top - 10); // узкое окно: карточка внизу экрана поверх схемы
+  // видимая на экране часть окна схемы, не закрытая карточкой и закреплённым оглавлением (координаты окна схемы)
+  function onScreen(f) {
+    var r = rect(), nav = document.querySelector('nav.toc');
+    var t = Math.max(0, (nav ? nav.getBoundingClientRect().bottom : 0) - r.top), b = Math.min(f.b, window.innerHeight - r.top);
+    if (!card.hidden && getComputedStyle(card).position === 'fixed') b = Math.min(b, card.getBoundingClientRect().top - r.top - 10); // узкое окно: карточка внизу экрана поверх схемы
+    return { r: f.r, t: t, b: b };
+  }
+  // s – масштаб, при котором шаг будет показан: от него зависит, хватит ли места над карточкой
+  function clickArea(id, s) {
+    var f = freeRect();
+    if (full) return f;
+    var a = onScreen(f), n = N[id], need = n && n.b ? n.b[3] * s + 48 : 60;
+    if (a.b - a.t < need && (a.t > 0 || a.b < f.b)) { // окно схемы обрезано экраном, оглавлением или карточкой
+      // над карточкой мало места для шага: страница прокручивается так, чтобы окно схемы начиналось под оглавлением, затем область измеряется заново
+      var nav = document.querySelector('nav.toc'), d = rect().top - (nav ? nav.offsetHeight : 0);
+      if (Math.abs(d) >= 1) {
+        var html = document.documentElement, sb = html.style.scrollBehavior;
+        html.style.scrollBehavior = 'auto'; // без плавной прокрутки: новое положение нужно сразу
+        window.scrollBy(0, d);
+        html.style.scrollBehavior = sb;
+        a = onScreen(f);
+      }
     }
-    return b - t >= 60 ? { r: f.r, t: t, b: b } : f;
+    return a.b - a.t >= 60 ? a : f;
   }
 
   // ===== Загрузка схемы =====
@@ -351,6 +368,21 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
       if (n && n.k !== 'edge') {
         g.classList.add('step');
       }
+    });
+    // прозрачная рамка подписи, лежащая поверх центра другой фигуры (например, «Нет» у развилки), не перехватывает щелчок по фигуре;
+    // сама подпись нажимается по тексту
+    var figs = Object.keys(N).filter(function (id) { return N[id].b && N[id].k !== 'edge' && N[id].k !== 'text'; });
+    Object.keys(N).forEach(function (id) {
+      var n = N[id]; if (n.k !== 'text' || !n.b) return;
+      var g = cellEl(id), hit = g && g.querySelector(':scope > g:first-child > rect[fill="none"][stroke="none"]');
+      if (!hit) return;
+      var covers = figs.some(function (fid) {
+        var b = N[fid].b, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, fe;
+        if (cx < n.b[0] || cx > n.b[0] + n.b[2] || cy < n.b[1] || cy > n.b[1] + n.b[3]) return false;
+        fe = cellEl(fid);
+        return !!fe && !!(g.compareDocumentPosition(fe) & Node.DOCUMENT_POSITION_PRECEDING); // фигура нарисована раньше – рамка лежит поверх
+      });
+      if (covers) hit.style.pointerEvents = 'none';
     });
     fit();
     drawMini();
@@ -637,15 +669,16 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
     try { history.replaceState(null, '', '#step=' + encodeURIComponent(id)); } catch (e) {}
     if (fromHash) { setTimeout(function () { centerOn(id); }, 50); }
   }
-  function ensureVisible(id) {
+  // area – где шаг должен оказаться ({r, t, b} в координатах окна схемы); без неё – свободная от карточки часть окна
+  function ensureVisible(id, area) {
     var n = N[id]; if (!n || !n.b) return;
-    var f = freeRect(), right = f.r, bottom = f.b, pad = 24, dx = 0, dy = 0;
+    var f = area || freeRect(), right = f.r, top = f.t || 0, bottom = f.b, pad = 24, dx = 0, dy = 0;
     var x0 = n.b[0] * view.s + view.x, x1 = (n.b[0] + n.b[2]) * view.s + view.x;
     var y0 = n.b[1] * view.s + view.y, y1 = (n.b[1] + n.b[3]) * view.s + view.y;
     if (x1 > right - pad) dx = right - pad - x1;
     if (x0 + dx < pad) dx = pad - x0;
     if (y1 > bottom - pad) dy = bottom - pad - y1;
-    if (y0 + dy < pad) dy = pad - y0;
+    if (y0 + dy < top + pad) dy = top + pad - y0; // высокий шаг – верхом в видимую часть
     if (!dx && !dy) return;
     view.x += dx; view.y += dy;
     if (!reduced) { canvas.style.transition = 'transform .3s ease'; setTimeout(function () { canvas.style.transition = ''; }, 330); }
