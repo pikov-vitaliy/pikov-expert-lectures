@@ -291,8 +291,9 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function apply() { fitMode = false; canvas.style.transform = 'translate(' + view.x.toFixed(1) + 'px,' + view.y.toFixed(1) + 'px) scale(' + view.s.toFixed(4) + ')'; updateMini(); updatePct(); }
   function fitScale() { var r = rect(); return Math.min(r.width / W, r.height / H); }
   function fit() {
-    var r = rect(), s = fitScale();
-    view.s = s; view.x = (r.width - W * s) / 2; view.y = (r.height - H * s) / 2; apply();
+    // во весь экран с открытой карточкой схема вписывается в свободную от карточки часть окна
+    var f = freeRect(), s = Math.min(f.r / W, f.b / H);
+    view.s = s; view.x = (f.r - W * s) / 2; view.y = (f.b - H * s) / 2; apply();
     fitMode = true;
   }
   function zoomAt(f, cx, cy) {
@@ -416,10 +417,9 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   document.getElementById('zoomOut').addEventListener('click', function () { zoomAt(1 / 1.3); });
   document.getElementById('zoomFit').addEventListener('click', fit);
   window.addEventListener('resize', function () {
-    if (svg && fitMode) fit();
+    if (svg && fitMode) fit(); // «Вся схема» – вписать заново (с учётом карточки)
+    else if (full && selId && !card.hidden) requestAnimationFrame(function () { ensureVisible(selId); }); // карточка могла переехать
     drawMini();
-    // карточка могла переехать (снизу/справа) – выбранный шаг не должен оказаться под ней
-    if (full && selId && !card.hidden) requestAnimationFrame(function () { ensureVisible(selId); });
   });
 
   // ===== Рабочий режим: во весь экран, мини-карта, масштаб в процентах =====
@@ -607,7 +607,7 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
     var head = card.querySelector('h3');
     if (head && !fromHash && !(opts && opts.keepFocus)) { head.setAttribute('tabindex', '-1'); head.focus({ preventScroll: true }); } // фокус – на открытую карточку
     board.classList.add('with-card');
-    if (full && !fromHash) ensureVisible(id); // шаг не должен оказаться под карточкой
+    if (full && !fromHash) { if (fitMode) fit(); else ensureVisible(id); } // шаг не должен оказаться под карточкой
     try { history.replaceState(null, '', '#step=' + encodeURIComponent(id)); } catch (e) {}
     if (fromHash) { setTimeout(function () { centerOn(id); }, 50); }
   }
@@ -628,6 +628,7 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function closeCard() {
     if (selId) { var old = cellEl(selId); if (old) old.classList.remove('sel'); }
     selId = null; card.hidden = true; board.classList.remove('with-card');
+    if (full && fitMode) fit(); // «Вся схема» – снова на всё окно
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus(); // с прокруткой к нему
     returnFocus = null;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
