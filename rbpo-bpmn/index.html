@@ -292,13 +292,14 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function fitScale() { var f = freeRect(); return Math.min(f.r / W, f.b / H); } // по свободной от карточки части окна
   function fit() {
     // во весь экран с открытой карточкой схема вписывается в свободную от карточки часть окна
-    var f = freeRect(), s = Math.min(f.r / W, f.b / H);
+    var f = freeRect(), s = fitScale();
     view.s = s; view.x = (f.r - W * s) / 2; view.y = (f.b - H * s) / 2; apply();
     fitMode = true;
   }
   function zoomAt(f, cx, cy) {
     if (cx == null) { var fr = freeRect(); cx = fr.r / 2; cy = fr.b / 2; } // без указателя – от центра свободной части окна
-    var ns = clamp(view.s * f, fitScale() * 0.6, 2.5), k = ns / view.s;
+    // нижний предел не выше текущего масштаба: уменьшение никогда не увеличивает схему (например, после закрытия карточки)
+    var ns = clamp(view.s * f, Math.min(fitScale() * 0.6, view.s), 2.5), k = ns / view.s;
     view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns; apply();
   }
   function cellEl(id) { return svg ? svg.querySelector('[data-cell-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]') : null; }
@@ -362,7 +363,7 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
       view.x = start.vx + dx; view.y = start.vy + dy; apply();
     } else if (start.mode === 'pinch' && p.length === 2) {
       var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-      var ns = clamp(start.s * d / start.d, fitScale() * 0.6, 2.5), k = ns / start.s;
+      var ns = clamp(start.s * d / start.d, Math.min(fitScale() * 0.6, start.s), 2.5), k = ns / start.s;
       var mx = (p[0].x + p[1].x) / 2 - r.left, my = (p[0].y + p[1].y) / 2 - r.top;
       view.s = ns; view.x = mx - (start.mx - start.vx) * k; view.y = my - (start.my - start.vy) * k;
       moved = 99; apply();
