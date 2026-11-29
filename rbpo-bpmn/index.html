@@ -398,7 +398,12 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
     var n = N[id]; if (!n) return id;
     if (!n.t && n.name) return n.name; // присвоенное имя уже сокращено сборщиком – целиком
     var s = (n.t || KIND[n.k] || id).split('\n')[0];
-    return s.length > 90 ? s.slice(0, 90).replace(/\s+\S*$/, '') + '…' : s; // по границе слова
+    if (s.length <= 90) return s;
+    var head = s.slice(0, 90), sp = head.search(/\s\S*$/);
+    if (sp > 0) return head.slice(0, sp) + '…'; // по границе слова
+    var first = s.split(/\s/)[0];
+    if (/^https?:\/\//.test(first)) { try { var host = new URL(first).hostname; if (host && host.length <= 90) return host; } catch (e) {} }
+    return s.slice(0, 89) + '…'; // одно длинное слово без границы
   }
   var returnFocus = null; // куда вернуть фокус после закрытия карточки
   function select(id, fromHash, opts) {
