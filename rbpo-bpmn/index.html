@@ -415,7 +415,12 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   document.getElementById('zoomIn').addEventListener('click', function () { zoomAt(1.3); });
   document.getElementById('zoomOut').addEventListener('click', function () { zoomAt(1 / 1.3); });
   document.getElementById('zoomFit').addEventListener('click', fit);
-  window.addEventListener('resize', function () { if (svg && fitMode) fit(); drawMini(); });
+  window.addEventListener('resize', function () {
+    if (svg && fitMode) fit();
+    drawMini();
+    // карточка могла переехать (снизу/справа) – выбранный шаг не должен оказаться под ней
+    if (full && selId && !card.hidden) requestAnimationFrame(function () { ensureVisible(selId); });
+  });
 
   // ===== Рабочий режим: во весь экран, мини-карта, масштаб в процентах =====
   var stage = document.getElementById('stage');
@@ -428,13 +433,15 @@ footer { color: var(--ink-3); font-size: 14px; padding: 28px 0 40px; }
   function freeRect() {
     var r = rect(), f = { r: r.width, b: r.height };
     if (full && !card.hidden) {
-      var c = card.getBoundingClientRect(), cl = c.left - r.left, ct = c.top - r.top;
-      if (cl > r.width / 2) f.r = Math.max(160, cl - 10);
-      else if (ct > r.height / 2) f.b = Math.max(120, ct - 10);
+      // размещение карточки – по тому же условию, что в CSS: до 700 px снизу, шире – справа
+      var c = card.getBoundingClientRect();
+      if (narrowMq && narrowMq.matches) f.b = Math.max(60, c.top - r.top - 10);
+      else f.r = Math.max(160, c.left - r.left - 10);
     }
     return f;
   }
   function visW() { return freeRect().r; }
+  var narrowMq = window.matchMedia ? window.matchMedia('(max-width: 700px)') : null;
   function zoomTo(s) { zoomAt(s / view.s); }
   function updatePct() { if (pctBtn) pctBtn.textContent = Math.round(view.s * 100) + '%'; }
   function updateMini() {
