@@ -583,7 +583,11 @@ function Get-DomainReleaseFiles([string]$FolderPath) {
 function Get-RootReleaseFiles([string]$RootPath) {
   $rootNames = @(
     '.htaccess',
+    # Site icons of the root pages: personal mark, built by build-site-icons.mjs.
+    'apple-touch-icon.png',
     'course-map.html',
+    'favicon.ico',
+    'favicon.svg',
     'index.html',
     'new/index.html',
     'new/ru/index.html',
