@@ -11,7 +11,10 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <meta name="googlebot" content="index, follow">
 <meta name="yandex" content="index, follow">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23166339'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='38' fill='%23ffffff'%3E%D0%9F%3C/text%3E%3C/svg%3E">
+<!-- Значок вкладки – личный знак «Щит и крылья». ICO и PNG собирает _PROJECT/build-site-icons.mjs из favicon.svg. -->
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="https://pikov.expert/ru/">
 <link rel="alternate" hreflang="en" href="https://pikov.expert/">
 <link rel="alternate" hreflang="ru" href="https://pikov.expert/ru/">
@@ -171,6 +174,10 @@ ym(109116119, "init", {ssr:true, webvisor:false, clickmap:false, ecommerce:"data
   --chip-on-ink: oklch(99% 0.004 90);
   --chip-ai-bg: oklch(93% 0.045 42);
   --chip-ai-ink: oklch(36% 0.13 42);
+  /* Личный знак в шапке и подвале: плитка и линии – только этой парой токенов.
+     Светлая плитка – зелёный цвет чистовика знака. */
+  --logo-tile: #00664F;
+  --logo-lines: #FFFFFF;
 }
 :root[data-theme="dark"]{
   --bg: oklch(17.5% 0.014 175);
@@ -195,6 +202,9 @@ ym(109116119, "init", {ssr:true, webvisor:false, clickmap:false, ecommerce:"data
   --chip-on-ink: oklch(18% 0.03 60);
   --chip-ai-bg: oklch(32% 0.07 50);
   --chip-ai-ink: oklch(88% 0.09 68);
+  /* Тот же оттенок светлее: плитка не теряется на тёмной шапке, белые линии читаются. */
+  --logo-tile: #0C7E65;
+  --logo-lines: #FFFFFF;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -220,6 +230,8 @@ ym(109116119, "init", {ssr:true, webvisor:false, clickmap:false, ecommerce:"data
     --chip-on-ink: oklch(18% 0.03 60);
     --chip-ai-bg: oklch(32% 0.07 50);
     --chip-ai-ink: oklch(88% 0.09 68);
+    --logo-tile: #0C7E65;
+    --logo-lines: #FFFFFF;
   }
 }
 
@@ -275,16 +287,29 @@ a:hover{ color: var(--ink); }
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line-soft);
 }
+/* Высота – минимальная, а не жёсткая: если пункты меню перенесутся на вторую строку,
+   шапка вырастет, а не обрежет их. */
 .site-header .wrap{
   display: flex; align-items: center; gap: 20px;
-  height: 60px;
+  min-height: 60px;
 }
 .brand{
+  display: inline-flex; align-items: center; gap: 10px;
   font-family: Georgia, serif; font-size: 19px; color: var(--ink);
   text-decoration: none; letter-spacing: .01em; margin-right: auto;
 }
 .brand:hover{ color: var(--accent); }
-.site-nav{ display: flex; gap: 4px; }
+/* Личный знак «Щит и крылья»: геометрия чистовика, цвета – токенами --logo-*.
+   Знак декоративный (aria-hidden): имя ссылке даёт текст .brand-name на языке страницы.
+   Где места мало, текст скрыт визуально (см. «Шапка по ширине окна»), но остаётся
+   именем ссылки для программ экранного доступа. */
+.logo-mark{ display: block; flex: none; width: 34px; height: 34px; }
+.logo-tile{ fill: var(--logo-tile); }
+.logo-lines{ stroke: var(--logo-lines); }
+.logo-dot{ fill: var(--logo-lines); }
+/* Меню не прокручивается и не обрезается: если пункты не помещаются (например, с более
+   широким системным шрифтом), они переносятся на следующую строку. */
+.site-nav{ display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .site-nav a{
   color: var(--muted); text-decoration: none; font-size: 14.5px;
   padding: 7px 11px; border-radius: 7px; white-space: nowrap;
@@ -318,7 +343,7 @@ a:hover{ color: var(--ink); }
 :root[data-lang="en"] [data-l="ru"]{ display: none !important; }
 :root[data-lang="ru"] [data-l="en"]{ display: none !important; }
 
-/* Переключатель языка: единственный залитый цветом элемент в шапке. */
+/* Переключатель языка: единственная залитая цветом кнопка в шапке (плитка знака слева – не кнопка). */
 .lang-btn{
   display: inline-flex; align-items: center; gap: 7px;
   height: 36px; padding: 0 13px; border-radius: 9px;
@@ -636,6 +661,8 @@ a:hover{ color: var(--ink); }
 .site-footer .wrap{ display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
 .site-footer p{ font-size: 13px; color: var(--faint); }
 .site-footer .dom{ margin-left: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--faint); }
+/* В подвале знак не мельче 28 px: с этого размера он читается. */
+.site-footer .logo-mark{ display: inline-block; width: 28px; height: 28px; margin-right: 10px; vertical-align: middle; }
 
 /* ============ Адаптив ============ */
 @media (max-width: 880px){
@@ -651,17 +678,46 @@ a:hover{ color: var(--ink); }
   .about-grid{ grid-template-columns: 1fr; }
   .about-block, .about-block--wide{ grid-column: 1; }
   .education-grid{ grid-template-columns: 1fr; }
-  .brand{ font-size: 16px; margin-right: 8px; }
-  .site-nav{ min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .site-nav::-webkit-scrollbar{ display: none; }
+  .brand{ font-size: 16px; }
+  .brand .logo-mark{ width: 32px; height: 32px; }
   .site-nav a{ padding: 6px 9px; font-size: 13px; }
 }
-@media (max-width: 480px){
-  .site-header .wrap{ gap: 8px; height: auto; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
-  .site-header .brand{ font-size: 15px; margin-right: auto; }
+/* ============ Шапка по ширине окна ============
+   Пороги по замеру 29.11.2026 (Chromium, Segoe UI) с запасом на более широкие системные
+   шрифты; самая длинная строка – у русской версии:
+   – от 960 px – знак, имя, меню и кнопки в одну строку (на 881 px строке с именем
+     оставалось 7 px свободного места);
+   – 717–959 px – одна строка, имя скрыто визуально, виден знак;
+   – до 716 px – две строки: знак, имя и кнопки, под ними меню во всю ширину. Одна строка
+     без имени в русской версии помещается только с 667 px: с 641 px кнопка языка шире;
+   – до 359 px – и в двух строках только знак: иначе первая строка русской версии
+     не помещается. */
+@media (min-width: 717px) and (max-width: 959px), (max-width: 359px){
+  /* Визуальное скрытие без display: правило [data-l] по-прежнему гасит второй язык. */
+  .site-header .brand-name{
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+}
+@media (max-width: 716px){
+  .site-header .wrap{ gap: 8px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
   .site-header .site-nav{ order: 3; flex: 0 0 100%; }
-  .hdr-actions{ flex-shrink: 0; gap: 6px; }
+  .hdr-actions{ flex-shrink: 0; }
   html{ scroll-padding-top: 110px; }
+}
+/* Узкий телефон: меню в одну строку за счёт меньших отступов между пунктами. */
+@media (max-width: 400px){
+  .site-header .site-nav{ gap: 2px; }
+  .site-header .site-nav a{ padding: 6px 6px; }
+}
+@media (max-width: 359px){
+  .site-header .site-nav{ gap: 0; }
+  .site-header .site-nav a{ padding: 6px 4px; font-size: 12.5px; }
+}
+@media (max-width: 480px){
+  .site-header .brand{ font-size: 15px; gap: 8px; }
+  .site-header .brand .logo-mark{ width: 30px; height: 30px; }
+  .hdr-actions{ gap: 6px; }
   .wrap{ padding: 0 16px; }
   .hero h1{ font-size: 32px; }
   .cards{ grid-template-columns: 1fr; }
@@ -727,7 +783,7 @@ h1, h2, h3{ font-weight: 750; letter-spacing: -0.015em; }
 </div>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="#"><span data-l="ru">Виталий&nbsp;Пиков</span><span data-l="en">Vitaliy&nbsp;Pikov</span></a>
+    <a class="brand" href="#"><svg class="logo-mark" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="logo-tile" x="1" y="1" width="22" height="22" rx="6" fill="#00664F"/><g class="logo-lines" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 7.5 L6.4 5.6 L12 3.5 L17.6 5.6 L17.6 7.5"/><path d="M6.8 14.6 C7.6 17.2 9.5 19.1 12 20.4 C14.5 19.1 16.4 17.2 17.2 14.6"/><path d="M2.9 10 C6.2 11.6 9.1 12.2 12 12.2 C14.9 12.2 17.8 11.6 21.1 10"/><path d="M12 12.2 L12 8.1"/><path d="M10.1 8.1 L13.9 8.1"/></g><circle class="logo-dot" cx="12" cy="13.2" r="2" fill="#FFFFFF"/></svg><span class="brand-name" data-l="ru">Виталий&nbsp;Пиков</span><span class="brand-name" data-l="en">Vitaliy&nbsp;Pikov</span></a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="#sections"><span data-l="ru">Разделы</span><span data-l="en">Sections</span></a>
       <a href="#lectures"><span data-l="ru">Лекции</span><span data-l="en">Catalogue</span></a>
@@ -1026,7 +1082,7 @@ h1, h2, h3{ font-weight: 750; letter-spacing: -0.015em; }
 
 <footer class="site-footer">
   <div class="wrap">
-    <p>© <span id="year">2026</span> <span data-l="ru">Пиков Виталий Александрович</span><span data-l="en">Vitaliy Pikov</span></p>
+    <p><svg class="logo-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="logo-tile" x="1" y="1" width="22" height="22" rx="6" fill="#00664F"/><g class="logo-lines" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 7.5 L6.4 5.6 L12 3.5 L17.6 5.6 L17.6 7.5"/><path d="M6.8 14.6 C7.6 17.2 9.5 19.1 12 20.4 C14.5 19.1 16.4 17.2 17.2 14.6"/><path d="M2.9 10 C6.2 11.6 9.1 12.2 12 12.2 C14.9 12.2 17.8 11.6 21.1 10"/><path d="M12 12.2 L12 8.1"/><path d="M10.1 8.1 L13.9 8.1"/></g><circle class="logo-dot" cx="12" cy="13.2" r="2" fill="#FFFFFF"/></svg>© <span id="year">2026</span> <span data-l="ru">Пиков Виталий Александрович</span><span data-l="en">Vitaliy Pikov</span></p>
     <p class="dom mono">pikov.expert</p>
   </div>
 </footer>

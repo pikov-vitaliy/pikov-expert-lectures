@@ -30,7 +30,10 @@ const catalog = JSON.parse(readFileSync(join(projectDir, "lectures.json"), "utf8
 const LECTURE_FOLDERS = new Set(catalog.lectures.map(lecture => lecture.folder));
 const ROOT_PUBLIC_FILES = new Set([
   ".htaccess",
+  "apple-touch-icon.png",
   "course-map.html",
+  "favicon.ico",
+  "favicon.svg",
   "index.html",
   "photo.jpg",
   "robots.txt",
