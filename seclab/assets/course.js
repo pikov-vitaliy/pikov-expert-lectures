@@ -19,3 +19,16 @@ function markSession(){
 }
 markSession();
 setInterval(markSession,30000);
+
+// Deep links can be shared with a single group, including from the offline copy.
+function openExtraTask(){
+  const id = location.hash.slice(1);
+  if (!/^d[1-6]$/.test(id)) return;
+  const task = document.getElementById(id);
+  if (task && task.matches('#extra details')){
+    task.open = true;
+    task.scrollIntoView({block:'start'});
+  }
+}
+window.addEventListener('hashchange', openExtraTask);
+openExtraTask();

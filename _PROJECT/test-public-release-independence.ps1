@@ -122,6 +122,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '23919baa174e500d01ead622db3d2bc25cb031ce999e1f2337efe88639dc7623', # kamaz-ai: Практические-советы-по-применению-ИИ-в-РФ.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
   '136a84f22fb7282166f9c0267b5706d22a21370a4a4b5ef32a0759e5774cb3ba', # kamaz-ai: YCodex-установка-и-первый-запуск.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
   'ca847903aed4992735578acadccb91c0415e921dfba23f643df81adb54270557', # seclab: materials/answers.pdf reviewed course PDF
+  '301322a98c5fc89f924dacb2dd2587ad8265d56efae92a7786d9b00884f47078', # seclab: materials/extra.pdf reviewed student exercises, three pages
   '2c1927b745af3f05004b7d349b0b0794a1c4b3035c63dcdb7e4222d9d60f8d60', # seclab: materials/handout.pdf reviewed course PDF
   'c9655db69d27aa30f9427114417352d85de86cc3c29cc7bc76d4537e8d79a097', # seclab: materials/memo.pdf reviewed course PDF
   'f6f381f29e42b5bd2a991fd7bbc7cf7a11e0eb2f6b0d101a7fc36e6f3c71611a', # seclab: materials/notes.pdf reviewed course PDF
