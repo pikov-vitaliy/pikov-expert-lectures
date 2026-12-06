@@ -55,9 +55,17 @@ tr:last-child td { border-bottom: 0; }
 ul, ol { padding-left: 1.3rem; }
 h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
                     padding: 14px 16px 14px 34px; }
-.theme-toggle { position: fixed; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%;
-                 border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 18px;
-                 cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+@media screen {
+  :root[data-theme="dark"] {color-scheme:dark; --line:#495361; --muted:#bdc7d6}
+  :root[data-theme="light"] {color-scheme:light; --line:#c5ccd6; --muted:#4e5969}
+  html {scroll-padding-top:var(--route-height,66px)}
+  nav.doc-route {position:sticky;z-index:5;top:0;background:var(--bg);padding-right:16px}
+  @media (max-width:440px) { nav.doc-route {gap:4px 8px;padding:6px 8px} }
+  .theme-toggle {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-left:auto;padding:8px 14px;white-space:nowrap;cursor:pointer;border-radius:24px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);font:600 15px/1.3 "Segoe UI",system-ui,sans-serif}
+  .theme-toggle:hover {background:var(--accent-soft);border-color:var(--accent)}
+  [data-theme="dark"] .theme-toggle .moon,[data-theme="light"] .theme-toggle .sun {display:none}
+  @media (max-width:405px) { .theme-toggle {gap:5px;padding:6px 9px;font-size:14px} nav.doc-route {font-size:13px} }
+}
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
@@ -89,14 +97,46 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 }
 </style>
 <script>
-/* Тема по времени суток: ночью (20:00–07:00) тёмная, днём светлая. Ручной выбор действует до смены дня и ночи. */
 (function () {
-  var h = new Date().getHours(), theme = (h >= 20 || h < 7) ? 'dark' : 'light';
-  try {
-    var s = JSON.parse(localStorage.getItem('report-theme-choice') || 'null');
-    if (s && s.until > Date.now() && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
-  } catch (e) {}
-  document.documentElement.setAttribute('data-theme', theme);
+  const root = document.documentElement;
+  const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const key = 'report-theme-choice';
+  function restore(fallback = null) {
+    try {
+      const choice = JSON.parse(localStorage.getItem(key));
+      if (choice && choice.until > Date.now() && ['light','dark'].includes(choice.theme)) return choice.theme;
+    } catch (_) { return fallback; }
+    return null;
+  }
+  let selected = restore();
+  function paint() {
+    const dark = (selected || (scheme.matches ? 'dark' : 'light')) === 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    button.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    button.querySelector('span').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
+  }
+  paint();
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.querySelector('nav.doc-route');
+    const measure = () => root.style.setProperty('--route-height', bar.offsetHeight + 'px');
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+    paint();
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      selected = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      paint();
+      try { localStorage.setItem(key, JSON.stringify({theme:selected, until:Date.now()+31536000000})); } catch (_) {}
+    });
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === key || e.key === null) { selected = restore(); paint(); }
+  });
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) { selected = restore(selected); paint(); }
+  });
+  if (scheme.addEventListener) scheme.addEventListener('change', paint);
 })();
 </script>
 <style>
@@ -157,7 +197,6 @@ table[data-layout] tr:first-child th {width:auto}
   table[data-layout="score"] tr>:nth-child(3) {text-align:center}
   table[data-layout="limits"] tr>:is(:nth-child(2),:last-child) {font-weight:500}
   .to-toc {opacity:.93}
-  .theme-toggle {position:absolute;top:9px}
 }
 @media screen and (min-width:1560px) {
   main,.doc-route {width:min(100% - 398px,1320px);max-width:none;margin-left:max(318px,50% - 660px);margin-right:auto}
@@ -240,8 +279,9 @@ table[data-layout] tr:first-child th {width:auto}
 }
 </style>
 </head>
-<body><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a></nav>
-<button aria-label="Переключить тему" class="theme-toggle" id="theme-toggle" type="button">☾</button>
+<body><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a><button type="button" id="theme-toggle" class="theme-toggle">
+<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="moon" d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+<span>Тёмная тема</span></button></nav>
 <main><h1>Конспект преподавателя: взаимодействие с испытательными лабораториями, специализирующимися на анализе безопасности программного обеспечения</h1>
 <p>«Специалист по процессам разработки безопасного программного обеспечения» · 07.12.2026, понедельник, онлайн · преподаватель В. А. Пиков</p>
 <div class="table-wrap"><table role="table" data-layout="day" data-cols="3">
@@ -2188,33 +2228,5 @@ table[data-layout] tr:first-child th {width:auto}
 <li>Сведения с пометкой «практика» описывают практику испытательных лабораторий; открытых ссылок на них нет, нормой они не являются.</li>
 <li>Реквизиты писем об упрощённом порядке 2022 года не установлены.</li>
 </ol><a class="to-toc" href="#toc">К оглавлению</a></main>
-<script>
-(function () {
-  var root = document.documentElement, btn = document.getElementById('theme-toggle');
-  function current() {
-    var t = root.getAttribute('data-theme');
-    if (t) return t;
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  function paint() {
-    var dark = current() === 'dark';
-    btn.textContent = dark ? '☀' : '☾';
-    btn.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
-  }
-  paint();
-  btn.addEventListener('click', function () {
-    var next = current() === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try {
-      var now = new Date(), until = new Date(now), h = now.getHours();
-      if (h >= 20) { until.setDate(until.getDate() + 1); until.setHours(7, 0, 0, 0); }
-      else if (h < 7) until.setHours(7, 0, 0, 0);
-      else until.setHours(20, 0, 0, 0);
-      localStorage.setItem('report-theme-choice', JSON.stringify({ theme: next, until: until.getTime() }));
-    } catch (e) {}
-    paint();
-  });
-})();
-</script>
 </body>
 </html>

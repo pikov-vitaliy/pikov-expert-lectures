@@ -8,11 +8,54 @@
 <meta property="og:site_name" content="Виталий Пиков"><meta property="og:url" content="https://seclab.pikov.expert/materials/slides.html">
 <meta property="og:image" content="https://seclab.pikov.expert/assets/og.png"><meta property="og:image:alt" content="Взаимодействие с испытательными лабораториями">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Слайды занятия | Испытательные лаборатории | Виталий Пиков", "description": "Презентация из 44 слайдов о сертификации средств защиты и процессов разработки. Включает задания и разбор решений для преподавателя.", "inLanguage": "ru", "url": "https://seclab.pikov.expert/materials/slides.html", "image": "https://seclab.pikov.expert/assets/og.png", "author": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "Course", "name": "Взаимодействие с испытательными лабораториями", "url": "https://seclab.pikov.expert/", "provider": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}}}</script><script>(function(){var r=document.documentElement,q=location.search;if(/print/.test(q)){r.setAttribute('data-theme','light');r.setAttribute('data-print','1');return;}
-var t=null;try{var v=JSON.parse(localStorage.getItem('seclab-0712-theme')||'null');if(v&&v.until>Date.now())t=v.t;}catch(e){}
-if(!t){var h=new Date().getHours();t=(h>=20||h<7)?'dark':'light';}r.setAttribute('data-theme',t);})();</script><style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Слайды занятия | Испытательные лаборатории | Виталий Пиков", "description": "Презентация из 44 слайдов о сертификации средств защиты и процессов разработки. Включает задания и разбор решений для преподавателя.", "inLanguage": "ru", "url": "https://seclab.pikov.expert/materials/slides.html", "image": "https://seclab.pikov.expert/assets/og.png", "author": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "Course", "name": "Взаимодействие с испытательными лабораториями", "url": "https://seclab.pikov.expert/", "provider": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}}}</script><script>
+(function () {
+  const root = document.documentElement;
+  const printView = new URLSearchParams(location.search).has('print');
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  const key = 'report-theme-choice';
+  let manual = null;
+  function restore() {
+    try {
+      const entry = JSON.parse(localStorage.getItem(key));
+      manual = null;
+      if (entry && entry.until > Date.now() && ['light', 'dark'].includes(entry.theme)) manual = entry.theme;
+    } catch (_) {}
+  }
+  function paint() {
+    const theme = printView ? 'light' : manual || (scheme.matches ? 'dark' : 'light');
+    root.dataset.theme = theme;
+    const button = document.getElementById('theme');
+    if (!button) return;
+    const caption = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    button.querySelector('span').textContent = caption;
+    button.title = caption + ' (T)';
+    button.setAttribute('aria-label', caption);
+  }
+  if (printView) root.dataset.print = '1';
+  restore();
+  paint();
+  addEventListener('storage', event => {
+    if (event.key === key || event.key === null) { restore(); paint(); }
+  });
+  addEventListener('pageshow', event => { if (event.persisted) { restore(); paint(); } });
+  scheme.addEventListener('change', paint);
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('theme');
+    if (printView) return;
+    button.addEventListener('click', () => {
+      manual = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(key, JSON.stringify({ theme: manual, until: Date.now() + 365 * 86400000 }));
+      } catch (_) {}
+      paint();
+    });
+    paint();
+  });
+})();
+</script><style>
 :root{--bg:#eef1ef;--paper:#fbfcfb;--ink:#17262b;--muted:#5a6a6f;--line:#d6dfdc;--acc:#0e5a62;--acc-ink:#ffffff;--acc-soft:#e1efef;
---amb:#b8641d;--amb-soft:#fbefe3;--card:#ffffff;--b0:#b3261e;--b0-ink:#ffffff;--b1:#c47f12;--b1-ink:#1d1300;--b2:#2e7d32;--b2-ink:#ffffff;--bn:#6b7a80;--bn-ink:#ffffff;--zebra:#f3f6f5}
+--amb:#914409;--amb-soft:#fbefe3;--card:#ffffff;--b0:#b3261e;--b0-ink:#ffffff;--b1:#c47f12;--b1-ink:#1d1300;--b2:#2e7d32;--b2-ink:#ffffff;--bn:#50636a;--bn-ink:#ffffff;--zebra:#f3f6f5}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d1416;--paper:#121c1f;--ink:#e4ecec;--muted:#9fb0b3;--line:#27383c;--acc:#62b8bf;--acc-ink:#071315;--acc-soft:#16302f;
 --amb:#e7a25e;--amb-soft:#2d2215;--card:#182528;--b0:#ef8a84;--b0-ink:#2a0806;--b1:#f0c062;--b1-ink:#241800;--b2:#86c98a;--b2-ink:#0b2210;--bn:#a8b8bc;--bn-ink:#0c1517;--zebra:#152124}}
 :root[data-theme="dark"]{--bg:#0d1416;--paper:#121c1f;--ink:#e4ecec;--muted:#9fb0b3;--line:#27383c;--acc:#62b8bf;--acc-ink:#071315;--acc-soft:#16302f;
@@ -73,16 +116,14 @@ ul.big{margin:6px 0;padding-left:26px}ul.big li{font-size:22px;line-height:1.4;m
 .tl-time{font-weight:700;color:var(--acc);font-size:15px}.tl-kind{font-weight:700;font-size:15px}.tl-title{font-size:12.5px;line-height:1.25;color:var(--muted)}
 .t-msg{background:var(--amb-soft);border-left:6px solid var(--amb);border-radius:8px;padding:14px 18px;font-size:20px;line-height:1.35;font-weight:600}
 .t-author{margin:0;font-size:15px;color:var(--muted)}
-.theme{position:fixed;top:16px;right:16px;z-index:10;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:20px;cursor:pointer}
-.theme:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
 .hint{position:fixed;left:16px;bottom:12px;font-size:12px;color:var(--muted)}
 html[data-print] .hint,html[data-print] .theme{display:none}
 body.present .deck{padding:0;gap:0}body.present .slide{display:none;position:fixed;left:50%;top:50%;transform-origin:center center;border-radius:0;box-shadow:none}
 body.present .slide.on{display:flex}body.present .hint{display:none}
 @media print{@page{size:1280px 720px;margin:0}html,body{background:#fff}.deck{display:block;padding:0}.slide{border:0;border-radius:0;box-shadow:none;page-break-after:always;break-after:page}
 .theme,.hint{display:none}}
-</style><style>@media print{html[data-print] .slide:last-child{break-after:auto;page-break-after:auto}}body.present .theme{opacity:.16;right:5px;top:4px}body.present .theme:hover,body.present .theme:focus{opacity:1}#s7 .tbl td{padding:4px 9px}#s7 .body{gap:8px}#s7 .sh{margin-bottom:12px}#s7 .callout{padding:9px 12px}#s26 .rf-k{overflow-wrap:anywhere}#s26 .rf{column-gap:12px}</style><style>
-.doc-route{box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:5px 20px;padding:10px 68px 10px 16px;min-height:58px;max-width:1100px;margin:0 auto;font:500 15px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--ink);border-bottom:1px solid var(--line)}
+</style><style>@media print{html[data-print] .slide:last-child{break-after:auto;page-break-after:auto}}#s7 .tbl td{padding:4px 9px}#s7 .body{gap:8px}#s7 .sh{margin-bottom:12px}#s7 .callout{padding:9px 12px}#s26 .rf-k{overflow-wrap:anywhere}#s26 .rf{column-gap:12px}</style><style>
+.doc-route{box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:5px 20px;padding:0;min-width:0;font:500 15px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--ink)}
 .doc-route a{display:inline-flex;align-items:center;min-height:36px;color:var(--link,var(--acc));text-underline-offset:4px;text-decoration-thickness:1px}
 .doc-route .brand-back{font-weight:700;color:var(--ink);text-decoration:none}.doc-route a:hover{text-decoration:underline}
 .doc-route a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
@@ -90,19 +131,142 @@ body.present .slide.on{display:flex}body.present .hint{display:none}
 @media print{.doc-route{display:none!important}}
 html[data-print] .doc-route,body.present .doc-route{display:none!important}
 
-  .doc-route{max-width:1280px}
+
   @media screen{body:not(.present) .slide{zoom:var(--deck-zoom,1);flex-shrink:0}
-  body.present{overflow:hidden}body.present .theme{display:none}
+  body.present{overflow:hidden}
   body:not(.present) .deck{gap:clamp(12px,2vw,28px);padding-top:16px}
   .hint{background:var(--bg);padding:5px 10px;border-radius:6px;pointer-events:none}}
   @media screen and (max-width:800px){.hint{display:none}}
-  </style><script>
+  </style><style>
+:root {color-scheme:light;--bar:56px}
+:root[data-theme="dark"] {color-scheme:dark}
+html[data-print] .tools {display:none}
+.tools {position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar {max-width:1280px;min-height:calc(var(--bar) - 1px);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px}
+.tools button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;min-width:40px;padding:6px 12px;background:var(--paper);color:var(--acc);font:600 15px/1.25 "Segoe UI",system-ui,sans-serif;border:1px solid var(--acc);border-radius:9px;cursor:pointer}
+.tools .theme {flex:none;background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.theme svg {width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none}
+:root[data-theme="dark"] .moon,:root:not([data-theme="dark"]) .sun {display:none}
+.tools button:hover {background:var(--acc-soft);color:var(--ink);border-color:var(--acc)}
+.tools button:focus-visible {outline:3px solid var(--amb);outline-offset:2px}
+.pager {display:none;gap:8px;align-items:center}
+.pager output {min-width:4.4em;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.pager .turn {padding:0;font-size:22px}
+@media screen {
+ body.present .pager {display:flex}
+ body.present .slide {top:calc(50% + var(--bar)/2)}
+ .slide {scroll-margin-top:calc(var(--bar) + 8px)}
+ .doc-route {border-bottom:0}
+ .hint {position:static;text-align:center;font-size:15px;margin:0 auto 14px}
+ body:not(.present) .deck {padding-bottom:16px}
+ .tbl :is(th,td) {word-break:normal;hyphens:none}
+}
+@media screen and (min-width:1101px) and (min-height:631px) {
+ .slide .tbl {font-size:16.5px}
+ #s8 .tbl {font-size:16px}
+ #s8 .tbl td {padding-block:6px}
+ #s17 .tbl {font-size:15px}
+ #s17 .tbl td {padding:3px 8px}
+ #s17 .body {gap:8px}
+}
+@media screen and (max-width:640px) {
+ .bar {gap:5px;padding-inline:9px}
+ .doc-route {padding:0;gap:0 10px}
+ .doc-route a {min-height:28px}
+ .doc-route .brand-back {display:none}
+ .tools button {font-size:14px;padding-inline:8px}
+ .pager {gap:4px}
+ .pager output {min-width:3.8em;font-size:14px}
+ .theme svg {width:16px;height:16px}
+ #exit-show {font-size:0;gap:0;min-width:36px;padding:0}
+ #exit-show::before {content:'×';font-size:23px}
+}
+@media screen and (max-width:360px) {
+ .tools .theme {gap:4px;font-size:13px;padding-inline:6px}
+ .pager .turn {min-width:34px}
+ .pager output {font-size:13px}
+}
+@media screen and (max-width:1100px), screen and (max-height:630px) {
+ html:not([data-print]) body.present {overflow:visible}
+ html:not([data-print]) .deck {display:block;padding:0 0 14px;max-width:960px;margin:auto}
+ html:not([data-print]) body .slide {position:relative;inset:auto;transform:none!important;zoom:1;width:100%;height:auto;min-height:0;padding:clamp(18px,3.5vw,36px) clamp(15px,3.5vw,36px);border-radius:0;overflow:visible;margin:12px auto}
+ html:not([data-print]) body.present .slide.on {margin:0;min-height:calc(100dvh - var(--bar))}
+ .slide::before {width:5px}
+ .body,.task,.work {min-height:auto}
+ .sf {position:static;align-items:flex-end;gap:10px;margin-top:22px;font-size:14px}
+ .sf .src {white-space:normal;overflow:visible}
+ .sf .num {white-space:nowrap}
+ .sh {margin-bottom:14px}
+ h2,.t-title {font-size:clamp(22px,4vw,32px)}
+ .g3,.g4,.f4,.f3,.tl,.procs {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .task,.work,.rel {grid-template-columns:1fr}
+ .ref,.s-text,.tl-title,.disc,.pr,.rf {font-size:15px;line-height:1.4}
+ .rf {grid-template-columns:minmax(150px,23%) 1fr;padding:8px 0}
+ .callout,.t-msg,.q-item,ul.big li {font-size:17px}
+ .deadline,.w-big {flex-wrap:wrap}
+ .w-big,.st-v {font-size:22px}
+ .w-big b,.deadline b {font-size:36px}
+ .q-item {padding:12px;gap:10px}
+ .q-badge {width:30px;height:30px;font-size:16px}
+ .tbl,.tbl.small,.tbl.dense {font-size:16px;table-layout:auto}
+ .tbl col {width:auto!important}
+ .tbl td.c {white-space:nowrap}
+ .tbl[data-stack] {display:block}
+ .tbl[data-stack] colgroup {display:none}
+ .tbl[data-stack] thead {position:absolute;overflow:hidden;clip-path:inset(50%);white-space:nowrap;width:1px;height:1px}
+ .tbl[data-stack] tbody,.tbl[data-stack] tr {display:block}
+ .tbl[data-stack] tbody tr {background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:12px}
+ .tbl[data-stack] tbody tr:nth-child(even) {background:var(--zebra)}
+ body .slide .tbl[data-stack] tbody tr td {display:grid;grid-template-columns:minmax(140px,26%) 1fr;gap:8px;padding:9px 12px;background:transparent;text-align:left;white-space:normal;border:0;line-height:1.4}
+ body .slide .tbl[data-stack] tbody tr td:first-child {color:var(--acc-ink);background:var(--acc);border-radius:8px 8px 0 0;font-weight:700}
+ .tbl[data-stack] td[data-label]::before {content:attr(data-label);content:attr(data-label) / "";font-weight:600;font-size:15px;color:var(--muted)}
+ .tbl[data-stack] td[data-label]:first-child::before {color:inherit}
+ .tbl[data-stack] td[data-repeat]::after {content:attr(data-repeat)}
+ body .slide .tbl[data-stack] tbody tr td:not([data-label]) {display:block}
+ .tbl .badge {justify-self:start;align-self:start;font-size:15px}
+}
+@media screen and (max-width:680px) {
+ .grid,.flow,.tl,.procs,.cmp-wrap,.stats,.ph,.rf {grid-template-columns:1fr}
+ .tl,.grid,.flow {gap:10px}
+ .ph,.rf {gap:4px}
+ .cmp {padding:14px}
+ .kick {font-size:13px}
+ .kick .time {display:block;margin:5px 0 0}
+ .callout,.t-msg,.rule {padding:10px 12px}
+ .t-title {font-size:clamp(21px,6.5vw,28px)}
+ .q-item,.deliver {padding:11px}
+ body .slide .tbl[data-stack] tbody tr td {display:block}
+ .tbl[data-stack] td[data-label]::before {display:block;margin-bottom:3px;font-size:14px}
+ .sf {display:block}
+ .sf .num {display:block;margin-top:5px}
+ .tbl .badge {max-width:100%}
+}
+@media print {
+ :root[data-theme]{color-scheme:light;--bg:#eef1ef;--paper:#fbfcfb;--ink:#17262b;--muted:#5a6a6f;--line:#d6dfdc;--acc:#0e5a62;--acc-ink:#ffffff;--acc-soft:#e1efef;
+--amb:#914409;--amb-soft:#fbefe3;--card:#ffffff;--b0:#b3261e;--b0-ink:#ffffff;--b1:#c47f12;--b1-ink:#1d1300;--b2:#2e7d32;--b2-ink:#ffffff;--bn:#50636a;--bn-ink:#ffffff;--zebra:#f3f6f5}
+ .tools,.hint {display:none!important}
+ body.present {overflow:visible}
+ body.present .slide,.slide {display:flex;position:relative;inset:auto;transform:none!important;zoom:1}
+ .slide:last-child {break-after:auto;page-break-after:auto}
+}
+</style><script>
 if(location.protocol==='https:' && location.hostname==='seclab.pikov.expert'){
 (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
 ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
 }
 </script>
-</head><body><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a><a href="?present#1">Показ слайдов</a></nav><button aria-label="Переключить тему" class="theme" id="theme" type="button">☾</button><main class="deck"><section aria-label="Слайд 1" class="slide lay-title" data-n="1" id="s1"><div class="body"><div class="t-wrap"><p class="t-course">«Специалист по процессам разработки безопасного программного обеспечения» · 07.12.2026</p><h1 class="t-title">Испытательные лаборатории: участники, основания, этапы, результаты</h1><p class="t-topic">Взаимодействие с испытательными лабораториями, специализирующимися на анализе безопасности программного обеспечения</p><div class="tl"><div class="tl-item"><span class="tl-time">09:30–11:00</span><span class="tl-kind">Лекция 1</span><span class="tl-title">Участники процесса РБПО. Взаимодействие с испытательными лабораториями: цели, основания, этапы, ожидаемые результаты</span></div><div class="tl-item"><span class="tl-time">11:10–12:40</span><span class="tl-kind">Лекция 2</span><span class="tl-title">Работа с чек-листом для подготовки к взаимодействию с испытательными лабораториями</span></div><div class="tl-item"><span class="tl-time">13:30–15:00</span><span class="tl-kind">ПЗ 1</span><span class="tl-title">Анализ требований испытательных лабораторий</span></div><div class="tl-item"><span class="tl-time">15:10–16:40</span><span class="tl-kind">ПЗ 2</span><span class="tl-title">Самооценка подготовки к взаимодействию с испытательными лабораториями</span></div><div class="tl-item"><span class="tl-time">16:50–18:20</span><span class="tl-kind">ПЗ 3</span><span class="tl-title">Типичные ошибки при взаимодействии с испытательными лабораториями</span></div></div><div class="t-msg">Разработчик готовит доказательства для конкретной версии. Лаборатория выборочно их проверяет и проводит собственные исследования на стенде.</div><p class="t-author">В. А. Пиков</p></div></div><footer class="sf"><span class="src"></span><span class="num">1 / 44</span></footer></section>
+</head><body><div class="tools"><div class="bar"><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a><a href="?present#1">Показ слайдов</a></nav>
+<nav class="pager" aria-label="Управление показом">
+<button type="button" id="exit-show" title="К списку слайдов (Esc)" aria-label="К списку слайдов">Все слайды</button>
+<button type="button" class="turn" id="back" aria-label="Предыдущий слайд">‹</button>
+<output id="counter" aria-live="polite"></output>
+<button type="button" class="turn" id="forward" aria-label="Следующий слайд">›</button>
+</nav>
+<button class="theme" id="theme" type="button" aria-keyshortcuts="T">
+<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14A9 9 0 0 1 10 3.1 9 9 0 1 0 20.9 14Z"/></svg>
+<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+<span>Тёмная тема</span></button></div></div>
+<main class="deck"><section aria-label="Слайд 1" class="slide lay-title" data-n="1" id="s1"><div class="body"><div class="t-wrap"><p class="t-course">«Специалист по процессам разработки безопасного программного обеспечения» · 07.12.2026</p><h1 class="t-title">Испытательные лаборатории: участники, основания, этапы, результаты</h1><p class="t-topic">Взаимодействие с испытательными лабораториями, специализирующимися на анализе безопасности программного обеспечения</p><div class="tl"><div class="tl-item"><span class="tl-time">09:30–11:00</span><span class="tl-kind">Лекция 1</span><span class="tl-title">Участники процесса РБПО. Взаимодействие с испытательными лабораториями: цели, основания, этапы, ожидаемые результаты</span></div><div class="tl-item"><span class="tl-time">11:10–12:40</span><span class="tl-kind">Лекция 2</span><span class="tl-title">Работа с чек-листом для подготовки к взаимодействию с испытательными лабораториями</span></div><div class="tl-item"><span class="tl-time">13:30–15:00</span><span class="tl-kind">ПЗ 1</span><span class="tl-title">Анализ требований испытательных лабораторий</span></div><div class="tl-item"><span class="tl-time">15:10–16:40</span><span class="tl-kind">ПЗ 2</span><span class="tl-title">Самооценка подготовки к взаимодействию с испытательными лабораториями</span></div><div class="tl-item"><span class="tl-time">16:50–18:20</span><span class="tl-kind">ПЗ 3</span><span class="tl-title">Типичные ошибки при взаимодействии с испытательными лабораториями</span></div></div><div class="t-msg">Разработчик готовит доказательства для конкретной версии. Лаборатория выборочно их проверяет и проводит собственные исследования на стенде.</div><p class="t-author">В. А. Пиков</p></div></div><footer class="sf"><span class="src"></span><span class="num">1 / 44</span></footer></section>
 <section aria-label="Слайд 2" class="slide lay-cards" data-n="2" id="s2"><header class="sh"><div class="kick">Лекция 1 · 09:30–11:00 <span class="time">09:34–09:42</span></div><h2>Кто участвует в сертификации средства защиты</h2></header><div class="body"><div class="grid g3"><div class="card"><div class="c-head">ФСТЭК России</div><div class="c-text">организует сертификацию, устанавливает требования, принимает решения о проведении сертификации и о выдаче сертификата</div><span class="ref">пп. 5, 6, 27, 58</span></div><div class="card"><div class="c-head">Орган по сертификации</div><div class="c-text">оценивает материалы испытаний, оформляет экспертное заключение и проект сертификата</div><span class="ref">пп. 7, 53–55</span></div><div class="card"><div class="c-head">Испытательная лаборатория</div><div class="c-text">проводит испытания, оформляет протоколы и техническое заключение, отвечает за полноту испытаний и достоверность результатов</div><span class="ref">пп. 8, 48, 49</span></div><div class="card"><div class="c-head">Изготовитель</div><div class="c-text">разрабатывает и (или) производит СЗИ; для конфиденциальной информации нужна лицензия ФСТЭК России на разработку и производство СЗКИ</div><span class="ref">п. 9</span></div><div class="card"><div class="c-head">Заявитель</div><div class="c-text">изготовитель либо орган власти или организация, которые планируют применять СЗИ; обеспечивает соответствие, устраняет недостатки</div><span class="ref">пп. 10, 11</span></div><div class="card"><div class="c-head">Защита информации</div><div class="c-text">орган и лаборатория защищают сведения о средстве и методиках. Условия защиты сведений заявителя закрепляют в договоре</div><span class="ref">п. 17</span></div></div><div class="callout"><b>Заявитель и изготовитель – разные роли</b> От того, кто заявитель, зависит схема сертификации (п. 12).</div></div><footer class="sf"><span class="src">Положение № 55, пп. 5–17, 48–58</span><span class="num">2 / 44</span></footer></section>
 <section aria-label="Слайд 3" class="slide lay-table" data-n="3" id="s3"><header class="sh"><div class="kick">Лекция 1 · 09:30–11:00 <span class="time">09:42–09:48</span></div><h2>Схемы сертификации и срок сертификата</h2></header><div class="body"><table class="tbl"><colgroup><col style="width:16%"/><col style="width:30%"/><col style="width:32%"/><col style="width:22%"/></colgroup><thead><tr><th>Схема</th><th>Кто организует</th><th>Что проверяют</th><th>Срок сертификата</th></tr></thead><tbody><tr><td>Единичный образец</td><td>заявитель, который планирует применять СЗИ, если нет идентичных серийных сертифицированных</td><td>испытания образца, проверка организации техподдержки</td><td>не устанавливается</td></tr><tr><td>Партия</td><td>заявитель планирует применять СЗИ, идентичных серийных сертифицированных средств нет</td><td>испытания выборки образцов, проверка организации техподдержки</td><td>не устанавливается</td></tr><tr><td>Серийное производство</td><td>заявитель, который разрабатывает и (или) производит СЗИ</td><td>испытания выборки, проверка организации производства и техподдержки</td><td>срок из заявки, не более 5 лет</td></tr></tbody></table><div class="callout"><b>Серийное СЗИ считается сертифицированным</b>, если произведено в период действия сертификата, соответствует требованиям и находится на технической поддержке (п. 14). Совпадение контрольных сумм с формуляром показывает, что файлы совпадают с проверенными.</div></div><footer class="sf"><span class="src">Положение № 55, пп. 12–14</span><span class="num">3 / 44</span></footer></section>
 <section aria-label="Слайд 4" class="slide lay-compare" data-n="4" id="s4"><header class="sh"><div class="kick">Лекция 1 · 09:30–11:00 <span class="time">09:48–09:55</span></div><h2>Два маршрута: средство и процессы</h2></header><div class="body"><div class="cmp-wrap"><div class="cmp l"><div class="cmp-h">Сертификация средства защиты</div><ul><li>Основание – Положение № 55</li><li>Участники – заявитель, лаборатория, орган, ФСТЭК России</li><li>Объект – образец, партия или серийное производство</li><li>Места в России указывают в решении. База лаборатории, а также заявителя и (или) изготовителя (п. 13)</li><li>Итог – сертификат соответствия средства</li></ul></div><div class="cmp r"><div class="cmp-h">Сертификация процессов РБПО</div><ul><li>Основание – приказ ФСТЭК России № 240 (ред. № 230)</li><li>Изготовитель, аккредитованный орган, ФСТЭК России. Проверки ведёт орган</li><li>Объект – процессы на соответствие ГОСТ Р 56939-2024</li><li>Где – база изготовителя в России, включая среду сборки и разработки (п. 18)</li><li>Итог – сертификат на область действия Руководства, не более 5 лет (п. 30)</li></ul></div></div><div class="callout"><b>Слышите «идём в лабораторию»?</b> Уточните, о каком маршруте речь.</div></div><footer class="sf"><span class="src">Положение № 55, пп. 5–16; приказ № 240 (ред. № 230), пп. 2–4, 18, 19, 30</span><span class="num">4 / 44</span></footer></section>
@@ -145,24 +309,45 @@ ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,we
 <section aria-label="Слайд 41" class="slide lay-quiz" data-n="41" id="s41"><header class="sh"><div class="kick">ПЗ 3 · 16:50–18:20 <span class="time">18:15–18:20</span></div><h2>Финал дня: индивидуальная задача</h2></header><div class="body"><div class="quiz"><div class="q-item"><span class="q-badge">1</span><span>Выберите маршрут для своего продукта или учебного релиза</span></div><div class="q-item"><span class="q-badge">2</span><span>Назовите следующий документ, который нужно подготовить</span></div><div class="q-item"><span class="q-badge">3</span><span>Назовите проверяемый признак готовности документа. Не раскрывайте конфиденциальные сведения.</span></div></div><div class="taskline">Ответ – в чат, три строки.</div><div class="callout"><b>Правило дня</b> всё, что лаборатория проверит выборочно, команда должна уметь объяснить заранее.</div></div><footer class="sf"><span class="src">Раздаточный материал</span><span class="num">41 / 44</span></footer></section>
 <section aria-label="Слайд 42" class="slide lay-processes" data-n="42" id="s42"><header class="sh"><div class="kick">Дополнительно </div><h2>25 процессов разработки безопасного ПО по ГОСТ Р 56939-2024</h2></header><div class="body"><div class="procs"><div class="pr"><span class="pr-n">5.1</span><span>Планирование процессов разработки безопасного ПО</span></div><div class="pr"><span class="pr-n">5.2</span><span>Обучение сотрудников</span></div><div class="pr"><span class="pr-n">5.3</span><span>Формирование и предъявление требований безопасности к ПО</span></div><div class="pr"><span class="pr-n">5.4</span><span>Управление конфигурацией ПО</span></div><div class="pr"><span class="pr-n">5.5</span><span>Управление недостатками и запросами на изменение ПО</span></div><div class="pr"><span class="pr-n">5.6</span><span>Разработка, уточнение и анализ архитектуры ПО</span></div><div class="pr"><span class="pr-n">5.7</span><span>Моделирование угроз и разработка описания поверхности атаки</span></div><div class="pr"><span class="pr-n">5.8</span><span>Формирование и поддержание в актуальном состоянии правил кодирования</span></div><div class="pr"><span class="pr-n">5.9</span><span>Экспертиза исходного кода</span></div><div class="pr"><span class="pr-n">5.10</span><span>Статический анализ исходного кода</span></div><div class="pr"><span class="pr-n">5.11</span><span>Динамический анализ кода программы</span></div><div class="pr"><span class="pr-n">5.12</span><span>Использование безопасной системы сборки ПО</span></div><div class="pr"><span class="pr-n">5.13</span><span>Обеспечение безопасности сборочной среды ПО</span></div><div class="pr"><span class="pr-n">5.14</span><span>Управление доступом и контроль целостности кода при разработке ПО</span></div><div class="pr"><span class="pr-n">5.15</span><span>Обеспечение безопасности используемых секретов</span></div><div class="pr"><span class="pr-n">5.16</span><span>Использование инструментов композиционного анализа</span></div><div class="pr"><span class="pr-n">5.17</span><span>Проверка кода на предмет внедрения вредоносного ПО через цепочки поставок</span></div><div class="pr"><span class="pr-n">5.18</span><span>Функциональное тестирование</span></div><div class="pr"><span class="pr-n">5.19</span><span>Нефункциональное тестирование</span></div><div class="pr"><span class="pr-n">5.20</span><span>Обеспечение безопасности при выпуске готовой к эксплуатации версии ПО</span></div><div class="pr"><span class="pr-n">5.21</span><span>Безопасная поставка ПО пользователям</span></div><div class="pr"><span class="pr-n">5.22</span><span>Обеспечение поддержки ПО при эксплуатации пользователями</span></div><div class="pr"><span class="pr-n">5.23</span><span>Реагирование на информацию об уязвимостях</span></div><div class="pr"><span class="pr-n">5.24</span><span>Поиск уязвимостей в ПО при эксплуатации</span></div><div class="pr"><span class="pr-n">5.25</span><span>Обеспечение безопасности при выводе ПО из эксплуатации</span></div></div></div><footer class="sf"><span class="src">ГОСТ Р 56939-2024, раздел 5</span><span class="num">42 / 44</span></footer></section>
 <section aria-label="Слайд 43" class="slide lay-cards" data-n="43" id="s43"><header class="sh"><div class="kick">Дополнительно </div><h2>Дополнительно: после сертификата</h2></header><div class="body"><div class="grid g3"><div class="card"><div class="c-head">Недостатки, 4-й уровень доверия</div><div class="c-text">с выявления до 48 часов на меры или ограничения и сообщение о них. Сведения о недостатке и мерах направляют каждому. До 60 дней на доработку либо нейтрализующие меры</div><span class="ref">приказ № 76, пп. 22.2, 22.3</span></div><div class="card"><div class="c-head">Перечень компонентов</div><div class="c-text">при изменении перечня открытых компонентов изготовитель направляет его в ФСТЭК России в течение 5 календарных дней со дня изменения</div><span class="ref">Положение № 55, п. 73¹</span></div><div class="card"><div class="c-head">Приостановление</div><div class="c-text">в том числе при непредставлении сведений об изменениях перечня; до 90 календарных дней; производство и реализация прекращаются</div><span class="ref">пп. 83–85</span></div><div class="card"><div class="c-head">Изменения</div><div class="c-text">Для новых или изменённых функций безопасности нужна лаборатория, кроме случая п. 71.1. Если заявитель не разработчик, лаборатория нужна и при устранении уязвимостей или НДВ</div><span class="ref">пп. 71, 71.1, 72</span></div><div class="card"><div class="c-head">Сведения в ФСТЭК России</div><div class="c-text">Заявитель сообщает о произведённых и (или) промаркированных сертифицированных СЗИ не позднее 1 февраля следующего года</div><span class="ref">п. 70.1</span></div><div class="card"><div class="c-head">После испытаний изменений</div><div class="c-text">ФСТЭК России рассматривает материалы за 20 календарных дней. Сведения об уязвимостях в БДУ направляет разработчик</div><span class="ref">п. 75. Методика, п. 5.5</span></div></div></div><footer class="sf"><span class="src">Требования доверия, пп. 22.2, 22.3; Положение № 55 (ред. приказа № 9), пп. 70.1–75, 83–85; Методика, п. 5.5</span><span class="num">43 / 44</span></footer></section>
-<section aria-label="Слайд 44" class="slide lay-cards" data-n="44" id="s44"><header class="sh"><div class="kick">Дополнительно </div><h2>Дополнительно: протокол исследований</h2></header><div class="body"><div class="grid g2"><div class="card"><div class="c-head">Шесть частей протокола</div><div class="c-text">общая часть, средства и условия, технические результаты, результаты исследований, недостатки и выводы</div><span class="ref">пп. 5.1–5.6</span></div><div class="card"><div class="c-head">Недостатки</div><div class="c-text">таблица 6 включает номер, недостаток, компонент, меры разработчика и вердикт лаборатории. Для комплексных недостатков нужны рекомендации</div><span class="ref">п. 5.5</span></div><div class="card"><div class="c-head">Устранение в ходе исследований</div><div class="c-text">допускается; затронутые интерфейсы, компоненты, модули и код исследуют повторно</div><span class="ref">п. 2.7</span></div><div class="card"><div class="c-head">Подпись</div><div class="c-text">исследователи подписывают протокол и отвечают за выводы. При применимости прилагают результаты работ разработчика по плану поддержки заимствованных компонентов</div><span class="ref">пп. 5.5–5.6</span></div></div></div><footer class="sf"><span class="src">Методика ВУ и НДВ, пп. 2.7, 5.1–5.6</span><span class="num">44 / 44</span></footer></section></main><div class="hint">P – показ на весь экран, ← → – листать, Esc – выход</div><script>(function(){var r=document.documentElement,b=document.getElementById('theme');if(!b)return;
-function paint(){var d=r.getAttribute('data-theme')==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?'Включить светлую тему':'Включить тёмную тему');}
-function until(){var u=new Date(),h=u.getHours(),x=new Date(u);if(h<7){x.setHours(7,0,0,0);}else if(h<20){x.setHours(20,0,0,0);}else{x.setDate(x.getDate()+1);x.setHours(7,0,0,0);}return x.getTime();}
-b.addEventListener('click',function(){var t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('seclab-0712-theme',JSON.stringify({t:t,until:until()}));}catch(e){}paint();});paint();})();</script><script>(function(){var ss=[].slice.call(document.querySelectorAll('.slide')),i=0,b=document.body;
-function fit(){var k=Math.min(innerWidth/1280,innerHeight/720);ss.forEach(function(s){s.style.transform='translate(-50%,-50%) scale('+k+')';});}
-function show(n){i=Math.max(0,Math.min(ss.length-1,n));ss.forEach(function(s,j){s.classList.toggle('on',j===i);});history.replaceState(null,'','#'+(i+1));}
+<section aria-label="Слайд 44" class="slide lay-cards" data-n="44" id="s44"><header class="sh"><div class="kick">Дополнительно </div><h2>Дополнительно: протокол исследований</h2></header><div class="body"><div class="grid g2"><div class="card"><div class="c-head">Шесть частей протокола</div><div class="c-text">общая часть, средства и условия, технические результаты, результаты исследований, недостатки и выводы</div><span class="ref">пп. 5.1–5.6</span></div><div class="card"><div class="c-head">Недостатки</div><div class="c-text">таблица 6 включает номер, недостаток, компонент, меры разработчика и вердикт лаборатории. Для комплексных недостатков нужны рекомендации</div><span class="ref">п. 5.5</span></div><div class="card"><div class="c-head">Устранение в ходе исследований</div><div class="c-text">допускается; затронутые интерфейсы, компоненты, модули и код исследуют повторно</div><span class="ref">п. 2.7</span></div><div class="card"><div class="c-head">Подпись</div><div class="c-text">исследователи подписывают протокол и отвечают за выводы. При применимости прилагают результаты работ разработчика по плану поддержки заимствованных компонентов</div><span class="ref">пп. 5.5–5.6</span></div></div></div><footer class="sf"><span class="src">Методика ВУ и НДВ, пп. 2.7, 5.1–5.6</span><span class="num">44 / 44</span></footer></section></main><div class="hint">P для показа, стрелки для перехода, T для смены темы, Esc для выхода</div><script>(function(){var ss=[].slice.call(document.querySelectorAll('.slide')),i=0,b=document.body;
+const bar = document.querySelector('.tools');
+function sizeBar() {document.documentElement.style.setProperty('--bar', bar.offsetHeight+'px');}
+function fit(){sizeBar();var k=Math.min(innerWidth/1280,Math.max(1,innerHeight-bar.offsetHeight)/720);ss.forEach(function(s){s.style.transform='translate(-50%,-50%) scale('+k+')';});}
+function show(n){i=Math.max(0,Math.min(ss.length-1,n));ss.forEach(function(s,j){s.classList.toggle('on',j===i);});document.getElementById('counter').textContent=(i+1)+' / '+ss.length;
+  history.replaceState(null,'','#'+(i+1));window.scrollTo(0,0);}
 function present(on){var link=new URL(location.href);if(on)link.searchParams.set('present','');else link.searchParams.delete('present');history.replaceState(null,'',link.href);b.classList.toggle('present',on);if(on){fit();show(i);}else{ss.forEach(function(s){s.style.transform='';});sizeList();ss[i].scrollIntoView();}}
 addEventListener('resize',function(){if(b.classList.contains('present'))fit();});
-addEventListener('keydown',function(e){var k=e.key;if(e.metaKey||e.altKey||e.ctrlKey)return;if(k==='p'||k==='P'||k==='з'||k==='З'){present(!b.classList.contains('present'));return;}
-if(!b.classList.contains('present')||e.target.closest('a,button,input'))return;if(k==='ArrowRight'||k==='PageDown'||k===' '){show(i+1);e.preventDefault();}
+addEventListener('keydown',function(e){var k=e.key;if(e.metaKey||e.altKey||e.ctrlKey||document.documentElement.hasAttribute('data-print'))return;if (['t','T','е','Е'].includes(k)) { if (!e.repeat) document.getElementById('theme').click(); e.preventDefault(); return; }
+if(k==='p'||k==='P'||k==='з'||k==='З'){present(!b.classList.contains('present'));return;}
+if(!b.classList.contains('present')||e.target.closest('input,textarea,select')||(k===' '&&e.target.closest('a,button')))return;if(k==='ArrowRight'||k==='PageDown'||k===' '){show(i+1);e.preventDefault();}
 else if(k==='ArrowLeft'||k==='PageUp'){show(i-1);e.preventDefault();}else if(k==='Home'){show(0);}else if(k==='End'){show(ss.length-1);}else if(k==='Escape'){present(false);}});
-document.addEventListener('click',function(e){if(b.classList.contains('present')&&!e.target.closest('.theme')){show(i+(e.clientX>innerWidth/3?1:-1));}});
-function sizeList(){document.documentElement.style.setProperty('--deck-zoom',String(Math.min(1,Math.max(1,document.documentElement.clientWidth-18)/1280)));}
+document.addEventListener('click',function(e){if(b.classList.contains('present')&&!e.target.closest('.tools,a,button')&&!window.getSelection().toString()){show(i+(e.clientX>innerWidth/3?1:-1));}});
+document.getElementById('back').onclick=()=>show(i-1);
+document.getElementById('forward').onclick=()=>show(i+1);
+document.getElementById('exit-show').onclick=()=>present(false);
+if (!document.documentElement.hasAttribute('data-print')) document.querySelectorAll('.tbl').forEach(table=>{
+  const headers=Array.from(table.querySelectorAll('thead th'),cell=>cell.textContent.trim());
+  table.dataset.stack='';
+  table.setAttribute('role','table');
+  table.querySelectorAll('thead,tbody').forEach(group=>group.setAttribute('role','rowgroup'));
+  table.querySelectorAll('tr').forEach(row=>row.setAttribute('role','row'));
+  table.querySelectorAll('th').forEach(cell=>{cell.scope='col';cell.setAttribute('role','columnheader')});
+  table.querySelectorAll('tbody td').forEach(cell=>{
+    const label=headers[cell.cellIndex];
+    if(label)cell.dataset.label=label;
+    if (!cell.cellIndex && !cell.textContent.trim() && table.closest('#s17')) {
+      // A blank first cell continues the preceding condition in the full table.
+      cell.dataset.repeat=cell.parentElement.previousElementSibling.cells[0].textContent;
+    }
+    cell.setAttribute('role','cell');
+  });
+});
+function sizeList(){sizeBar();document.documentElement.style.setProperty('--deck-zoom',String(Math.min(1,Math.max(1,document.documentElement.clientWidth-18)/1280)));}
   function sync(){var m=location.hash.match(/^#s?([0-9]+)$/),n=m?Number(m[1]):1;
    i=Math.min(ss.length-1,Math.max(0,n-1));
    if(b.classList.contains('present'))show(i);
    else if(m){if(n!==i+1)history.replaceState(null,'','#'+(i+1));ss[i].scrollIntoView({block:'start'});}
   }
   sizeList();addEventListener('resize',sizeList);addEventListener('hashchange',sync);
-  if(new URLSearchParams(location.search).has('present')){b.classList.add('present');fit();}sync();
+  if(!document.documentElement.hasAttribute('data-print') && new URLSearchParams(location.search).has('present')){b.classList.add('present');fit();}sync();
   document.querySelector('.deck').addEventListener('click',function(e){if(!b.classList.contains('present')&&!e.target.closest('a,button')&&!window.getSelection().toString()){var slide=e.target.closest('.slide');if(slide){i=ss.indexOf(slide);present(true);e.stopPropagation();}}});})();</script></body></html>
