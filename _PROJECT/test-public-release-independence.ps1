@@ -123,11 +123,11 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '136a84f22fb7282166f9c0267b5706d22a21370a4a4b5ef32a0759e5774cb3ba', # kamaz-ai: YCodex-установка-и-первый-запуск.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
   '66b4da49b82b96ccafc2809c9eabc66b5cca853f1d468523b5d6ac1578778d98', # seclab: materials/answers.pdf reviewed course PDF
   '9cc2c683f200c5917ff4e0493324cdc94614f31bcc9cea94334fdb130f75564e', # seclab: materials/extra.pdf reviewed student exercises, three pages
-  '1e8ed366d14c7956c481226a303d15ef53acad8bb53a6df75a695ace6ac8a8d9', # seclab: materials/handout.pdf reviewed course PDF
+  '5c879610f7a18bbaeeb6736f158fda3e22de21c5714f46ef24f00d6271680084', # seclab: materials/handout.pdf reviewed course PDF
   'c9655db69d27aa30f9427114417352d85de86cc3c29cc7bc76d4537e8d79a097', # seclab: materials/memo.pdf reviewed course PDF
-  '673e3fc700e707c9db77443f975b112929aa112773cada5ef9958a5e344e7240', # seclab: materials/notes.pdf reviewed course PDF
-  '640c87f22ef075d55247f2605fdf638f6f73dd7addff4d69532a42233617a2ff', # seclab: materials/slides.pdf reviewed course PDF
-  '6d21deef814d598c84e4652d9112cf3d322a46c18e6a18d931c7300dd5cc6340', # seclab: materials/student-slides.pdf reviewed course PDF
+  'a0513159b25d2002a4780096ddff77b1d3a428998f17e15c0f468403bc6e2433', # seclab: materials/notes.pdf reviewed course PDF
+  '06ccdc819d4680e7add8b572cfb4a14b2d82b524d7c617a38ed6ae57cc9dbd12', # seclab: materials/slides.pdf reviewed course PDF
+  'b486b6e56835012a32fdccdd5a50b23d00142b65b200b9f231a5fc3ec4c4bdac', # seclab: materials/student-slides.pdf reviewed course PDF
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
 
