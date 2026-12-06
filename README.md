@@ -8,16 +8,16 @@
 
 ## Состояние репозитория
 
-Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **11 октября 2026 года**:
+Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **6 декабря 2026 года**:
 
 | Показатель | Значение |
 |---|---:|
-| Записей в каталоге | 47 |
-| Канонических папок материалов | 43 |
+| Записей в каталоге | 48 |
+| Канонических папок материалов | 44 |
 | Тематических разделов на главной | 5 |
-| `ready-local` | 27 |
+| `ready-local` | 28 |
 | `published-snapshot` | 20 |
-| Уникальных URL в `sitemap.xml` вместе с корнем | 49 |
+| Уникальных URL в `sitemap.xml` вместе с корнем | 50 |
 
 Несколько записей могут вести в одну папку: например, базовый пентест, углублённый пентест, статический анализ и фаззинг представлены страницами или якорями домена `new-courses.pikov.expert`.
 
@@ -84,6 +84,7 @@
 | 45 | Цифра. Слой за слоем: как нейросеть распознаёт цифру | [neural-network-digit-recognition.pikov.expert](https://neural-network-digit-recognition.pikov.expert/) | Учебные курсы и справочники | `ready-local` |
 | 46 | Семинар для руководителей «Интеллектуальная автоматизация бизнес-процессов» | [rubin.pikov.expert](https://rubin.pikov.expert/) | Учебные курсы и справочники | `ready-local` |
 | 47 | Процесс безопасной разработки ПО: схема BPMN | [rbpo-bpmn.pikov.expert](https://rbpo-bpmn.pikov.expert/) | РБПО | `ready-local` |
+| 48 | Взаимодействие с испытательными лабораториями | [seclab.pikov.expert](https://seclab.pikov.expert/) | РБПО | `ready-local` |
 
 ## Структура
 
