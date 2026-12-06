@@ -6,13 +6,14 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 SITE = Path(__file__).resolve().parents[1] / "seclab"
 STUDENT = {
     "Бланк практики.txt": "materials/practice.txt",
+    "Дополнительные задания.pdf": "materials/extra.pdf",
     "Раздатка.pdf": "materials/handout.pdf",
     "Слайды.pdf": "materials/student-slides.pdf",
 }
 COURSE = (
     "assets/course.css", "assets/course.js", "assets/lab.svg", "assets/mark.svg",
     "assets/og.png", "files/student.zip", "index.html", "materials/answers.html",
-    "materials/answers.pdf", "materials/handout.html", "materials/handout.pdf",
+    "materials/answers.pdf", "materials/extra.pdf", "materials/handout.html", "materials/handout.pdf",
     "materials/memo.pdf", "materials/notes.html", "materials/notes.pdf",
     "materials/practice.txt", "materials/prompter.html", "materials/slides.html",
     "materials/slides.pdf", "materials/student-slides.pdf",
