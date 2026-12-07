@@ -50,6 +50,14 @@ function openExtraTask(){
   }
 }
 
+// Print every collapsible block; browsers without ::details-content need the open attribute.
+let closedForPrint = [];
+window.addEventListener('beforeprint', () => {
+  closedForPrint = [...document.querySelectorAll('details:not([open])')];
+  closedForPrint.forEach(item => { item.open = true; });
+});
+window.addEventListener('afterprint', () => { closedForPrint.forEach(item => { item.open = false; }); closedForPrint = []; });
+
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('theme-toggle').addEventListener('click', switchTheme);
   applyTheme();
