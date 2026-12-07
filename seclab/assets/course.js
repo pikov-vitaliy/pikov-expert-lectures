@@ -1,19 +1,29 @@
 // Apply the shared preference before the stylesheet is painted.
 const themeKey = 'report-theme-choice';
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+// Night (20:00-07:00 local time) is dark by default; a manual choice lasts until the next switch.
+const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+// Only records written by this logic (v: 2) count; older year-long records are ignored.
+const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
 let themePreference;
+let themeBoundary;
+let themeUnsaved = false; // the last choice could not be written to storage
 function refreshTheme(){
+  if (themeUnsaved && themeValid(themePreference)) { applyTheme(); return; }
+  themeUnsaved = false;
   try {
-    themePreference = JSON.parse(localStorage.getItem(themeKey));
+    const saved = JSON.parse(localStorage.getItem(themeKey));
+    if (themeValid(saved)) themePreference = saved;
+    else if (!themeValid(themePreference)) themePreference = null;
   } catch {
     // When storage is blocked the switch still works in the current document.
   }
   applyTheme();
 }
 function applyTheme(){
-  const manual = themePreference && themePreference.until > Date.now()
-    && (themePreference.theme === 'dark' || themePreference.theme === 'light');
-  const dark = manual ? themePreference.theme === 'dark' : systemTheme.matches;
+  const manual = themeValid(themePreference);
+  const dark = manual ? themePreference.theme === 'dark' : themeNight();
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const button = document.getElementById('theme-toggle');
   if (!button) return;
@@ -23,36 +33,23 @@ function applyTheme(){
 }
 function switchTheme(){
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  themePreference = {theme, until: Date.now() + 365 * 86400000};
+  themePreference = {v: 2, theme, until: themeUntil()};
   applyTheme();
-  try { localStorage.setItem(themeKey, JSON.stringify(themePreference)); } catch {}
+  try { localStorage.setItem(themeKey, JSON.stringify(themePreference)); themeUnsaved = false; } catch { themeUnsaved = true; }
 }
 refreshTheme();
 window.addEventListener('storage', event => {
   if (event.key === themeKey || event.key === null) refreshTheme();
 });
-window.addEventListener('pageshow', refreshTheme);
+window.addEventListener('pageshow', () => { refreshTheme(); scheduleTheme(); });
 systemTheme.addEventListener('change', applyTheme);
-
-// Only the dated session gets a live marker. Reusing the material never starts a countdown.
-const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Europe/Moscow', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
-function markSession(){
-  const date = Object.fromEntries(parts.formatToParts(new Date()).map(p=>[p.type,p.value]));
-  const now = document.querySelector('#now');
-  now.hidden = true;
-  document.querySelectorAll('.slot.active').forEach(item=>item.classList.remove('active'));
-  if (date.year + date.month + date.day !== '20261207') return;
-  const time = date.hour + ':' + date.minute;
-  for (const item of document.querySelectorAll('.slot')){
-    if (time >= item.dataset.start && time < item.dataset.end){
-      item.classList.add('active');
-      now.href = '#' + item.id;
-      now.textContent = 'Сейчас идёт ' + item.querySelector('small').textContent.toLowerCase();
-      now.hidden = false;
-      return;
-    }
-  }
+// One timer for the next 07:00 or 20:00 instead of polling.
+function scheduleTheme(){
+  clearTimeout(themeBoundary);
+  themeBoundary = setTimeout(() => { refreshTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
 }
+scheduleTheme();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshTheme(); scheduleTheme(); } });
 
 // Deep links can be shared with a single group, including from the offline copy.
 function openExtraTask(){
@@ -65,11 +62,17 @@ function openExtraTask(){
   }
 }
 
+// Print every collapsible block; browsers without ::details-content need the open attribute.
+let closedForPrint = [];
+window.addEventListener('beforeprint', () => {
+  closedForPrint = [...document.querySelectorAll('details:not([open])')];
+  closedForPrint.forEach(item => { item.open = true; });
+});
+window.addEventListener('afterprint', () => { closedForPrint.forEach(item => { item.open = false; }); closedForPrint = []; });
+
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('theme-toggle').addEventListener('click', switchTheme);
   applyTheme();
-  markSession();
-  setInterval(markSession, 30000);
   window.addEventListener('hashchange', openExtraTask);
   openExtraTask();
 });

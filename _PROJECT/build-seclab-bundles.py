@@ -47,7 +47,7 @@ def build(filename, entries):
     temp = archive.with_suffix(".zip.tmp")
     with ZipFile(temp, "w") as output:
         for member, source in entries.items():
-            info = ZipInfo(member, (2026, 12, 7, 9, 0, 0))
+            info = ZipInfo(member, (1980, 1, 1, 0, 0, 0))  # neutral timestamp: no lesson date in archives
             info.compress_type = ZIP_DEFLATED
             info.create_system = 0
             output.writestr(info, payload(source))
