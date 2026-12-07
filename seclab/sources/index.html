@@ -15,9 +15,9 @@
     root.dataset.theme='light';root.setAttribute('data-print','1');return;
   }
   const themeValid=c=>!!c&&c.v===2&&(c.theme==='dark'||c.theme==='light')&&c.until>Date.now()&&c.until<=themeUntil();
-  let choice=null,button,boundaryTimer;
+  let choice=null,button,boundaryTimer,unsaved=false;
   function restore(){
-    try{const saved=JSON.parse(localStorage.getItem(key));if(themeValid(saved))choice=saved;else if(!themeValid(choice))choice=null;}catch(e){/* storage is blocked: keep the in-memory choice */}
+    if(!(unsaved&&themeValid(choice))){unsaved=false;try{const saved=JSON.parse(localStorage.getItem(key));if(themeValid(saved))choice=saved;else if(!themeValid(choice))choice=null;}catch(e){/* storage is blocked: keep the in-memory choice */}}
     paint();
     clearTimeout(boundaryTimer);
     boundaryTimer=setTimeout(restore,Math.max(0,themeUntil()-Date.now()));
@@ -37,7 +37,7 @@
     button=document.getElementById('theme');paint();
     button.addEventListener('click',()=>{
       choice={v:2,theme:root.dataset.theme==='dark'?'light':'dark',until:themeUntil()};
-      try{localStorage.setItem(key,JSON.stringify(choice))}catch(e){}
+      try{localStorage.setItem(key,JSON.stringify(choice));unsaved=false}catch(e){unsaved=true}
       paint();
     });
   });

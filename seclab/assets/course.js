@@ -8,7 +8,10 @@ const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours
 const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
 let themePreference;
 let themeBoundary;
+let themeUnsaved = false; // the last choice could not be written to storage
 function refreshTheme(){
+  if (themeUnsaved && themeValid(themePreference)) { applyTheme(); return; }
+  themeUnsaved = false;
   try {
     const saved = JSON.parse(localStorage.getItem(themeKey));
     if (themeValid(saved)) themePreference = saved;
@@ -32,7 +35,7 @@ function switchTheme(){
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   themePreference = {v: 2, theme, until: themeUntil()};
   applyTheme();
-  try { localStorage.setItem(themeKey, JSON.stringify(themePreference)); } catch {}
+  try { localStorage.setItem(themeKey, JSON.stringify(themePreference)); themeUnsaved = false; } catch { themeUnsaved = true; }
 }
 refreshTheme();
 window.addEventListener('storage', event => {

@@ -103,8 +103,10 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
   const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
   const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
   const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
-  let manualChoice = null, boundaryTimer;
+  let manualChoice = null, boundaryTimer, unsaved = false;
   function restore() {
+    if (unsaved && themeValid(manualChoice)) return; // keep a choice that could not be saved
+    unsaved = false;
     try {
       const saved = JSON.parse(localStorage.getItem(key));
       if (themeValid(saved)) manualChoice = saved;
@@ -136,7 +138,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
     document.getElementById('theme-toggle').addEventListener('click', () => {
       manualChoice = {v: 2, theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil()};
       paint();
-      try { localStorage.setItem(key, JSON.stringify(manualChoice)); } catch (_) {}
+      try { localStorage.setItem(key, JSON.stringify(manualChoice)); unsaved = false; } catch (_) { unsaved = true; }
     });
   });
   window.addEventListener('storage', e => { if (e.key === key || e.key === null) refresh(); });
