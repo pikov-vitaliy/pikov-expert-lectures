@@ -15,12 +15,13 @@
   const key = 'report-theme-choice';
   const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
   const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
-  const themeValid = c => !!c && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+  const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
   let manualChoice = null, boundaryTimer;
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
-      manualChoice = themeValid(saved) ? saved : null;
+      if (themeValid(saved)) manualChoice = saved;
+      else if (!themeValid(manualChoice)) manualChoice = null;
     } catch (_) { /* storage is blocked: keep the in-memory choice and its deadline */ }
   }
   function paint() {
@@ -38,7 +39,7 @@
     paint();
     if (printView) return;
     clearTimeout(boundaryTimer);
-    boundaryTimer = setTimeout(refresh, Math.max(1000, themeUntil() - Date.now() + 500));
+    boundaryTimer = setTimeout(refresh, Math.max(0, themeUntil() - Date.now()));
   }
   if (printView) root.dataset.print = '1';
   refresh();
@@ -49,7 +50,7 @@
     const button = document.getElementById('theme');
     if (printView) return;
     button.addEventListener('click', () => {
-      manualChoice = { theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil() };
+      manualChoice = { v: 2, theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil() };
       try { localStorage.setItem(key, JSON.stringify(manualChoice)); } catch (_) {}
       paint();
     });
@@ -353,4 +354,4 @@ function sizeList(){sizeBar();document.documentElement.style.setProperty('--deck
   }
   sizeList();addEventListener('resize',sizeList);addEventListener('hashchange',sync);
   if(!document.documentElement.hasAttribute('data-print') && new URLSearchParams(location.search).has('present')){b.classList.add('present');fit();}sync();
-  document.querySelector('.deck').addEventListener('click',function(e){if(!b.classList.contains('present')&&!e.target.closest('a,button')&&!window.getSelection().toString()){var slide=e.target.closest('.slide');if(slide){i=ss.indexOf(slide);present(true);e.stopPropagation();}}});})();</script></body></html>
+  document.querySelector('.deck').addEventListener('click',function(e){if(document.documentElement.hasAttribute('data-print'))return;if(!b.classList.contains('present')&&!e.target.closest('a,button')&&!window.getSelection().toString()){var slide=e.target.closest('.slide');if(slide){i=ss.indexOf(slide);present(true);e.stopPropagation();}}});})();</script></body></html>

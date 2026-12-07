@@ -102,12 +102,13 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
   const key = 'report-theme-choice';
   const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
   const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
-  const themeValid = c => !!c && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+  const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
   let manualChoice = null, boundaryTimer;
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
-      manualChoice = themeValid(saved) ? saved : null;
+      if (themeValid(saved)) manualChoice = saved;
+      else if (!themeValid(manualChoice)) manualChoice = null;
     } catch (_) { /* storage is blocked: keep the in-memory choice and its deadline */ }
   }
   function paint() {
@@ -123,7 +124,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
     restore();
     paint();
     clearTimeout(boundaryTimer);
-    boundaryTimer = setTimeout(refresh, Math.max(1000, themeUntil() - Date.now() + 500));
+    boundaryTimer = setTimeout(refresh, Math.max(0, themeUntil() - Date.now()));
   }
   refresh();
   document.addEventListener('DOMContentLoaded', () => {
@@ -133,7 +134,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
     if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
     paint();
     document.getElementById('theme-toggle').addEventListener('click', () => {
-      manualChoice = {theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil()};
+      manualChoice = {v: 2, theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil()};
       paint();
       try { localStorage.setItem(key, JSON.stringify(manualChoice)); } catch (_) {}
     });

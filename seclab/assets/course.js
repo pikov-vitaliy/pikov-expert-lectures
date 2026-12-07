@@ -4,12 +4,15 @@ const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 // Night (20:00-07:00 local time) is dark by default; a manual choice lasts until the next switch.
 const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
 const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
-const themeValid = c => !!c && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+// Only records written by this logic (v: 2) count; older year-long records are ignored.
+const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
 let themePreference;
 let themeBoundary;
 function refreshTheme(){
   try {
-    themePreference = JSON.parse(localStorage.getItem(themeKey));
+    const saved = JSON.parse(localStorage.getItem(themeKey));
+    if (themeValid(saved)) themePreference = saved;
+    else if (!themeValid(themePreference)) themePreference = null;
   } catch {
     // When storage is blocked the switch still works in the current document.
   }
@@ -27,7 +30,7 @@ function applyTheme(){
 }
 function switchTheme(){
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  themePreference = {theme, until: themeUntil()};
+  themePreference = {v: 2, theme, until: themeUntil()};
   applyTheme();
   try { localStorage.setItem(themeKey, JSON.stringify(themePreference)); } catch {}
 }
@@ -35,15 +38,15 @@ refreshTheme();
 window.addEventListener('storage', event => {
   if (event.key === themeKey || event.key === null) refreshTheme();
 });
-window.addEventListener('pageshow', refreshTheme);
+window.addEventListener('pageshow', () => { refreshTheme(); scheduleTheme(); });
 systemTheme.addEventListener('change', applyTheme);
 // One timer for the next 07:00 or 20:00 instead of polling.
 function scheduleTheme(){
   clearTimeout(themeBoundary);
-  themeBoundary = setTimeout(() => { refreshTheme(); scheduleTheme(); }, Math.max(1000, themeUntil() - Date.now() + 500));
+  themeBoundary = setTimeout(() => { refreshTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
 }
 scheduleTheme();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTheme(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshTheme(); scheduleTheme(); } });
 
 // Deep links can be shared with a single group, including from the offline copy.
 function openExtraTask(){
