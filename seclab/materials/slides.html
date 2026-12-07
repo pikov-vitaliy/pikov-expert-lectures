@@ -12,20 +12,19 @@
 (function () {
   const root = document.documentElement;
   const printView = new URLSearchParams(location.search).has('print');
-  const scheme = matchMedia('(prefers-color-scheme: dark)');
   const key = 'report-theme-choice';
   const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
   const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
-  let manual = null;
+  const themeValid = c => !!c && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+  let manualChoice = null, boundaryTimer;
   function restore() {
     try {
-      const entry = JSON.parse(localStorage.getItem(key));
-      manual = null;
-      if (entry && entry.until > Date.now() && ['light', 'dark'].includes(entry.theme)) manual = entry.theme;
-    } catch (_) {}
+      const saved = JSON.parse(localStorage.getItem(key));
+      manualChoice = themeValid(saved) ? saved : null;
+    } catch (_) { /* storage is blocked: keep the in-memory choice and its deadline */ }
   }
   function paint() {
-    const theme = printView ? 'light' : manual || (themeNight() ? 'dark' : 'light');
+    const theme = printView ? 'light' : (themeValid(manualChoice) ? manualChoice.theme : (themeNight() ? 'dark' : 'light'));
     root.dataset.theme = theme;
     const button = document.getElementById('theme');
     if (!button) return;
@@ -34,26 +33,24 @@
     button.title = caption + ' (T)';
     button.setAttribute('aria-label', caption);
   }
-  if (printView) root.dataset.print = '1';
-  restore();
-  paint();
-  addEventListener('storage', event => {
-    if (event.key === key || event.key === null) { restore(); paint(); }
-  });
-  addEventListener('pageshow', event => { if (event.persisted) { restore(); paint(); } });
-  scheme.addEventListener('change', paint);
-  if (!printView) {
-    setInterval(() => { restore(); paint(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { restore(); paint(); } });
+  function refresh() {
+    restore();
+    paint();
+    if (printView) return;
+    clearTimeout(boundaryTimer);
+    boundaryTimer = setTimeout(refresh, Math.max(1000, themeUntil() - Date.now() + 500));
   }
+  if (printView) root.dataset.print = '1';
+  refresh();
+  addEventListener('storage', event => { if (event.key === key || event.key === null) refresh(); });
+  addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.getElementById('theme');
     if (printView) return;
     button.addEventListener('click', () => {
-      manual = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem(key, JSON.stringify({ theme: manual, until: themeUntil() }));
-      } catch (_) {}
+      manualChoice = { theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil() };
+      try { localStorage.setItem(key, JSON.stringify(manualChoice)); } catch (_) {}
       paint();
     });
     paint();

@@ -4,7 +4,9 @@ const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 // Night (20:00-07:00 local time) is dark by default; a manual choice lasts until the next switch.
 const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
 const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+const themeValid = c => !!c && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
 let themePreference;
+let themeBoundary;
 function refreshTheme(){
   try {
     themePreference = JSON.parse(localStorage.getItem(themeKey));
@@ -14,8 +16,7 @@ function refreshTheme(){
   applyTheme();
 }
 function applyTheme(){
-  const manual = themePreference && themePreference.until > Date.now()
-    && (themePreference.theme === 'dark' || themePreference.theme === 'light');
+  const manual = themeValid(themePreference);
   const dark = manual ? themePreference.theme === 'dark' : themeNight();
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const button = document.getElementById('theme-toggle');
@@ -36,7 +37,12 @@ window.addEventListener('storage', event => {
 });
 window.addEventListener('pageshow', refreshTheme);
 systemTheme.addEventListener('change', applyTheme);
-setInterval(refreshTheme, 60000);
+// One timer for the next 07:00 or 20:00 instead of polling.
+function scheduleTheme(){
+  clearTimeout(themeBoundary);
+  themeBoundary = setTimeout(() => { refreshTheme(); scheduleTheme(); }, Math.max(1000, themeUntil() - Date.now() + 500));
+}
+scheduleTheme();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTheme(); });
 
 // Deep links can be shared with a single group, including from the offline copy.

@@ -121,13 +121,13 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   'e09a2d56160d6db3b5b118a2590a487a2f3ba4d3a3e96eef802f935e69c6d8a5', # kamaz-ai: Рабочая-тетрадь-образец-заполнения.pdf - sample filled course workbook exported by Word from the reviewed DOCX (easter egg); text checked, no personal data,
   '23919baa174e500d01ead622db3d2bc25cb031ce999e1f2337efe88639dc7623', # kamaz-ai: Практические-советы-по-применению-ИИ-в-РФ.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
   '136a84f22fb7282166f9c0267b5706d22a21370a4a4b5ef32a0759e5774cb3ba', # kamaz-ai: YCodex-установка-и-первый-запуск.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
-  'b8ba54fdd7b7926a0b27c392887234b59d60d5a2d8e080c67cf80a714484ebd1', # seclab: materials/answers.pdf reviewed course PDF
+  'e6c69d60847e657c8c0ff8fa53251af28fcfcadd17ff2d24f12c815302638184', # seclab: materials/answers.pdf reviewed course PDF
   '9cc2c683f200c5917ff4e0493324cdc94614f31bcc9cea94334fdb130f75564e', # seclab: materials/extra.pdf reviewed student exercises, three pages
-  'f5679cdbd74723541ceec029e07f2f993a1428ba480a2e9e1a43dae099fbb6ae', # seclab: materials/handout.pdf reviewed course PDF
-  '2b066146e187bbdaba3f2956b7f68c290cebea70f1262d936311047307749544', # seclab: materials/memo.pdf reviewed course PDF
-  '5f71e1068686559defc8aaecb82c01ff6906c25bd80e8595f7d651d498eb9174', # seclab: materials/notes.pdf reviewed course PDF
-  '8e8dee9b125cd88fb057c5dcfab3451d2a398b9216242010d18f9eaac43fb75d', # seclab: materials/slides.pdf reviewed course PDF
-  '01789317ec0c5ca9cbbc8258e108a803bac6bea4b643935683711b2b180fc51d', # seclab: materials/student-slides.pdf reviewed course PDF
+  '6979064b8bb9bcc421463cf9544769853155e735dec19156c352208fc46c8af1', # seclab: materials/handout.pdf reviewed course PDF
+  '40ac3a7fe929aa78fe71110341c778f477b431f2f606accc082a3806597cea90', # seclab: materials/memo.pdf reviewed course PDF
+  '2769af29ca334a8bb8c1919cf72a1d96dee91723eb5fbd8726fdc3da7cccfdb9', # seclab: materials/notes.pdf reviewed course PDF
+  '415f7bec9dae9fda2d80a45141f5805a62c249fc8add4c50c359b2df83b2e19b', # seclab: materials/slides.pdf reviewed course PDF
+  'a5baa04f28222a511daf3f069a0502d43396b2dd7b9689a1ae7764fb69e5e640', # seclab: materials/student-slides.pdf reviewed course PDF
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
 
