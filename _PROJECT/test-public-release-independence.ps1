@@ -128,7 +128,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '92147c3b78d4f2fb50f502f9fe9eb0fa1b11acdf03156cbb814ad06907fecc53', # seclab: materials/notes.pdf reviewed course PDF
   '4ec1792c6b9864ee06ea5880a8e4e81816315bff06ca1cd026bcacb5bbb1e6e8', # seclab: materials/slides.pdf reviewed course PDF
   '11568e3cf7108dc6c6ce4ccbe6943b6a706b7d4563f1133e9ad967132d0e719d', # seclab: materials/student-slides.pdf reviewed course PDF
-  '7315d1ebdab0f2520d65ebc2dcb20b947ebbb8a7b5ccfb156739f540d7dbc7cb', # seclab: materials/security-functions.pdf reviewed student reference on security functions
+  'c0a081d903d75366150b0a169d7c516619f3b309a6bd9aee2fb0c384ce06449b', # seclab: materials/security-functions.pdf reviewed student reference on security functions
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
 
