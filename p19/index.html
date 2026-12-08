@@ -2272,15 +2272,50 @@ Get-FileHash .\step1_schema.py, .\step2_secure_queries.py, .\schema.sql, .\seed.
 
       <h3 id="practice-2">Пара 2. Интерфейсы, права и перебор классов слабостей · 15:10–16:40</h3>
       <p>Пара отвечает пп. 5.19.2.3 и 5.19.2.4: выявление интерфейсов и выполнение тестов, в том числе имитирующих действия нарушителя. Таблица перебора охватывает одиннадцать классов лекции и проверки из примечания к 5.19.2.1. Класс или проверку, которые не применимы ни к одному интерфейсу по одной и той же причине, исключите один раз строкой «всё приложение». Остальные разберите для каждого интерфейса из границ проверки: применим ли класс и почему. Для применимого класса сформулируйте проверяемое свойство до опыта, затем выполните опыт и сохраните свидетельство: команду, вывод и код завершения; для строк, не связанных с моделью угроз, вместо опыта можно сослаться на участок кода – файл и функцию. В PowerShell код внешней программы, например <code>py</code> или <code>icacls</code>, берут из <code>$LASTEXITCODE</code> сразу после её запуска. Командлеты PowerShell, например <code>Select-String</code>, этот код не меняют: для них записывают <code>$?</code> сразу после командлета – <code>True</code>, если он выполнен без ошибки, иначе <code>False</code>. Число совпадений записывают только при <code>True</code>, при <code>False</code> – текст ошибки. Для поиска сетевых строк стартовый набор делает это одной командой: блок <code>try</code> с <code>Select-String</code> и <code>-ErrorAction Stop</code> печатает <code>True</code> и число совпадений либо <code>False</code> и текст ошибки. Здесь же проверяется реализация мер из модели угроз реестра.</p>
-      <p>Опыты выполняются в папке <code>code</code> на отдельной базе <code>nft.db</code>. Ниже стартовый набор команд, его нужно дополнить своими опытами. Первый запуск создания базы должен завершиться кодом 0 и строкой «Компонентов: 4», второй – кодом 2: файл уже есть, и программа его не перезаписывает. Если уже первый запуск дал код 2 с сообщением, что файл существует, значит, <code>nft.db</code> остался с прошлого раза и в нём могут быть записи прошлых опытов. С этим файлом не работайте: возьмите новое имя, например <code>nft2.db</code>, повторите с ним оба запуска и замените <code>nft.db</code> на новое имя во всех командах набора, включая строки <code>py -c</code> и <code>icacls</code>.</p>
+      <p>Опыты выполняются в папке <code>code</code> на отдельной базе <code>nft.db</code>. Сначала создайте её блоком ниже: он дважды запускает создание базы и печатает коды завершения. Первый запуск должен завершиться кодом 0 и строкой «Компонентов: 4», второй – кодом 2: файл уже есть, и программа его не перезаписывает. При любом другом коде блок останавливается сразу после этого запуска. Если уже первый запуск дал код 2 с сообщением, что файл существует, значит, <code>nft.db</code> остался с прошлого раза и в нём могут быть записи прошлых опытов. С этим файлом не работайте: возьмите новое имя, например <code>nft2.db</code>, замените им <code>nft.db</code> в блоке создания и во всех командах опытов, включая строки <code>py -c</code> и <code>icacls</code>, и выполните блок создания снова.</p>
 <pre class="code"><code># отдельная база: первый запуск – код 0 и «Компонентов: 4»,
 # второй – код 2, существующий файл не перезаписывается
-py .\step1_schema.py nft.db
-$LASTEXITCODE
-py .\step1_schema.py nft.db
-$LASTEXITCODE
-
-# поиск: спецсимволы и длина строки
+&amp; {
+  py .\step1_schema.py nft.db
+  $code = $LASTEXITCODE
+  "Код первого запуска: $code"
+  if ($code -ne 0) {
+    'Стоп: база не создана, второй запуск пропущен. Если выше'
+    'сказано, что файл уже существует, возьмите новое имя,'
+    'например nft2.db, и замените им nft.db во всех командах.'
+    return
+  }
+  py .\step1_schema.py nft.db
+  $code = $LASTEXITCODE
+  "Код второго запуска: $code"
+  if ($code -ne 2) {
+    'Стоп: ожидался код 2. Покажите вывод преподавателю.'
+    return
+  }
+  'База создана: коды 0 и 2, можно переходить к опытам'
+}</code></pre>
+      <p>На macOS и Linux то же делает блок для bash и zsh:</p>
+<pre class="code"><code>(
+  python3 ./step1_schema.py nft.db
+  code=$?
+  echo "Код первого запуска: $code"
+  if [ "$code" -ne 0 ]; then
+    echo 'Стоп: база не создана, второй запуск пропущен. Если выше'
+    echo 'сказано, что файл уже существует, возьмите новое имя,'
+    echo 'например nft2.db, и замените им nft.db во всех командах.'
+    exit 1
+  fi
+  python3 ./step1_schema.py nft.db
+  code=$?
+  echo "Код второго запуска: $code"
+  if [ "$code" -ne 2 ]; then
+    echo 'Стоп: ожидался код 2. Покажите вывод преподавателю.'
+    exit 1
+  fi
+  echo 'База создана: коды 0 и 2, можно переходить к опытам'
+)</code></pre>
+      <p>Опыты начинайте только после строки «База создана: коды 0 и 2, можно переходить к опытам». Ниже стартовый набор опытов, его нужно дополнить своими.</p>
+<pre class="code"><code># поиск: спецсимволы и длина строки
 py .\step2_secure_queries.py --db nft.db --term "' OR 1=1 --"
 py .\step2_secure_queries.py --db nft.db --term _
 py .\step2_secure_queries.py --db nft.db --term -
@@ -2311,7 +2346,7 @@ icacls .\nft.db
 Select-String -CaseSensitive -Path .\step1_schema.py, .\step2_secure_queries.py -Pattern '^(import|from) '
 $?
 try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pattern 'socket|urllib|http' -ErrorAction Stop; 'True'; @($m).Count } catch { 'False'; $_.Exception.Message }</code></pre>
-      <p>На macOS и Linux вместо <code>py</code> используйте <code>python3</code>, вместо <code>.\</code> – <code>./</code>; права на файл покажет <code>ls -l nft.db</code>, код завершения – <code>echo $?</code> сразу после команды. Вместо <code>Select-String</code> – <code>grep -nE '^(import|from) ' step1_schema.py step2_secure_queries.py</code> и <code>grep -inE 'socket|urllib|http' step1_schema.py step2_secure_queries.py</code>; у <code>grep</code> код 1 означает «совпадений нет», код больше 1 – ошибку. Строку из 101 символа можно передать так: <code>--term "$(python3 -c 'print(101 * "a")')"</code>.</p>
+      <p>В опытах на macOS и Linux вместо <code>py</code> используйте <code>python3</code>, вместо <code>.\</code> – <code>./</code>; права на файл покажет <code>ls -l nft.db</code>, код завершения – <code>echo $?</code> сразу после команды. Вместо <code>Select-String</code> – <code>grep -nE '^(import|from) ' step1_schema.py step2_secure_queries.py</code> и <code>grep -inE 'socket|urllib|http' step1_schema.py step2_secure_queries.py</code>; у <code>grep</code> код 1 означает «совпадений нет», код больше 1 – ошибку. Строку из 101 символа можно передать так: <code>--term "$(python3 -c 'print(101 * "a")')"</code>.</p>
 
       <p>Таблица перебора: две строки-образца, остальные заполняет слушатель.</p>
       <div class="table-wrap">
@@ -2463,6 +2498,9 @@ try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pat
   scheduleTheme();
   document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
   window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
 
   // Year
   document.getElementById('year').textContent = new Date().getFullYear();

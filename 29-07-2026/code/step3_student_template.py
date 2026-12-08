@@ -146,9 +146,11 @@ def change_license(
     """В одной транзакции изменить лицензию и добавить событие аудита.
 
     Если компонент не найден – ``raise LookupError``; событие аудита
-    при этом не добавляется. Нужен штатный режим транзакций sqlite3:
-    соединение с автофиксацией (``isolation_level=None``, в Python 3.12
-    и новее также ``autocommit=True``) – ``raise ValueError`` до UPDATE.
+    при этом не добавляется. Соединение с автофиксацией – ``raise ValueError``
+    до UPDATE. Автофиксация – это ``autocommit=True`` либо
+    ``isolation_level=None`` при ``autocommit`` по умолчанию или в Python
+    3.11, где атрибута ``autocommit`` нет. Соединение с ``autocommit=False``
+    (Python 3.12 и новее) подходит при любом ``isolation_level``.
     """
     raise NotImplementedError("Реализуйте change_license")
 
@@ -156,10 +158,14 @@ def change_license(
     # # При автофиксации блок with conn транзакцию не открывает, поэтому
     # # UPDATE фиксируется сразу и после сбоя аудита остался бы в базе.
     # # Атрибута autocommit до Python 3.12 нет, отсюда getattr.
-    # if conn.isolation_level is None or getattr(conn, "autocommit", False) is True:
-    #     raise ValueError(
-    #         "conn: нужен штатный режим транзакций, автофиксация не подходит"
-    #     )
+    # autocommit = getattr(conn, "autocommit", None)
+    # if autocommit is True:
+    #     raise ValueError("conn: autocommit=True – автофиксация не подходит")
+    # # autocommit=False: транзакция открыта всегда, isolation_level не действует.
+    # # LEGACY_TRANSACTION_CONTROL (-1, по умолчанию) или Python 3.11:
+    # # режим задаёт isolation_level, и None означает автофиксацию.
+    # if autocommit is not False and conn.isolation_level is None:
+    #     raise ValueError("conn: isolation_level=None – автофиксация не подходит")
     #
     # with conn:
     #     row = conn.execute(

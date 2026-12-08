@@ -316,11 +316,12 @@ class TransactionTests(RegistryTestCase):
         finally:
             self.conn.execute("DROP TRIGGER block_audit")
 
-    def test_change_license_rejects_autocommit_connection(self) -> None:
+    def test_change_license_checks_transaction_mode(self) -> None:
         # При автофиксации блок with conn транзакцию не открывает: UPDATE
         # фиксируется сразу и после сбоя аудита остался бы в базе. Контракт
         # требует отвергнуть такое соединение исключением ValueError ещё
-        # до UPDATE. Атрибут autocommit появился в Python 3.12.
+        # до UPDATE, а соединение с работающими транзакциями принять.
+        # Атрибут autocommit появился в Python 3.12.
         component_id = self.insert_fixture(license_spdx="Apache-2.0")
         settings: list[dict[str, object]] = [{"isolation_level": None}]
         if sys.version_info >= (3, 12):
@@ -340,6 +341,26 @@ class TransactionTests(RegistryTestCase):
             ).fetchone()[0]
             self.assertEqual(license_now, "Apache-2.0", msg=f"соединение {options}")
             self.assertEqual(events, 0, msg=f"соединение {options}")
+
+        # При autocommit=False (Python 3.12 и новее) транзакция открыта всегда,
+        # а isolation_level не действует: такое соединение подходит и при
+        # isolation_level=None. В Python 3.11 этого режима нет.
+        if sys.version_info >= (3, 12):
+            with closing(
+                sqlite3.connect(self.db_path, autocommit=False, isolation_level=None)
+            ) as transactional_conn:
+                registry.change_license(transactional_conn, component_id, "MIT")
+            # Основное соединение видит только зафиксированные данные.
+            license_now = self.conn.execute(
+                "SELECT license_spdx FROM components WHERE id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            events = self.conn.execute(
+                "SELECT count(*) FROM audit_events WHERE component_id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            self.assertEqual(license_now, "MIT", msg="autocommit=False")
+            self.assertEqual(events, 1, msg="autocommit=False")
 
 
 class LeastPrivilegeTests(RegistryTestCase):
