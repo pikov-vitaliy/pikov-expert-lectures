@@ -169,16 +169,14 @@ def change_license(
     #     raise ValueError("conn: isolation_level=None – автофиксация не подходит")
     #
     # with conn:
-    #     row = conn.execute(
-    #         "SELECT id FROM components WHERE id = ?", (component_id,)
-    #     ).fetchone()
-    #     if row is None:
-    #         raise LookupError(f"Компонент {component_id} не найден")
-    #
-    #     conn.execute(
+    #     cursor = conn.execute(
     #         "UPDATE components SET license_spdx = ? WHERE id = ?",
     #         (new_license, component_id),
     #     )
+    #     # Число строк проверяем у самого UPDATE: отдельный SELECT перед ним
+    #     # не учитывает изменения, сделанные между двумя запросами.
+    #     if cursor.rowcount != 1:
+    #         raise LookupError(f"Компонент {component_id} не найден")
     #     conn.execute(
     #         "INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)",
     #         ("license_changed", component_id),
