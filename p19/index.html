@@ -2474,9 +2474,15 @@ try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pat
   function themeChoice() {
     if (themeValid(themeMemo)) return themeMemo.theme;
     themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
     let s = null;
-    try { s = JSON.parse(localStorage.getItem('theme') || 'null'); } catch (e) {}
-    return themeValid(s);
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
   }
   function applyTheme() {
     root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));

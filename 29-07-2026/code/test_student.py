@@ -320,7 +320,9 @@ class TransactionTests(RegistryTestCase):
         # При автофиксации блок with conn транзакцию не открывает: UPDATE
         # фиксируется сразу и после сбоя аудита остался бы в базе. Контракт
         # требует отвергнуть такое соединение исключением ValueError ещё
-        # до UPDATE, а соединение с работающими транзакциями принять.
+        # до UPDATE, а соединение, где транзакции открывает модуль sqlite3
+        # (autocommit=False или штатный режим с isolation_level не None),
+        # принять. Решение принимается по настройкам соединения.
         # Атрибут autocommit появился в Python 3.12.
         component_id = self.insert_fixture(license_spdx="Apache-2.0")
         settings: list[dict[str, object]] = [{"isolation_level": None}]

@@ -136,7 +136,8 @@ def change_license(
         raise ValueError("conn: autocommit=True – автофиксация не подходит")
     # autocommit=False: транзакция открыта всегда, isolation_level не действует.
     # LEGACY_TRANSACTION_CONTROL (-1, по умолчанию) или Python 3.11:
-    # режим задаёт isolation_level, и None означает автофиксацию.
+    # режим задаёт isolation_level: None отключает неявное начало транзакций,
+    # и отказ следует по этой настройке, даже если BEGIN выполнен явно.
     if autocommit is not False and conn.isolation_level is None:
         raise ValueError("conn: isolation_level=None – автофиксация не подходит")
 

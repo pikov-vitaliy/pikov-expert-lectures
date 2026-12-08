@@ -575,7 +575,15 @@
 
       <div class="callout warning">
         <p><strong>SQLite-особенность:</strong> <code>PRAGMA foreign_keys = ON</code> нужно включать для каждого соединения. Наличие внешнего ключа в DDL само по себе не доказывает, что он проверяется в конкретном подключении.</p>
+        <p>Команда действует, только пока на соединении нет открытой транзакции: внутри транзакции она ничего не меняет и ошибки не выдаёт. В режиме <code>sqlite3</code> по умолчанию её выполняют сразу после подключения, до первой изменяющей команды. Соединение с <code>autocommit=False</code> держит транзакцию открытой с момента подключения, поэтому его открывают с <code>autocommit=True</code>, включают внешние ключи, проверяют, что чтение <code>PRAGMA foreign_keys</code> вернуло <code>1</code>, и только потом переключают.</p>
       </div>
+
+      <div class="code-label good"><span class="dot"></span>Python 3.12 и новее: порядок включения внешних ключей</div>
+      <pre class="code"><code>conn = sqlite3.connect(db_path, autocommit=<span class="kw">True</span>)
+conn.execute(<span class="str">"PRAGMA foreign_keys = ON"</span>)
+<span class="kw">if</span> conn.execute(<span class="str">"PRAGMA foreign_keys"</span>).fetchone()[0] != 1:
+    <span class="kw">raise</span> RuntimeError(<span class="str">"Внешние ключи не включены"</span>)
+conn.autocommit = <span class="kw">False</span>  <span class="cm"># теперь транзакция открыта всегда</span></code></pre>
     </section>
 
     <section id="injection" class="section">

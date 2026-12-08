@@ -18,9 +18,15 @@
     const stored = () => {
       if (valid(memo)) return memo.theme;
       memo = null;
-      try {
-        return valid(JSON.parse(localStorage.getItem(KEY)));
-      } catch (e) { /* старое значение, другой формат или запрет хранилища */ }
+      let raw = null;
+      try { raw = localStorage.getItem(KEY); } catch (e) { return null; /* запрет хранилища */ }
+      if (raw === null) return null;
+      let saved = null;
+      try { saved = JSON.parse(raw); } catch (e) { /* старое значение или другой формат */ }
+      const theme = valid(saved);
+      if (theme) return theme;
+      // Истёкший выбор удаляется: иначе после перевода часов назад он снова вступил бы в силу
+      try { localStorage.removeItem(KEY); } catch (e) { /* хранилище недоступно: действует тема по времени */ }
       return null;
     };
     const apply = () => root.setAttribute('data-theme', stored() || (themeNight() ? 'dark' : 'light'));
