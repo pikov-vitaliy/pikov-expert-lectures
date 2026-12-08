@@ -1,6 +1,6 @@
 """Регрессионные проверки практикума.
 
-По умолчанию проверяется ``step3_student``. Только после собственной попытки
+По умолчанию проверяется ``step3_student``. Только после выполнения заданий
 открытое готовое решение можно проверить, задав переменную окружения
 ``REGISTRY_MODULE=step3_student_solution``.
 """
@@ -15,7 +15,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-MODULE_NAME = os.environ.get("REGISTRY_MODULE", "step3_student")
+MODULE_NAME = os.environ.get("REGISTRY_MODULE", "step3_student").strip()
 registry = importlib.import_module(MODULE_NAME)
 CODE_DIR = Path(__file__).resolve().parent
 SCHEMA_PATH = CODE_DIR / "schema.sql"
@@ -144,7 +144,7 @@ class SearchTests(RegistryTestCase):
         rows = registry.search_components(self.conn, "100%")
         self.assertEqual([row["name"] for row in rows], ["codec100%"])
 
-        # Подчёркивание — второй метасимвол LIKE: терм "b_c" не должен
+        # Подчёркивание – второй метасимвол LIKE: терм "b_c" не должен
         # работать как «b, любой символ, c» и находить "abXc"; находится
         # только буквальное "ab_c".
         self.insert_fixture(name="ab_c", version="3.0")
@@ -214,7 +214,7 @@ class TransactionTests(RegistryTestCase):
         self.assertEqual(audit["event_type"], "license_changed")
 
         # Второе соединение: незакоммиченная транзакция не видна
-        # другим соединениям — проверяем, что фиксация действительно была.
+        # другим соединениям – проверяем, что фиксация действительно была.
         with closing(sqlite3.connect(self.db_path)) as checker:
             persisted_license = checker.execute(
                 "SELECT license_spdx FROM components WHERE id = ?",
@@ -235,7 +235,7 @@ class TransactionTests(RegistryTestCase):
             0,
         )
         # Второе соединение: незакоммиченная транзакция не видна другим
-        # соединениям — в файле БД события аудита тоже быть не должно.
+        # соединениям – в файле БД события аудита тоже быть не должно.
         with closing(sqlite3.connect(self.db_path)) as checker:
             persisted_events = checker.execute(
                 "SELECT count(*) FROM audit_events"
@@ -244,7 +244,7 @@ class TransactionTests(RegistryTestCase):
 
         # Сценарий 2: атомарность при сбое журнала аудита. UPDATE успешен,
         # но INSERT в audit_events падает (учебный триггер имитирует отказ
-        # журнала) — изменение лицензии обязано откатиться вместе с ним.
+        # журнала) – изменение лицензии обязано откатиться вместе с ним.
         # Реализация с двумя отдельными commit здесь провалится: лицензия
         # останется изменённой без записи в аудите.
         component_id = self.insert_fixture(license_spdx="Apache-2.0")

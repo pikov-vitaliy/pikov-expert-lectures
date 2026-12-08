@@ -1838,7 +1838,7 @@ class UniversalLecturePresentationTests(unittest.TestCase):
         for path in paths:
             text = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):
-                self.assertIn("после собственной попытки", text)
+                self.assertIn("после выполнения заданий", text)
                 self.assertIn("step3_student_solution", text)
 
     def test_appsec_public_course_intros_are_not_tied_to_event_date(self) -> None:

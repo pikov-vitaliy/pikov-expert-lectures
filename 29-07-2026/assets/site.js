@@ -1,23 +1,5 @@
 (function() {
-  const root = document.documentElement;
-  const themeToggle = document.getElementById('themeToggle');
-  let stored = null;
-  try {
-    stored = localStorage.getItem('theme');
-  } catch {
-    stored = null;
-  }
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  root.setAttribute('data-theme', stored || (prefersDark ? 'dark' : 'light'));
-  themeToggle.addEventListener('click', function() {
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // Theme still changes for the current page when storage is unavailable.
-    }
-  });
+  // Тему по времени суток и кнопку ☾/☀ обслуживает assets/theme-init.js.
 
   document.getElementById('year').textContent = new Date().getFullYear();
 
@@ -61,19 +43,32 @@
 
   const tocToggle = document.getElementById('tocToggle');
   const toc = document.getElementById('toc');
+  // До 900 px оглавление – выезжающая панель. Закрытая панель получает
+  // inert: её ссылки не попадают в порядок Tab и в дерево доступности.
+  const mobileLayout = window.matchMedia('(max-width: 900px)');
+  function syncTocInert() {
+    toc.toggleAttribute('inert', mobileLayout.matches && !toc.classList.contains('open'));
+  }
   function setTocOpen(open) {
     toc.classList.toggle('open', open);
     tocToggle.setAttribute('aria-expanded', String(open));
+    syncTocInert();
   }
   tocToggle.addEventListener('click', function() {
     setTocOpen(!toc.classList.contains('open'));
   });
   tocLinks.forEach(a => {
     a.addEventListener('click', function() {
-      if (window.innerWidth <= 900) setTocOpen(false);
+      // Закрыть после перехода по ссылке, а не во время него.
+      if (mobileLayout.matches) setTimeout(function() { setTocOpen(false); }, 0);
     });
   });
   document.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape') setTocOpen(false);
+    if (event.key !== 'Escape' || !toc.classList.contains('open')) return;
+    setTocOpen(false);
+    if (mobileLayout.matches) tocToggle.focus();
   });
+  if (mobileLayout.addEventListener) mobileLayout.addEventListener('change', syncTocInert);
+  else if (mobileLayout.addListener) mobileLayout.addListener(syncTocInert);
+  syncTocInert();
 })();

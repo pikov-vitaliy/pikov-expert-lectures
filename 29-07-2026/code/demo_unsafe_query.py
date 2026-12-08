@@ -1,4 +1,4 @@
-"""ПЗ-2: изолированная демонстрация CWE-89 на вымышленных данных.
+"""Практика 2: изолированная демонстрация CWE-89 на вымышленных данных.
 
 Функция ``unsafe_search`` намеренно уязвима и существует только для сравнения.
 Не копируйте её в рабочие проекты. Командная строка использует один
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 import sys
+from contextlib import closing
 
 TRAINING_PAYLOAD = "' OR 1=1 --"
 
@@ -51,7 +52,7 @@ def safe_search(
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    with sqlite3.connect(":memory:") as connection:
+    with closing(sqlite3.connect(":memory:")) as connection:
         prepare_demo(connection)
         unsafe_rows = unsafe_search(connection, TRAINING_PAYLOAD)
         safe_rows = safe_search(connection, TRAINING_PAYLOAD)

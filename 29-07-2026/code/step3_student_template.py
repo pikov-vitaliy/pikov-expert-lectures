@@ -1,8 +1,13 @@
-"""ПЗ-3: рабочий файл слушателя — шаблон с подсказками.
+"""Шаблон с подсказками для самопроверки: готовое решение закомментировано.
 
-Реализуйте функции по контрактам ниже. Проверка:
+Рабочий файл – step3_student.py; открывайте шаблон после выполнения заданий.
+Проверка шаблона (macOS, Linux):
 
-    py -m unittest -v test_student.py
+    REGISTRY_MODULE=step3_student_template python3 -m unittest -v test_student.py
+
+или (PowerShell):
+
+    $env:REGISTRY_MODULE="step3_student_template"; py -m unittest -v test_student.py
 
 Стартовое состояние намеренно красное: функции ещё не реализованы.
 
@@ -14,7 +19,6 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-
 
 # ГОТОВОЕ РЕШЕНИЕ: _VALID_CRITICALITY = frozenset({"low", "medium", "high"})
 
@@ -30,7 +34,7 @@ def add_component(
 ) -> int:
     """Проверить поля и атомарно добавить компонент.
 
-    Пустое или пробельное ``name`` и неизвестная ``criticality`` —
+    Пустое или пробельное ``name`` и неизвестная ``criticality`` –
     ``raise ValueError`` (ещё до обращения к SQL).
     """
     raise NotImplementedError("Реализуйте add_component")
@@ -66,7 +70,7 @@ def search_components(
 ) -> list[sqlite3.Row]:
     """Найти буквальный фрагмент имени, не интерпретируя его как SQL.
 
-    Недопустимый ``limit`` (разрешено от 1 до 100) — ``raise ValueError``.
+    Недопустимый ``limit`` (разрешено от 1 до 100) – ``raise ValueError``.
     """
     raise NotImplementedError("Реализуйте search_components")
 
@@ -106,7 +110,7 @@ def list_components(
 ) -> list[sqlite3.Row]:
     """Отсортировать только по явно разрешённым столбцам.
 
-    Неизвестный ``sort_by`` — ``raise ValueError``.
+    Неизвестный ``sort_by`` – ``raise ValueError``.
     """
     raise NotImplementedError("Реализуйте list_components")
 
@@ -119,9 +123,13 @@ def list_components(
     #     ) from exc
     #
     # direction = "DESC" if descending else "ASC"
+    # # Столбец берётся из _SORT_COLUMNS, направление – из двух констант:
+    # # внешний ввод в текст SQL не попадает. Срабатывание S608/B608 на этой
+    # # сборке разобрано и помечено как ложное.
     # sql = (
-    #     "SELECT id, name, version, license_spdx, supplier, criticality "
-    #     f"FROM components ORDER BY {column} {direction}, id ASC"
+    #     "SELECT id, name, version, license_spdx, "  # noqa: S608  # nosec B608
+    #     "supplier, criticality FROM components "
+    #     f"ORDER BY {column} {direction}, id ASC"
     # )
     # return list(conn.execute(sql).fetchall())
 
@@ -133,7 +141,7 @@ def change_license(
 ) -> None:
     """В одной транзакции изменить лицензию и добавить событие аудита.
 
-    Если компонент не найден — ``raise LookupError``; событие аудита
+    Если компонент не найден – ``raise LookupError``; событие аудита
     при этом не добавляется.
     """
     raise NotImplementedError("Реализуйте change_license")

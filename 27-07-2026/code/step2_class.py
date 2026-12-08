@@ -1,15 +1,15 @@
 """Журнал учёта МНИ. Шаг 2: объектно-ориентированная модель с валидацией.
 
-Что изменилось по сравнению с шагом 1 и зачем — с точки зрения РБПО:
+Что изменилось по сравнению с шагом 1 и зачем – с точки зрения РБПО:
 
 1. Словарь -> класс `Medium`. У словаря нет схемы: опечатка в ключе
    создаёт новый ключ и молча ломает логику. У класса набор полей фиксирован.
-2. `frozen=True` — запись неизменяема после создания. Изменить учётную
+2. `frozen=True` – запись неизменяема после создания. Изменить учётную
    запись «мимо» журнала невозможно: это свойство целостности.
-3. Проверка в `__post_init__` — инвариант объекта. Невалидный объект
+3. Проверка в `__post_init__` – инвариант объекта. Невалидный объект
    просто не может существовать. Это и есть «безопасная конструкция»
    в терминах процесса 5.8 ГОСТ Р 56939-2024.
-4. Аннотации типов (`str`, `list[Medium]`) — контракт, который читает
+4. Аннотации типов (`str`, `list[Medium]`) – контракт, который читает
    и человек, и статический анализатор (mypy, ruff).
 
 Запуск:
@@ -24,12 +24,16 @@ from dataclasses import dataclass
 
 # Справочники допустимых значений. Проверка «по белому списку» (allowlist)
 # всегда надёжнее проверки «по чёрному списку» (denylist): перечислить всё
-# разрешённое реально, перечислить всё запрещённое — нет.
+# разрешённое реально, перечислить всё запрещённое – нет.
 ALLOWED_KINDS = ("USB-флеш", "HDD", "SSD", "CD/DVD", "Карта памяти")
 ALLOWED_LABELS = ("Открыто", "ДСП", "Конфиденциально")
 
-INV_PATTERN = re.compile(r"^МНИ-\d{3}$")
-OWNER_PATTERN = re.compile(r"^[А-ЯЁ][а-яё]+ [А-ЯЁ]\. ?[А-ЯЁ]\.$")
+# Шаблоны проверяются через fullmatch(): строка должна совпасть целиком.
+# С match() и якорем «$» прошла бы и строка с завершающим переводом строки,
+# а \d принял бы любые десятичные цифры Юникода. Поэтому в номере явно
+# перечислен допустимый алфавит: только «МНИ-» и три цифры 0–9.
+INV_PATTERN = re.compile(r"МНИ-[0-9]{3}")
+OWNER_PATTERN = re.compile(r"[А-ЯЁ][а-яё]+ [А-ЯЁ]\. ?[А-ЯЁ]\.")
 
 
 class ValidationError(ValueError):
@@ -46,7 +50,7 @@ class Medium:
     owner: str
 
     def __post_init__(self) -> None:
-        if not INV_PATTERN.match(self.inv):
+        if not INV_PATTERN.fullmatch(self.inv):
             raise ValidationError(
                 f"Инвентарный номер {self.inv!r} не соответствует шаблону МНИ-NNN"
             )
@@ -58,7 +62,7 @@ class Medium:
             raise ValidationError(
                 f"Гриф {self.label!r} не входит в справочник: {', '.join(ALLOWED_LABELS)}"
             )
-        if not OWNER_PATTERN.match(self.owner):
+        if not OWNER_PATTERN.fullmatch(self.owner):
             raise ValidationError(
                 f"ФИО {self.owner!r} должно иметь вид «Фамилия И. О.»"
             )
@@ -71,7 +75,7 @@ class Journal:
         self._records: list[Medium] = []
 
     def add(self, medium: Medium) -> None:
-        """Добавить носитель. Повторный инвентарный номер — ошибка."""
+        """Добавить носитель. Повторный инвентарный номер – ошибка."""
         if any(record.inv == medium.inv for record in self._records):
             raise ValidationError(f"Инвентарный номер {medium.inv} уже есть в журнале")
         self._records.append(medium)
@@ -106,7 +110,7 @@ def show(journal: Journal) -> None:
 
 
 if __name__ == "__main__":
-    # Windows-консоль по умолчанию работает не в UTF-8 — см. пояснение в step1_list.py.
+    # Windows-консоль по умолчанию работает не в UTF-8 – см. пояснение в step1_list.py.
     sys.stdout.reconfigure(encoding="utf-8")
 
     journal = Journal()
@@ -118,9 +122,9 @@ if __name__ == "__main__":
 
     print("\nПоиск «Иванова»:")
     for record in journal.find("Иванова"):
-        print(" ", record.inv, "—", record.kind)
+        print(" ", record.inv, "–", record.kind)
 
-    # Дальше — три попытки создать заведомо неверные данные.
+    # Дальше – три попытки создать заведомо неверные данные.
     # Каждая обязана завершиться ValidationError: это и есть работающий контроль.
     print("\nПроверка контроля ввода:")
     for bad_args in (

@@ -1,13 +1,19 @@
 """Тесты журнала учёта МНИ.
 
-Два вида тестов и разница между ними — главная мысль пятой пары:
+Два вида тестов и разница между ними – главная мысль пятой пары:
 
   * ФУНКЦИОНАЛЬНЫЕ тесты проверяют, что программа делает то, что должна.
   * РЕГРЕССИОННЫЕ ТЕСТЫ БЕЗОПАСНОСТИ проверяют, что программа НЕ делает того,
-    чего не должна. Каждый такой тест — это память об уже найденной
-    уязвимости. Пока тест зелёный, дефект не может вернуться в код
-    незамеченным. Это процесс 5.18 ГОСТ Р 56939-2024 в самом дешёвом
-    исполнении: одна функция вместо целого регламента.
+    чего не должна. Каждый такой тест – память об уже найденной уязвимости:
+    он проверяет заданный сценарий при каждом запуске, и пока тест зелёный,
+    этот сценарий не вернётся незамеченным. Другие пути к тому же дефекту
+    тест не закрывает.
+
+По ГОСТ Р 56939-2024 такие тесты входят в функциональное тестирование
+(5.18). Д3 и Д4 имитируют действия нарушителя, поэтому относятся ещё и
+к нефункциональному тестированию (5.19.2.4); Д1 и Д2 – проверки реализации
+системы управления секретами (примечание к 5.19.2.1). Процесс 5.18 требует
+ещё плана и отчётов о тестировании (5.18.2.1, 5.18.2.2): тесты их не заменяют.
 
 Запуск без установки чего-либо (unittest входит в стандартную библиотеку):
     py -m unittest -v test_journal.py
@@ -20,19 +26,30 @@ from __future__ import annotations
 
 import logging
 import os
+import tempfile
 import unittest
+from pathlib import Path
 
 import step3_fixed
 from step2_class import Journal, Medium, ValidationError
 
 # Тестовое значение, а не секрет: оно не даёт доступа ни к чему и существует
 # только внутри этого файла. Анализатор безопасности об этом знать не может,
-# поэтому исключение оформляется явно — с указанием конкретного правила.
+# поэтому исключение оформляется явно – с указанием конкретного правила.
 #
 # Так и выглядит правильная работа с находками SAST: не «отключить проверку»,
 # а точечно обосновать каждый случай прямо в коде. Исключение без указания
-# правила (просто `# nosec`) глушит вообще всё в строке — так делать нельзя.
+# правила (просто `# nosec`) глушит вообще всё в строке – так делать нельзя.
 TEST_TOKEN = "test-token-do-not-use-in-production"  # nosec B105
+
+# Ожидаемое содержимое отчёта export_report: по строке на запись, поля через
+# табуляцию, кодировка UTF-8. Порядок строк тест не проверяет.
+EXPECTED_REPORT_LINES = [
+    "МНИ-001\tUSB-флеш\tОткрыто\tИванова А. П.",
+    "МНИ-002\tHDD\tОткрыто\tПетров С. И.",
+    "МНИ-003\tSSD\tКонфиденциально\tСидорова М. К.",
+    "МНИ-004\tUSB-флеш\tКонфиденциально\tКузнецов Д. А.",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -47,8 +64,15 @@ class TestMediumValidation(unittest.TestCase):
         self.assertEqual(medium.label, "ДСП")
 
     def test_bad_inventory_number_is_rejected(self) -> None:
-        with self.assertRaises(ValidationError):
-            Medium("XYZ-999", "USB-флеш", "ДСП", "Иванова А. П.")
+        """Номер – строго «МНИ-» и три цифры 0–9, без лишних символов.
+
+        Среди проверок – завершающий перевод строки и цифры другой
+        письменности: match() с якорем «$» и класс \\d пропускали их.
+        """
+        for inv in ("XYZ-999", "МНИ-001\n", "МНИ-٠٠١", "МНИ-0001"):
+            with self.subTest(inv=inv):
+                with self.assertRaises(ValidationError):
+                    Medium(inv, "USB-флеш", "ДСП", "Иванова А. П.")
 
     def test_kind_outside_reference_is_rejected(self) -> None:
         with self.assertRaises(ValidationError):
@@ -102,7 +126,7 @@ class TestSecurityRegressions(unittest.TestCase):
     """Каждый тест закрывает конкретный дефект из step3_defect.py.
 
     Проверяемый модуль вынесен в атрибут `module`. Здесь он равен эталону
-    step3_fixed — эти тесты показывают, как выглядит зелёный результат.
+    step3_fixed – эти тесты показывают, как выглядит зелёный результат.
     Файл test_student.py наследует этот же класс и подменяет `module`
     на ваш step3_student.py, ничего не переписывая.
     """
@@ -112,6 +136,17 @@ class TestSecurityRegressions(unittest.TestCase):
     def setUp(self) -> None:
         os.environ["MEDIA_JOURNAL_ADMIN_TOKEN"] = TEST_TOKEN
         self.connection = self.module.connect()
+
+        # Выгрузка во время тестов идёт во временный каталог, а не в code/export.
+        # Каталог выгрузки вложен на два уровня: даже если проверка пути
+        # в проверяемом файле ещё не исправлена, «..\..» из тестов Д4
+        # не выйдет за пределы временного каталога.
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.sandbox = Path(temp.name).resolve()
+        (self.sandbox / "a" / "b").mkdir(parents=True)
+        self.addCleanup(setattr, self.module, "EXPORT_DIR", self.module.EXPORT_DIR)
+        self.module.EXPORT_DIR = self.sandbox / "a" / "b" / "export"
 
     def tearDown(self) -> None:
         self.connection.close()
@@ -124,41 +159,86 @@ class TestSecurityRegressions(unittest.TestCase):
         self.assertEqual(leaked, [], "Утекли записи с грифом «Конфиденциально»")
 
     def test_d3_public_search_never_returns_confidential(self) -> None:
-        """Д3: инвариант функции — при ЛЮБОМ вводе только гриф «Открыто»."""
+        """Д3: инвариант функции – при ЛЮБОМ вводе только гриф «Открыто».
+
+        Вторая половина теста – обратная сторона того же исправления:
+        фамилия с апострофом ищется как обычный текст. Вырезание кавычек
+        из ввода вместо параметризованного запроса эту проверку не пройдёт.
+        """
         for payload in ("", "'", "' OR 1=1 --", "%", "_", "Сидорова", "МНИ-003"):
             with self.subTest(payload=payload):
                 rows = self.module.find_public(self.connection, payload)
                 labels = {row[2] for row in rows}
                 self.assertTrue(labels <= {"Открыто"}, f"Вернулись грифы: {labels}")
 
+        self.connection.execute(
+            "INSERT INTO media (inv, kind, label, owner) VALUES (?, ?, ?, ?)",
+            ("МНИ-005", "HDD", "Открыто", "О'Нил Д. А."),
+        )
+        rows = self.module.find_public(self.connection, "О'Нил")
+        self.assertEqual(
+            [row[0] for row in rows], ["МНИ-005"], "Фамилия с апострофом не находится"
+        )
+
     def test_d4_path_traversal_is_rejected(self) -> None:
-        """Д4 / CWE-22: имя файла с «..» должно быть отклонено."""
+        """Д4 / CWE-22: имя файла, выводящее за каталог выгрузки, отклоняется.
+
+        Последняя нагрузка – абсолютный путь без «..». Проверка текста
+        на «..» его пропустит, проверка итогового пути – нет.
+        """
+        outside = self.sandbox / "a" / "absolute.txt"
         for payload in (
             "../секрет.txt",
             "../../секрет.txt",
             "..\\..\\секрет.txt",
             "подкаталог/../../секрет.txt",
+            str(outside),
         ):
             with self.subTest(payload=payload):
                 with self.assertRaises(ValueError):
                     self.module.export_report(self.connection, payload)
+        self.assertFalse(outside.exists(), "Файл записан за пределами каталога выгрузки")
 
     def test_d4_normal_filename_stays_inside_export_dir(self) -> None:
-        """Д4: обычное имя файла по-прежнему работает."""
+        """Д4: обычное имя файла работает – отчёт записан внутри каталога выгрузки.
+
+        Проверяется сам файл и его содержимое, а не только возвращённый путь:
+        функция, которая вычисляет правильный путь и ничего не записывает,
+        этот тест не пройдёт.
+        """
         path = self.module.export_report(self.connection, "report.txt")
-        self.assertTrue(path.is_relative_to(self.module.EXPORT_DIR.resolve()))
+        self.assertTrue(
+            path.is_relative_to(self.module.EXPORT_DIR.resolve()),
+            f"Отчёт вне каталога выгрузки: {path}",
+        )
+        self.assertTrue(path.is_file(), "Файл отчёта не создан")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(sorted(lines), sorted(EXPECTED_REPORT_LINES))
 
     def test_d1_token_is_not_hardcoded(self) -> None:
-        """Д1 / CWE-798: значение токена берётся из окружения."""
+        """Д1 / CWE-798: токен берётся только из окружения.
+
+        Значение приходит из окружения; без переменной окружения функция
+        останавливает программу, а не подставляет значение по умолчанию;
+        учебного токена из образца в исходном тексте нет.
+        """
+        get_admin_token = self.module.get_admin_token
         os.environ["MEDIA_JOURNAL_ADMIN_TOKEN"] = "another-token"  # nosec B105
-        self.assertEqual(self.module.get_admin_token(), "another-token")
+        self.assertEqual(get_admin_token(), "another-token")
+
+        del os.environ["MEDIA_JOURNAL_ADMIN_TOKEN"]
+        with self.assertRaises((RuntimeError, KeyError)):
+            get_admin_token()
+
+        source = Path(self.module.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("s3cr3t-admin", source, "В исходном тексте остался токен из образца")
 
     def test_d2_token_is_not_written_to_log(self) -> None:
         """Д2 / CWE-532: в журнале нет ни токена, ни чего-либо от него производного.
 
         Проверять только полное совпадение недостаточно. Утечка длины отсекает
         большую часть пространства перебора, а два известных символа с каждого
-        конца — почти всё остальное. Поэтому тест запрещает и префикс,
+        конца – почти всё остальное. Поэтому тест запрещает и префикс,
         и суффикс, и длину.
         """
         with self.assertLogs(level=logging.INFO) as captured:
@@ -180,7 +260,7 @@ class TestSecurityRegressions(unittest.TestCase):
         """Д2: маска обязана быть одинаковой для любых разных секретов."""
         first = self.module.mask("short")
         second = self.module.mask("a-much-longer-secret-value-here")
-        self.assertEqual(first, second, "Маска зависит от секрета — это утечка")
+        self.assertEqual(first, second, "Маска зависит от секрета – это утечка")
         self.assertNotIn("5", first, "В маске видна длина")
 
     def test_login_rejects_wrong_token(self) -> None:

@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest import mock
 
 import demo_unsafe_query
 import step1_schema
@@ -34,6 +35,51 @@ class SchemaExampleTests(unittest.TestCase):
             db_path.touch()
             with self.assertRaises(FileExistsError):
                 step1_schema.build_database(db_path)
+
+    def test_build_database_keeps_file_created_by_another_process(self) -> None:
+        # Гонка двух запусков: проверка «файла нет» уже пройдена, а другой
+        # процесс успел создать файл. Резервирование имени должно отказать
+        # и оставить чужой файл без изменений.
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "components.db"
+            db_path.write_bytes(b"data of another process")
+            with mock.patch.object(Path, "exists", return_value=False):
+                with self.assertRaises(FileExistsError):
+                    step1_schema.build_database(db_path)
+            self.assertEqual(db_path.read_bytes(), b"data of another process")
+
+    def test_build_database_failure_removes_only_its_own_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Сбой при заполнении: недостроенный файл этого запуска удаляется.
+            db_path = Path(tmp) / "components.db"
+            broken_seed = Path(tmp) / "broken_seed.sql"
+            broken_seed.write_text(
+                "INSERT INTO missing_table VALUES (1);", encoding="utf-8"
+            )
+            with mock.patch.object(step1_schema, "SEED_PATH", broken_seed):
+                with self.assertRaises(sqlite3.OperationalError):
+                    step1_schema.build_database(db_path)
+            self.assertFalse(db_path.exists())
+            self.assertTrue(broken_seed.is_file())
+
+            # Пока шла сборка, другой процесс заменил файл по тому же пути.
+            # После сбоя чужой файл должен остаться нетронутым.
+            other_path = Path(tmp) / "other.db"
+            foreign = Path(tmp) / "foreign.db"
+
+            def replace_and_fail(*_args: object, **_kwargs: object) -> None:
+                # Чужой файл создаётся рядом и встаёт на место заменой. Оба
+                # файла существуют одновременно, поэтому номера файлов (inode)
+                # заведомо разные. При удалении и повторном создании ОС может
+                # выдать новому файлу прежний номер, и тест стал бы случайным.
+                foreign.write_bytes(b"data of another process")
+                foreign.replace(other_path)
+                raise sqlite3.OperationalError("simulated failure")
+
+            with mock.patch.object(step1_schema.sqlite3, "connect", replace_and_fail):
+                with self.assertRaises(sqlite3.OperationalError):
+                    step1_schema.build_database(other_path)
+            self.assertEqual(other_path.read_bytes(), b"data of another process")
 
 
 class InjectionDemoTests(unittest.TestCase):

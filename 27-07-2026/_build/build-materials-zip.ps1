@@ -48,7 +48,12 @@ $manifest = [ordered]@{
     'code\languages\copy_name.asm'  = 'code\languages\copy_name.asm'
     'code\languages\CopyName.pas'   = 'code\languages\CopyName.pas'
     'code\languages\CopyName.cs'    = 'code\languages\CopyName.cs'
+    'code\languages\CopyName.csproj' = 'code\languages\CopyName.csproj'
     'code\languages\copy_name.py'   = 'code\languages\copy_name.py'
+    'code\languages\task_copy_name.asm' = 'code\languages\task_copy_name.asm'
+    'code\languages\TaskCopyName.pas'   = 'code\languages\TaskCopyName.pas'
+    'code\languages\csharp_task\TaskCopyName.cs'     = 'code\languages\csharp_task\TaskCopyName.cs'
+    'code\languages\csharp_task\TaskCopyName.csproj' = 'code\languages\csharp_task\TaskCopyName.csproj'
 }
 
 # --- Проверка 1: каждый файл списка существует и это обычный файл ----------
@@ -67,12 +72,12 @@ foreach ($entry in $manifest.GetEnumerator()) {
 # Если кто-то положит в code/ или materials/ новый файл, сборка остановится,
 # и его придётся осознанно внести в список либо убрать. Именно это и нужно:
 # случайный .env или база не уедут слушателю молча.
-$ignorableDirs = @('__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache', 'export', '.venv', 'venv', '.git')
+$ignorableDirs = @('__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache', 'export', '.venv', 'venv', '.git', 'bin', 'obj')
 
 # Типы, которые политика репозитория и так держит вне публикации
 # («High-risk distributables pending explicit redistribution review» в
 # .gitignore). Попасть в архив они не могут ни при каких условиях, поэтому
-# сборку из-за них не роняем — но и молчать нельзя: о каждом таком файле
+# сборку из-за них не роняем – но и молчать нельзя: о каждом таком файле
 # сообщаем, чтобы он не остался незамеченным в каталоге лекции.
 $policyExcludedExtensions = @('.pdf', '.pptx', '.docx', '.xlsx', '.eps', '.zip')
 $generatedReadFirstHtml = ((1095, 1080, 1090, 1072, 1090, 1100, 45, 1087, 1077, 1088, 1074, 1099, 1084 | ForEach-Object { [char]$_ }) -join '') + '.html'

@@ -1,59 +1,34 @@
-# Unit Tests for build_database Function
+# Тесты функции build_database
 
-This document describes the unit tests created for the [build_database](step1_schema.py) function in [step1_schema.py](step1_schema.py).
+`test_step1_schema.py` проверяет функцию `build_database` из [step1_schema.py](step1_schema.py). Тесты написаны для pytest из `requirements-dev.txt` и в архив для слушателя не входят. Проверки атомарного резервирования имени и удаления только своего файла находятся в `test_examples.py`.
 
-## Overview
+## Что делает build_database
 
-The [build_database](step1_schema.py) function is responsible for creating a new SQLite database with the following characteristics:
-- Creates a new database file at a specified path
-- Does not overwrite existing files (raises `FileExistsError` if file exists)
-- Creates parent directories if they don't exist
-- Sets up PRAGMA settings for security
-- Executes schema and seed SQL scripts
-- Properly handles cleanup if errors occur during creation
+- создаёт новый файл БД; имя резервируется атомарно, поэтому существующий файл не перезаписывается, а функция завершается `FileExistsError`;
+- при необходимости создаёт родительские каталоги;
+- в своём соединении включает `PRAGMA foreign_keys = ON` и `PRAGMA trusted_schema = OFF`;
+- выполняет `schema.sql` и `seed.sql`;
+- при ошибке удаляет только файл, созданный этим запуском.
 
-## Test Suite
+## Тесты
 
-The test suite includes the following tests:
+1. `test_build_database_creates_new_db` – файл создан, обе таблицы и четыре записи из `seed.sql` на месте.
+2. `test_build_database_raises_error_if_exists` – для существующего пути возникает `FileExistsError` с путём в сообщении.
+3. `test_build_database_creates_parent_dirs` – недостающие каталоги создаются.
+4. `test_build_database_cleanup_on_error` – после сбоя чтения SQL-файла недостроенная БД удаляется.
+5. `test_build_database_with_string_path` – путь можно передать строкой.
+6. `test_build_database_schema_structure` – в таблицах есть все ожидаемые столбцы.
+7. `test_build_database_foreign_key_constraint` – при включённых внешних ключах событие аудита без компонента не сохраняется.
 
-### 1. test_build_database_creates_new_db()
-Verifies that the function creates a new database file with the correct schema and seeded data.
+## Настройки соединения
 
-### 2. test_build_database_raises_error_if_exists()
-Ensures that the function raises a `FileExistsError` when trying to create a database at an existing file path.
+`foreign_keys` и `trusted_schema` относятся к соединению. Явно задайте `PRAGMA foreign_keys = ON` и `PRAGMA trusted_schema = OFF`; фактические значения можно прочитать одноимёнными PRAGMA. Внешние ключи проверяются только в том соединении, где они включены.
 
-### 3. test_build_database_creates_parent_dirs()
-Confirms that parent directories are created if they don't exist.
+## Запуск
 
-### 4. test_build_database_cleanup_on_error()
-Tests that the function properly cleans up the database file if an error occurs during creation.
+Из папки `code`:
 
-### 5. test_build_database_with_string_path()
-Verifies that the function works correctly with both `Path` objects and string paths.
-
-### 6. test_build_database_schema_structure()
-Validates that the database has the correct table structure with all expected columns.
-
-### 7. test_build_database_foreign_key_constraint()
-Tests that foreign key constraints work correctly when explicitly enabled.
-
-## Important Notes
-
-- PRAGMA settings like `foreign_keys` and `trusted_schema` are session-specific and default to 0 in new connections.
-- Foreign key constraints need to be explicitly enabled with `PRAGMA foreign_keys = ON` for each connection.
-- The function properly handles file cleanup if errors occur during database creation.
-- Parent directory creation is handled automatically with `mkdir(parents=True, exist_ok=True)`.
-
-## Running the Tests
-
-To run these tests, execute:
-
-```bash
-python -m pytest test_step1_schema.py -v
-```
-
-Or run the test file directly:
-
-```bash
-python test_step1_schema.py
+```text
+py -m pytest -q test_step1_schema.py          (Windows)
+python3 -m pytest -q test_step1_schema.py     (macOS)
 ```

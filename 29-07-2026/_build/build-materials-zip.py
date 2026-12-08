@@ -1,4 +1,4 @@
-"""Build a deterministic, student-only materials.zip for 29.07.2026."""
+"""Build a deterministic, student-only materials.zip for secure-sql."""
 
 from __future__ import annotations
 
@@ -12,17 +12,20 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "materials.zip"
 MANIFEST = ROOT / "_build" / "materials-zip-manifest.txt"
-FIXED_TIME = (2026, 7, 29, 0, 0, 0)
+# Нейтральная метка времени: минимальная дата формата ZIP, не связанная
+# с проведением занятия. Одинакова при каждой сборке.
+FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 
 # (source path relative to ROOT, archive path)
-# og-image.png намеренно не входит: это превью для соцсетей размером ~1.1 МБ
-# (96% веса архива), офлайн-странице оно не нужно.
+# og-image.png намеренно не входит: это превью для соцсетей, офлайн-странице
+# оно не нужно.
 # assets/metrika.js тоже не входит: офлайн-копия не должна обращаться к
 # Яндекс Метрике (url страницы file:/// содержит локальный путь студента);
 # ссылки на счётчик вырезаются из index.html функцией strip_metrika().
 FILES = (
     ("index.html", "index.html"),
     ("assets/site.css", "assets/site.css"),
+    ("assets/theme-init.js", "assets/theme-init.js"),
     ("assets/site.js", "assets/site.js"),
     ("materials/ЧИТАТЬ-ПЕРВЫМ.md", "ЧИТАТЬ-ПЕРВЫМ.md"),
     ("materials/ЧИТАТЬ-ПЕРВЫМ-Mac.md", "ЧИТАТЬ-ПЕРВЫМ-Mac.md"),

@@ -3,13 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+  /* Тема по времени суток: с 20:00 до 07:00 тёмная, днём светлая.
+     Ручной выбор кнопкой ☾/☀ действует до ближайшей смены дня и ночи. */
+  (function () {
+    const KEY = 'theme';
+    const root = document.documentElement;
+    const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+    const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+    // Выбор, который не удалось записать в localStorage, держится в памяти страницы до того же срока
+    let memo = null;
+    const valid = (s) => s && (s.theme === 'dark' || s.theme === 'light') && typeof s.until === 'number' && s.until > Date.now() ? s.theme : null;
+    const stored = () => {
+      if (valid(memo)) return memo.theme;
+      memo = null;
+      try {
+        return valid(JSON.parse(localStorage.getItem(KEY)));
+      } catch (e) { /* старое значение, другой формат или запрет хранилища */ }
+      return null;
+    };
+    const apply = () => root.setAttribute('data-theme', stored() || (themeNight() ? 'dark' : 'light'));
+    const toggle = () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      const choice = { theme: next, until: themeUntil() };
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem(KEY, JSON.stringify(choice)); memo = null; } catch (e) { memo = choice; }
+    };
+    apply();
+    setInterval(apply, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
+    window.pageTheme = { apply, toggle };
+  })();
+  </script>
   <meta name="description" content="Доступный визуальный конспект о переходе от работающего кода к проверяемому выпуску: Secure SDLC, языки, дефекты и quality gates.">
   <meta name="author" content="Пиков Виталий Александрович">
   <link rel="canonical" href="https://secure-lifecycle.pikov.expert/materials/from-working-code-to-shippable-product.html">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308111f'/%3E%3Cpath d='M18 20h28v24H18z' fill='none' stroke='%2372e39a' stroke-width='5'/%3E%3Cpath d='m27 28-6 4 6 4m10-8 6 4-6 4' fill='none' stroke='%23f4f7fb' stroke-width='3'/%3E%3C/svg%3E">
-  <title>From Working Code to Shippable Product — доступный конспект</title>
+  <title>From Working Code to Shippable Product – доступный конспект</title>
   <style>
     :root {
+      color-scheme: light;
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #e9eff6;
+      --text: #0f1b2d;
+      --muted: #334155;
+      --line: #c3d0de;
+      --accent: #047857;
+      --accent-2: #1d4ed8;
+      --warning: #b45309;
+      --label-ink: #ffffff;
+      --skip-ink: #ffffff;
+      --code: #0b3a5b;
+      --page-bg: radial-gradient(circle at 82% 4%, rgba(37, 99, 235, .08), transparent 26rem), linear-gradient(180deg, #f6f8fb 0%, #edf2f8 100%);
+      --nav-bg: rgba(246, 248, 251, .94);
+      --card-bg: linear-gradient(145deg, #ffffff, #f2f6fb);
+      --note-bg: rgba(180, 83, 9, .08);
+      --good-bg: rgba(4, 120, 87, .08);
+      --max: 1120px;
+    }
+    :root[data-theme="dark"] {
       color-scheme: dark;
       --bg: #08111f;
       --surface: #0f2036;
@@ -20,16 +73,22 @@
       --accent: #72e39a;
       --accent-2: #8dc8ff;
       --warning: #ffd27a;
-      --max: 1120px;
+      --label-ink: #07140b;
+      --skip-ink: #101820;
+      --code: #d7f3ff;
+      --page-bg: radial-gradient(circle at 82% 4%, rgba(67, 147, 214, .18), transparent 26rem), linear-gradient(180deg, #08111f 0%, #0a1728 100%);
+      --nav-bg: rgba(8, 17, 31, .94);
+      --card-bg: linear-gradient(145deg, rgba(21, 43, 70, .92), rgba(15, 32, 54, .82));
+      --note-bg: rgba(255, 210, 122, .08);
+      --good-bg: rgba(114, 227, 154, .08);
     }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background:
-        radial-gradient(circle at 82% 4%, rgba(67, 147, 214, .18), transparent 26rem),
-        linear-gradient(180deg, #08111f 0%, #0a1728 100%);
+      background: var(--page-bg);
+      background-color: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       font-size: clamp(1rem, .35vw + .95rem, 1.2rem);
@@ -41,16 +100,39 @@
       position: absolute;
       left: -9999px;
       top: 1rem;
-      z-index: 10;
+      z-index: 30;
       padding: .7rem 1rem;
       background: var(--warning);
-      color: #101820;
+      color: var(--skip-ink);
       border-radius: .5rem;
       font-weight: 800;
     }
     .skip-link:focus { left: 1rem; }
+    .theme-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--text);
+      font: 1.3rem/1 "Segoe UI Symbol", "DejaVu Sans", system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+    .theme-toggle:focus-visible { outline: 3px solid var(--warning); outline-offset: 3px; }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: inline; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
     .page-header, main, .page-footer { width: min(calc(100% - 2rem), var(--max)); margin-inline: auto; }
     .page-header { padding: clamp(3rem, 8vw, 7rem) 0 2.4rem; }
+    .back-link { display: inline-block; margin-bottom: 1.2rem; font-weight: 700; }
     .eyebrow { color: var(--accent); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
     h1 { max-width: 16ch; margin: .35rem 0 1rem; font-size: clamp(2.4rem, 7vw, 5.7rem); letter-spacing: -.04em; }
@@ -69,19 +151,19 @@
       font-size: .86rem;
       font-weight: 750;
     }
-    .label { color: #07140b; background: var(--accent); border-color: var(--accent); }
+    .label { color: var(--label-ink); background: var(--accent); border-color: var(--accent); }
     nav {
       position: sticky;
       top: 0;
       z-index: 5;
       border-block: 1px solid var(--line);
-      background: rgba(8, 17, 31, .94);
+      background: var(--nav-bg);
       backdrop-filter: blur(12px);
     }
     nav ul {
       width: min(calc(100% - 2rem), var(--max));
       margin: 0 auto;
-      padding: .7rem 0;
+      padding: .7rem 3.5rem .7rem 0;
       display: flex;
       gap: .55rem;
       list-style: none;
@@ -109,7 +191,7 @@
       padding: 1.1rem 1.2rem;
       border: 1px solid var(--line);
       border-radius: 1rem;
-      background: linear-gradient(145deg, rgba(21, 43, 70, .92), rgba(15, 32, 54, .82));
+      background: var(--card-bg);
     }
     .card h3 { margin: 0 0 .5rem; }
     .card p { margin: 0; }
@@ -118,20 +200,21 @@
     .flow i { color: var(--accent); font-style: normal; font-weight: 900; }
     .evidence { columns: 2; column-gap: 2rem; padding-left: 1.25rem; }
     .evidence li { break-inside: avoid; margin: 0 0 .45rem; }
-    .note { margin: 1.25rem 0; padding: 1rem 1.2rem; border-left: .3rem solid var(--warning); background: rgba(255, 210, 122, .08); color: var(--text); }
-    .good { border-left-color: var(--accent); background: rgba(114, 227, 154, .08); }
+    .note { margin: 1.25rem 0; padding: 1rem 1.2rem; border-left: .3rem solid var(--warning); background: var(--note-bg); color: var(--text); }
+    .good { border-left-color: var(--accent); background: var(--good-bg); }
     .table-wrap { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; margin: 1.3rem 0; }
     table { width: 100%; border-collapse: collapse; min-width: 42rem; }
     caption { text-align: left; color: var(--muted); margin-bottom: .65rem; }
     th, td { padding: .8rem; text-align: left; vertical-align: top; border: 1px solid var(--line); }
     th { background: var(--surface-2); }
-    code { color: #d7f3ff; font-family: ui-monospace, "Cascadia Code", monospace; }
+    code { color: var(--code); font-family: ui-monospace, "Cascadia Code", monospace; }
     .provenance {
       margin-top: 4rem;
       padding: clamp(1.2rem, 3vw, 2rem);
       border: 1px solid var(--line);
       border-radius: 1rem;
       background: var(--surface);
+      scroll-margin-top: 5rem;
     }
     .provenance li { margin-bottom: .65rem; }
     .page-footer { padding: 1rem 0 3rem; color: var(--muted); }
@@ -146,9 +229,15 @@
     }
 
     @media print {
-      :root { color-scheme: light; }
+      :root, :root[data-theme="dark"] {
+        color-scheme: light;
+        --bg: #ffffff; --surface: #ffffff; --surface-2: #eef2f6; --text: #111111;
+        --muted: #333333; --line: #bbbbbb; --accent: #075a31; --accent-2: #075a31;
+        --warning: #8a4b00; --label-ink: #ffffff; --code: #0b3a5b;
+        --page-bg: #ffffff; --card-bg: #ffffff; --note-bg: #ffffff; --good-bg: #ffffff;
+      }
       body { background: #fff; color: #111; font-size: 11pt; }
-      nav, .skip-link { display: none; }
+      nav, .skip-link, .theme-toggle { display: none; }
       .page-header, main, .page-footer { width: 100%; }
       .page-header { padding-top: 0; }
       .topic { break-inside: avoid; grid-template-columns: 10% 1fr; padding: 1.2rem 0; border-color: #bbb; }
@@ -160,25 +249,34 @@
 </head>
 <body>
   <a class="skip-link" href="#content">Перейти к содержанию</a>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему" title="Переключить тему"><span class="icon-moon" aria-hidden="true">☾</span><span class="icon-sun" aria-hidden="true">☀</span></button>
   <header class="page-header">
+    <a class="back-link" href="../index.html">Вернуться к лекции</a>
     <div class="eyebrow">Secure SDLC · визуальный конспект</div>
     <h1><span lang="en">From Working Code to Shippable Product</span></h1>
     <p class="lead">Как перейти от «код запускается» к выпуску, для которого есть проверяемые требования, результаты контроля и воспроизводимые свидетельства.</p>
     <div class="meta">
-      <span class="chip">Автор: В.А. Пиков</span>
+      <span class="chip">Автор: В. А. Пиков</span>
       <span class="chip">14 смысловых экранов</span>
       <span class="chip">HTML · текст доступен поиску и экранным дикторам</span>
     </div>
   </header>
 
-  <nav aria-label="Навигация по конспекту">
+  <nav aria-label="Оглавление конспекта">
     <ul>
-      <li><a href="#proofs">Свидетельства</a></li>
-      <li><a href="#cycles">Цикл</a></li>
-      <li><a href="#layers">Слои</a></li>
-      <li><a href="#memory">Память</a></li>
-      <li><a href="#defects">Дефекты</a></li>
-      <li><a href="#tools">Инструменты</a></li>
+      <li><a href="#proofs">01 Свидетельства</a></li>
+      <li><a href="#cycles">02 Цикл</a></li>
+      <li><a href="#early">03 Раннее исправление</a></li>
+      <li><a href="#xp">04 Практики XP</a></li>
+      <li><a href="#layers">05 Слои</a></li>
+      <li><a href="#language">06 Язык</a></li>
+      <li><a href="#memory">07 Память</a></li>
+      <li><a href="#defects">08 Дефекты</a></li>
+      <li><a href="#rules">09 Правило «никогда»</a></li>
+      <li><a href="#states">10 Валидное состояние</a></li>
+      <li><a href="#tools">11 Инструменты</a></li>
+      <li><a href="#gates">12 Quality gates</a></li>
+      <li><a href="#shift-left">13 Shift left</a></li>
       <li><a href="#sources">Источники</a></li>
     </ul>
   </nav>
@@ -188,8 +286,8 @@
       <div class="topic-number" aria-hidden="true">01</div>
       <div class="topic-body">
         <span class="label">Авторская модель</span>
-        <h2 id="proofs-title">Работающий код — одно из 14 свидетельств</h2>
-        <p>В учебной модели выпуск описывают 14 элементов свидетельств. Сам работающий код — только один элемент; ещё 13 можно полностью или частично собирать и проверять автоматикой. Финальное решение о выпуске и принятии риска остаётся за ответственными людьми.</p>
+        <h2 id="proofs-title">Работающий код – одно из 14 свидетельств</h2>
+        <p>В учебной модели выпуск описывают 14 элементов свидетельств. Сам работающий код – только один элемент; ещё 13 можно полностью или частично собирать и проверять автоматикой. Финальное решение о выпуске и принятии риска остаётся за ответственными людьми.</p>
         <ol class="evidence">
           <li>требования, включая требования безопасности;</li>
           <li>модель угроз;</li>
@@ -231,7 +329,7 @@
           <article class="card"><h3>До реализации</h3><p>Меняется требование, интерфейс или решение модели угроз, пока от него ещё мало зависимостей.</p></article>
           <article class="card"><h3>После выпуска</h3><p>Нужно учитывать миграцию, совместимость, эксплуатацию, уведомления, исправление уже поставленных копий и повторную проверку.</p></article>
         </div>
-        <p class="note"><strong>Оговорка.</strong> «Минуты против месяцев» на исходном слайде — иллюстрация накопления зависимостей, а не универсальный коэффициент стоимости. Иногда позднее исправление действительно дешевле; решение принимают по риску и фактической цене изменения.</p>
+        <p class="note"><strong>Оговорка.</strong> Шкала «минуты против месяцев» из раздела 03 лекции – иллюстрация накопления зависимостей, а не универсальный коэффициент стоимости. Иногда позднее исправление действительно дешевле; решение принимают по риску и фактической цене изменения.</p>
       </div>
     </section>
 
@@ -239,7 +337,7 @@
       <div class="topic-number" aria-hidden="true">04</div>
       <div class="topic-body">
         <h2 id="xp-title">Практики XP пережили ярлык методологии</h2>
-        <p>Практики XP — парное программирование, TDD и CI — продолжают использоваться как механики обратной связи в современных процессах. К ним добавились правила безопасного кодирования, регрессионные проверки безопасности и автоматизированный конвейер.</p>
+        <p>Практики XP – парное программирование, TDD и CI – продолжают использоваться как механики обратной связи в современных процессах. К ним добавились правила безопасного кодирования, регрессионные проверки безопасности и автоматизированный конвейер.</p>
         <p class="note"><strong>Не подмена.</strong> Ни TDD, ни CI сами по себе не делают продукт безопасным: они помогают быстро проверять явно сформулированные свойства.</p>
       </div>
     </section>
@@ -257,7 +355,7 @@
             <li>контроль версий;</li><li>CI/CD;</li><li>качество и безопасность;</li><li>наблюдаемость;</li><li>инструменты разработчика.</li>
           </ol>
         </div>
-        <p>Фраза «курсы пропускают 6 из 10 слоёв» описывает наблюдение автора и обсуждение на занятии, а не результат репрезентативного исследования. И область сертификации нельзя выводить из этой схемы: она определяется конкретной схемой оценки и её требованиями.</p>
+        <p>Утверждение, что учебные курсы обходят большую часть из 10 слоёв, – наблюдение автора, а не результат репрезентативного исследования. И область сертификации нельзя выводить из этой схемы: она определяется конкретной схемой оценки и её требованиями.</p>
       </div>
     </section>
 
@@ -295,7 +393,7 @@
       <div class="topic-body">
         <h2 id="defects-title">Четыре намеренных дефекта не исчезают от смены языка</h2>
         <div class="grid">
-          <article class="card"><h3>CWE-89 · SQL-инъекция</h3><p>Управляемые данные смешиваются с синтаксисом SQL. Основная мера — параметризованные запросы и минимальные полномочия БД.</p></article>
+          <article class="card"><h3>CWE-89 · SQL-инъекция</h3><p>Управляемые данные смешиваются с синтаксисом SQL. Основная мера – параметризованные запросы и минимальные полномочия БД.</p></article>
           <article class="card"><h3>CWE-22 · Path traversal</h3><p>Недостаточно ограничен путь к разрешённому каталогу. Нужны нормализация, проверка итогового пути и строгая модель разрешённых ресурсов.</p></article>
           <article class="card"><h3>CWE-798 · Жёстко заданные учётные данные</h3><p>Общий секрет оказывается в коде или поставке. Нужны внешнее управление секретами, ротация и запрет публикации.</p></article>
           <article class="card"><h3>CWE-532 · Чувствительные данные в журнале</h3><p>Логирование раскрывает секреты или персональные данные. Нужны минимизация, маскирование, контроль доступа и сроков хранения.</p></article>
@@ -307,7 +405,7 @@
       <div class="topic-number" aria-hidden="true">09</div>
       <div class="topic-body">
         <h2 id="rules-title">Правило «никогда» превращается в исполняемый тест</h2>
-        <p>Формулировка «поиск никогда не возвращает запись другого владельца» задаёт наблюдаемое запрещённое поведение. Сначала тест должен упасть на дефектной версии, затем стать зелёным после исправления и остаться регрессионным контролем.</p>
+        <p>Формулировка «поиск никогда не возвращает записи с грифом „Конфиденциально“» задаёт наблюдаемое запрещённое поведение. Сначала тест должен упасть на дефектной версии, затем стать зелёным после исправления и остаться регрессионным контролем.</p>
         <p class="note"><strong>Предел теста.</strong> Зелёный тест доказывает только проверенный сценарий при заданных условиях. Он не заменяет модель угроз, анализ кода и другие методы верификации.</p>
       </div>
     </section>
@@ -317,7 +415,7 @@
       <div class="topic-body">
         <h2 id="states-title">Валидное состояние как свойство объекта</h2>
         <p>Валидное состояние, заданное конструктором и типами, можно обеспечить с момента создания объекта: allowlist, диапазоны, обязательные поля и неизменяемость проверяются в одной границе.</p>
-        <p class="note"><strong>Оговорка.</strong> Фраза «обход невозможен» верна только для доказанной границы. Десериализация, ORM, рефлексия, конкурентные изменения и нативные интерфейсы могут создавать обходные пути — их нужно проверять отдельно.</p>
+        <p class="note"><strong>Оговорка.</strong> Фраза «обход невозможен» верна только для доказанной границы. Десериализация, ORM, рефлексия, конкурентные изменения и нативные интерфейсы могут создавать обходные пути – их нужно проверять отдельно.</p>
       </div>
     </section>
 
@@ -335,7 +433,7 @@
             </tbody>
           </table>
         </div>
-        <p>Вывод слайда сохраняется в точной форме: одного линтера недостаточно; SAST также не даёт 100 % полноты. Нужны несколько независимых проверок и анализ результата человеком.</p>
+        <p>Вывод: одного линтера недостаточно; SAST также не даёт 100 % полноты. Нужны несколько независимых проверок и анализ результата человеком.</p>
       </div>
     </section>
 
@@ -348,35 +446,40 @@
           <article class="card"><h3>Обычно блокируют</h3><p>Падение обязательных тестов, нарушение политики секретов, неподписанный или невоспроизводимый артефакт, подтверждённая критичная уязвимость.</p></article>
           <article class="card"><h3>Решают по политике риска</h3><p>Порог SAST/SCA, допустимый возраст исправления, уровень уверенности и условия временного исключения.</p></article>
         </div>
-        <p class="note"><strong>Исправление исходного слайда.</strong> Правило «SCA только предупреждает» не универсально. SCA может и должен блокировать выпуск при нарушении заданной политики — например, при запрещённой лицензии, известной эксплуатируемой уязвимости или отсутствии утверждённого исключения.</p>
+        <p class="note"><strong>Оговорка.</strong> Правило «SCA только предупреждает» не универсально. SCA может и должен блокировать выпуск при нарушении заданной политики – например, при запрещённой лицензии, известной эксплуатируемой уязвимости или отсутствии утверждённого исключения.</p>
       </div>
     </section>
 
     <section class="topic" id="shift-left" aria-labelledby="shift-title">
       <div class="topic-number" aria-hidden="true">13</div>
       <div class="topic-body">
-        <h2 id="shift-title"><span lang="en">Shift left</span>: обратная связь раньше, контроль — на всём цикле</h2>
-        <p>Смысл shift left — проверить требования, архитектуру, код и зависимости до того, как вокруг дефекта накопятся интеграции и поставленные экземпляры. Это не перенос всей ответственности на разработчика и не отказ от тестирования перед выпуском и в эксплуатации.</p>
-        <p class="note good"><strong>Практический итог.</strong> Встраивайте безопасность в существующий SDLC: требования и модель угроз — до кода; secure coding, тесты, SAST и SCA — в разработке; подпись, provenance и quality gates — в выпуске; мониторинг и реакцию — в сопровождении.</p>
+        <h2 id="shift-title"><span lang="en">Shift left</span>: обратная связь раньше, контроль – на всём цикле</h2>
+        <p>Смысл shift left – проверить требования, архитектуру, код и зависимости до того, как вокруг дефекта накопятся интеграции и поставленные экземпляры. Это не перенос всей ответственности на разработчика и не отказ от тестирования перед выпуском и в эксплуатации.</p>
+        <p class="note good"><strong>Практический итог.</strong> Встраивайте безопасность в существующий SDLC: требования и модель угроз – до кода; secure coding, тесты, SAST и SCA – в разработке; подпись, provenance и quality gates – в выпуске; мониторинг и реакцию – в сопровождении.</p>
       </div>
     </section>
 
     <aside class="provenance" id="sources" aria-labelledby="sources-title">
-      <h2 id="sources-title">Происхождение, источники и границы</h2>
-      <p>Этот HTML сохраняет последовательность и учебные тезисы исходного 14-слайдового материала, но переводит их в доступный текст и явно помечает авторские схемы. Иллюстрации исходного PDF не переносятся: они не являются доказательствами тезисов и не нужны для понимания.</p>
+      <h2 id="sources-title">Источники и границы</h2>
+      <p>Этот конспект переводит учебные тезисы лекции в доступный текст и явно помечает авторские схемы.</p>
       <ul>
-        <li><a href="https://csrc.nist.gov/pubs/sp/800/218/final">NIST SP 800-218, Secure Software Development Framework (SSDF) 1.1</a> — интеграция практик безопасности в существующий SDLC и риск-ориентированный выбор практик.</li>
-        <li><a href="https://owasp.org/www-project-application-security-verification-standard/">OWASP ASVS</a> — проверяемые требования и уровни строгости технической верификации веб-приложений.</li>
-        <li><a href="https://www.microsoft.com/en-us/msrc/blog/2019/07/a-proactive-approach-to-more-secure-code/">Microsoft Security Response Center: A proactive approach to more secure code</a> — первичный контекст исторического показателя около 70 %.</li>
+        <li><a href="https://csrc.nist.gov/pubs/sp/800/218/final">NIST SP 800-218, Secure Software Development Framework (SSDF) 1.1</a> – интеграция практик безопасности в существующий SDLC и риск-ориентированный выбор практик.</li>
+        <li><a href="https://owasp.org/www-project-application-security-verification-standard/">OWASP ASVS</a> – проверяемые требования и уровни строгости технической верификации веб-приложений.</li>
+        <li><a href="https://www.microsoft.com/en-us/msrc/blog/2019/07/a-proactive-approach-to-more-secure-code/">Microsoft Security Response Center: A proactive approach to more secure code</a> – первичный контекст исторического показателя около 70 %.</li>
         <li>MITRE CWE: <a href="https://cwe.mitre.org/data/definitions/89.html">CWE-89</a>, <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a>, <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>, <a href="https://cwe.mitre.org/data/definitions/532.html">CWE-532</a>.</li>
-        <li><a href="https://docs.astral.sh/ruff/rules/">Ruff Rules</a> и <a href="https://bandit.readthedocs.io/en/latest/plugins/b608_hardcoded_sql_expressions.html">Bandit B608</a> — фактические границы демонстрации анализаторов.</li>
+        <li><a href="https://docs.astral.sh/ruff/rules/">Ruff Rules</a> и <a href="https://bandit.readthedocs.io/en/latest/plugins/b608_hardcoded_sql_expressions.html">Bandit B608</a> – фактические границы демонстрации анализаторов.</li>
       </ul>
-      <p><strong>Версионная оговорка.</strong> Внешние стандарты и инструменты развиваются. Перед использованием как контрольного перечня проверьте актуальную редакцию и требования вашей организации. Авторские числа «14 свидетельств», «10 слоёв» и «13 автоматизируемых элементов» — структура этой лекции, а не обязательные нормы NIST или OWASP.</p>
+      <p><strong>Версионная оговорка.</strong> Внешние стандарты и инструменты развиваются. Перед использованием как контрольного перечня проверьте актуальную редакцию и требования вашей организации. Авторские числа «14 свидетельств», «10 слоёв» и «13 автоматизируемых элементов» – структура этой лекции, а не обязательные нормы NIST или OWASP.</p>
     </aside>
   </main>
 
   <footer class="page-footer">
-    <p>Авторский учебный материал В.А. Пикова. Датированный адрес сайта сохранён как технический идентификатор публикации, а содержание не привязано к календарному занятию.</p>
+    <p>Авторский учебный материал В. А. Пикова.</p>
   </footer>
+  <script>
+    document.getElementById('themeToggle').addEventListener('click', function () {
+      window.pageTheme.toggle();
+    });
+  </script>
 </body>
 </html>

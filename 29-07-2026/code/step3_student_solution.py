@@ -1,15 +1,13 @@
-"""ПЗ-3: готовое решение (GREEN, 14/14).
+"""Практика 3: готовое решение (GREEN, 14/14).
 
 Все пять операций реестра реализованы и проходят регрессионные тесты.
-Не открывайте этот файл, пока не попробуете выполнить задание
-самостоятельно в ``step3_student.py``.
+Открывайте этот файл после выполнения заданий в ``step3_student.py``.
 """
 
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-
 
 _VALID_CRITICALITY = frozenset({"low", "medium", "high"})
 
@@ -25,7 +23,7 @@ def add_component(
 ) -> int:
     """Проверить поля и атомарно добавить компонент.
 
-    Пустое или пробельное ``name`` и неизвестная ``criticality`` —
+    Пустое или пробельное ``name`` и неизвестная ``criticality`` –
     ``raise ValueError`` (ещё до обращения к SQL).
     """
     if not name or not name.strip():
@@ -57,7 +55,7 @@ def search_components(
 ) -> list[sqlite3.Row]:
     """Найти буквальный фрагмент имени, не интерпретируя его как SQL.
 
-    Недопустимый ``limit`` (разрешено от 1 до 100) — ``raise ValueError``.
+    Недопустимый ``limit`` (разрешено от 1 до 100) – ``raise ValueError``.
     """
     if not 1 <= limit <= 100:
         raise ValueError("limit: допустим диапазон от 1 до 100")
@@ -93,7 +91,7 @@ def list_components(
 ) -> list[sqlite3.Row]:
     """Отсортировать только по явно разрешённым столбцам.
 
-    Неизвестный ``sort_by`` — ``raise ValueError``.
+    Неизвестный ``sort_by`` – ``raise ValueError``.
     """
     try:
         column = _SORT_COLUMNS[sort_by]
@@ -103,9 +101,13 @@ def list_components(
         ) from exc
 
     direction = "DESC" if descending else "ASC"
+    # Столбец берётся из _SORT_COLUMNS, направление – из двух констант:
+    # внешний ввод в текст SQL не попадает. Срабатывание S608/B608 на этой
+    # сборке разобрано и помечено как ложное.
     sql = (
-        "SELECT id, name, version, license_spdx, supplier, criticality "
-        f"FROM components ORDER BY {column} {direction}, id ASC"
+        "SELECT id, name, version, license_spdx, "  # noqa: S608  # nosec B608
+        "supplier, criticality FROM components "
+        f"ORDER BY {column} {direction}, id ASC"
     )
     return list(conn.execute(sql).fetchall())
 
@@ -117,7 +119,7 @@ def change_license(
 ) -> None:
     """В одной транзакции изменить лицензию и добавить событие аудита.
 
-    Если компонент не найден — ``raise LookupError``; событие аудита
+    Если компонент не найден – ``raise LookupError``; событие аудита
     при этом не добавляется.
     """
     with conn:

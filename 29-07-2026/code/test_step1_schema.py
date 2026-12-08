@@ -2,8 +2,9 @@ import os
 import sqlite3
 import tempfile
 from pathlib import Path
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 # Import the function to be tested
 from step1_schema import build_database
@@ -28,19 +29,25 @@ def test_build_database_creates_new_db():
         
         try:
             # Test that components table exists
-            cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='components';")
+            cursor.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type='table' AND name='components';"
+            )
             assert len(cursor.fetchall()) == 1
-            
+
             # Test that audit_events table exists
-            cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='audit_events';")
+            cursor.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type='table' AND name='audit_events';"
+            )
             assert len(cursor.fetchall()) == 1
             
             # Test that seed data was inserted
             cursor.execute("SELECT COUNT(*) FROM components;")
             count = cursor.fetchone()[0]
             assert count == 4  # Based on seed.sql
-            # Test that the database works correctly (not testing PRAGMA as it's session-specific)
-            
+            # PRAGMA values are per connection, so they are not checked here.
+
         finally:
             conn.close()
 
@@ -84,7 +91,7 @@ def test_build_database_creates_parent_dirs():
 
 
 def test_build_database_cleanup_on_error():
-    """Test that build_database cleans up the file if an error occurs during creation."""
+    """Test that build_database removes its own file if creation fails."""
     # Mock the SQL file read operations to simulate an error
     with patch('pathlib.Path.read_text', side_effect=Exception("Simulated read error")):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -138,7 +145,10 @@ def test_build_database_schema_structure():
             columns = cursor.fetchall()
             column_names = [col[1] for col in columns]
             
-            expected_columns = ['id', 'name', 'version', 'license_spdx', 'supplier', 'criticality', 'created_at']
+            expected_columns = [
+                'id', 'name', 'version', 'license_spdx',
+                'supplier', 'criticality', 'created_at',
+            ]
             for col in expected_columns:
                 assert col in column_names
             
@@ -174,7 +184,8 @@ def test_build_database_foreign_key_constraint():
         try:
             # Insert a component
             cursor.execute("""
-                INSERT INTO components (name, version, license_spdx, supplier, criticality)
+                INSERT INTO components
+                    (name, version, license_spdx, supplier, criticality)
                 VALUES (?, ?, ?, ?, ?)
             """, ("test-component", "1.0.0", "MIT", "Test Supplier", "medium"))
             component_id = cursor.lastrowid
@@ -187,7 +198,7 @@ def test_build_database_foreign_key_constraint():
             """, ("component_added", component_id))
             conn.commit()
             
-            # Try to insert an audit event with a non-existent component ID (should fail due to FK constraint)
+            # An audit event for a missing component must fail (FK constraint)
             with pytest.raises(sqlite3.IntegrityError):
                 cursor.execute("""
                     INSERT INTO audit_events (event_type, component_id)
