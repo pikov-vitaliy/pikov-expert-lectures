@@ -12,7 +12,7 @@
   // заблокировано или переполнено). Действует на открытой странице до того
   // же срока и важнее записи в хранилище: она может быть старее.
   let unsavedChoice = null;
-  // Один таймер на ближайшие 07:00 или 20:00 вместо периодического опроса.
+  // Таймер на ближайшие 07:00 или 20:00: тема меняется точно на границе.
   let boundaryTimer = 0;
 
   const themeNight = () => {
@@ -125,6 +125,10 @@
     if (documentObject.visibilityState === "visible") refreshTheme();
   });
   windowObject.addEventListener("pageshow", refreshTheme);
+  // Таймер отсчитывает прошедшее время, а не показания часов. Если часы
+  // компьютера перевели, он сработает не на той границе, поэтому раз
+  // в минуту тема сверяется с часами, а таймер ставится заново.
+  windowObject.setInterval(refreshTheme, 60 * 1000);
   documentObject.addEventListener("DOMContentLoaded", () => {
     const button = documentObject.getElementById("themeToggle");
     if (button) button.addEventListener("click", toggleTheme);

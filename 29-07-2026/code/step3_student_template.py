@@ -11,8 +11,9 @@
 
 Стартовое состояние намеренно красное: функции ещё не реализованы.
 
-Чтобы увидеть готовое решение, раскомментируйте блоки с пометкой «ГОТОВОЕ РЕШЕНИЕ»
-и удалите/закомментируйте соответствующие заглушки ``raise NotImplementedError``.
+Чтобы увидеть готовое решение, раскомментируйте строки кода под пометками
+«ГОТОВОЕ РЕШЕНИЕ» (сами пометки остаются комментариями) и удалите или
+закомментируйте соответствующие заглушки ``raise NotImplementedError``.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-# ГОТОВОЕ РЕШЕНИЕ: _VALID_CRITICALITY = frozenset({"low", "medium", "high"})
+# ГОТОВОЕ РЕШЕНИЕ (раскомментируйте):
+# _VALID_CRITICALITY = frozenset({"low", "medium", "high"})
 
 
 def add_component(
@@ -144,11 +146,21 @@ def change_license(
     """В одной транзакции изменить лицензию и добавить событие аудита.
 
     Если компонент не найден – ``raise LookupError``; событие аудита
-    при этом не добавляется.
+    при этом не добавляется. Нужен штатный режим транзакций sqlite3:
+    соединение с автофиксацией (``isolation_level=None``, в Python 3.12
+    и новее также ``autocommit=True``) – ``raise ValueError`` до UPDATE.
     """
     raise NotImplementedError("Реализуйте change_license")
 
     # --- ГОТОВОЕ РЕШЕНИЕ (раскомментируйте и удалите raise выше) ---
+    # # При автофиксации блок with conn транзакцию не открывает, поэтому
+    # # UPDATE фиксируется сразу и после сбоя аудита остался бы в базе.
+    # # Атрибута autocommit до Python 3.12 нет, отсюда getattr.
+    # if conn.isolation_level is None or getattr(conn, "autocommit", False) is True:
+    #     raise ValueError(
+    #         "conn: нужен штатный режим транзакций, автофиксация не подходит"
+    #     )
+    #
     # with conn:
     #     row = conn.execute(
     #         "SELECT id FROM components WHERE id = ?", (component_id,)

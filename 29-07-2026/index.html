@@ -150,7 +150,7 @@
       <div class="key-stats">
         <div class="key-stat"><div class="key-stat-value">2</div><div class="key-stat-label">теоретических блока: язык и архитектура</div></div>
         <div class="key-stat"><div class="key-stat-value">3</div><div class="key-stat-label">блока практикума по 90 минут</div></div>
-        <div class="key-stat"><div class="key-stat-value">22</div><div class="key-stat-label">автоматические проверки: 8 для готовых примеров и 14 для результата</div></div>
+        <div class="key-stat"><div class="key-stat-value">23</div><div class="key-stat-label">автоматические проверки: 8 для готовых примеров и 15 для результата</div></div>
         <div class="key-stat"><div class="key-stat-value">1</div><div class="key-stat-label">изолированная демонстрация CWE-89</div></div>
       </div>
 
@@ -372,8 +372,8 @@
             <tr><td>Инъекция как сценарий угрозы</td><td>5.7 Моделирование угроз</td><td>PW.1.1</td><td>Сценарий, актив, мера и тест</td></tr>
             <tr><td>Placeholder и allowlist</td><td>5.8 Правила кодирования</td><td>PW.5.1</td><td>Правило + проверяемый пример</td></tr>
             <tr><td>Автоматический анализ</td><td>5.10 Статический анализ</td><td>PW.7</td><td>Лог CI и разбор находок</td></tr>
-            <tr><td>Регрессионные тесты</td><td>5.18 Функциональное тестирование</td><td>PW.8</td><td>22 повторяемых теста комплекта: 8 для примеров и 14 для результата</td></tr>
-            <tr><td>Проверка компонентов</td><td>5.16 Композиционный анализ</td><td>PW.4.1, PS.3.2</td><td>Перечень зависимостей: в <code>requirements.txt</code> сторонних Python-пакетов приложения нет, <code>pip-audit</code> проверяет этот пустой перечень. SBOM комплект не формирует: это отдельный артефакт промышленного процесса</td></tr>
+            <tr><td>Регрессионные тесты</td><td>5.18 Функциональное тестирование</td><td>PW.8</td><td>23 повторяемых теста комплекта: 8 для примеров и 15 для результата</td></tr>
+            <tr><td>Проверка компонентов</td><td>5.16 Композиционный анализ</td><td>PW.4.1, PS.3.2</td><td>Результат <code>pip-audit</code> по перечню зависимостей: в <code>requirements.txt</code> сторонних Python-пакетов приложения нет, поэтому проверяется пустой перечень. Свидетельства для PS.3.2 упражнение не даёт: сведения о происхождении компонентов каждого выпуска, например SBOM, в нём не формируются. Это отдельный артефакт промышленного процесса</td></tr>
           </tbody>
         </table>
       </div>
@@ -748,7 +748,7 @@ sql = <span class="str">f"SELECT ... ORDER BY {column} ASC"</span></code></pre>
           <text x="679" y="254" text-anchor="middle" font-size="11.5" class="d-subtle">не видна ни одна</text>
         </svg>
         </div>
-        <figcaption>Два исхода блока <code>with conn:</code>. При настройках соединения, используемых в практикуме (режим транзакций <code>sqlite3</code> по умолчанию), обе записи входят в одну транзакцию, и «половины результата», когда лицензия изменена, а событие аудита потеряно, не остаётся. Сам оператор <code>with</code> транзакцию не открывает: если к входу в блок транзакции нет, её начинает первая изменяющая команда, а блок на выходе выполняет <code>COMMIT</code> или <code>ROLLBACK</code>. Если соединение открыто в режиме автофиксации (<code>isolation_level=None</code>), блок <code>with</code> транзакцию не начнёт, и границу операции нужно задавать явно. Атомарность при настройках практикума проверяет тест <code>test_change_license_rolls_back_when_component_is_missing</code>.</figcaption>
+        <figcaption>Два исхода блока <code>with conn:</code>. При настройках соединения, используемых в практикуме (режим транзакций <code>sqlite3</code> по умолчанию), обе записи входят в одну транзакцию, и «половины результата», когда лицензия изменена, а событие аудита потеряно, не остаётся. Сам оператор <code>with</code> транзакцию не открывает: если к входу в блок транзакции нет, её начинает первая изменяющая команда, а блок на выходе выполняет <code>COMMIT</code> или <code>ROLLBACK</code>. Если соединение открыто в режиме автофиксации (<code>isolation_level=None</code>, а в Python 3.12 и новее также <code>autocommit=True</code>), блок <code>with</code> транзакцию не начнёт. Поэтому <code>change_license</code> в практикуме такое соединение отвергает исключением <code>ValueError</code> ещё до <code>UPDATE</code> (тест <code>test_change_license_rejects_autocommit_connection</code>). Атомарность при настройках практикума проверяет тест <code>test_change_license_rolls_back_when_component_is_missing</code>.</figcaption>
       </figure>
 
       <p>Для читающего процесса используется отдельное подключение <code>file:...?...mode=ro</code>. В рабочей клиент-серверной СУБД принцип продолжается отдельной учётной записью с минимальными правами. Только приложение не должно решать, может ли оно писать: запрет должен обеспечивать и нижний слой.</p>
@@ -766,7 +766,7 @@ sql = <span class="str">f"SELECT ... ORDER BY {column} ASC"</span></code></pre>
       <div class="roadmap">
         <div class="roadmap-step"><div class="roadmap-num">Практика 1</div><div class="roadmap-content"><h4>Схема и данные</h4><p>Прочитать <code>schema.sql</code>, создать <code>components.db</code>, проверить ограничения и сформулировать инварианты.</p><div class="roadmap-meta"><span class="roadmap-tag">90 минут</span></div></div></div>
         <div class="roadmap-step"><div class="roadmap-num">Практика 2</div><div class="roadmap-content"><h4>CWE-89 и безопасные запросы</h4><p>Сравнить фиксированную демонстрацию с параметризацией, разобрать <code>LIKE</code>, <code>ORDER BY</code> и верхнюю границу <code>LIMIT</code>.</p><div class="roadmap-meta"><span class="roadmap-tag">90 минут</span></div></div></div>
-        <div class="roadmap-step"><div class="roadmap-num">Практика 3</div><div class="roadmap-content"><h4>RED, GREEN, рефакторинг и quality gate</h4><p>Реализовать пять функций в <code>step3_student.py</code>, получить 14 зелёных тестов, при зелёных тестах упростить код и снова прогнать набор, затем разобрать CI.</p><div class="roadmap-meta"><span class="roadmap-tag success">90 минут</span></div></div></div>
+        <div class="roadmap-step"><div class="roadmap-num">Практика 3</div><div class="roadmap-content"><h4>RED, GREEN, рефакторинг и quality gate</h4><p>Реализовать пять функций в <code>step3_student.py</code>, получить 15 зелёных тестов, при зелёных тестах упростить код и снова прогнать набор, затем разобрать CI.</p><div class="roadmap-meta"><span class="roadmap-tag success">90 минут</span></div></div></div>
       </div>
 
       <p>Порядок «сначала тест, затем код, затем рефакторинг» – практика экстремального программирования. Она разобрана на странице <a href="https://secure-lifecycle.pikov.expert/#xp" target="_blank" rel="noopener noreferrer">secure-lifecycle.pikov.expert</a>, раздел «Экстремальное программирование».</p>
@@ -820,7 +820,7 @@ py -m unittest -v test_student.py</code></pre>
           <rect x="272" y="40" width="106" height="68" rx="10" class="d-box-accent"/>
           <text x="325" y="64" text-anchor="middle" font-size="11" font-weight="600" class="d-mono d-ink">test_student</text>
           <text x="325" y="82" text-anchor="middle" font-size="11" class="d-subtle">ваш результат</text>
-          <text x="325" y="97" text-anchor="middle" font-size="11" class="d-subtle">14 тестов</text>
+          <text x="325" y="97" text-anchor="middle" font-size="11" class="d-subtle">15 тестов</text>
 
           <path d="M378 74 C388 74 390 54 394 54" stroke-width="2" class="d-arrow" marker-end="url(#m6i)"/>
           <path d="M378 74 C402 74 406 138 432 138" stroke-width="2" class="d-arrow" marker-end="url(#m6i)"/>
@@ -860,7 +860,7 @@ py -m unittest -v test_student.py</code></pre>
           <tbody>
             <tr><td><code>ruff check .</code></td><td>Ошибки Python, стиль, опасные конструкции выбранных правил</td><td>Любая неисправленная находка</td></tr>
             <tr><td><code>test_examples.py</code></td><td>Готовые примеры практик 1 и 2</td><td>Не 8/8</td></tr>
-            <tr><td><code>test_student.py</code></td><td>Параметры, allowlist, транзакция, read-only</td><td>Не 14/14</td></tr>
+            <tr><td><code>test_student.py</code></td><td>Параметры, allowlist, транзакция, read-only</td><td>Не 15/15</td></tr>
             <tr><td><code>bandit -r . -x './demo_unsafe_query.py,./test_*.py'</code></td><td>Высокосигнальные опасные конструкции Python; демонстрация и тесты исключены осознанно, рабочий файл слушателя – нет</td><td>Необоснованная находка</td></tr>
             <tr><td><code>pip-audit</code></td><td>Известные уязвимости runtime-зависимостей</td><td>Для приложения список пуст; факт фиксируется явно</td></tr>
           </tbody>
@@ -898,6 +898,7 @@ py -m unittest -v test_student.py</code></pre>
         <a class="btn btn-secondary" href="https://p19.pikov.expert/#practice" target="_blank" rel="noopener noreferrer">ПЗ по процессу № 19</a>
         <a class="btn btn-secondary" href="materials/praktikum.md">Самостоятельный практикум SQL</a>
       </div>
+      <p>Задание ПЗ по процессу № 19 есть только на странице p19.pikov.expert, в архив оно не входит. Если в аудитории может не оказаться сети, заранее скачайте архив и сохраните страницу p19 в PDF через печать браузера, перед печатью включив светлую тему кнопкой ☾/☀.</p>
 
       <h3>Первичные источники</h3>
       <ul>

@@ -160,7 +160,7 @@ class TestSecurityRegressions(unittest.TestCase):
         self.connection.close()
 
     def test_d3_sql_injection_does_not_leak_confidential(self) -> None:
-        """Д3 / CWE-89: строка атаки должна искаться как обычный текст."""
+        """Д3 / CWE-89: строка атаки передаётся как данные, а не как SQL-код."""
         payload = "%' OR label LIKE '%"
         rows = self.module.find_public(self.connection, payload)
         leaked = [row for row in rows if row[2] == "Конфиденциально"]
@@ -227,15 +227,15 @@ class TestSecurityRegressions(unittest.TestCase):
         """Д1 / CWE-798: токен берётся только из окружения.
 
         Значение приходит из окружения; без переменной окружения функция
-        останавливает программу, а не подставляет значение по умолчанию;
-        учебного токена из образца в исходном тексте нет.
+        останавливает программу исключением RuntimeError, а не подставляет
+        значение по умолчанию; учебного токена из образца в исходном тексте нет.
         """
         get_admin_token = self.module.get_admin_token
         os.environ["MEDIA_JOURNAL_ADMIN_TOKEN"] = "another-token"  # nosec B105
         self.assertEqual(get_admin_token(), "another-token")
 
         del os.environ["MEDIA_JOURNAL_ADMIN_TOKEN"]
-        with self.assertRaises((RuntimeError, KeyError)):
+        with self.assertRaises(RuntimeError):
             get_admin_token()
 
         source = Path(self.module.__file__).read_text(encoding="utf-8")

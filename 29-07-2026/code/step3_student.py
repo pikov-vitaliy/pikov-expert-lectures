@@ -70,7 +70,9 @@ def change_license(
     """В одной транзакции изменить лицензию и добавить событие аудита.
 
     Если компонент не найден – ``raise LookupError``; событие аудита
-    при этом не добавляется.
+    при этом не добавляется. Нужен штатный режим транзакций sqlite3:
+    соединение с автофиксацией (``isolation_level=None``, в Python 3.12
+    и новее также ``autocommit=True``) – ``raise ValueError`` до UPDATE.
     """
     raise NotImplementedError("Реализуйте change_license")
 
