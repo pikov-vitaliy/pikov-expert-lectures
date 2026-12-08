@@ -12,11 +12,14 @@
   // заблокировано или переполнено). Действует на открытой странице до того
   // же срока и важнее записи в хранилище: она может быть старее.
   let unsavedChoice = null;
+  // Один таймер на ближайшие 07:00 или 20:00 вместо периодического опроса.
+  let boundaryTimer = 0;
 
   const themeNight = () => {
     const h = new Date().getHours();
     return h >= 20 || h < 7;
   };
+  // Ближайшая смена дня и ночи по часам компьютера.
   const themeUntil = () => {
     const n = new Date();
     const b = new Date(n);
@@ -33,13 +36,15 @@
   };
 
   // Ручной выбор: {theme, until}. Прежний формат (просто "dark"/"light"),
-  // повреждённая или истёкшая запись считаются отсутствием выбора.
+  // повреждённая или истёкшая запись и запись со сроком позже ближайшей
+  // смены дня и ночи считаются отсутствием выбора.
   function validTheme(choice) {
     if (
       choice &&
       (choice.theme === "dark" || choice.theme === "light") &&
       typeof choice.until === "number" &&
-      choice.until > Date.now()
+      choice.until > Date.now() &&
+      choice.until <= themeUntil()
     ) {
       return choice.theme;
     }
@@ -82,6 +87,22 @@
     );
   }
 
+  // Таймер срабатывает ровно на ближайшей границе. Если он пришёл чуть
+  // раньше, пересчёт даст ту же тему, и таймер встанет на оставшиеся
+  // миллисекунды.
+  function scheduleBoundary() {
+    windowObject.clearTimeout(boundaryTimer);
+    boundaryTimer = windowObject.setTimeout(() => {
+      applyTheme();
+      scheduleBoundary();
+    }, Math.max(0, themeUntil() - Date.now()));
+  }
+
+  function refreshTheme() {
+    applyTheme();
+    scheduleBoundary();
+  }
+
   function toggleTheme() {
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     const choice = { theme: next, until: themeUntil() };
@@ -91,16 +112,19 @@
       unsavedChoice = null;
     } catch {
       // Записать не удалось: выбор держится в памяти открытой страницы
-      // до того же срока, пересчёт раз в минуту его не сбрасывает.
+      // до того же срока.
       unsavedChoice = choice;
     }
   }
 
-  applyTheme();
-  windowObject.setInterval(applyTheme, 60 * 1000);
+  refreshTheme();
+  // Пока вкладка скрыта или компьютер спит, таймер может опоздать.
+  // При возврате на вкладку и при показе страницы из кэша истории
+  // тема пересчитывается, а таймер ставится заново.
   documentObject.addEventListener("visibilitychange", () => {
-    if (documentObject.visibilityState === "visible") applyTheme();
+    if (documentObject.visibilityState === "visible") refreshTheme();
   });
+  windowObject.addEventListener("pageshow", refreshTheme);
   documentObject.addEventListener("DOMContentLoaded", () => {
     const button = documentObject.getElementById("themeToggle");
     if (button) button.addEventListener("click", toggleTheme);

@@ -22,12 +22,18 @@ class SchemaExampleTests(unittest.TestCase):
 
             with closing(sqlite3.connect(db_path)) as conn:
                 count = conn.execute("SELECT count(*) FROM components").fetchone()[0]
-                foreign_keys = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+                # PRAGMA foreign_keys действует на каждое соединение отдельно.
+                # Значение для нового соединения зависит от сборки SQLite
+                # (параметр SQLITE_DEFAULT_FOREIGN_KEYS, обычно 0), поэтому
+                # step1_schema.py задаёт режим явно. Тест фиксирует ловушку:
+                # включение в другом соединении не меняет режим этого.
+                conn.execute("PRAGMA foreign_keys = OFF")
+                with closing(sqlite3.connect(db_path)) as other:
+                    other.execute("PRAGMA foreign_keys = ON")
+                    other_mode = other.execute("PRAGMA foreign_keys").fetchone()[0]
+                this_mode = conn.execute("PRAGMA foreign_keys").fetchone()[0]
             self.assertEqual(count, 4)
-            # PRAGMA foreign_keys действует на КАЖДОЕ соединение отдельно:
-            # свежее соединение всегда стартует со значения 0. Именно поэтому
-            # step1_schema.py включает его явно. Тест фиксирует эту ловушку.
-            self.assertEqual(foreign_keys, 0)
+            self.assertEqual((this_mode, other_mode), (0, 1))
 
     def test_build_database_refuses_to_overwrite_existing_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

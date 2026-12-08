@@ -33,7 +33,14 @@ def _reserve_new_file(db_path: Path) -> os.stat_result:
 
 
 def _remove_own_file(db_path: Path, reserved: os.stat_result) -> None:
-    """Удалить файл, только если по этому пути лежит файл данного запуска."""
+    """Удалить файл, только если по этому пути лежит файл данного запуска.
+
+    Сравнение и удаление – две отдельные операции ОС, поэтому гарантия
+    действует при условии: каталог принадлежит пользователю, и посторонние
+    процессы не меняют его содержимое. Два обычных запуска с одним именем
+    разводит O_EXCL в _reserve_new_file: второй получает FileExistsError
+    ещё до сборки и ничего не удаляет.
+    """
     try:
         current = db_path.stat()
     except FileNotFoundError:
@@ -57,7 +64,8 @@ def build_database(path: str | Path) -> Path:
             connection.commit()
     except BaseException:
         # Сюда попадаем только после успешного резервирования: удаляется
-        # файл, созданный этим запуском, а не файл другого процесса.
+        # файл, созданный этим запуском. Условие гарантии описано
+        # в _remove_own_file.
         _remove_own_file(db_path, reserved)
         raise
     return db_path

@@ -13,7 +13,8 @@
     const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
     // Выбор, который не удалось записать в localStorage, держится в памяти страницы до того же срока
     let memo = null;
-    const valid = (s) => s && (s.theme === 'dark' || s.theme === 'light') && typeof s.until === 'number' && s.until > Date.now() ? s.theme : null;
+    // Срок выбора не может уходить дальше ближайшей смены дня и ночи
+    const valid = (s) => s && (s.theme === 'dark' || s.theme === 'light') && typeof s.until === 'number' && s.until > Date.now() && s.until <= themeUntil() ? s.theme : null;
     const stored = () => {
       if (valid(memo)) return memo.theme;
       memo = null;
@@ -23,15 +24,20 @@
       return null;
     };
     const apply = () => root.setAttribute('data-theme', stored() || (themeNight() ? 'dark' : 'light'));
+    // Один таймер до ближайших 07:00 или 20:00: тема меняется точно на границе
+    let timer = 0;
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(() => { apply(); schedule(); }, Math.max(0, themeUntil() - Date.now())); };
+    const refresh = () => { apply(); schedule(); };
     const toggle = () => {
       const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       const choice = { theme: next, until: themeUntil() };
       root.setAttribute('data-theme', next);
       try { localStorage.setItem(KEY, JSON.stringify(choice)); memo = null; } catch (e) { memo = choice; }
     };
-    apply();
-    setInterval(apply, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
+    refresh();
+    // После сна вкладки или возврата из кэша истории таймер мог пропустить границу
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    window.addEventListener('pageshow', refresh);
     window.pageTheme = { apply, toggle };
   })();
   </script>

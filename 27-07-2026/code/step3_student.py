@@ -169,6 +169,8 @@ def demo() -> None:
 
 if __name__ == "__main__":
     # logging по умолчанию пишет в stderr, поэтому настраиваем оба потока.
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
+    # Онлайн-интерпретатор может подменить поток объектом без reconfigure.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     demo()

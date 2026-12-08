@@ -133,9 +133,11 @@
       </div>
 
       <h3>Материалы занятия</h3>
+      <p>Учебный реестр из этого комплекта – объект проверки на ПЗ по процессу № 19 (нефункциональное тестирование), задание к нему – на странице p19.pikov.expert. Практикум Python/SQLite на этой странице – отдельная самостоятельная работа.</p>
       <div class="contact-buttons material-buttons">
+        <a class="btn btn-primary" href="https://p19.pikov.expert/#practice" target="_blank" rel="noopener noreferrer">ПЗ по процессу № 19</a>
+        <a class="btn btn-secondary" href="materials/praktikum.md">Самостоятельный практикум SQL</a>
         <a class="btn btn-secondary" href="materials/konspekt.md">Конспект</a>
-        <a class="btn btn-secondary" href="materials/praktikum.md">Практические задания</a>
         <a class="btn btn-secondary" href="code/spravka.md">Навигация по коду</a>
       </div>
     </section>
@@ -369,9 +371,9 @@
             <tr><td>Выбор языка и структура решения</td><td>5.6 Архитектура</td><td>PW.1, PW.1.2</td><td>ADR и схема границ доверия</td></tr>
             <tr><td>Инъекция как сценарий угрозы</td><td>5.7 Моделирование угроз</td><td>PW.1.1</td><td>Сценарий, актив, мера и тест</td></tr>
             <tr><td>Placeholder и allowlist</td><td>5.8 Правила кодирования</td><td>PW.5.1</td><td>Правило + проверяемый пример</td></tr>
-            <tr><td>Автоматический анализ</td><td>5.10 Статический анализ</td><td>PW.7 / PW.8</td><td>Лог CI и разбор находок</td></tr>
+            <tr><td>Автоматический анализ</td><td>5.10 Статический анализ</td><td>PW.7</td><td>Лог CI и разбор находок</td></tr>
             <tr><td>Регрессионные тесты</td><td>5.18 Функциональное тестирование</td><td>PW.8</td><td>22 повторяемых теста комплекта: 8 для примеров и 14 для результата</td></tr>
-            <tr><td>Проверка компонентов</td><td>5.16 Композиционный анализ</td><td>PW.4.1, PS.3.2</td><td>Перечень зависимостей, SBOM, отчёт SCA</td></tr>
+            <tr><td>Проверка компонентов</td><td>5.16 Композиционный анализ</td><td>PW.4.1, PS.3.2</td><td>Перечень зависимостей: в <code>requirements.txt</code> сторонних Python-пакетов приложения нет, <code>pip-audit</code> проверяет этот пустой перечень. SBOM комплект не формирует: это отдельный артефакт промышленного процесса</td></tr>
           </tbody>
         </table>
       </div>
@@ -703,7 +705,7 @@ sql = <span class="str">f"SELECT ... ORDER BY {column} ASC"</span></code></pre>
   <span class="kw">if</span> cursor.rowcount != 1:
     <span class="kw">raise</span> LookupError(<span class="str">"Компонент не найден"</span>)
   conn.execute(
-    <span class="str">"INSERT INTO audit_events (...) VALUES (?, ?)"</span>,
+    <span class="str">"INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)"</span>,
     (<span class="str">"license_changed"</span>, component_id),
   )</code></pre>
 
@@ -746,7 +748,7 @@ sql = <span class="str">f"SELECT ... ORDER BY {column} ASC"</span></code></pre>
           <text x="679" y="254" text-anchor="middle" font-size="11.5" class="d-subtle">не видна ни одна</text>
         </svg>
         </div>
-        <figcaption>Два исхода блока <code>with conn:</code>. При настройках соединения, используемых в практикуме (режим транзакций <code>sqlite3</code> по умолчанию), обе записи входят в одну транзакцию, и «половины результата», когда лицензия изменена, а событие аудита потеряно, не остаётся. Сам оператор <code>with</code> транзакцию не открывает: её начинает первая изменяющая команда, а блок на выходе выполняет <code>COMMIT</code> или <code>ROLLBACK</code>. Если соединение открыто в режиме автофиксации (<code>isolation_level=None</code>), блок <code>with</code> транзакцию не начнёт, и границу операции нужно задавать явно. Атомарность при настройках практикума проверяет тест <code>test_change_license_rolls_back_when_component_is_missing</code>.</figcaption>
+        <figcaption>Два исхода блока <code>with conn:</code>. При настройках соединения, используемых в практикуме (режим транзакций <code>sqlite3</code> по умолчанию), обе записи входят в одну транзакцию, и «половины результата», когда лицензия изменена, а событие аудита потеряно, не остаётся. Сам оператор <code>with</code> транзакцию не открывает: если к входу в блок транзакции нет, её начинает первая изменяющая команда, а блок на выходе выполняет <code>COMMIT</code> или <code>ROLLBACK</code>. Если соединение открыто в режиме автофиксации (<code>isolation_level=None</code>), блок <code>with</code> транзакцию не начнёт, и границу операции нужно задавать явно. Атомарность при настройках практикума проверяет тест <code>test_change_license_rolls_back_when_component_is_missing</code>.</figcaption>
       </figure>
 
       <p>Для читающего процесса используется отдельное подключение <code>file:...?...mode=ro</code>. В рабочей клиент-серверной СУБД принцип продолжается отдельной учётной записью с минимальными правами. Только приложение не должно решать, может ли оно писать: запрет должен обеспечивать и нижний слой.</p>
@@ -866,7 +868,7 @@ py -m unittest -v test_student.py</code></pre>
       </div>
 
       <div class="callout success">
-        <p><strong>CI проверяет рабочий файл слушателя.</strong> По умолчанию запускается <code>test_student.py</code>, а <code>step3_student.py</code> не исключён из lint и SAST. До выполнения задания красный pipeline – ожидаемое и честное состояние.</p>
+        <p><strong>CI проверяет рабочий файл слушателя.</strong> В job <code>test</code> модуль задан в самой команде: <code>REGISTRY_MODULE=step3_student</code>. Переменная проекта или запуска с другим значением не подменит проверяемый файл на эталон. <code>step3_student.py</code> не исключён из lint и SAST. До выполнения задания красный pipeline – ожидаемое и честное состояние.</p>
       </div>
     </section>
 
@@ -890,6 +892,11 @@ py -m unittest -v test_student.py</code></pre>
       <div class="contact-buttons material-buttons">
         <a class="btn btn-primary" href="materials.zip" download>Скачать материалы занятия (ZIP)</a>
         <span class="button-note">Откройте внутри <code>ЧИТАТЬ-ПЕРВЫМ.md</code></span>
+      </div>
+      <p>С комплектом работают по одному из двух заданий:</p>
+      <div class="contact-buttons material-buttons">
+        <a class="btn btn-secondary" href="https://p19.pikov.expert/#practice" target="_blank" rel="noopener noreferrer">ПЗ по процессу № 19</a>
+        <a class="btn btn-secondary" href="materials/praktikum.md">Самостоятельный практикум SQL</a>
       </div>
 
       <h3>Первичные источники</h3>

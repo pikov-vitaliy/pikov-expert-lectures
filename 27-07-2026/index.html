@@ -13,7 +13,8 @@
   const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
   // Выбор, который не удалось записать в localStorage, держится в памяти страницы до того же срока
   let memo = null;
-  const valid = (s) => s && (s.theme === 'dark' || s.theme === 'light') && typeof s.until === 'number' && s.until > Date.now() ? s.theme : null;
+  // Срок выбора не может уходить дальше ближайшей смены дня и ночи
+  const valid = (s) => s && (s.theme === 'dark' || s.theme === 'light') && typeof s.until === 'number' && s.until > Date.now() && s.until <= themeUntil() ? s.theme : null;
   const stored = () => {
     if (valid(memo)) return memo.theme;
     memo = null;
@@ -23,15 +24,20 @@
     return null;
   };
   const apply = () => root.setAttribute('data-theme', stored() || (themeNight() ? 'dark' : 'light'));
+  // Один таймер до ближайших 07:00 или 20:00: тема меняется точно на границе
+  let timer = 0;
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(() => { apply(); schedule(); }, Math.max(0, themeUntil() - Date.now())); };
+  const refresh = () => { apply(); schedule(); };
   const toggle = () => {
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     const choice = { theme: next, until: themeUntil() };
     root.setAttribute('data-theme', next);
     try { localStorage.setItem(KEY, JSON.stringify(choice)); memo = null; } catch (e) { memo = choice; }
   };
-  apply();
-  setInterval(apply, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
+  refresh();
+  // После сна вкладки или возврата из кэша истории таймер мог пропустить границу
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.addEventListener('pageshow', refresh);
   window.pageTheme = { apply, toggle };
 })();
 </script>
@@ -755,28 +761,28 @@
       <li><a href="#xp" data-section="xp"><span class="toc-num">04</span><span>Экстремальное программирование</span></a></li>
     </ol>
 
-    <div class="toc-pair">Пара 2 · Стек</div>
+    <div class="toc-pair">Пара 2 · Практика · Стек и класс</div>
     <ol class="toc-list">
       <li><a href="#layers" data-section="layers"><span class="toc-num">05</span><span>Десять слоёв разработки</span></a></li>
       <li><a href="#languages" data-section="languages"><span class="toc-num">06</span><span>Где какой язык живёт</span></a></li>
       <li><a href="#frameworks" data-section="frameworks"><span class="toc-num">07</span><span>Библиотека, фреймворк, платформа</span></a></li>
-    </ol>
-
-    <div class="toc-pair">Пара 3 · Архитектура</div>
-    <ol class="toc-list">
       <li><a href="#task" data-section="task"><span class="toc-num">08</span><span>Задача дня и требования</span></a></li>
       <li><a href="#class" data-section="class"><span class="toc-num">09</span><span>От словаря к классу</span></a></li>
+    </ol>
+
+    <div class="toc-pair">Пара 3 · Практика · Три языка</div>
+    <ol class="toc-list">
       <li><a href="#four-langs" data-section="four-langs"><span class="toc-num">10</span><span>Четыре языка, одна задача</span></a></li>
       <li><a href="#langs-practice"><span class="toc-num">10а</span><span>Практика: три языка</span></a></li>
     </ol>
 
-    <div class="toc-pair">Пара 4 · Дефекты</div>
+    <div class="toc-pair">Пара 4 · Практика · Дефекты</div>
     <ol class="toc-list">
       <li><a href="#defects" data-section="defects"><span class="toc-num">11</span><span>Четыре дефекта безопасности</span></a></li>
       <li><a href="#owasp" data-section="owasp"><span class="toc-num">12</span><span>Чего не лечит выбор языка</span></a></li>
     </ol>
 
-    <div class="toc-pair">Пара 5 · Проверки</div>
+    <div class="toc-pair">Пара 5 · Практика · Проверки</div>
     <ol class="toc-list">
       <li><a href="#tests" data-section="tests"><span class="toc-num">13</span><span>Тесты и регрессии безопасности</span></a></li>
       <li><a href="#tools" data-section="tools"><span class="toc-num">14</span><span>Линтер, SAST, SCA</span></a></li>
@@ -808,7 +814,7 @@
       <div class="hero-meta">
         <div class="hero-meta-item"><span class="hero-meta-label">Тема программы</span><span class="hero-meta-value">Тема № 4 – хроника языков, ЖЦ безопасного ПО</span></div>
         <div class="hero-meta-item"><span class="hero-meta-label">Нормативная опора</span><span class="hero-meta-value">ГОСТ Р 56939-2024, выборочно процессы 5.3–5.20</span></div>
-        <div class="hero-meta-item"><span class="hero-meta-label">Рабочий язык практики</span><span class="hero-meta-value">Python, стандартная библиотека; задания на ассемблере, Free Pascal и C#</span></div>
+        <div class="hero-meta-item"><span class="hero-meta-label">Рабочий язык практики</span><span class="hero-meta-value">Python, стандартная библиотека; задания на ассемблере, Delphi (Free Pascal) и C#</span></div>
         <div class="hero-meta-item"><span class="hero-meta-label">Преподаватель</span><span class="hero-meta-value">Пиков Виталий Александрович</span></div>
       </div>
 
@@ -868,16 +874,16 @@
         <div class="roadmap-step">
           <div class="roadmap-num">2</div>
           <div class="roadmap-content">
-            <h4>Среда и первый код</h4>
-            <p>Разберём, как устроена разработка сегодня. Соберём рабочее место, возьмём код под контроль версий, получим первую работающую версию.</p>
+            <h4>Среда, первый код и класс</h4>
+            <p>Коротко разберём, как устроена разработка сегодня. Соберём рабочее место, возьмём код под контроль версий, получим первую работающую версию. Сформулируем, чего приложение не должно делать никогда: пять таких требований в пятой паре превратятся в тесты. Перейдём от словаря к классу со встроенной проверкой и пройдём один цикл разработки через тестирование.</p>
             <div class="roadmap-meta"><span class="roadmap-tag">Пара 2</span><span class="roadmap-tag">Практика</span></div>
           </div>
         </div>
         <div class="roadmap-step">
           <div class="roadmap-num">3</div>
           <div class="roadmap-content">
-            <h4>Требования и архитектура</h4>
-            <p>Сформулируем, чего приложение не должно делать никогда: пять таких требований в пятой паре превратятся в тесты. Перейдём от словарей к классам с встроенной проверкой. Посмотрим одну задачу на четырёх языках и исправим её своими руками на ассемблере, Free Pascal и C#.</p>
+            <h4>Три языка</h4>
+            <p>Посмотрим одну задачу на четырёх языках и исправим её своими руками на ассемблере, Delphi (Free Pascal) и C#: найти дефект, исправить, запустить.</p>
             <div class="roadmap-meta"><span class="roadmap-tag">Пара 3</span><span class="roadmap-tag">Практика</span></div>
           </div>
         </div>
@@ -898,6 +904,8 @@
           </div>
         </div>
       </div>
+
+      <p>Первая пара – лекция. Пары 2–5 – практические занятия: пояснения преподавателя по разделам 05–16 короткие, по 10 минут, и идут, пока слушатели выполняют указанный шаг задания. Остальное время – работа по заданиям. Расписание по минутам – в <a href="materials/praktikum.md">практикуме</a>, раздел «Время по парам».</p>
 
       <p>Приложение одно и то же на протяжении всего дня – <strong>журнал учёта машинных носителей информации</strong>. Предметная область знакомая: инвентарный номер, тип носителя, гриф, ответственный. Задачи простые: добавить, найти, выгрузить отчёт. Именно поэтому на нём хорошо видно всё остальное.</p>
     </section>
@@ -1046,7 +1054,7 @@
             <tr><td><span class="tag">5.3</span></td><td>Формирование и предъявление требований безопасности к программному обеспечению</td><td>Раздел 08: пять требований через «никогда»</td></tr>
             <tr><td><span class="tag">5.4</span></td><td>Управление конфигурацией программного обеспечения</td><td>Git с первого задания, тег v1.0 в пятой паре</td></tr>
             <tr><td><span class="tag">5.7</span></td><td>Моделирование угроз и разработка описания поверхности атаки</td><td>Раздел 08: мини-модель угроз</td></tr>
-            <tr><td><span class="tag">5.8</span></td><td>Формирование и поддержание в актуальном состоянии правил кодирования</td><td>Пары 3 и 4: правила кодирования, опасные и безопасные конструкции на четырёх языках</td></tr>
+            <tr><td><span class="tag">5.8</span></td><td>Формирование и поддержание в актуальном состоянии правил кодирования</td><td>Пары 2–4: класс со встроенной проверкой, опасные и безопасные конструкции на четырёх языках, исправление дефектов</td></tr>
             <tr><td><span class="tag">5.9</span></td><td>Экспертиза исходного кода</td><td>Разбор дефектов; запись результатов экспертизы в задании на ассемблере</td></tr>
             <tr><td><span class="tag">5.10</span></td><td>Статический анализ исходного кода</td><td>Пара 5, ruff и bandit</td></tr>
             <tr><td><span class="tag">5.12</span></td><td>Использование безопасной системы сборки программного обеспечения</td><td>Пара 3: проверка диапазонов во Free Pascal как параметр сборки</td></tr>
@@ -1119,7 +1127,7 @@
 
     <!-- 05 -->
     <section id="layers" class="section">
-      <div class="section-eyebrow"><span class="section-num">05</span> Пара 2 · Стек</div>
+      <div class="section-eyebrow"><span class="section-num">05</span> Пара 2 · Практика · Стек</div>
       <h2>Десять слоёв современной разработки</h2>
 
       <p class="lead">Когда говорят «стек технологий», имеют в виду набор выборов – по одному на каждом слое. Слоёв примерно десять.</p>
@@ -1174,7 +1182,7 @@
 
     <!-- 06 -->
     <section id="languages" class="section">
-      <div class="section-eyebrow"><span class="section-num">06</span> Пара 2 · Стек</div>
+      <div class="section-eyebrow"><span class="section-num">06</span> Пара 2 · Практика · Стек</div>
       <h2>Где какой язык живёт</h2>
 
       <p class="lead">Вопрос «какой язык лучше» не имеет ответа. Вопрос «какой язык для какой задачи» – имеет.</p>
@@ -1204,7 +1212,7 @@
 
     <!-- 07 -->
     <section id="frameworks" class="section">
-      <div class="section-eyebrow"><span class="section-num">07</span> Пара 2 · Стек</div>
+      <div class="section-eyebrow"><span class="section-num">07</span> Пара 2 · Практика · Стек</div>
       <h2>Библиотека, фреймворк, платформа</h2>
 
       <p class="lead">Различие определяется одним признаком – кто кого вызывает.</p>
@@ -1273,13 +1281,15 @@
 
     <!-- 08 -->
     <section id="task" class="section">
-      <div class="section-eyebrow"><span class="section-num">08</span> Пара 3 · Архитектура</div>
+      <div class="section-eyebrow"><span class="section-num">08</span> Пара 2 · Практика · Архитектура</div>
       <h2>Задача дня: журнал учёта носителей</h2>
 
       <p class="lead">Приложение намеренно маленькое. Всё интересное здесь – не в нём, а вокруг него.</p>
 
       <p><strong>Учётная запись:</strong> инвентарный номер, тип носителя, гриф, ответственный.<br>
       <strong>Функции:</strong> добавить носитель, найти по номеру или ФИО, выгрузить отчёт в файл.</p>
+
+      <p>В версии на SQLite из задания 3 требование к поиску сужено: публичный поиск <code>find_public</code> ищет только по ФИО ответственного и учитывает регистр кириллицы. Это ограничение записано в мини-паспорте учебного приложения (раздел 15).</p>
 
       <h3>Требования безопасности через «никогда»</h3>
 
@@ -1309,14 +1319,14 @@
       </div>
 
       <div class="callout success">
-        <p><strong>Запомните это место.</strong> Пять строк «никогда» и пять строк модели угроз, написанные здесь за 15 минут, в пятой паре превратятся в пять тестов, которые будут проверяться автоматически при каждом изменении кода. Это и есть сдвиг влево в самом дешёвом исполнении.</p>
+        <p><strong>Запомните это место.</strong> Пять строк «никогда» и пять строк модели угроз, написанные здесь за несколько минут, в пятой паре превратятся в пять тестов, которые будут проверяться автоматически при каждом изменении кода. Это и есть сдвиг влево в самом дешёвом исполнении.</p>
         <p>В терминах ГОСТ Р 56939-2024 это процессы 5.3 (требования безопасности) и 5.7 (моделирование угроз) в самом малом объёме.</p>
       </div>
     </section>
 
     <!-- 09 -->
     <section id="class" class="section">
-      <div class="section-eyebrow"><span class="section-num">09</span> Пара 3 · Архитектура</div>
+      <div class="section-eyebrow"><span class="section-num">09</span> Пара 2 · Практика · Архитектура</div>
       <h2>От словаря к классу</h2>
 
       <p class="lead">Первая версия журнала хранит записи в словарях. Она работает. И в ней уже три дефекта.</p>
@@ -1329,7 +1339,7 @@
         <table class="data">
           <thead><tr><th>Проблема</th><th>Что произойдёт</th></tr></thead>
           <tbody>
-            <tr><td>У словаря нет схемы</td><td>Опечатка <code>record["Owner"]</code> вместо <code>record["owner"]</code> не вызовет ошибки – просто создастся новый ключ, и данные молча разойдутся</td></tr>
+            <tr><td>У словаря нет схемы</td><td>Опечатка при записи – <code>record["Owner"] = "Петров С. И."</code> вместо <code>record["owner"] = ...</code> – не вызовет ошибки: появится новый ключ, в <code>owner</code> останется прежнее значение, и данные молча разойдутся</td></tr>
             <tr><td>Нет проверки значений</td><td>Тип «Дискета», гриф «Совершенно секретно», ФИО «asdf» – всё пройдёт без единого возражения</td></tr>
             <tr><td>Нет защиты от дублей</td><td>Один инвентарный номер можно добавить дважды</td></tr>
           </tbody>
@@ -1376,7 +1386,7 @@ ALLOWED_LABELS = (<span class="str">"Открыто"</span>, <span class="str">"
 
     <!-- 10 -->
     <section id="four-langs" class="section">
-      <div class="section-eyebrow"><span class="section-num">10</span> Пара 3 · Архитектура</div>
+      <div class="section-eyebrow"><span class="section-num">10</span> Пара 3 · Практика · Три языка</div>
       <h2>Четыре языка, одна задача</h2>
 
       <p class="lead">Задача: скопировать строку в буфер ёмкостью 16 элементов. Строка длиннее буфера. Четыре языка – четыре разных ответа на вопрос «а кто за этим следит».</p>
@@ -1441,7 +1451,7 @@ ALLOWED_LABELS = (<span class="str">"Открыто"</span>, <span class="str">"
             <pre class="code"><code><span class="ty">char</span>[] buffer = <span class="kw">new</span> <span class="ty">char</span>[<span class="num">16</span>];
 buffer[i] = source[i];   <span class="cm">// IndexOutOfRangeException при i >= 16</span></code></pre>
             <p>Проверку границ нельзя отключить настройкой сборки – она встроена в среду выполнения CLR.</p>
-            <p>В самом управляемом массиве эта проверка сохраняется. Отдельную границу создают явный <code>unsafe</code>-код, FFI/P/Invoke и нативные зависимости: они требуют разрешения сборки, ревью и собственных мер контроля.</p>
+            <p>В самом управляемом массиве эта проверка сохраняется. Отдельную границу создают явный <code>unsafe</code>-код, P/Invoke и нативные зависимости. Блок <code>unsafe</code> компилятор принимает только с разрешением сборки (<code>AllowUnsafeBlocks</code>). Объявление P/Invoke через <code>DllImport</code> собирается и без него, поэтому вызовы нативного кода согласуют отдельным правилом проекта и ревью.</p>
             <p>Поэтому правила кодирования для C#-проектов обычно запрещают или отдельно согласуют <code>unsafe</code> и межъязыковые границы, а не считают сам выбор языка полной защитой.</p>
           </div>
         </details>
@@ -1485,7 +1495,7 @@ result = source[:<span class="num">16</span>]   <span class="cm"># срез ни
 
       <h3 id="langs-practice">Практика: три языка – найти дефект, исправить, запустить</h3>
 
-      <p>Python в практикуме – основной язык. На трёх других языках – по короткому заданию на ту же задачу: шаг 2.4 практикума, 30 минут в третьей паре. Все три программы копируют одни и те же имена в ASCII длиной 12, 15, 16, 17 и 39 символов, и граница ёмкости проходит между ними. Работайте парами: один исправляет, второй проверяет исправление и записывает результат. Если компиляторов нет, задание выполняется в онлайн-компиляторе с поддержкой языка: файл вставляется целиком.</p>
+      <p>Python в практикуме – основной язык. На трёх других языках – по короткому заданию на ту же задачу: шаг 2.4 практикума, третья пара. Все три программы копируют одни и те же имена в ASCII длиной 12, 15, 16, 17 и 39 символов, и граница ёмкости проходит между ними. Работайте парами: один исправляет, второй проверяет исправление и записывает результат. Если компиляторов нет, задание выполняется в онлайн-компиляторе с поддержкой языка: файл вставляется целиком.</p>
 
       <div class="accordion">
         <details class="acc-item">
@@ -1494,7 +1504,7 @@ result = source[:<span class="num">16</span>]   <span class="cm"># срез ни
             <svg class="acc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
           <div class="acc-body">
-            <p><strong>Файл</strong> <code>code/languages/task_copy_name.asm</code>, NASM для Linux x86-64, 12 минут.</p>
+            <p><strong>Файл</strong> <code>code/languages/task_copy_name.asm</code>, NASM для Linux x86-64, 25 минут.</p>
             <p><strong>Условие.</strong> Буфер <code>name_buf</code> – 16 байт. Строка хранится с завершающим нулём, поэтому данных помещается не больше 15 байт. Сразу за буфером в памяти лежит переменная <code>guard</code>. Найдите в подпрограмме <code>copy_name</code> место, где не учитывается ёмкость буфера, и исправьте: копировать не больше 15 байт данных, затем записать завершающий ноль внутри буфера.</p>
             <p><strong>Сборка и запуск</strong> в Linux или WSL, из каталога <code>code</code>:</p>
             <pre class="code"><code>cd languages
@@ -1504,7 +1514,7 @@ ld task_copy_name.o -o task_copy_name
 cd ..</code></pre>
             <p><strong>На границе.</strong> До исправления имена из 12 и 15 символов копируются, а имя ровно из 16 символов уже портит <code>guard</code>: 16 байт данных заняли весь буфер, и завершающий ноль лёг в соседнюю переменную.</p>
             <p><strong>Критерий приёмки.</strong> Во всех пяти блоках вывода стоит «guard: цел». Имя из 15 символов скопировано целиком, имена из 16, 17 и 39 символов обрезаны до первых 15 байт.</p>
-            <p><strong>Связь с РБПО.</strong> Ручная проверка кода – экспертиза исходного кода, процесс 5.9 ГОСТ Р 56939-2024. Примечание к 5.9.2 относит к экспертизе анализ кода разработчиком, не участвовавшим в его написании, и анализ кода, для которого нет инструментов статического анализа или их результаты нуждаются в подтверждении. Артефакт – результаты экспертизы кода (п. 5.9.3.2): проанализированный модуль, перечень необходимых изменений, вопросы и предложения. Их записывает напарник, который не писал исправление.</p>
+            <p><strong>Связь с РБПО.</strong> Ручная проверка кода – экспертиза исходного кода, процесс 5.9 ГОСТ Р 56939-2024. Примечание к 5.9.2 относит к экспертизе анализ кода разработчиком, не участвовавшим в его написании, и анализ кода, для которого нет инструментов статического анализа или их результаты нуждаются в подтверждении. Артефакт – результаты экспертизы кода (п. 5.9.3.2): проанализированный модуль, перечень необходимых изменений, вопросы к частям кода, экспертиза которых затруднена, и предложения по улучшению. Их записывает напарник, который не писал исправление.</p>
             <details class="solution">
               <summary>Разбор после задания</summary>
               <pre class="code"><code><span class="fn">copy_name:</span>
@@ -1534,7 +1544,8 @@ cd ..</code></pre>
             <svg class="acc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
           <div class="acc-body">
-            <p><strong>Файл</strong> <code>code/languages/TaskCopyName.pas</code>, Free Pascal 3.2, 10 минут.</p>
+            <p><strong>Файл</strong> <code>code/languages/TaskCopyName.pas</code>, Free Pascal 3.2, 20 минут.</p>
+            <p>Задание по Delphi выполняется во Free Pascal – свободном компиляторе того же языка Object Pascal. Команды сборки, диагностика и критерий приёмки ниже относятся к Free Pascal 3.2. Шагов для среды Delphi в практикуме нет.</p>
             <p><strong>Условие.</strong> Поле <code>Name</code> записи <code>TCard</code> – 16 символов, завершающего нуля нет. За ним лежит поле <code>Guard</code>. Дефектов два: проверка диапазонов выключена директивой в начале файла, а цикл в процедуре <code>CopyName</code> идёт по длине источника. Сначала замените <code>{$RANGECHECKS OFF}</code> на <code>{$RANGECHECKS ON}</code> и запустите, затем ограничьте цикл ёмкостью поля.</p>
             <p><strong>Сборка и запуск</strong> в PowerShell из каталога <code>code</code>. В Linux вместо <code>chcp 65001</code> и <code>.\TaskCopyName.exe</code> – одна команда <code>./TaskCopyName</code>:</p>
             <pre class="code"><code>cd languages
@@ -1568,7 +1579,7 @@ cd ..</code></pre>
             <svg class="acc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
           <div class="acc-body">
-            <p><strong>Файл</strong> <code>code/languages/csharp_task/TaskCopyName.cs</code>, 8 минут.</p>
+            <p><strong>Файл</strong> <code>code/languages/csharp_task/TaskCopyName.cs</code>, 20 минут.</p>
             <p><strong>Условие.</strong> Буфер – 16 элементов <code>char</code>. Метод <code>CopyName</code> берёт число копируемых элементов из длины источника. Исправьте так, чтобы копировалось не больше, чем помещается в буфер. Перехват исключения через <code>try/catch</code> – не исправление: копирование остаётся неверным, а ошибка просто прячется.</p>
             <p><strong>Запуск</strong> из каталога <code>code</code>, нужен .NET SDK 10:</p>
             <pre class="code"><code>dotnet run --project languages/csharp_task/TaskCopyName.csproj</code></pre>
@@ -1595,7 +1606,7 @@ cd ..</code></pre>
 
     <!-- 11 -->
     <section id="defects" class="section">
-      <div class="section-eyebrow"><span class="section-num">11</span> Пара 4 · Дефекты</div>
+      <div class="section-eyebrow"><span class="section-num">11</span> Пара 4 · Практика · Дефекты</div>
       <h2>Четыре дефекта безопасности</h2>
 
       <p class="lead">Все четыре живут в образце <code>step3_defect.py</code>. Исправлять нужно его копию <code>step3_student.py</code>, проверять – командой <code>py -m unittest -v test_student.py</code>. Дефекты нужно найти, назвать по CWE и исправить. Порядок разбора – от самого наглядного.</p>
@@ -1681,7 +1692,8 @@ candidate.write_text(<span class="str">"\n"</span>.join(lines), encoding=<span c
       <p>В коде остаётся только <em>имя</em> переменной. Сам секрет живёт в окружении процесса, в файле <code>.env</code> (добавленном в <code>.gitignore</code>) или в менеджере секретов.</p>
 
       <div class="callout warning">
-        <p><strong>Обратите внимание на деталь.</strong> При отсутствующем секрете программа <em>падает</em>, а не подставляет значение по умолчанию. Значение по умолчанию для секрета – это тот же захардкоженный секрет, только незаметный.</p>
+        <p><strong>Обратите внимание на деталь.</strong> При отсутствующем секрете функция <code>get_admin_token()</code> <em>останавливает программу</em> исключением <code>RuntimeError</code>, а не подставляет значение по умолчанию. Значение по умолчанию для секрета – это тот же захардкоженный секрет, только незаметный.</p>
+        <p>Демонстрация в эталоне, если переменная не задана, сама создаёт случайный токен на один запуск, поэтому <code>py step3_fixed.py</code> отрабатывает и без неё. Это не значение по умолчанию: в коде его нет, и при каждом запуске оно новое. <code>test_student.py</code> проверяет, что без переменной функция останавливает программу исключением, а не возвращает значение.</p>
       </div>
 
       <h3>Д2 · Секрет в журнале приложения · CWE-532</h3>
@@ -1708,7 +1720,7 @@ logging.info(<span class="str">"Попытка входа: пользовате�
 
     <!-- 12 -->
     <section id="owasp" class="section">
-      <div class="section-eyebrow"><span class="section-num">12</span> Пара 4 · Дефекты</div>
+      <div class="section-eyebrow"><span class="section-num">12</span> Пара 4 · Практика · Дефекты</div>
       <h2>Чего не лечит выбор языка</h2>
 
       <p class="lead">Все четыре дефекта из предыдущего раздела воспроизводятся на любом языке – на C#, на Java, на Go. Memory safety тут не помогает вообще.</p>
@@ -1765,7 +1777,7 @@ logging.info(<span class="str">"Попытка входа: пользовате�
 
     <!-- 13 -->
     <section id="tests" class="section">
-      <div class="section-eyebrow"><span class="section-num">13</span> Пара 5 · Проверки</div>
+      <div class="section-eyebrow"><span class="section-num">13</span> Пара 5 · Практика · Проверки</div>
       <h2>Тесты и регрессии безопасности</h2>
 
       <p class="lead">Два вида тестов, и разница между ними – главная мысль последней пары.</p>
@@ -1815,7 +1827,7 @@ FAILED (failures=…, errors=…)</code></pre>
 
     <!-- 14 -->
     <section id="tools" class="section">
-      <div class="section-eyebrow"><span class="section-num">14</span> Пара 5 · Проверки</div>
+      <div class="section-eyebrow"><span class="section-num">14</span> Пара 5 · Практика · Проверки</div>
       <h2>Линтер, SAST, SCA – разные инструменты</h2>
 
       <p class="lead">Их часто валят в одну кучу под словом «анализаторы». Это разные инструменты для разных задач, и подмена одного другим – типичная ошибка при внедрении.</p>
@@ -1829,7 +1841,8 @@ Found <span class="num">1</span> error.</code></pre>
 
       <div class="callout danger">
         <p><strong>Остановитесь здесь на минуту.</strong> Линтер нашёл неиспользуемую переменную – и <em>не нашёл</em> SQL-инъекцию, которая живёт в том же файле и через которую утекают конфиденциальные записи.</p>
-        <p>Это не недостаток ruff. Это разница в назначении. Линтер отвечает за стиль, мёртвый код и очевидные ошибки. Поиск опасных конструкций – задача анализатора безопасности.</p>
+        <p>Причина в профиле правил. По умолчанию ruff включает только правила Pyflakes (F) и часть правил pycodestyle (E): стиль, мёртвый код и очевидные ошибки. Правило о сборке SQL из строк в нём есть – S608, перенесённое из flake8-bandit, – но оно выключено. Команда <code>ruff check --select S608 step3_defect.py</code> отмечает склейку запроса в <code>find_public</code>.</p>
+        <p>Поэтому в протоколе анализа записывают не только инструмент, но и включённые правила: ГОСТ Р 56939-2024 требует определить конфигурацию и параметры настройки инструментов статического анализа (п. 5.10.2.3). Пустой отчёт с выключенными правилами безопасности ничего не говорит о безопасности кода.</p>
       </div>
 
       <div class="table-wrap">
@@ -1837,7 +1850,7 @@ Found <span class="num">1</span> error.</code></pre>
           <thead><tr><th>Инструмент</th><th>Что ищет</th><th>Нашёл ли Д3</th></tr></thead>
           <tbody>
             <tr><td>Тесты</td><td>Нарушение заданного поведения</td><td><span class="tag good">Да, если тест написан</span></td></tr>
-            <tr><td>ruff · линтер</td><td>Стиль, мёртвый код, опечатки</td><td><span class="tag bad">Нет</span></td></tr>
+            <tr><td>ruff · линтер</td><td>Стиль, мёртвый код, опечатки</td><td><span class="tag warn">Нет в настройках по умолчанию; S608 – если включить</span></td></tr>
             <tr><td>bandit · SAST</td><td>Опасные конструкции языка</td><td><span class="tag warn">Кандидат: B608</span></td></tr>
             <tr><td>pip-audit · SCA</td><td>Уязвимости в чужих зависимостях</td><td><span class="tag bad">Нет – другой класс</span></td></tr>
           </tbody>
@@ -1853,7 +1866,7 @@ Found <span class="num">1</span> error.</code></pre>
 
     <!-- 15 -->
     <section id="pipeline" class="section">
-      <div class="section-eyebrow"><span class="section-num">15</span> Пара 5 · Проверки</div>
+      <div class="section-eyebrow"><span class="section-num">15</span> Пара 5 · Практика · Проверки</div>
       <h2>Конвейер и релиз</h2>
 
       <p class="lead">Конвейер РБПО – это те же самые команды, которые вы вводили руками, только запускаемые автоматически при каждом изменении кода.</p>
@@ -1897,18 +1910,20 @@ Found <span class="num">1</span> error.</code></pre>
 
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>Шаг</th><th>Блокирует?</th><th>Почему</th></tr></thead>
+          <thead><tr><th>Шаг</th><th>Блокирует в учебном конвейере?</th><th>Почему</th></tr></thead>
           <tbody>
             <tr><td>test</td><td><span class="tag good">Всегда</span></td><td>Красный тест означает, что программа делает не то, что заявлено. Выпускать такое нельзя</td></tr>
             <tr><td>sast</td><td><span class="tag good">При любой находке</span></td><td>В учебном конвейере bandit запущен без порога критичности. Порог «только высокая» пропустил бы склейку SQL: B608 bandit оценивает как среднюю (Medium)</td></tr>
-            <tr><td>lint</td><td><span class="tag warn">Сначала нет, потом да</span></td><td>На старте внедрения предупреждает, иначе замечания копятся и обесцениваются</td></tr>
-            <tr><td>sca</td><td><span class="tag warn">Часто предупреждает</span></td><td>Уязвимость в чужой библиотеке не всегда можно закрыть сегодня</td></tr>
+            <tr><td>lint</td><td><span class="tag good">Да, сразу</span></td><td>Задание <code>lint</code> стоит без <code>allow_failure</code>: любое замечание ruff останавливает конвейер</td></tr>
+            <tr><td>sca</td><td><span class="tag warn">Нет, предупреждает</span></td><td><code>allow_failure: true</code>: уязвимость в чужой библиотеке не всегда можно закрыть сегодня</td></tr>
           </tbody>
         </table>
       </div>
 
+      <p><strong>При внедрении в существующий проект</strong> lint иногда начинают в режиме предупреждения и переводят в блокирующий, как только накопленные замечания разобраны: иначе они копятся и обесцениваются. Так же на старте поступают с sca, но оставлять предупреждающий режим навсегда нельзя.</p>
+
       <div class="callout warning">
-        <p><strong>Конвейер без исполняемой политики превращается в генератор отчётов.</strong> Если у результата нет владельца, порога, срока реакции и процедуры принятия исключения, он рискует остаться пассивной телеметрией. Это наблюдение о риске процесса и не является универсальной статистикой срока.</p>
+        <p><strong>Конвейер без исполняемой политики превращается в генератор отчётов.</strong> Если у результата нет владельца, порога, срока реакции и процедуры принятия исключения, он рискует остаться пассивной телеметрией.</p>
       </div>
 
       <h3>Мини-паспорт РБПО учебного приложения</h3>
@@ -1920,12 +1935,12 @@ Found <span class="num">1</span> error.</code></pre>
             <tr><td>Наименование и версия</td><td>Журнал учёта МНИ, v1.0</td></tr>
             <tr><td>Язык и среда</td><td>Python 3.x, стандартная библиотека</td></tr>
             <tr><td>Правила кодирования</td><td>Стандарт PEP 8, контроль ruff</td></tr>
-            <tr><td>Контроль ввода</td><td>Валидация в конструкторе, справочники по белому списку</td></tr>
+            <tr><td>Контроль ввода</td><td>Класс <code>Medium</code>: валидация в конструкторе, справочники по белому списку. Модуль на SQLite эту проверку не использует – см. известные ограничения</td></tr>
             <tr><td>Работа с секретами</td><td>Переменные окружения, <code>.gitignore</code>, маскирование в журналах</td></tr>
             <tr><td>Тестирование</td><td>unittest, 19 готовых тестов, из них 9 регрессионных по безопасности, и тесты из шагов 2.3 и 4.4 практикума</td></tr>
-            <tr><td>Статический анализ</td><td>ruff, bandit</td></tr>
+            <tr><td>Статический анализ</td><td>ruff с правилами по умолчанию, bandit без порога критичности</td></tr>
             <tr><td>Управление конфигурацией</td><td>git, тег v1.0</td></tr>
-            <tr><td>Известные ограничения</td><td>Нет аутентификации пользователей, нет разграничения доступа, нет шифрования хранилища</td></tr>
+            <tr><td>Известные ограничения</td><td>Нет аутентификации пользователей, нет разграничения доступа, нет шифрования хранилища. Модуль на SQLite загружает учебные записи напрямую, без проверки классом <code>Medium</code>, и ищет только по ФИО ответственного с учётом регистра кириллицы. Правило ФИО в <code>Medium</code> не принимает фамилии с апострофом или дефисом, например «О'Нил Д. А.»</td></tr>
           </tbody>
         </table>
       </div>

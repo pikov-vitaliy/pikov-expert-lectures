@@ -53,8 +53,11 @@ def find(query: str) -> list[dict[str, str]]:
 
 if __name__ == "__main__":
     # Windows-консоль по умолчанию работает не в UTF-8, и кириллица в выводе
-    # может упасть с UnicodeEncodeError. Одна строка снимает вопрос.
-    sys.stdout.reconfigure(encoding="utf-8")
+    # может упасть с UnicodeEncodeError. Перенастройка вывода снимает вопрос.
+    # Онлайн-интерпретатор может подменить поток вывода объектом без метода
+    # reconfigure – тогда перенастраивать нечего, и вызов пропускается.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     add("МНИ-001", "USB-флеш", "ДСП", "Иванова А. П.")
     add("МНИ-002", "HDD", "Открыто", "Петров С. И.")

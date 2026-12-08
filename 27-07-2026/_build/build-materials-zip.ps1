@@ -118,15 +118,44 @@ foreach ($name in $manifest.Keys) {
     if ($name -match '(^|\\)_teacher(\\|$)') { Fail "Преподавательский путь в архиве: $name" }
 }
 
+# --- Счётчик посещаемости только на сайте ---------------------------------
+# Опубликованная лекция подключает Яндекс Метрику. В архиве лекцию открывают
+# с диска, и счётчик передал бы наружу локальный адрес файла, а пиксель
+# в noscript загрузился бы даже без JavaScript. Поэтому в копии для архива
+# блок счётчика вырезается целиком, как в сборщике seclab, а исходная
+# страница сайта остаётся прежней. Блок ищется по его комментариям.
+$trackingBlock = '(?s)<!-- Yandex\.Metrika counter -->.*?<!-- /Yandex\.Metrika counter -->[ \t]*(?:\r?\n)?'
+$trackingTrace = '(?i)mc\.yandex|yandex\.metrika|109116119'
+$pagesWithTracking = @('index.html')
+
+function Remove-OfflineTracking([string]$Path, [string]$ArchiveName) {
+    $utf8 = New-Object System.Text.UTF8Encoding($false, $true)
+    $text = [System.IO.File]::ReadAllText($Path, $utf8)
+    $found = [regex]::Matches($text, $trackingBlock).Count
+    $expected = if ($pagesWithTracking -contains $ArchiveName) { 1 } else { 0 }
+    if ($found -ne $expected) {
+        Fail "Блок счётчика в $ArchiveName найден $found раз, ожидалось $expected"
+    }
+    $text = [regex]::Replace($text, $trackingBlock, '')
+    if ($text -match $trackingTrace) {
+        Fail "В копии $ArchiveName для архива остался след счётчика посещаемости"
+    }
+    [System.IO.File]::WriteAllText($Path, $text, $utf8)
+}
+
 # --- Сборка ----------------------------------------------------------------
 $stage = Join-Path $env:TEMP ('materials-stage-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
+$records = New-Object System.Collections.Generic.List[object]
 try {
     foreach ($entry in $manifest.GetEnumerator()) {
         $dest = Join-Path $stage $entry.Key
         $parent = Split-Path -Parent $dest
         if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
         Copy-Item -LiteralPath (Join-Path $lectureRoot $entry.Value) -Destination $dest -Force
+        if ($entry.Key -like '*.html') {
+            Remove-OfflineTracking -Path $dest -ArchiveName $entry.Key
+        }
     }
 
     $staged = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Force)
@@ -135,6 +164,14 @@ try {
     }
 
     New-DeterministicArchive -SourceRoot $stage -Destination $archive
+
+    # Контрольные суммы берутся из подготовленных копий: именно они лежат
+    # в архиве, а страница лекции в нём отличается от сайта вырезанным счётчиком.
+    foreach ($entry in $manifest.GetEnumerator()) {
+        $records.Add((Get-DeterministicArchiveFileRecord `
+            -Path (Join-Path $stage $entry.Key) `
+            -ArchivePath $entry.Key))
+    }
 } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -152,6 +189,13 @@ try {
     foreach ($actual in $names) {
         if ($expectedNames -notcontains $actual) { Fail "В архиве лишний файл: $actual" }
     }
+    # Счётчика посещаемости не должно быть ни в одной странице архива
+    foreach ($zipEntry in $zip.Entries) {
+        if ($zipEntry.FullName -notlike '*.html') { continue }
+        $reader = New-Object System.IO.StreamReader($zipEntry.Open(), (New-Object System.Text.UTF8Encoding($false, $true)))
+        try { $content = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($content -match $trackingTrace) { Fail "В архиве страница со счётчиком посещаемости: $($zipEntry.FullName)" }
+    }
 } finally {
     $zip.Dispose()
 }
@@ -165,11 +209,8 @@ $lines.Add("sha256 = $sha")
 $lines.Add("size   = $((Get-Item -LiteralPath $archive).Length) bytes")
 $lines.Add("files  = $($manifest.Count)")
 $lines.Add('')
-foreach ($entry in $manifest.GetEnumerator()) {
-    $record = Get-DeterministicArchiveFileRecord `
-        -Path (Join-Path $lectureRoot $entry.Value) `
-        -ArchivePath $entry.Key
-    $lines.Add("$($record.sha256.ToLowerInvariant())  $($entry.Key)")
+foreach ($record in $records) {
+    $lines.Add("$($record.sha256.ToLowerInvariant())  $($record.path.Replace('/', '\'))")
 }
 Write-DeterministicUtf8Text -Path $manifestPath -Text ($lines -join "`n") -TrailingNewline
 

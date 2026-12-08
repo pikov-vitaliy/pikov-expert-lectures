@@ -1,9 +1,12 @@
 """Практика 3: рабочий файл слушателя.
 
-Реализуйте функции по контрактам ниже. Проверка:
+Реализуйте функции по контрактам ниже. Проверка в Windows:
 
-    py -m unittest -v test_student.py          (Windows)
-    python3 -m unittest -v test_student.py     (macOS)
+    py -m unittest -v test_student.py
+
+В macOS:
+
+    python3 -m unittest -v test_student.py
 
 Стартовое состояние намеренно красное: функции ещё не реализованы.
 """
@@ -39,7 +42,8 @@ def search_components(
 ) -> list[sqlite3.Row]:
     """Найти буквальный фрагмент имени, не интерпретируя его как SQL.
 
-    Недопустимый ``limit`` (разрешено от 1 до 100) – ``raise ValueError``.
+    Вернуть не больше ``limit`` записей. Недопустимый ``limit``
+    (разрешено от 1 до 100) – ``raise ValueError``.
     """
     raise NotImplementedError("Реализуйте search_components")
 
@@ -52,7 +56,8 @@ def list_components(
 ) -> list[sqlite3.Row]:
     """Отсортировать только по явно разрешённым столбцам.
 
-    Неизвестный ``sort_by`` – ``raise ValueError``.
+    Порядок по возрастанию ``sort_by``, при ``descending=True`` – по
+    убыванию. Неизвестный ``sort_by`` – ``raise ValueError``.
     """
     raise NotImplementedError("Реализуйте list_components")
 

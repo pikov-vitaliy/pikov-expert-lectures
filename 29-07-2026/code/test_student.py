@@ -153,12 +153,20 @@ class SearchTests(RegistryTestCase):
         self.assertEqual([row["name"] for row in rows], ["ab_c"])
 
     def test_search_rejects_unbounded_limit(self) -> None:
+        # Три подходящие записи: без них проверка limit ничего не доказывает.
+        self.insert_fixture(name="libalpha")
+        self.insert_fixture(name="libbeta")
+        self.insert_fixture(name="libgamma")
         with self.assertRaises(ValueError):
             registry.search_components(self.conn, "lib", limit=1000)
-        # Границы контракта: крайние значения диапазона 1..100 допустимы
-        # и не должны бросать исключение.
-        registry.search_components(self.conn, "lib", limit=1)
-        registry.search_components(self.conn, "lib", limit=100)
+        # Границы контракта: крайние значения диапазона 1..100 допустимы,
+        # а результат не длиннее limit.
+        self.assertEqual(
+            len(registry.search_components(self.conn, "lib", limit=1)), 1
+        )
+        self.assertEqual(
+            len(registry.search_components(self.conn, "lib", limit=100)), 3
+        )
         # Значения сразу за границами диапазона отклоняются.
         for bad_limit in (0, -1, 101):
             with self.assertRaises(ValueError):
@@ -167,10 +175,17 @@ class SearchTests(RegistryTestCase):
 
 class OrderingTests(RegistryTestCase):
     def test_list_components_accepts_only_allowlisted_sort_columns(self) -> None:
-        self.insert_fixture(name="Zulu")
-        self.insert_fixture(name="Alpha", version="2.0")
+        # Порядок по имени, по лицензии и по имени в обратную сторону
+        # у этих записей разный: выбор слушателя виден в результате.
+        self.insert_fixture(name="Mike", license_spdx="MIT")
+        self.insert_fixture(name="Zulu", license_spdx="Apache-2.0")
+        self.insert_fixture(name="Alpha", license_spdx="BSD-3-Clause")
         rows = registry.list_components(self.conn, sort_by="name")
-        self.assertEqual([row["name"] for row in rows], ["Alpha", "Zulu"])
+        self.assertEqual([row["name"] for row in rows], ["Alpha", "Mike", "Zulu"])
+        rows = registry.list_components(self.conn, sort_by="license_spdx")
+        self.assertEqual([row["name"] for row in rows], ["Zulu", "Alpha", "Mike"])
+        rows = registry.list_components(self.conn, sort_by="name", descending=True)
+        self.assertEqual([row["name"] for row in rows], ["Zulu", "Mike", "Alpha"])
 
     def test_list_components_rejects_sql_in_sort_column(self) -> None:
         self.insert_fixture()

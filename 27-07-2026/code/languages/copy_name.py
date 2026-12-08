@@ -49,7 +49,9 @@ def pythonic_copy() -> str:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    # Онлайн-интерпретатор может подменить поток вывода объектом без reconfigure.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     print(f"Длина исходной строки: {len(SOURCE)}")
     print(f"Размер буфера:         {BUFFER_SIZE}")

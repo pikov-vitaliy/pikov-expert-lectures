@@ -98,6 +98,11 @@ def find_public(connection: sqlite3.Connection, query: str) -> list[tuple[str, .
     """Поиск по журналу для обычного пользователя.
 
     Возвращает ТОЛЬКО записи с грифом «Открыто» – при любом вводе.
+
+    Ищет подстроку только в ФИО ответственного. В отличие от Journal.find
+    из step2_class.py, инвентарный номер не ищется, а регистр кириллицы
+    учитывается: LIKE в SQLite без расширений не различает регистр только
+    у латиницы. Это ограничение записано в мини-паспорте учебного приложения.
     """
     # --- Д3: CWE-89. Параметризованный запрос ------------------------------
     # Текст запроса – константа, известная на этапе написания кода.
@@ -191,6 +196,9 @@ def demo() -> None:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
+    # logging по умолчанию пишет в stderr, поэтому настраиваем оба потока.
+    # Онлайн-интерпретатор может подменить поток объектом без reconfigure.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     demo()

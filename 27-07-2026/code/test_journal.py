@@ -29,6 +29,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import step3_fixed
 from step2_class import Journal, Medium, ValidationError
@@ -134,7 +135,14 @@ class TestSecurityRegressions(unittest.TestCase):
     module = step3_fixed
 
     def setUp(self) -> None:
-        os.environ["MEDIA_JOURNAL_ADMIN_TOKEN"] = TEST_TOKEN
+        # patch.dict после каждого теста возвращает окружение процесса в прежнее
+        # состояние – и значение переменной, и её отсутствие. Тесты, которые
+        # меняют или удаляют переменную, не влияют на следующие наборы тестов.
+        environment = mock.patch.dict(
+            os.environ, {"MEDIA_JOURNAL_ADMIN_TOKEN": TEST_TOKEN}
+        )
+        environment.start()
+        self.addCleanup(environment.stop)
         self.connection = self.module.connect()
 
         # Выгрузка во время тестов идёт во временный каталог, а не в code/export.

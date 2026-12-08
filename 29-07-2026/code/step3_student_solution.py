@@ -55,7 +55,8 @@ def search_components(
 ) -> list[sqlite3.Row]:
     """Найти буквальный фрагмент имени, не интерпретируя его как SQL.
 
-    Недопустимый ``limit`` (разрешено от 1 до 100) – ``raise ValueError``.
+    Вернуть не больше ``limit`` записей. Недопустимый ``limit``
+    (разрешено от 1 до 100) – ``raise ValueError``.
     """
     if not 1 <= limit <= 100:
         raise ValueError("limit: допустим диапазон от 1 до 100")
@@ -91,7 +92,8 @@ def list_components(
 ) -> list[sqlite3.Row]:
     """Отсортировать только по явно разрешённым столбцам.
 
-    Неизвестный ``sort_by`` – ``raise ValueError``.
+    Порядок по возрастанию ``sort_by``, при ``descending=True`` – по
+    убыванию. Неизвестный ``sort_by`` – ``raise ValueError``.
     """
     try:
         column = _SORT_COLUMNS[sort_by]
