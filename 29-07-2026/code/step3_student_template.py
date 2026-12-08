@@ -1,13 +1,19 @@
-"""ПЗ-3: рабочий файл слушателя — шаблон с подсказками.
+"""Шаблон с подсказками для самопроверки: готовое решение закомментировано.
 
-Реализуйте функции по контрактам ниже. Проверка:
+Рабочий файл – step3_student.py; открывайте шаблон после выполнения заданий.
+Проверка шаблона (macOS, Linux):
 
-    py -m unittest -v test_student.py
+    REGISTRY_MODULE=step3_student_template python3 -m unittest -v test_student.py
+
+или (PowerShell):
+
+    $env:REGISTRY_MODULE="step3_student_template"; py -m unittest -v test_student.py
 
 Стартовое состояние намеренно красное: функции ещё не реализованы.
 
-Чтобы увидеть готовое решение, раскомментируйте блоки с пометкой «ГОТОВОЕ РЕШЕНИЕ»
-и удалите/закомментируйте соответствующие заглушки ``raise NotImplementedError``.
+Чтобы увидеть готовое решение, раскомментируйте строки кода под пометками
+«ГОТОВОЕ РЕШЕНИЕ» (сами пометки остаются комментариями) и удалите или
+закомментируйте соответствующие заглушки ``raise NotImplementedError``.
 """
 
 from __future__ import annotations
@@ -15,8 +21,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-
-# ГОТОВОЕ РЕШЕНИЕ: _VALID_CRITICALITY = frozenset({"low", "medium", "high"})
+# ГОТОВОЕ РЕШЕНИЕ (раскомментируйте):
+# _VALID_CRITICALITY = frozenset({"low", "medium", "high"})
 
 
 def add_component(
@@ -30,7 +36,7 @@ def add_component(
 ) -> int:
     """Проверить поля и атомарно добавить компонент.
 
-    Пустое или пробельное ``name`` и неизвестная ``criticality`` —
+    Пустое или пробельное ``name`` и неизвестная ``criticality`` –
     ``raise ValueError`` (ещё до обращения к SQL).
     """
     raise NotImplementedError("Реализуйте add_component")
@@ -66,7 +72,8 @@ def search_components(
 ) -> list[sqlite3.Row]:
     """Найти буквальный фрагмент имени, не интерпретируя его как SQL.
 
-    Недопустимый ``limit`` (разрешено от 1 до 100) — ``raise ValueError``.
+    Вернуть не больше ``limit`` записей. Недопустимый ``limit``
+    (разрешено от 1 до 100) – ``raise ValueError``.
     """
     raise NotImplementedError("Реализуйте search_components")
 
@@ -106,7 +113,8 @@ def list_components(
 ) -> list[sqlite3.Row]:
     """Отсортировать только по явно разрешённым столбцам.
 
-    Неизвестный ``sort_by`` — ``raise ValueError``.
+    Порядок по возрастанию ``sort_by``, при ``descending=True`` – по
+    убыванию. Неизвестный ``sort_by`` – ``raise ValueError``.
     """
     raise NotImplementedError("Реализуйте list_components")
 
@@ -119,9 +127,13 @@ def list_components(
     #     ) from exc
     #
     # direction = "DESC" if descending else "ASC"
+    # # Столбец берётся из _SORT_COLUMNS, направление – из двух констант:
+    # # внешний ввод в текст SQL не попадает. Срабатывание S608/B608 на этой
+    # # сборке разобрано и помечено как ложное.
     # sql = (
-    #     "SELECT id, name, version, license_spdx, supplier, criticality "
-    #     f"FROM components ORDER BY {column} {direction}, id ASC"
+    #     "SELECT id, name, version, license_spdx, "  # noqa: S608  # nosec B608
+    #     "supplier, criticality FROM components "
+    #     f"ORDER BY {column} {direction}, id ASC"
     # )
     # return list(conn.execute(sql).fetchall())
 
@@ -133,23 +145,38 @@ def change_license(
 ) -> None:
     """В одной транзакции изменить лицензию и добавить событие аудита.
 
-    Если компонент не найден — ``raise LookupError``; событие аудита
-    при этом не добавляется.
+    Если компонент не найден – ``raise LookupError``; событие аудита
+    при этом не добавляется. Соединение с автофиксацией – ``raise ValueError``
+    до UPDATE. Автофиксация – это ``autocommit=True`` либо
+    ``isolation_level=None`` при ``autocommit`` по умолчанию или в Python
+    3.11, где атрибута ``autocommit`` нет. Соединение с ``autocommit=False``
+    (Python 3.12 и новее) подходит при любом ``isolation_level``.
     """
     raise NotImplementedError("Реализуйте change_license")
 
     # --- ГОТОВОЕ РЕШЕНИЕ (раскомментируйте и удалите raise выше) ---
-    # with conn:
-    #     row = conn.execute(
-    #         "SELECT id FROM components WHERE id = ?", (component_id,)
-    #     ).fetchone()
-    #     if row is None:
-    #         raise LookupError(f"Компонент {component_id} не найден")
+    # # При автофиксации блок with conn транзакцию не открывает, поэтому
+    # # UPDATE фиксируется сразу и после сбоя аудита остался бы в базе.
+    # # Атрибута autocommit до Python 3.12 нет, отсюда getattr.
+    # autocommit = getattr(conn, "autocommit", None)
+    # if autocommit is True:
+    #     raise ValueError("conn: autocommit=True – автофиксация не подходит")
+    # # autocommit=False: транзакция открыта всегда, isolation_level не действует.
+    # # LEGACY_TRANSACTION_CONTROL (-1, по умолчанию) или Python 3.11:
+    # # режим задаёт isolation_level: None отключает неявное начало транзакций,
+    # # и отказ следует по этой настройке, даже если BEGIN выполнен явно.
+    # if autocommit is not False and conn.isolation_level is None:
+    #     raise ValueError("conn: isolation_level=None – автофиксация не подходит")
     #
-    #     conn.execute(
+    # with conn:
+    #     cursor = conn.execute(
     #         "UPDATE components SET license_spdx = ? WHERE id = ?",
     #         (new_license, component_id),
     #     )
+    #     # Число строк проверяем у самого UPDATE: отдельный SELECT перед ним
+    #     # не учитывает изменения, сделанные между двумя запросами.
+    #     if cursor.rowcount != 1:
+    #         raise LookupError(f"Компонент {component_id} не найден")
     #     conn.execute(
     #         "INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)",
     #         ("license_changed", component_id),

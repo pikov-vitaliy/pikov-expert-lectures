@@ -1,6 +1,6 @@
 """Регрессионные проверки практикума.
 
-По умолчанию проверяется ``step3_student``. Только после собственной попытки
+По умолчанию проверяется ``step3_student``. Только после выполнения заданий
 открытое готовое решение можно проверить, задав переменную окружения
 ``REGISTRY_MODULE=step3_student_solution``.
 """
@@ -10,12 +10,13 @@ from __future__ import annotations
 import importlib
 import os
 import sqlite3
+import sys
 import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
 
-MODULE_NAME = os.environ.get("REGISTRY_MODULE", "step3_student")
+MODULE_NAME = os.environ.get("REGISTRY_MODULE", "step3_student").strip()
 registry = importlib.import_module(MODULE_NAME)
 CODE_DIR = Path(__file__).resolve().parent
 SCHEMA_PATH = CODE_DIR / "schema.sql"
@@ -144,7 +145,7 @@ class SearchTests(RegistryTestCase):
         rows = registry.search_components(self.conn, "100%")
         self.assertEqual([row["name"] for row in rows], ["codec100%"])
 
-        # Подчёркивание — второй метасимвол LIKE: терм "b_c" не должен
+        # Подчёркивание – второй метасимвол LIKE: терм "b_c" не должен
         # работать как «b, любой символ, c» и находить "abXc"; находится
         # только буквальное "ab_c".
         self.insert_fixture(name="ab_c", version="3.0")
@@ -153,12 +154,20 @@ class SearchTests(RegistryTestCase):
         self.assertEqual([row["name"] for row in rows], ["ab_c"])
 
     def test_search_rejects_unbounded_limit(self) -> None:
+        # Три подходящие записи: без них проверка limit ничего не доказывает.
+        self.insert_fixture(name="libalpha")
+        self.insert_fixture(name="libbeta")
+        self.insert_fixture(name="libgamma")
         with self.assertRaises(ValueError):
             registry.search_components(self.conn, "lib", limit=1000)
-        # Границы контракта: крайние значения диапазона 1..100 допустимы
-        # и не должны бросать исключение.
-        registry.search_components(self.conn, "lib", limit=1)
-        registry.search_components(self.conn, "lib", limit=100)
+        # Границы контракта: крайние значения диапазона 1..100 допустимы,
+        # а результат не длиннее limit.
+        self.assertEqual(
+            len(registry.search_components(self.conn, "lib", limit=1)), 1
+        )
+        self.assertEqual(
+            len(registry.search_components(self.conn, "lib", limit=100)), 3
+        )
         # Значения сразу за границами диапазона отклоняются.
         for bad_limit in (0, -1, 101):
             with self.assertRaises(ValueError):
@@ -167,10 +176,33 @@ class SearchTests(RegistryTestCase):
 
 class OrderingTests(RegistryTestCase):
     def test_list_components_accepts_only_allowlisted_sort_columns(self) -> None:
-        self.insert_fixture(name="Zulu")
-        self.insert_fixture(name="Alpha", version="2.0")
+        # Порядок по каждому разрешённому столбцу и по имени в обратную
+        # сторону у этих записей свой и не совпадает с порядком добавления
+        # (по id): подмена столбца или пропуск сортировки видны в результате.
+        # Критичность хранится текстом, поэтому по возрастанию идут high,
+        # low, medium – по алфавиту, а не по смыслу.
+        self.insert_fixture(
+            name="Mike", version="1.0.0", license_spdx="MIT", criticality="medium"
+        )
+        self.insert_fixture(
+            name="Zulu", version="3.0.0", license_spdx="Apache-2.0", criticality="low"
+        )
+        self.insert_fixture(
+            name="Alpha",
+            version="2.0.0",
+            license_spdx="BSD-3-Clause",
+            criticality="high",
+        )
         rows = registry.list_components(self.conn, sort_by="name")
-        self.assertEqual([row["name"] for row in rows], ["Alpha", "Zulu"])
+        self.assertEqual([row["name"] for row in rows], ["Alpha", "Mike", "Zulu"])
+        rows = registry.list_components(self.conn, sort_by="license_spdx")
+        self.assertEqual([row["name"] for row in rows], ["Zulu", "Alpha", "Mike"])
+        rows = registry.list_components(self.conn, sort_by="version")
+        self.assertEqual([row["name"] for row in rows], ["Mike", "Alpha", "Zulu"])
+        rows = registry.list_components(self.conn, sort_by="criticality")
+        self.assertEqual([row["name"] for row in rows], ["Alpha", "Zulu", "Mike"])
+        rows = registry.list_components(self.conn, sort_by="name", descending=True)
+        self.assertEqual([row["name"] for row in rows], ["Zulu", "Mike", "Alpha"])
 
     def test_list_components_rejects_sql_in_sort_column(self) -> None:
         self.insert_fixture()
@@ -183,10 +215,6 @@ class OrderingTests(RegistryTestCase):
             self.conn.execute("SELECT count(*) FROM components").fetchone()[0],
             1,
         )
-        # Полный обход allowlist: каждый разрешённый ключ сортировки
-        # обязан работать без исключения.
-        for allowed in ("criticality", "license_spdx", "name", "version"):
-            registry.list_components(self.conn, sort_by=allowed)
         # Реальный столбец, отсутствующий в allowlist («безопасно
         # выглядит», но не разрешён явно), тоже отклоняется.
         with self.assertRaises(ValueError):
@@ -214,7 +242,7 @@ class TransactionTests(RegistryTestCase):
         self.assertEqual(audit["event_type"], "license_changed")
 
         # Второе соединение: незакоммиченная транзакция не видна
-        # другим соединениям — проверяем, что фиксация действительно была.
+        # другим соединениям – проверяем, что фиксация действительно была.
         with closing(sqlite3.connect(self.db_path)) as checker:
             persisted_license = checker.execute(
                 "SELECT license_spdx FROM components WHERE id = ?",
@@ -235,7 +263,7 @@ class TransactionTests(RegistryTestCase):
             0,
         )
         # Второе соединение: незакоммиченная транзакция не видна другим
-        # соединениям — в файле БД события аудита тоже быть не должно.
+        # соединениям – в файле БД события аудита тоже быть не должно.
         with closing(sqlite3.connect(self.db_path)) as checker:
             persisted_events = checker.execute(
                 "SELECT count(*) FROM audit_events"
@@ -244,7 +272,7 @@ class TransactionTests(RegistryTestCase):
 
         # Сценарий 2: атомарность при сбое журнала аудита. UPDATE успешен,
         # но INSERT в audit_events падает (учебный триггер имитирует отказ
-        # журнала) — изменение лицензии обязано откатиться вместе с ним.
+        # журнала) – изменение лицензии обязано откатиться вместе с ним.
         # Реализация с двумя отдельными commit здесь провалится: лицензия
         # останется изменённой без записи в аудите.
         component_id = self.insert_fixture(license_spdx="Apache-2.0")
@@ -261,6 +289,19 @@ class TransactionTests(RegistryTestCase):
             # DatabaseError для устойчивости к деталям драйвера.
             with self.assertRaises(sqlite3.DatabaseError):
                 registry.change_license(self.conn, component_id, "MIT")
+            # То же соединение видит и свою незавершённую транзакцию:
+            # если после ошибки не выполнен откат, здесь окажется MIT.
+            same_license = self.conn.execute(
+                "SELECT license_spdx FROM components WHERE id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            same_events = self.conn.execute(
+                "SELECT count(*) FROM audit_events WHERE component_id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            self.assertEqual(same_license, "Apache-2.0")
+            self.assertEqual(same_events, 0)
+            # Второе соединение: в файле БД изменения тоже нет.
             with closing(sqlite3.connect(self.db_path)) as checker:
                 persisted_license = checker.execute(
                     "SELECT license_spdx FROM components WHERE id = ?",
@@ -274,6 +315,54 @@ class TransactionTests(RegistryTestCase):
             self.assertEqual(persisted_events, 0)
         finally:
             self.conn.execute("DROP TRIGGER block_audit")
+
+    def test_change_license_checks_transaction_mode(self) -> None:
+        # При автофиксации блок with conn транзакцию не открывает: UPDATE
+        # фиксируется сразу и после сбоя аудита остался бы в базе. Контракт
+        # требует отвергнуть такое соединение исключением ValueError ещё
+        # до UPDATE, а соединение, где транзакции открывает модуль sqlite3
+        # (autocommit=False или штатный режим с isolation_level не None),
+        # принять. Решение принимается по настройкам соединения.
+        # Атрибут autocommit появился в Python 3.12.
+        component_id = self.insert_fixture(license_spdx="Apache-2.0")
+        settings: list[dict[str, object]] = [{"isolation_level": None}]
+        if sys.version_info >= (3, 12):
+            settings.append({"autocommit": True})
+        for options in settings:
+            with closing(sqlite3.connect(self.db_path, **options)) as autocommit_conn:
+                with self.assertRaises(ValueError, msg=f"соединение {options}"):
+                    registry.change_license(autocommit_conn, component_id, "MIT")
+            # Лицензия прежняя, события аудита нет: отказ случился до UPDATE.
+            license_now = self.conn.execute(
+                "SELECT license_spdx FROM components WHERE id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            events = self.conn.execute(
+                "SELECT count(*) FROM audit_events WHERE component_id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            self.assertEqual(license_now, "Apache-2.0", msg=f"соединение {options}")
+            self.assertEqual(events, 0, msg=f"соединение {options}")
+
+        # При autocommit=False (Python 3.12 и новее) транзакция открыта всегда,
+        # а isolation_level не действует: такое соединение подходит и при
+        # isolation_level=None. В Python 3.11 этого режима нет.
+        if sys.version_info >= (3, 12):
+            with closing(
+                sqlite3.connect(self.db_path, autocommit=False, isolation_level=None)
+            ) as transactional_conn:
+                registry.change_license(transactional_conn, component_id, "MIT")
+            # Основное соединение видит только зафиксированные данные.
+            license_now = self.conn.execute(
+                "SELECT license_spdx FROM components WHERE id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            events = self.conn.execute(
+                "SELECT count(*) FROM audit_events WHERE component_id = ?",
+                (component_id,),
+            ).fetchone()[0]
+            self.assertEqual(license_now, "MIT", msg="autocommit=False")
+            self.assertEqual(events, 1, msg="autocommit=False")
 
 
 class LeastPrivilegeTests(RegistryTestCase):

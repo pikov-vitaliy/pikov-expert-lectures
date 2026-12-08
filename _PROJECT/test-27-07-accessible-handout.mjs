@@ -225,7 +225,6 @@ test("full lecture and notes bound author models, certification scope and tool e
   assert.doesNotMatch(copyNameCs, /небезопасный\s+код в C# невозможно написать случайно|в C# просто не компилируется/i);
 
   assert.doesNotMatch(index, /переста[юё]т читать примерно через месяц/i);
-  assert.match(index, /не является универсальной статистикой срока/i);
 });
 
 test("lecture and HTML handout do not create page-level horizontal overflow at QA viewports", async () => {

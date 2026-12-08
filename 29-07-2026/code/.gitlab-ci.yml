@@ -1,6 +1,7 @@
-# Учебный quality gate для результата ПЗ-3.
+# Учебный quality gate для результата практики 3.
 # Стартовый step3_student.py намеренно не проходит тесты. После выполнения
-# задания все четыре job должны стать зелёными.
+# задания и разметки обоснованных срабатываний анализаторов (практикум,
+# шаг 3.4) все четыре job должны стать зелёными.
 
 stages:
   - lint
@@ -21,12 +22,14 @@ test:
   stage: test
   script:
     - python -m unittest -v test_examples.py
-    - python -m unittest -v test_student.py
+    # Модуль задан в самой команде: переменная проекта или запуска
+    # с другим значением не подменит рабочий файл на эталон.
+    - REGISTRY_MODULE=step3_student python -m unittest -v test_student.py
 
 sast:
   stage: security
   script:
-    - bandit -r . -x ./demo_unsafe_query.py,./test_examples.py,./test_student.py
+    - bandit -r . -x './demo_unsafe_query.py,./test_*.py'
 
 sca:
   stage: security

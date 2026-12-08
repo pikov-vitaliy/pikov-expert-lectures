@@ -1,10 +1,11 @@
-"""ПЗ-2: параметризованный поиск и allowlist для ORDER BY."""
+"""Практика 2: параметризованный поиск и allowlist для ORDER BY."""
 
 from __future__ import annotations
 
 import argparse
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 _SORT_COLUMNS = {
@@ -92,9 +93,12 @@ def main() -> int:
 
     db_path = Path(args.db)
     if not db_path.is_file():
-        parser.error("БД не найдена. Сначала выполните: py step1_schema.py")
+        parser.error(
+            "БД не найдена. Сначала создайте её: py step1_schema.py (Windows) "
+            "или python3 step1_schema.py (macOS)"
+        )
 
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA trusted_schema = OFF")
@@ -103,8 +107,13 @@ def main() -> int:
 
     print(f"Найдено по строке {args.term!r}: {len(matches)}")
     for row in matches:
-        print(f"  {row['name']} {row['version']} — {row['license_spdx']}")
-    print(f"Всего компонентов в реестре: {len(all_rows)}")
+        print(f"  {row['name']} {row['version']} – {row['license_spdx']}")
+    print(f"Всего компонентов в реестре: {len(all_rows)}; порядок по {args.sort}:")
+    for row in all_rows:
+        print(
+            f"  {row['name']} {row['version']} – {row['license_spdx']}, "
+            f"критичность {row['criticality']}"
+        )
     return 0
 
 

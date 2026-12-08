@@ -1804,7 +1804,7 @@ class UniversalLecturePresentationTests(unittest.TestCase):
         course = ROOT / "29-07-2026"
         test_source = (course / "code" / "test_student.py").read_text(encoding="utf-8")
         canonical_count = len(re.findall(r"^    def test_", test_source, flags=re.MULTILINE))
-        self.assertEqual(14, canonical_count)
+        self.assertEqual(15, canonical_count)
         self.assertIn("REGISTRY_MODULE=step3_student_solution", test_source)
         self.assertNotIn("REGISTRY_MODULE=step3_fixed", test_source)
 
@@ -1817,8 +1817,9 @@ class UniversalLecturePresentationTests(unittest.TestCase):
             course / "code" / "step3_student_solution.py",
             *(course / "_teacher").glob("*.md"),
         )
+        # Earlier test counts (13, then 14 before the autocommit test) must not survive in the texts.
         stale_count = re.compile(
-            r"(?:13/13|Ran 13 tests|13 тестов|errors=13|открытым 13|13 (?:проверок|ошибок))"
+            r"(?:(?:13|14)/(?:13|14)|Ran 1[34] tests|1[34] тестов|errors=1[34](?!\d)|открытым 1[34]|1[34] (?:проверок|ошибок))"
         )
         for path in checked_paths:
             with self.subTest(path=path.name):
@@ -1838,7 +1839,7 @@ class UniversalLecturePresentationTests(unittest.TestCase):
         for path in paths:
             text = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):
-                self.assertIn("после собственной попытки", text)
+                self.assertIn("после выполнения заданий", text)
                 self.assertIn("step3_student_solution", text)
 
     def test_appsec_public_course_intros_are_not_tied_to_event_date(self) -> None:

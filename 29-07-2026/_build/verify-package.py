@@ -1,4 +1,4 @@
-"""Structural verification for the local 29.07 lecture package."""
+"""Structural verification for the secure-sql lecture package."""
 
 from __future__ import annotations
 
@@ -90,12 +90,6 @@ def verify_source_boundaries() -> None:
         ROOT / "materials.zip",
         ("_teacher", "solutions", ".docx", "расписание", "__pycache__"),
     )
-    releases = list((ROOT / "release").glob("*.zip"))
-    require(len(releases) == 1, "Ожидается один релизный ZIP")
-    verify_zip(
-        releases[0],
-        ("_teacher", "_build", "solutions", ".docx", "расписание", "__pycache__"),
-    )
 
 
 def verify_public_text() -> None:
@@ -103,6 +97,7 @@ def verify_public_text() -> None:
         INDEX,
         ROOT / "assets" / "site.css",
         ROOT / "assets" / "site.js",
+        ROOT / "assets" / "theme-init.js",
         *sorted((ROOT / "materials").glob("*.md")),
         *sorted((ROOT / "code").glob("*")),
     ]

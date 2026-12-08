@@ -14,6 +14,8 @@
     --text-subtle: #64748b;
     --accent: #2563eb;
     --accent-strong: #1d4ed8;
+    /* Текст на заливке --accent: меняется вместе с ней в обеих темах. */
+    --on-accent: #ffffff;
     --accent-soft: rgba(37, 99, 235, 0.08);
     --accent-softer: rgba(37, 99, 235, 0.04);
     --warning: #d97706;
@@ -48,6 +50,7 @@
     --text-subtle: #94a3b8;
     --accent: #60a5fa;
     --accent-strong: #93c5fd;
+    --on-accent: #0b1120;
     --accent-soft: rgba(96, 165, 250, 0.12);
     --accent-softer: rgba(96, 165, 250, 0.06);
     --warning: #fbbf24;
@@ -435,7 +438,7 @@
   }
   .roadmap-num {
     width: 40px; height: 40px; border-radius: 10px;
-    background: var(--accent); color: #ffffff;
+    background: var(--accent); color: var(--on-accent);
     display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums;
     flex-shrink: 0;
@@ -450,6 +453,14 @@
   }
   .roadmap-tag.warn { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
   .roadmap-tag.success { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+  /* В маршруте практикума метки – слова «Практика 1–3»: квадрат 40×40
+     их не вмещает, поэтому метка растягивается по тексту. */
+  #route .roadmap-step { grid-template-columns: auto 1fr; }
+  #route .roadmap-num { width: auto; padding: 0 12px; white-space: nowrap; }
+  @media (max-width: 600px) {
+    #route .roadmap-step { grid-template-columns: 1fr; gap: 10px; }
+    #route .roadmap-num { justify-self: start; }
+  }
 
   .stack-layers { margin: 28px 0; display: flex; flex-direction: column; gap: 6px; }
   .stack-layer {
@@ -527,8 +538,8 @@
     transition: all 0.2s; border: 1px solid transparent;
   }
   .btn svg { width: 18px; height: 18px; }
-  .btn-primary { background: var(--accent); color: #ffffff; box-shadow: var(--shadow-md); }
-  .btn-primary:hover { background: var(--accent-strong); color: #ffffff; transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-md); }
+  .btn-primary:hover { background: var(--accent-strong); color: var(--on-accent); transform: translateY(-1px); }
   .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
   .btn-secondary:hover { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
   .attribution {
@@ -544,7 +555,7 @@
   .back-to-top {
     position: fixed; bottom: 24px; right: 24px;
     width: 44px; height: 44px; border-radius: 50%;
-    background: var(--accent); color: #ffffff; border: none; cursor: pointer;
+    background: var(--accent); color: var(--on-accent); border: none; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     box-shadow: var(--shadow-lg);
     opacity: 0; visibility: hidden; transform: translateY(8px);
