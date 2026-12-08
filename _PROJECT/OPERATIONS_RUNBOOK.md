@@ -22,6 +22,11 @@ git status --short --branch
 - Помнить, что часть материалов может иметь внешний источник, например соседний source-tree, а не только текущую папку.
 - `additionalSites` в `lectures.json` содержит действующие сайты без карточки
   лекции. Их закрытые списки `publicFiles` входят в тот же accepted release.
+- Новый публичный файл сайта из `additionalSites` (страница, PDF, архив) сначала
+  вносится в его `publicFiles`: иначе выпуск файл не берёт, а каждая ссылка на него
+  даёт `staticIssues` и красный CI (seclab, 08.12.2026). Для PDF такого сайта – ещё
+  исключение в `.gitignore` и, если PDF закреплён по хешу, строка в
+  `test-public-release-independence.ps1`.
 - Сверять полный список площадки командой `node .\_PROJECT\check-hosting-inventory.mjs`.
   Неизвестный webroot или отсутствующая главная страница дают ошибку. Проверка
   выполняется до работ и повторно после публикации; при добавлении нового сайта
@@ -71,6 +76,11 @@ python .\_PROJECT\check-release-links.py --index $releaseIndex
 
 Focused-тесты, document render/a11y и browser-проверки изменённых страниц
 добавляются к этой цепочке. Они не заменяют полный release gate.
+
+Перед push изменений курсов (`27-07-2026`, `29-07-2026`, `p19` и других с кодом
+для слушателей) – `py -3 .\appsec-lections\_build\security_regression_tests.py`.
+В CI это шаг «content regression tests»; в нём закреплены, например, число тестов
+secure-sql и запрет устаревших чисел в текстах курса.
 
 Сборка без `-AcceptedSourceCommit` всегда создаёт candidate release. Даже из
 чистого дерева он имеет `policyDecision=deny-deploy` и `deployable=false` и
