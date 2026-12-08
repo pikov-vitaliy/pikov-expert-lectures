@@ -9,13 +9,15 @@ STUDENT = {
     "Дополнительные задания.pdf": "materials/extra.pdf",
     "Раздатка.pdf": "materials/handout.pdf",
     "Слайды.pdf": "materials/student-slides.pdf",
+    "Функции безопасности.pdf": "materials/security-functions.pdf",
 }
 COURSE = (
     "assets/course.css", "assets/course.js", "assets/lab.svg", "assets/mark.svg",
     "assets/og.png", "files/student.zip", "index.html", "materials/answers.html",
     "materials/answers.pdf", "materials/extra.pdf", "materials/handout.html", "materials/handout.pdf",
     "materials/memo.pdf", "materials/notes.html", "materials/notes.pdf",
-    "materials/practice.txt", "materials/prompter.html", "materials/slides.html",
+    "materials/practice.txt", "materials/prompter.html", "materials/security-functions.html",
+    "materials/security-functions.pdf", "materials/slides.html",
     "materials/slides.pdf", "materials/student-slides.pdf",
     "sources/cyclonedx-tests.json", "sources/index.html",
 )

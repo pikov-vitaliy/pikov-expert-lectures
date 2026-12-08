@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Функции безопасности программного изделия | Испытательные лаборатории | Виталий Пиков</title>
+<meta name="description" content="Справка для слушателей: что такое функция безопасности, где взять перечень функций безопасности изделия, как найти их в программе и проверить, что они работают. Нормы – с пунктами документов ФСТЭК России и стандартов.">
+<link rel="canonical" href="https://seclab.pikov.expert/materials/security-functions.html">
+<meta property="og:type" content="article"><meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Функции безопасности программного изделия | Испытательные лаборатории | Виталий Пиков"><meta property="og:description" content="Справка для слушателей: что такое функция безопасности, где взять перечень функций безопасности изделия, как найти их в программе и проверить, что они работают. Нормы – с пунктами документов ФСТЭК России и стандартов.">
+<meta property="og:site_name" content="Виталий Пиков"><meta property="og:url" content="https://seclab.pikov.expert/materials/security-functions.html">
+<meta property="og:image" content="https://seclab.pikov.expert/assets/og.png"><meta property="og:image:alt" content="Взаимодействие с испытательными лабораториями">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Функции безопасности программного изделия | Испытательные лаборатории | Виталий Пиков", "description": "Справка для слушателей: что такое функция безопасности, где взять перечень функций безопасности изделия, как найти их в программе и проверить, что они работают. Нормы – с пунктами документов ФСТЭК России и стандартов.", "inLanguage": "ru", "url": "https://seclab.pikov.expert/materials/security-functions.html", "image": "https://seclab.pikov.expert/assets/og.png", "author": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "Course", "name": "Взаимодействие с испытательными лабораториями", "url": "https://seclab.pikov.expert/", "provider": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}}}</script>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
+  --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
+  --link: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
+    --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
+    --link: #7db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
+  --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
+  --link: #7db7ff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 56px 16px 64px; }
+h1 { font-size: 1.85rem; line-height: 1.25; margin: 0 0 .25rem; }
+h1 + p { color: var(--muted); margin-top: .25rem; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 .8rem; padding-top: .4rem; border-top: 3px solid var(--accent); }
+p, li { max-width: 76ch; overflow-wrap: break-word; }
+li { margin: .35rem 0; }
+a { color: var(--link); }
+strong { color: var(--ink); }
+code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; font-size: .92em;
+        font-family: Consolas, "Cascadia Mono", monospace; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+img, svg, video { max-width: 100%; height: auto; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+ul, ol { padding-left: 1.3rem; }
+h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                    padding: 14px 16px 14px 34px; }
+@media screen {
+  :root[data-theme="dark"] {color-scheme:dark; --line:#495361; --muted:#bdc7d6}
+  :root[data-theme="light"] {color-scheme:light; --line:#c5ccd6; --muted:#4e5969}
+  html {scroll-padding-top:var(--route-height,66px)}
+  nav.doc-route {position:sticky;z-index:5;top:0;background:var(--bg);padding-right:16px}
+  @media (max-width:440px) { nav.doc-route {gap:4px 8px;padding:6px 8px} }
+  .theme-toggle {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-left:auto;padding:8px 14px;white-space:nowrap;cursor:pointer;border-radius:24px;border:1px solid var(--muted);background:var(--panel);color:var(--ink);font:600 15px/1.3 "Segoe UI",system-ui,sans-serif}
+  .theme-toggle:hover {background:var(--accent-soft);border-color:var(--accent)}
+  [data-theme="dark"] .theme-toggle .moon,[data-theme="light"] .theme-toggle .sun {display:none}
+  @media (max-width:405px) { .theme-toggle {gap:5px;padding:6px 9px;font-size:14px} nav.doc-route {font-size:13px} }
+}
+.theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+h2[id], h3[id] { scroll-margin-top: 16px; }
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+        margin: 1.4rem 0; font-size: .95rem; }
+.toc-title { font-weight: 600; margin-bottom: .4rem; }
+.toc ol { margin: 0; padding-left: 0; list-style: none; }
+.toc ol ol { padding-left: 1rem; }
+.toc li { margin: .2rem 0; max-width: none; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.to-toc { position: fixed; right: 16px; bottom: 16px; padding: 8px 12px; border-radius: 18px; font-size: .85rem;
+           background: var(--panel); color: var(--link); border: 1px solid var(--line); text-decoration: none;
+           box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.to-toc:focus-visible, .toc a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 1560px) {
+  .toc { position: fixed; left: 16px; top: 16px; width: 280px; max-height: calc(100vh - 32px); overflow-y: auto;
+          margin: 0; }
+  .to-toc { display: none; }
+}
+
+@media print {
+  html, body { background: #fff !important; min-height: 0 !important; }
+  .theme-toggle, .to-toc, .toc { display: none !important; }
+  h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+  h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
+  li, tr, p { break-inside: avoid; }
+  thead { display: table-header-group; }
+}
+</style>
+<script>
+(function () {
+  const root = document.documentElement;
+  const key = 'report-theme-choice';
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+  let manualChoice = null, boundaryTimer, unsaved = false;
+  function restore() {
+    if (unsaved && themeValid(manualChoice)) return; // keep a choice that could not be saved
+    unsaved = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (themeValid(saved)) manualChoice = saved;
+      else if (!themeValid(manualChoice)) manualChoice = null;
+    } catch (_) { /* storage is blocked: keep the in-memory choice and its deadline */ }
+  }
+  function paint() {
+    const theme = themeValid(manualChoice) ? manualChoice.theme : (themeNight() ? 'dark' : 'light');
+    const dark = theme === 'dark';
+    root.dataset.theme = theme;
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    button.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    button.querySelector('span').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
+  }
+  function refresh() {
+    restore();
+    paint();
+    clearTimeout(boundaryTimer);
+    boundaryTimer = setTimeout(refresh, Math.max(0, themeUntil() - Date.now()));
+  }
+  refresh();
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.querySelector('nav.doc-route');
+    const measure = () => root.style.setProperty('--route-height', bar.offsetHeight + 'px');
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+    paint();
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      manualChoice = {v: 2, theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil()};
+      paint();
+      try { localStorage.setItem(key, JSON.stringify(manualChoice)); unsaved = false; } catch (_) { unsaved = true; }
+    });
+  });
+  window.addEventListener('storage', e => { if (e.key === key || e.key === null) refresh(); });
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();
+</script>
+<style>
+td,th,a,li,p,h1,h2,h3{overflow-wrap:anywhere}td{hyphens:auto} .table-wrap{max-width:100%}h3[id]{scroll-margin-top:14px}
+table[data-cols="7"],table[data-cols="8"]{min-width:850px} table[data-cols="8"] tr>:first-child{white-space:nowrap} .check td:first-child{white-space:nowrap}
+@media screen and (min-width:1560px){main{max-width:min(calc(100% - 630px),1160px)}}
+@media print{
+ @page{size:A4;margin:15mm 13mm 18mm}
+ :root{--code-bg:#eef1f5!important;--ink:#102934!important;--bg:white!important;--panel:white!important;--muted:#465864!important;--accent:#00655b!important;--line:#bfccce!important;--accent-soft:#e6f3f1!important;--link:#004d6e!important}
+ html,body{font:10.4pt/1.36 "Segoe UI",Arial,sans-serif!important}main{max-width:none;padding:0}p,li{max-width:none}h1{font-size:18pt}h2{font-size:15pt;margin-top:5mm;padding:2mm 0 0}h3{font-size:12pt;margin:4mm 0 2mm}p{margin:2.2mm 0}li{margin:.9mm 0}ul,ol{padding-left:6mm}
+ h2:after,h3:after,h4:after{content:none!important}.table-wrap{overflow:visible;border:none;border-radius:0}table,table[data-cols="7"]{width:100%;min-width:0!important;font:9pt/1.27 "Segoe UI",Arial,sans-serif}
+ table[data-cols="6"],table[data-cols="7"]{font-size:8.6pt}th,td{padding:1.45mm 1.6mm;line-height:1.29;border:1px solid #c9d5d8}th{background:#e0efed;color:#133b40}tr{break-inside:avoid;page-break-inside:avoid}
+ table.check{table-layout:fixed}table.check th:nth-child(1){width:6.5%}table.check th:nth-child(2){width:14%}table.check th:nth-child(3){width:25%}table.check th:nth-child(4){width:18%}table.check th:nth-child(5){width:16%}table.check th:nth-child(6){width:7.5%}table.check th:nth-child(7){width:13%}
+ table[data-cols="8"]{min-width:0!important;table-layout:fixed;font-size:8.5pt}
+ table[data-cols="8"] th:nth-child(1){width:5%}table[data-cols="8"] th:nth-child(2){width:25%}table[data-cols="8"] th:nth-child(3){width:18%}table[data-cols="8"] th:nth-child(4){width:8%}table[data-cols="8"] th:nth-child(5){width:12%}table[data-cols="8"] th:nth-child(6){width:13%}table[data-cols="8"] th:nth-child(7){width:10%}table[data-cols="8"] th:nth-child(8){width:9%}
+ table[data-cols="8"] th, table[data-cols="8"] td,table.check th,table.check td{padding:1.35mm .95mm}
+ table.check th:nth-child(7){font-size:7.8pt}table.check th:nth-child(5){width:17.5%}table.check th:nth-child(3){width:23.5%}
+ tr:last-child td{border-bottom:1px solid #c9d5d8}
+ hr{display:none}a{color:inherit} code{font-size:8.7pt}h2,h3,h4,thead{break-after:avoid} td p{margin:0}
+}</style><style>
+.doc-route{box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:5px 20px;padding:10px 68px 10px 16px;min-height:58px;max-width:1100px;margin:0 auto;font:500 15px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--ink);border-bottom:1px solid var(--line)}
+.doc-route a{display:inline-flex;align-items:center;min-height:36px;color:var(--link,var(--acc));text-underline-offset:4px;text-decoration-thickness:1px}
+.doc-route .brand-back{font-weight:700;color:var(--ink);text-decoration:none}.doc-route a:hover{text-decoration:underline}
+.doc-route a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media (max-width:460px){.doc-route{font-size:14px;gap:2px 14px;padding-left:12px}}
+@media print{.doc-route{display:none!important}}
+html[data-print] .doc-route,body.present .doc-route{display:none!important}
+
+  @media screen{.doc-route{max-width:920px}main{padding-top:26px}h1,h2,h3,p,li,td,th,a,code{overflow-wrap:anywhere}}
+  @media screen and (min-width:1560px){.doc-route{max-width:min(calc(100% - 630px),1160px)}}
+  </style><script>
+if(location.protocol==='https:' && location.hostname==='seclab.pikov.expert'){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
+}
+</script>
+<style id="readable-tables">
+.table-wrap table {width:100%; min-width:0; table-layout:auto}
+table[data-layout] :is(th,td),table[data-layout] :is(th,td) :is(p,li,span,a,strong,code) {
+  hyphens:none; -webkit-hyphens:none; word-break:normal; overflow-wrap:normal
+}
+table[data-layout] :is(th,td) {text-align:left; vertical-align:top; font-variant-numeric:tabular-nums}
+table[data-layout] .unit,table[data-layout="term"] tr>:last-child,table[data-layout="minutes"] td:last-child,
+table:is([data-layout="day"],[data-layout="slot"],[data-layout="agenda"]) .clock { white-space:nowrap }
+table[data-layout] :is(td,th)>a[href^="http"] {overflow-wrap:break-word}
+table[data-layout] tr:first-child th {width:auto}
+@media screen {
+  main,.doc-route {max-width:1240px}
+  main {padding-inline:clamp(16px,3vw,40px)}
+  .table-wrap {container-type:inline-size; margin-block:1em 1.35em}
+  table[data-layout] :is(td,th) {padding:11px 13px; line-height:1.48}
+  table[data-layout] thead th {padding-block:13px}
+  table[data-layout] tbody td:first-child {font-weight:550}
+  table[data-layout='limits'] tbody td:first-child,table[data-layout='basis'] tbody td:first-child {font-weight:400}
+  table[data-layout] tbody tr:hover td {background:color-mix(in srgb,var(--accent-soft) 36%,var(--panel))}
+  table:is([data-cols="7"],[data-cols="8"]) :is(th,td) {padding:10px 8px; font-size:.95rem}
+  table:is([data-layout="term"],[data-layout="minutes"]) tr>:last-child {text-align:center}
+  table[data-layout="score"] tr>:nth-child(3) {text-align:center}
+  table[data-layout="limits"] tr>:is(:nth-child(2),:last-child) {font-weight:500}
+  .to-toc {opacity:.93}
+}
+@media screen and (min-width:1560px) {
+  main,.doc-route {width:min(100% - 398px,1320px);max-width:none;margin-left:max(318px,50% - 660px);margin-right:auto}
+}
+@media screen and (max-width:980px) {
+  table[data-layout] :is(td,th){padding:10px;line-height:1.44}
+}
+@media print {
+  table[data-layout],table.check[data-layout],table[data-layout][data-cols="8"] {table-layout:auto; min-width:0!important; width:100%}
+  table[data-layout] tr:first-child th {width:auto!important; font-size:inherit}
+  table[data-layout] :is(td,th){padding:1.3mm 1.45mm}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) :is(td,th){padding:1.3mm .85mm}
+  table[data-layout="checklist"]{font-size:8.25pt}
+  table[data-layout="sheet"]{font-size:8.4pt}
+  .table-wrap {overflow:visible; container-type:normal}
+}
+
+@media screen {
+ @container (max-width:1040px) {
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) {display:block;width:100%;min-width:0}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) colgroup {display:none}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) thead {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody,table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody tr {display:block}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody tr+tr {border-top:1px solid var(--line)}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody tr td {display:block; text-align:left; width:auto; border:0; white-space:normal; padding:9px 14px; font-size:1rem; line-height:1.45}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody tr td:first-child {background:var(--accent-soft); font-weight:650; padding-block:11px}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody tr td:last-child {padding-bottom:16px}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody td[data-field]::before {content:attr(data-field);content:attr(data-field) / "";display:block;color:var(--muted);font-size:.82rem;font-weight:600;margin-bottom:3px}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody td:empty {margin-inline:14px;padding-inline:0;border-bottom:1px dotted var(--line);min-height:3.3rem}
+  table[data-layout]:is([data-cols="7"],[data-cols="8"]) tbody tr td:empty:last-child {margin-bottom:16px}
+ }
+}
+
+@media screen {
+ @container (max-width:740px) {
+  table[data-layout][data-cols="4"] {display:block;width:100%;min-width:0}
+  table[data-layout][data-cols="4"] colgroup {display:none}
+  table[data-layout][data-cols="4"] thead {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  table[data-layout][data-cols="4"] tbody,table[data-layout][data-cols="4"] tbody tr {display:block}
+  table[data-layout][data-cols="4"] tbody tr+tr {border-top:1px solid var(--line)}
+  table[data-layout][data-cols="4"] tbody tr td {display:block; text-align:left; width:auto; border:0; white-space:normal; padding:9px 14px; font-size:1rem; line-height:1.45}
+  table[data-layout][data-cols="4"] tbody tr td:first-child {background:var(--accent-soft); font-weight:650; padding-block:11px}
+  table[data-layout][data-cols="4"] tbody tr td:last-child {padding-bottom:16px}
+  table[data-layout][data-cols="4"] tbody td[data-field]::before {content:attr(data-field);content:attr(data-field) / "";display:block;color:var(--muted);font-size:.82rem;font-weight:600;margin-bottom:3px}
+  table[data-layout][data-cols="4"] tbody td:empty {margin-inline:14px;padding-inline:0;border-bottom:1px dotted var(--line);min-height:3.3rem}
+  table[data-layout][data-cols="4"] tbody tr td:empty:last-child {margin-bottom:16px}
+ }
+}
+
+@media screen {
+ @container (max-width:630px) {
+  table[data-layout][data-cols="3"] {display:block;width:100%;min-width:0}
+  table[data-layout][data-cols="3"] colgroup {display:none}
+  table[data-layout][data-cols="3"] thead {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  table[data-layout][data-cols="3"] tbody,table[data-layout][data-cols="3"] tbody tr {display:block}
+  table[data-layout][data-cols="3"] tbody tr+tr {border-top:1px solid var(--line)}
+  table[data-layout][data-cols="3"] tbody tr td {display:block; text-align:left; width:auto; border:0; white-space:normal; padding:9px 14px; font-size:1rem; line-height:1.45}
+  table[data-layout][data-cols="3"] tbody tr td:first-child {background:var(--accent-soft); font-weight:650; padding-block:11px}
+  table[data-layout][data-cols="3"] tbody tr td:last-child {padding-bottom:16px}
+  table[data-layout][data-cols="3"] tbody td[data-field]::before {content:attr(data-field);content:attr(data-field) / "";display:block;color:var(--muted);font-size:.82rem;font-weight:600;margin-bottom:3px}
+  table[data-layout][data-cols="3"] tbody td:empty {margin-inline:14px;padding-inline:0;border-bottom:1px dotted var(--line);min-height:3.3rem}
+  table[data-layout][data-cols="3"] tbody tr td:empty:last-child {margin-bottom:16px}
+ }
+}
+
+@media screen {
+ @container (max-width:480px) {
+  table[data-layout][data-cols="2"] {display:block;width:100%;min-width:0}
+  table[data-layout][data-cols="2"] colgroup {display:none}
+  table[data-layout][data-cols="2"] thead {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  table[data-layout][data-cols="2"] tbody,table[data-layout][data-cols="2"] tbody tr {display:block}
+  table[data-layout][data-cols="2"] tbody tr+tr {border-top:1px solid var(--line)}
+  table[data-layout][data-cols="2"] tbody tr td {display:block; text-align:left; width:auto; border:0; white-space:normal; padding:9px 14px; font-size:1rem; line-height:1.45}
+  table[data-layout][data-cols="2"] tbody tr td:first-child {background:var(--accent-soft); font-weight:650; padding-block:11px}
+  table[data-layout][data-cols="2"] tbody tr td:last-child {padding-bottom:16px}
+  table[data-layout][data-cols="2"] tbody td[data-field]::before {content:attr(data-field);content:attr(data-field) / "";display:block;color:var(--muted);font-size:.82rem;font-weight:600;margin-bottom:3px}
+  table[data-layout][data-cols="2"] tbody td:empty {margin-inline:14px;padding-inline:0;border-bottom:1px dotted var(--line);min-height:3.3rem}
+  table[data-layout][data-cols="2"] tbody tr td:empty:last-child {margin-bottom:16px}
+ }
+}
+@media screen and (max-width:480px){#theme-toggle span,#theme span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}}
+</style>
+<style>.fb-download{display:flex;flex-wrap:wrap;gap:.4em 1em;align-items:center;margin:1.2em 0}.fb-download a{display:inline-block;padding:.6em 1.1em;border-radius:10px;background:var(--chip);color:var(--chip-ink);font-weight:650;text-decoration:none;border:1px solid var(--line)}.fb-download a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.fb-download span{color:var(--muted);font-size:.95em}table.short-first th:first-child,table.short-first td:first-child{white-space:nowrap;width:1%}table.head1-nowrap th:first-child{white-space:nowrap}main .table-wrap :is(th,td){overflow-wrap:break-word}@media print{.fb-download{display:none!important}main p:has(+ ol),main p:has(+ ul),main p:has(+ .table-wrap){break-after:avoid}}</style>
+</head>
+<body><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a><a href="security-functions.html" aria-current="page">Функции безопасности</a><button type="button" id="theme-toggle" class="theme-toggle">
+<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="moon" d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+<span>Тёмная тема</span></button></nav>
+<main><h1>Функции безопасности программного изделия</h1>
+<p>Курс «Специалист по процессам разработки безопасного программного обеспечения» · преподаватель В. А. Пиков</p>
+<p>Справка для слушателей: что такое функция безопасности (ФБ), где взять перечень функций безопасности для своего изделия, как найти их в программе и проверить, что они работают. У нормативных положений указаны документ и пункт, у пояснений лекторов – их имена. Выводы автора помечены, учебные примеры составлены автором. Пояснения приведены по материалам курсов АНО ДПО «Учебный центр «Эшелон»» 2026 года. Их давали руководители групп Центра оценки соответствия и тестирования АО «НПО «Эшелон» Нелли Магакелова и Илья Антипов и ведущий эксперт Александр.</p>
+<p>В тексте «приказ № 55» – Положение о системе сертификации средств защиты информации, утверждённое приказом ФСТЭК России № 55 (в раздаточном материале курса – Положение № 55), а «приказ № 76» – Требования по безопасности информации, устанавливающие уровни доверия к средствам технической защиты информации и средствам обеспечения безопасности информационных технологий, утверждённые приказом ФСТЭК России № 76 (Требования доверия). Сокращения и основные термины пояснены сразу после раздела 1.</p>
+<p class="fb-download"><a href="security-functions.pdf" download>Скачать справку в PDF</a><span>Тот же текст одним файлом для чтения без сети и печати.</span></p>
+<nav aria-label="Оглавление" class="toc" id="toc"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Коротко</a><ol><li><a href="#s1-1">Что такое функция безопасности</a></li><li><a href="#s1-2">С чего начинается перечень</a></li><li><a href="#s1-3">Где взять перечень</a></li><li><a href="#s1-4">Как найти функции в изделии</a></li><li><a href="#s1-5">Как проверить</a></li><li><a href="#s1-6">Если изделие не сертифицируется</a></li><li><a href="#s1-7">Типичные ошибки</a></li></ol></li><li><a href="#terms">Сокращения и термины</a></li><li><a href="#s2">2. Почему вокруг функций безопасности спорят</a><ol><li><a href="#s2-1">2.1. Определения нет</a></li><li><a href="#s2-2">2.2. Источников перечня несколько</a></li><li><a href="#s2-3">2.3. От разметки зависит объём испытаний</a></li><li><a href="#s2-4">2.4. Заявлено – ещё не значит работает</a></li></ol></li><li><a href="#s3">3. Что такое функция безопасности по документам</a><ol><li><a href="#s3-1">Рабочее определение</a></li><li><a href="#s3-2">Что не относится к функциям безопасности изделия</a></li></ol></li><li><a href="#s4">4. Где взять перечень функций безопасности</a><ol><li><a href="#s4-1">4.1. Перечень изделия фиксируют его документы</a></li><li><a href="#s4-2">4.2. Для типа изделия есть профиль защиты или требования</a></li><li><a href="#s4-3">4.3. Профиля нет: прикладное ПО</a></li><li><a href="#s4-4">4.4. Изделие не сертифицируется</a></li></ol></li><li><a href="#s5">5. Как найти функции безопасности в изделии</a><ol><li><a href="#s5-1">5.1. Цепочка документов</a></li><li><a href="#s5-2">5.2. Начинать с интерфейсов</a></li><li><a href="#s5-3">5.3. Признаки в коде</a></li><li><a href="#s5-4">5.4. Рабочая таблица трассировки</a></li></ol></li><li><a href="#s6">6. Как проверить наличие и работу функций безопасности</a><ol><li><a href="#s6-1">6.1. Кто проверяет</a></li><li><a href="#s6-2">6.2. Что предъявляет разработчик</a></li><li><a href="#s6-3">6.3. Как проверяет лаборатория</a></li><li><a href="#s6-4">6.4. Проверка на стенде: учебный пример</a></li><li><a href="#s6-5">6.5. Изменения после сертификации</a></li></ol></li><li><a href="#s7">7. Спорные места и типичные ошибки</a><ol><li><a href="#s7-1">7.1. Спорные места</a></li><li><a href="#s7-2">7.2. Типичные ошибки</a></li></ol></li><li><a href="#s8">8. Чек-лист слушателя</a></li><li><a href="#sources">Источники</a><ol><li><a href="#sources-1">Нормативные и методические документы ФСТЭК России</a></li><li><a href="#sources-2">Методический документ Банка России</a></li><li><a href="#sources-3">Национальные стандарты</a></li><li><a href="#sources-4">Научные публикации</a></li><li><a href="#sources-5">Документы без открытых ссылок</a></li><li><a href="#sources-6">Материалы курсов</a></li></ol></li></ol></nav>
+<h2 id="s1">1. Коротко</h2>
+<h3 id="s1-1">Что такое функция безопасности</h3>
+<p>Функция безопасности программного изделия – заявленная в документах на изделие функция, которую выполняет само изделие, чтобы соблюдались требования по безопасности информации. Изделие само проверяет подлинность пользователя, само решает, допустить ли его к объекту, само регистрирует события безопасности. Наличие и работу каждой такой функции подтверждают испытаниями. Это рабочее определение автора (раздел 3).</p>
+<p>В приказах ФСТЭК России № 55 и № 76 и в Методике выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждённой ФСТЭК России 12.05.2026 (далее – Методика), понятие используется без определения. По формулировке ближе всего к определению ГОСТ Р ИСО/МЭК 15408-2-2013 (разд. 5): функции безопасности объекта оценки (ФБО) – взятые в совокупности части объекта оценки, направленные на корректную реализацию функциональных требований безопасности. Формальное определение ФБО дано в ГОСТ Р ИСО/МЭК 15408-1-2012 (п. 3.1.74), но там это «функциональные возможности безопасности» объекта оценки (раздел 3).</p>
+<h3 id="s1-2">С чего начинается перечень</h3>
+<p>Нелли Магакелова со слов одного эксперта называла минимум, который ФСТЭК России хочет видеть во всех продуктах: идентификация и аутентификация, разграничение доступа, регистрация событий безопасности. Илья Антипов, ссылаясь на представителей ФСТЭК России, говорил, что эти функции, если они в изделии реализованы, проверяют в любом случае, даже когда разработчик их не заявил (раздел 2.2). В нормативных документах, перечисленных в источниках, универсального обязательного перечня ФБ нет.</p>
+<h3 id="s1-3">Где взять перечень</h3>
+<p>Перечень всех функций изделия, включая функции безопасности, приводится в функциональной спецификации (приказ № 76, п. 10.1). Требования, на соответствие которым сертифицируют средство, задают нормативные правовые акты ФСТЭК России, а также технические условия (ТУ), техническое задание (ТЗ) или задание по безопасности (ЗБ), согласованные с ФСТЭК России (приказ № 55, пп. 4 и 28); по словам Магакеловой, лаборатория оценивает функции безопасности, зафиксированные в ТУ и формуляре. Составляя перечень, разработчик опирается на один из источников:</p>
+<ul>
+<li>профиль защиты или требования ФСТЭК России к своему типу средства: для операционных систем, межсетевых экранов, средств антивирусной защиты и ряда других типов ФБ перечислены в них прямо; для прикладного ПО дистанционного обслуживания клиентов финансовых организаций, размещаемого на участках передачи и приёма первичных документов к исполнению через Интернет, есть профиль защиты Банка России (п. 2.3.1 версии 4.0, раздел 4.2);</li>
+<li>для прикладного ПО, у которого профиля нет, – меры защиты информации: приказ ФСТЭК России № 117 и методический документ ФСТЭК России «Состав и содержание мероприятий и мер по защите информации, содержащейся в информационных системах» от 12.04.2026 (в нём есть отдельные группы мер для веб-приложений и программных интерфейсов, API), а также приказы ФСТЭК России № 21, № 31 и № 239 (раздел 4.3). Из мер отбирают те, что изделие выполняет само, и описывают, как именно.</li>
+</ul>
+<h3 id="s1-4">Как найти функции в изделии</h3>
+<p>Перечислить все входы изделия и от обработчика каждого входа дойти до места, где принимается решение безопасности: проверка пароля или токена, проверка права, запись в журнал (вывод автора, раздел 5).</p>
+<h3 id="s1-5">Как проверить</h3>
+<p>Каждую ФБ прослеживают по цепочке: ТУ, интерфейсы в функциональной спецификации, подсистемы и модули в проектной документации, исходный код и заимствованные компоненты, тесты. Тесты должны полностью покрывать интерфейсы ФБ (приказ № 76, п. 18.1). По словам Магакеловой, на функциональном тестировании проверяют каждый заявленный параметр (раздел 6.3). Сверх этого автор рекомендует проверять разрешённый, запрещённый и граничный случаи по всем путям вызова: экран, программный интерфейс, командная строка, выгрузка, фоновые задания (раздел 6.4).</p>
+<h3 id="s1-6">Если изделие не сертифицируется</h3>
+<p>ГОСТ Р 56939-2024 требует вести набор требований безопасности ПО и задаёт состав сведений о каждом требовании (п. 5.3.3.2), но источник требований не предписывает. Магакелова советовала не придумывать требования с нуля, а взять меры из приказов ФСТЭК России, отобрать применимые и адаптировать к изделию (раздел 4.4).</p>
+<h3 id="s1-7">Типичные ошибки</h3>
+<p>Переписать в ТУ формулировки мер защиты вместо описания того, как функция устроена в изделии, – типовое замечание, о котором говорила Магакелова (разделы 4.3 и 6.3). Другие ошибки – приписывание изделию функций операционной системы, заниженная разметка заимствованных компонентов – разобраны в разделе 7.2.</p>
+<p>Пошаговый порядок – в чек-листе (раздел 8).</p>
+<h2 id="terms">Сокращения и термины</h2>
+<div class="table-wrap"><table role="table" class="head1-nowrap">
+<thead>
+<tr>
+<th>Сокращение</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>АСУ ТП</td>
+<td>автоматизированная система управления производственными и технологическими процессами</td>
+</tr>
+<tr>
+<td>ГИС</td>
+<td>государственная информационная система</td>
+</tr>
+<tr>
+<td>ЗБ</td>
+<td>задание по безопасности</td>
+</tr>
+<tr>
+<td>ИАФ, УПД, РСБ</td>
+<td>группы мер защиты информации: идентификация и аутентификация, управление доступом, регистрация событий безопасности</td>
+</tr>
+<tr>
+<td>ЗВТ, ЗПИ</td>
+<td>группы мер защиты информации: защита веб-технологий, защита программных интерфейсов взаимодействия приложений (API)</td>
+</tr>
+<tr>
+<td>ИБ</td>
+<td>информационная безопасность</td>
+</tr>
+<tr>
+<td>ИСПДн</td>
+<td>информационная система персональных данных</td>
+</tr>
+<tr>
+<td>КИИ</td>
+<td>критическая информационная инфраструктура</td>
+</tr>
+<tr>
+<td>МЭ</td>
+<td>межсетевой экран</td>
+</tr>
+<tr>
+<td>ОО</td>
+<td>объект оценки</td>
+</tr>
+<tr>
+<td>ОС</td>
+<td>операционная система</td>
+</tr>
+<tr>
+<td>ПО</td>
+<td>программное обеспечение</td>
+</tr>
+<tr>
+<td>САВЗ</td>
+<td>средство антивирусной защиты</td>
+</tr>
+<tr>
+<td>СДЗ</td>
+<td>средство доверенной загрузки</td>
+</tr>
+<tr>
+<td>СЗИ</td>
+<td>средство защиты информации</td>
+</tr>
+<tr>
+<td>СУБД</td>
+<td>система управления базами данных</td>
+</tr>
+<tr>
+<td>ТЗ</td>
+<td>техническое задание</td>
+</tr>
+<tr>
+<td>ТУ</td>
+<td>технические условия</td>
+</tr>
+<tr>
+<td>ФБ</td>
+<td>функция безопасности</td>
+</tr>
+<tr>
+<td>ФБО</td>
+<td>функции (функциональные возможности) безопасности объекта оценки</td>
+</tr>
+<tr>
+<td>ФТБ</td>
+<td>функциональные требования безопасности</td>
+</tr>
+<tr>
+<td>API</td>
+<td>программный интерфейс взаимодействия приложений</td>
+</tr>
+<tr>
+<td>SIEM</td>
+<td>система управления событиями безопасности информации</td>
+</tr>
+</tbody>
+</table></div>
+<p>Уровни доверия устанавливает приказ № 76, их шесть: самый низкий – шестой, самый высокий – первый (п. 4). Средства 6 уровня доверия применяются в значимых объектах КИИ 3 категории, в ГИС и АСУ ТП 3 класса защищённости, в ИСПДн при необходимости обеспечения 3 и 4 уровней защищённости персональных данных; средства 5 уровня – в значимых объектах КИИ 2 категории, в ГИС и АСУ ТП 2 класса, в ИСПДн при 2 уровне защищённости; средства 4 уровня – в значимых объектах КИИ 1 категории, в ГИС и АСУ ТП 1 класса, в ИСПДн при 1 уровне защищённости и в информационных системах общего пользования II класса (там же; для ГИС – также приказ № 117, п. 72). Выписка приказа № 76 содержит требования для уровней 6–4, поэтому «с 5 уровня» в справке означает 5 и 4 уровни.</p>
+<p>Уровни контроля устанавливает Методика, их тоже шесть, от шестого, самого низкого, до первого (п. 2.2). Испытания программного обеспечения средств 6, 5 и 4 уровней доверия по выявлению уязвимостей и недекларированных возможностей проводят по 6, 5 и 4 уровням контроля соответственно (приказ № 76, пп. 19.1–19.3).</p>
+<p>Поверхность атаки – «множество подпрограмм (функций) программного обеспечения, обрабатывающих данные из интерфейсов, непосредственно или косвенно подверженных потенциальному риску атаки» (Методика, сноска к п. 3.1). Компоненты непосредственной и косвенной поверхности атаки размечают значениями yes и indirect свойства GOST:attack_surface (табл. П.8).</p>
+<p>Перечень программных компонентов – машиночитаемый перечень компонентов изделия по приложению 1 к Методике: объект в формате CycloneDX в нотации JSON (табл. П.1). У каждого компонента массив properties обязательно содержит свойства GOST:attack_surface и GOST:security_function (табл. П.5, П.8). В зарубежной практике такой перечень называют SBOM.</p>
+<h2 id="s2">2. Почему вокруг функций безопасности спорят</h2>
+<p>При сертификации средства защиты информации (СЗИ) от перечня ФБ зависит, что лаборатория будет тестировать, какой код анализировать, какие исходные тексты запросит и после каких изменений понадобятся новые испытания. Единого определения и единого перечня при этом нет, и разногласия возникают в четырёх местах.</p>
+<h3 id="s2-1">2.1. Определения нет</h3>
+<p>Приказ ФСТЭК России № 76 упоминает функции безопасности в пп. 9–12, 16, 18, 19 и 22. Положение о системе сертификации средств защиты информации, утверждённое приказом ФСТЭК России № 55, говорит о «функциях безопасности информации» в пп. 40 (в редакции приказа ФСТЭК России от 20.01.2026 № 9), 47, 48, 71, 71.1 и 72 и о «функциях безопасности средства защиты информации» в п. 73. Определения нет ни там, ни там. Приказы ФСТЭК России № 21 (п. 12), № 31 (п. 24) и № 239 (пп. 29 и 29.2) говорят о функциях безопасности средств защиты информации, но тоже их не определяют (раздел 4.3). Методика вводит сокращение «ФБ» в п. 2.3 «д», называя функции заявленными, а за терминами отсылает к национальным стандартам (п. 1.4). В самих стандартах серии ГОСТ Р ИСО/МЭК 15408 одна и та же аббревиатура ФБО переведена по-разному: «функциональные возможности безопасности» и «функции безопасности» объекта оценки (раздел 3).</p>
+<p>На практике пользуются рабочими определениями. Ведущий эксперт Александр, лектор курса, объяснял ФБ как часть реализации ПО, которая тем или иным образом защищает информацию, например управляет доступом; простой пример – замена вводимых символов пароля звёздочками. Илья Антипов формулировал критерий: сертифицируется то, что реализует функцию безопасности, а своей ФБ изделия считается та, логика которой находится в коде изделия, а не в вызываемой функции сертифицированной операционной системы.</p>
+<h3 id="s2-2">2.2. Источников перечня несколько</h3>
+<p>Для части типов СЗИ функции безопасности перечислены в профилях защиты ФСТЭК России. Для прикладного ПО общего назначения профилей защиты ФСТЭК России в перечне на 2024 год нет (раздел 4.2). Профиль защиты Банка России охватывает прикладное ПО дистанционного обслуживания клиентов финансовых организаций, размещаемое на участках передачи и приёма первичных документов к исполнению через Интернет (п. 2.3.1 версии 4.0, раздел 4.2). В остальных случаях перечень ФБ выводят из мер защиты информации (раздел 4.3). Отсюда вопрос, сколько ФБ заявлять. На вопрос слушателя об оптимальном количестве функций безопасности Нелли Магакелова ответила так:</p>
+<blockquote>
+<p>«…есть три функции безопасности, которые ФСТЭК России хочет видеть во всех продуктах. Это базовые на самом деле вещи: идентификация, аутентификация, разграничение доступа и регистрация событий безопасности.»</p>
+<p>Нелли Магакелова</p>
+</blockquote>
+<p>Она уточнила, что лаборатория слышала это от одного эксперта. Идентификацию и аутентификацию здесь, как в группе мер ИАФ, удобно считать одной функцией, тогда их три. Сверх этого минимума, по её словам, чаще всего идут функции, специфичные для конкретного типа продукта; контроль целостности, например, прикладное ПО само по себе реализовывать не будет. Антипов, ссылаясь на представителей ФСТЭК России, говорил, что идентификацию и аутентификацию, управление доступом и регистрацию событий безопасности, если они в изделии реализованы, проверяют в любом случае, даже когда разработчик их не заявил.</p>
+<p>Ни в одном из нормативных документов, перечисленных в источниках, универсального обязательного перечня ФБ нет. Названные функции разумно считать ожидаемым минимумом для изделия, у которого есть пользователи и защищаемые данные, а при отсутствии какой-то из них заранее готовить техническое обоснование (вывод автора). Этот минимум согласуется с приложением № 2 к методическому документу ФСТЭК России от 12.04.2026: меры ИАФ.1 «Идентификация пользователей», ИАФ.3 «Аутентификация пользователей», УПД.1 «Реализация модели управления доступом», УПД.2 «Разграничение и контроль прав доступа» и РСБ.1–РСБ.5 (регистрация событий безопасности) входят в базовый набор для информационных систем всех трёх классов защищённости.</p>
+<h3 id="s2-3">2.3. От разметки зависит объём испытаний</h3>
+<p>Чем больше модулей и компонентов отнесено к реализующим ФБ, тем больше работы: их автоматически тестируют, на 4 уровне доверия ещё и анализируют статически, а исходные тексты с 5 уровня доверия не требуются только для ПО, заимствованного у сторонних изготовителей, которое ФБ не реализует и на их реализацию не влияет (разделы 5.1 и 6.3). По словам Магакеловой, если по перечню компонентов библиотека относится к поверхности атаки и реализует ФБ, её включают в план испытаний отдельно от изделия: как минимум статический анализ и фаззинг.</p>
+<p>Отсюда соблазн разметить компоненты с недобором. Размечает их разработчик: перечень программных компонентов входит в исходные данные для исследований (Методика, п. 2.3 «е»). На вопрос, кто принимает решение о разметке, Магакелова ответила, что это делает разработчик, потому что никто лучше него продукт не знает:</p>
+<blockquote>
+<p>«…мы без знания продукта, без знания внутренней логики не сможем однозначно определить. Где-то попадём, где-то не попадём.»</p>
+<p>Нелли Магакелова</p>
+</blockquote>
+<p>Проверяет разметку лаборатория. По п. 40 Положения о системе сертификации в редакции приказа ФСТЭК России от 20.01.2026 № 9 она оценивает перечни заимствованных компонентов с открытым исходным кодом и образов контейнеров «в части их полноты и корректности отнесения компонентов к поверхности атаки и к компонентам, реализующим функции безопасности информации или участвующим в их реализации» и при недостатках направляет заявителю предложения по доработке.</p>
+<h3 id="s2-4">2.4. Заявлено – ещё не значит работает</h3>
+<p>ФБ заявляет разработчик, и Методика так их и называет – заявленными. Лаборатория заявление на веру не принимает. Антипов пояснял это на примере, когда разработчик описал изолированный модуль безопасности, а при анализе модуль оказался распределён тонким слоем по всей системе:</p>
+<blockquote>
+<p>«Но мы же не можем голословно верить в то, что в документации написано.»</p>
+<p>Илья Антипов</p>
+</blockquote>
+<p>Тот же разрыв описан в исследованиях. У Tuma и соавторов (2023) сопоставление проектной модели с кодом даёт три исхода: совпадение, расхождение и отсутствие, когда заявленный в модели механизм безопасности в коде не найден. Ручную проверку такого соответствия авторы называют трудоёмкой и подверженной ошибкам.</p>
+<h2 id="s3">3. Что такое функция безопасности по документам</h2>
+<div class="table-wrap"><table role="table">
+<thead>
+<tr>
+<th>Документ и пункт</th>
+<th>Что сказано</th>
+<th>Что следует</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Приказ ФСТЭК России № 55 (Положение о системе сертификации), пп. 47 и 48</td>
+<td>Испытания предусматривают «оценку соответствия параметров и характеристик (функций безопасности информации) средства защиты информации требованиям по безопасности информации»; протокол содержит результаты «по каждому испытываемому параметру или характеристике (функции безопасности информации)»</td>
+<td>ФБ – то, что проверяют при сертификации, каждую отдельно</td>
+</tr>
+<tr>
+<td>Приказ ФСТЭК России № 76, п. 10.1</td>
+<td>Функциональная спецификация включает «перечень всех функций средства, включая функции безопасности, реализуемые программным обеспечением и аппаратной платформой средства»</td>
+<td>Перечень ФБ изделия находится в функциональной спецификации; определения нет</td>
+</tr>
+<tr>
+<td>Методика, пп. 1.4 и 2.3 «д»</td>
+<td>Термины применяются по национальным стандартам; в исходные данные входят результаты тестирования, демонстрирующего выполнение заявленных функций безопасности, здесь же введено сокращение «ФБ»</td>
+<td>ФБ – заявленные функции</td>
+</tr>
+<tr>
+<td>Методика, приложение 1, табл. П.8</td>
+<td>Свойство компонента GOST:security_function: yes – непосредственно реализует ФБ; indirect – участвует в их реализации, взаимодействуя с компонентами ФБ, но не принимает непосредственных решений о запуске, остановке, изменении режимов и параметров работы компонентов ФБ; no – не участвует</td>
+<td>Критерий разметки компонентов, а не определение</td>
+</tr>
+<tr>
+<td>ГОСТ Р ИСО/МЭК 15408-1-2012, п. 3.1.74</td>
+<td>ФБО – «совокупность функциональных возможностей всего аппаратного, программного и программно-аппаратного обеспечения ОО, которые необходимо использовать для корректной реализации ФТБ»</td>
+<td>Ближайшее формальное определение; ФБО здесь – «функциональные возможности безопасности»</td>
+</tr>
+<tr>
+<td>ГОСТ Р ИСО/МЭК 15408-2-2013, разд. 5</td>
+<td>«…те части ОО, которые направлены на корректную реализацию ФТБ, определяются как функции безопасности объекта оценки (ФБО)»; обеспечение безопасности на них возложено «как непосредственно, так и косвенно»</td>
+<td>ФБО здесь – «функции безопасности»; в них входят и косвенные участники</td>
+</tr>
+<tr>
+<td>Профиль защиты ОС типа «А» 4 класса, п. 2.2.2</td>
+<td>«Функции безопасности ОС должны обладать составом функциональных возможностей (функциональных требований безопасности), обеспечивающих реализацию этих функций»</td>
+<td>ФБ – укрупнённая функция, которую раскрывает набор ФТБ</td>
+</tr>
+</tbody>
+</table></div>
+<p>Остальные документы мало что добавляют. В профилях защиты средств антивирусной защиты (2012) и средств доверенной загрузки (2013) определение круговое (п. 1.5): функции безопасности ОО – «совокупность всех функций безопасности ОО, направленных на осуществление политики безопасности объекта оценки (ПБО)» в профиле САВЗ и «совокупность всех функций безопасности СДЗ…» с тем же окончанием в профиле СДЗ. ГОСТ Р 56939-2024 термина «функции безопасности» не использует и говорит о требованиях безопасности и функциональном тестировании.</p>
+<h3 id="s3-1">Рабочее определение</h3>
+<p>По рабочему определению автора функция безопасности программного изделия отвечает четырём условиям.</p>
+<ol>
+<li>Она заявлена: требования к ней изложены в нормативных правовых актах ФСТЭК России или в согласованных с ФСТЭК России ТУ, ТЗ или ЗБ, на соответствие которым сертифицируют изделие (приказ № 55, пп. 4 и 28), а сама функция перечислена в функциональной спецификации (приказ № 76, п. 10.1).</li>
+<li>Её выполняет само изделие: логика защиты находится в его коде или компонентах. То, что делают операционная система, СУБД или внешняя служба, – функции безопасности среды. Профили защиты ОС перечисляют их отдельно, а руководство администратора описывает действия по их реализации (приказ № 76, п. 16.1).</li>
+<li>Она служит требованиям безопасности: принимает решение безопасности или непосредственно его обеспечивает. Примеры – в табл. П.8 Методики: решение о возможности доступа субъекта к объекту, решение о принадлежности анализируемого объекта к классу (например, вредоносного ПО или трафика), запись сведений о событиях в журнал.</li>
+<li>Она проверяема: у неё есть интерфейсы и параметры, которые можно покрыть тестами (приказ № 76, пп. 10.1 и 18).</li>
+</ol>
+<p>Первые два условия совпадают с критерием Антипова: изделие функцию выполняет, и разработчик об этом заявляет. Определение рабочее, потому что собрано из требований разных документов, а не взято из нормы.</p>
+<h3 id="s3-2">Что не относится к функциям безопасности изделия</h3>
+<ul>
+<li>Бизнес-функции. По словам Магакеловой, функциональным возможностям в ТУ хватает абзаца в два-три предложения, а функции безопасности описывают подробно.</li>
+<li>Архитектурные свойства – невозможность обхода ФБ и защита ФБ от несанкционированного доступа. Приказ № 76 требует их отдельно (п. 9.1), а ГОСТ Р ИСО/МЭК 15408-3-2013 отличает их от функций безопасности, «так как собственная защита и невозможность обхода не имеют непосредственно видимого интерфейса в ФБО» (п. 11.1.3).</li>
+<li>Меры, которые закрывают организация или другие средства защиты, например антивирус на рабочих местах. По словам Магакеловой, в требования к изделию их не вписывают.</li>
+<li>«Функции безопасности» безопасного компилятора по ГОСТ Р 71206-2024 (п. 5.1). Это совпадение слов, к ФБ средства защиты информации они отношения не имеют.</li>
+</ul>
+<h2 id="s4">4. Где взять перечень функций безопасности</h2>
+<h3 id="s4-1">4.1. Перечень изделия фиксируют его документы</h3>
+<p>Лаборатория оценивает те ФБ, которые заявлены в документах на изделие: по словам Магакеловой, оценивают функции безопасности продукта, зафиксированные в ТУ и формуляре.</p>
+<p>Нормы на этот счёт такие. К заявке на сертификацию прилагаются: ТУ в двух экземплярах; ТЗ в двух экземплярах – если сертификацию планируют проводить на соответствие требованиям, изложенным в нём; задание по безопасности в двух экземплярах – в случае необходимости его разработки в соответствии с требованиями по безопасности информации; формуляр (паспорт); перечень заимствованных программных компонентов с открытым исходным кодом – если такие компоненты есть в средстве; перечень образов контейнеров – если в средстве есть образы контейнеров; договор с правообладателем о предоставлении прав на сертификацию, эксплуатацию или производство средства, а также на его техническую поддержку – если заявитель не обладает исключительными правами (приказ № 55, п. 21 в редакции приказа ФСТЭК России от 20.01.2026 № 9). Если средство сертифицируют на соответствие требованиям, изложенным в ТУ, ТЗ или ЗБ, ФСТЭК России рассматривает и согласует этот документ (п. 28). Изменения в ТУ, ТЗ, ЗБ или в перечень заимствованных программных компонентов с открытым исходным кодом в ходе сертификации вносят по согласованию с ФСТЭК России (п. 28 в редакции приказа № 9). Внутри комплекта перечень всех функций, включая функции безопасности, приводится в функциональной спецификации (приказ № 76, п. 10.1).</p>
+<p>Ни в одном из документов, перечисленных в источниках, нет нормы, которая обязывала бы перечислять ФБ в формуляре: по п. 16.1 приказа № 76 формуляр содержит контрольные суммы и состав аппаратной платформы. На практике ФБ повторяют и в формуляре. Магакелова объясняла правило формулировок: ТУ пишут, когда продукта ещё нет, поэтому в них формулировка «продукт должен выполнять…», а формуляр выпускают на готовый продукт, и в нём функции уже «реализуют».</p>
+<h3 id="s4-2">4.2. Для типа изделия есть профиль защиты или требования</h3>
+<p>Для ряда типов СЗИ ФСТЭК России утвердила требования к типу средства и профили защиты, которые их детализируют. Например, профиль защиты операционных систем типа «А» 4 класса (ИТ.ОС.А4.ПЗ) детализирует требования к ОС, утверждённые приказом ФСТЭК России от 19.08.2016 № 119; требования к функциям безопасности ОС различаются по шести классам защиты (информационное сообщение ФСТЭК России от 18.10.2016 № 240/24/4893). В профилях ФБ перечислены прямо:</p>
+<div class="table-wrap"><table role="table">
+<thead>
+<tr>
+<th>Тип средства и профиль защиты</th>
+<th>Функции безопасности изделия по профилю</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ОС типа «А» 4 класса, ИТ.ОС.А4.ПЗ (08.02.2017), п. 2.2.2</td>
+<td>идентификация и аутентификация; управление доступом; регистрация событий безопасности; ограничение программной среды; изоляция процессов; защита памяти; контроль целостности; обеспечение надежного функционирования; фильтрация сетевого потока – 9 функций</td>
+</tr>
+<tr>
+<td>ОС типа «Б» 4 класса, ИТ.ОС.Б4.ПЗ (11.05.2017), п. 2.2.2</td>
+<td>идентификация и аутентификация; управление доступом; регистрация событий безопасности; ограничение программной среды – 4 функции</td>
+</tr>
+<tr>
+<td>ОС типа «В» 4 класса, ИТ.ОС.В4.ПЗ (11.05.2017), п. 2.2.2</td>
+<td>те же функции, что у типа «А», кроме фильтрации сетевого потока – 8 функций</td>
+</tr>
+<tr>
+<td>Межсетевые экраны типа «А» 4 класса, ИТ.МЭ.А4.ПЗ (12.09.2016), п. 2.2.1</td>
+<td>контроль и фильтрация; идентификация и аутентификация; регистрация событий безопасности (аудит); обеспечение бесперебойного функционирования и восстановление; тестирование и контроль целостности; преобразование сетевых адресов; маскирование; приоритизация информационных потоков; управление (администрирование); взаимодействие с другими средствами защиты информации – 10 функций</td>
+</tr>
+<tr>
+<td>Средства антивирусной защиты типа «А» 4 класса, ИТ.САВЗ.А4.ПЗ (14.06.2012), аннотация</td>
+<td>разграничение доступа к управлению САВЗ; управление работой САВЗ; управление параметрами САВЗ; управление установкой обновлений базы данных признаков вредоносных компьютерных программ; аудит безопасности САВЗ; сигнализация САВЗ – 6 функций</td>
+</tr>
+</tbody>
+</table></div>
+<p>Состав зависит и от класса защиты: в профиле ОС типа «А» 6 класса функций восемь, без контроля целостности. Кроме того, профиль отдельно перечисляет функции безопасности среды, которые изделие само не выполняет. Для ОС типа «А» 4 класса это физическая защита, доверенная загрузка ОС, обеспечение условий безопасного функционирования ОС, обеспечение доверенного маршрута и доверенного канала.</p>
+<p>Каждую ФБ профиль раскрывает через функциональные требования безопасности (ФТБ), выраженные на основе компонентов ГОСТ Р ИСО/МЭК 15408-2-2013 и специальных (расширенных) компонентов (профиль ОС типа «А» 4 класса, п. 2.2.2). ГОСТ Р ИСО/МЭК 15408-2-2013 – каталог из 11 классов (например, FIA – идентификация и аутентификация, FDP – защита данных пользователя, FAU – аудит безопасности, FMT – управление безопасностью). Каталог даёт общий язык для формулировки ФБ, но перечнем ФБ конкретного изделия не служит. В изложении Sun и соавторов (2022), разработчик перечисляет заявленные функциональные требования безопасности в задании по безопасности, и испытания проверяют выполнение именно их.</p>
+<p>Незавершённые операции над компонентами ФТБ профиль оставляет для задания по безопасности конкретного изделия (профиль ОС типа «А» 4 класса, п. 2.3). Как изделие выполняет требования, показывает раздел ЗБ «Краткая спецификация ОО»: она «должна описывать, каким образом ОО выполняет каждое ФТБ» (ГОСТ Р ИСО/МЭК 15408-3-2013, элемент ASE_TSS.1.1C компонента ASE_TSS.1 «Краткая спецификация ОО»). В этом разделе ЗБ и ищут ФБ изделия.</p>
+<p>Известный перечень ФБ предполагают и требования к другим типам средств: «Для каждой функции безопасности в системе управления базами данных должен быть определен перечень событий, необходимых для регистрации и учета» (требования к СУБД, приказ ФСТЭК России № 64, п. 10.1). По словам Магакеловой, требования по типам средств есть также для гипервизоров и средств контейнеризации.</p>
+<p>На странице «Специальные нормативные документы» сайта ФСТЭК России по состоянию на 2024 год перечислено 50 профилей защиты для шести типов средств: межсетевые экраны, операционные системы, системы обнаружения вторжений, средства антивирусной защиты, средства контроля съёмных носителей, средства доверенной загрузки. Профилей для прикладного ПО общего назначения в этом перечне нет.</p>
+<p>Для части прикладного ПО финансовых организаций есть методический документ Банка России «Профиль защиты прикладного программного обеспечения автоматизированных систем и приложений кредитных организаций и некредитных финансовых организаций» (версия 4.0, 2025 год). Его объект оценки – прикладное ПО, через которое клиентам финансовых организаций предоставляют сервисы и доступ к услугам дистанционного обслуживания; оно размещается на участках передачи и приёма первичных документов (содержащихся в электронных сообщениях) к исполнению с использованием сети «Интернет» (п. 2.3.1). На этот профиль как на источник требований для банковского ПО указывала и Магакелова. В нём функция обеспечения информационной безопасности определена как «реализованная функциональная возможность одного или нескольких компонентов ППО АС и приложений финансовых организаций, связанная с обеспечением ИБ» (п. 2.2; ППО АС – прикладное программное обеспечение автоматизированных систем). Там же перечислены основные функциональные возможности безопасности объекта оценки: защита пользовательских данных, управление безопасностью, защита персональной идентификационной информации, защита функций безопасности ОО, использование доверенного пути или канала передачи данных (п. 2.3.1). Требования доверия заданы оценочным уровнем доверия 4 (ОУД4) с дополнительными компонентами (п. 3.4).</p>
+<h3 id="s4-3">4.3. Профиля нет: прикладное ПО</h3>
+<p>В перечне профилей защиты ФСТЭК России на 2024 год профиля для прикладного ПО общего назначения нет (раздел 4.2), поэтому перечень ФБ для него собирают из мер защиты информации (вывод автора).</p>
+<ol>
+<li>Определить системы, где изделие будут применять, и по ним – нужный уровень доверия (приказ № 76, п. 4; соответствие уровней и систем – в разделе «Сокращения и термины»). Встречная норма: в ГИС 1 класса защищённости применяют сертифицированные СЗИ не ниже 4 класса защиты и уровня доверия (приказ ФСТЭК России № 117, п. 72). Меры для этих систем задают приказы ФСТЭК России № 117 (ГИС), № 21 (ИСПДн), № 31 (АСУ ТП) и № 239 (значимые объекты КИИ). Антипов объяснял, что описание по 4 уровню доверия будет применяться в системах разных типов, и не советовал указывать, что изделие, например, в АСУ ТП применяться не сможет.</li>
+<li>Открыть меры. Для ГИС меры реализуют с использованием методических документов ФСТЭК России (приказ № 117, п. 68), в том числе документа «Состав и содержание мероприятий и мер по защите информации, содержащейся в информационных системах» от 12.04.2026. В его разд. 4 у каждой меры указаны цель и требования к реализации, а приложение № 2 задаёт базовые меры для каждого класса защищённости. Антипов рассказывал, что на сертификации за основу чаще всего берут именно эти описания: меры других приказов, в том числе № 21, по его словам, практически аналогичны, но так подробно не расписаны. По словам Магакеловой, в приказах № 31 и № 239 есть только таблица названий мер. Текст приказа № 31 это подтверждает: меры перечислены в его приложении № 2, а их содержание и правила реализации отнесены к методическому документу ФСТЭК России (п. 18; пп. 18.1–18.21 утратили силу). Для веб-приложений и программных интерфейсов в методическом документе от 12.04.2026 есть отдельные группы мер ЗВТ и ЗПИ (см. ниже).</li>
+<li>Отобрать меры, которые изделие выполняет само. Для прикладного уровня п. 70 приказа № 117 прямо называет встроенные средства: «На прикладном и сетевом (инфраструктурном) уровнях защита информации должна обеспечиваться применением встроенных в прикладное программное обеспечение средств защиты информации и (или) применением наложенных и сетевых средств защиты информации». Приказы № 31 и № 239 говорят о том же языком функций безопасности. Технические меры «реализуются посредством применения средств защиты информации, … имеющих необходимые функции безопасности», и в первую очередь рассматриваются механизмы защиты (параметры настройки) штатного ПО АСУ ТП при их наличии (приказ № 31, п. 24); средства защиты информации, встроенные в ПО и (или) программно-аппаратные средства значимого объекта КИИ, при их наличии применяются в приоритетном порядке (приказ № 239, п. 27). В обоих приказах сказано: «Функции безопасности средств защиты информации должны обеспечивать выполнение настоящих Требований» (№ 31, п. 24; № 239, п. 29). Поэтому мера становится ФБ изделия, когда изделие закрывает её встроенными средствами (вывод автора). Пункт 29 приказа № 239, откуда взята цитата, касается сертифицированных средств защиты информации; средства, оценку соответствия которых проводят в форме испытаний или приёмки, должны соответствовать требованиям к функциям безопасности, установленным по подпункту «ж» п. 10 (п. 29.2; раздел 7.1). Магакелова напоминала, что меры исходно предъявляются к информационной системе, поэтому многие из них к ПО неприменимы, например двусторонняя аутентификация или идентификация устройств по MAC-адресу. Меры, которые закрывают средства защиты организации, тоже не вписывают.</li>
+<li>Сохранить код и название меры и указать документ. Магакелова советовала оставлять идентификатор и название меры для однозначного сопоставления и упоминала замечания, которые получала лаборатория: заменить устаревшие ссылки и идентификаторы мер на актуальные. Код без документа меняет смысл (таблица ниже).</li>
+<li>Описать техническую реализацию каждой отобранной меры (ниже).</li>
+<li>Сверить результат с базовым минимумом из раздела 2.2 и для недостающих функций подготовить обоснование.</li>
+</ol>
+<div class="table-wrap"><table role="table" class="short-first head1-nowrap">
+<thead>
+<tr>
+<th>Код</th>
+<th>Приложение к приказу ФСТЭК России № 21</th>
+<th>Приложение № 2 к приказу ФСТЭК России № 31</th>
+<th>Методический документ ФСТЭК России от 12.04.2026</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ИАФ.1</td>
+<td>«Идентификация и аутентификация пользователей, являющихся работниками оператора»</td>
+<td>«Идентификация и аутентификация пользователей и инициируемых ими процессов»</td>
+<td>«Идентификация пользователей»; аутентификация пользователей – отдельная мера ИАФ.3</td>
+</tr>
+<tr>
+<td>ИАФ.4</td>
+<td>«Управление средствами аутентификации, в том числе хранение, выдача, инициализация, блокирование…»</td>
+<td>«Управление средствами аутентификации»</td>
+<td>«Аутентификация устройств»</td>
+</tr>
+<tr>
+<td>ИАФ.5</td>
+<td>«Защита обратной связи при вводе аутентификационной информации»</td>
+<td>«Идентификация и аутентификация внешних пользователей»</td>
+<td>Такой меры нет: в группе ИАФ четыре меры, ИАФ.1–ИАФ.4; защита обратной связи при вводе пароля входит в требования к реализации ИАФ.3 (с. 63–64)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Без указания документа «ИАФ.4» может означать и управление средствами аутентификации, и аутентификацию устройств, а «ИАФ.5» – и защиту обратной связи при вводе аутентификационной информации, и идентификацию внешних пользователей.</p>
+<p>Для веб-приложений и программных интерфейсов (API) методический документ от 12.04.2026 содержит отдельные группы мер: ЗВТ «Защита веб-технологий» и ЗПИ «Защита программных интерфейсов взаимодействия приложений (API)». Это меры для информационной системы, но обращены они к самому веб-приложению и API. Все меры групп ЗВТ (ЗВТ.1–ЗВТ.5) и ЗПИ (ЗПИ.1–ЗПИ.3) входят в базовый набор для всех трёх классов защищённости (приложение № 2, с. 174–175). ЗВТ.2 «Управление доступом пользователей» требует идентификации и аутентификации пользователей веб-приложения и его системы управления контентом по мерам ИАФ.1 и ИАФ.3, управления доступом к функциям и данным веб-приложения и системы управления контентом по УПД.1–УПД.6, ограничения числа параллельных сеансов (УПД.7), автоматического завершения сеансов при неактивности (УПД.8) и проверки прав доступа при каждом обращении к функциям или данным веб-приложения, включая обработку запросов на чтение и модификацию данных, вызов API-методов и загрузку файлов, за исключением определённых общедоступных ресурсов (УПД.9). Идентификация и аутентификация только на стороне пользователя, например проверкой доступа в JavaScript-коде в браузере, должна быть исключена (с. 108). ЗВТ.4 «Регистрация событий безопасности в веб-приложениях и реагирование на них» перечисляет типы событий безопасности, которые регистрируют на уровне веб-приложения (с. 110–111). ЗПИ.2 «Управление доступом пользователей и приложений» требует определить перечень API, для которых нужен контроль доступа, переносит на API те же требования по ИАФ.1, ИАФ.3 и УПД.1–УПД.9, в том числе проверку прав при каждом обращении к API за исключением определённых общедоступных ресурсов, и добавляет ограничения на частоту и объём обращений к API, а также порядок автоматического выявления и пресечения попыток подбора средств аутентификации (с. 114).</p>
+<p>Как описывать реализацию, Магакелова объясняла на семинаре по типовым ошибкам:</p>
+<blockquote>
+<p>«Вы должны, в свою очередь, взять это описание за основу и уже добавить туда технические подробности относительно того, как эта функция безопасности реализована именно у вас.»</p>
+<p>Нелли Магакелова</p>
+</blockquote>
+<p>Мера написана для информационной системы, и её адаптируют к ПО: убирают относящееся к системе в целом (технический мониторинг, использование системы управления событиями безопасности информации, SIEM) и описывают, как функция реализована в изделии. Для регистрации событий указывают типы именно событий безопасности, бизнес-логику не описывают. Готовый пример, по её словам, практической пользы не даёт: у каждого продукта свой набор ФБ, важно понять принципы.</p>
+<p>Уровень подробности она показывала на примерах. Для управления средствами аутентификации описывают аутентификатор, как генерируется и выдаётся начальный пароль и по какому каналу, обязательна ли его смена, парольную политику (длина, регистр, цифры, специальные символы) и может ли её настроить администратор. Для ГИС при простой (парольной) аутентификации значения задаёт мера ИАФ.3 методического документа от 12.04.2026: длина пароля не менее 12 символов, алфавит не менее 70 символов, не более 5 неуспешных попыток ввода, после чего на 15 минут блокируется программно-техническое средство или учётная запись, смена паролей не более чем через 90 дней, повторно использовать пароль запрещено (с. 63). Простая аутентификация допустима не всегда. Минимально необходимый вид аутентификации задаёт таблица к мере ИАФ.3 по типу пользователя, условиям доступа и классу защищённости (с. 64–65). Простая (парольная) аутентификация допускается в ней только в системах класса К3: при локальном доступе внутреннего непривилегированного пользователя, при удалённом доступе внутреннего непривилегированного пользователя с мобильного устройства и при удалённом доступе внешнего непривилегированного пользователя. В остальных случаях, а в системах классов К2 и К1 – во всех, таблица требует усиленной (двухфакторной) аутентификации. Текст меры на с. 64 с таблицей расходится: усиленную аутентификацию он требует при любом удалённом доступе внутреннего непривилегированного пользователя и при любом доступе такого пользователя с мобильных устройств, входящих в состав системы, и с личных мобильных устройств, а простую для внешнего непривилегированного пользователя называет без оговорки о классе. Удалённый доступ внутренних привилегированных пользователей с личных мобильных устройств не допускается (с. 64). При проектировании изделия разумно ориентироваться на более строгий вариант (вывод автора). Для защиты обратной связи при вводе пароля указывают, каким символом маскируется ввод (в методическом документе от 12.04.2026 это требование ИАФ.3, с. 63–64); для разграничения доступа – метод, правила, операции, матрицу ролей и полномочий; для регистрации – какие события регистрируются, например вход и выход, изменение прав доступа. Та же детализация есть в требованиях к СУБД: для каждой ФБ определяют перечень регистрируемых событий, для каждого события в журнале фиксируют номер, дату, время и тип, а в СУБД 4 класса защиты – ещё и важность (приказ № 64, пп. 10.1 и 10.2).</p>
+<p>Учебный пример. Формулировка «ИАФ.3. Изделие должно обеспечивать аутентификацию пользователей» повторяет название меры, и на стенде по ней проверять нечего. Ниже – условный проверяемый вариант той же ФБ для ТУ: числа взяты из ИАФ.3 для простой (парольной) аутентификации, которая в ГИС класса К3 допустима при локальном доступе внутреннего непривилегированного пользователя не с мобильного устройства (с. 63–65); остальные положения придуманы для примера.</p>
+<p>«ИАФ.3 „Аутентификация пользователей“ (методический документ ФСТЭК России от 12.04.2026). Изделие должно аутентифицировать внутреннего непривилегированного пользователя по паролю при каждом локальном входе, кроме входа с мобильных устройств. Длина пароля – не менее 12 символов, алфавит – не менее 70 символов. После 5 неуспешных попыток ввода пароля учётная запись блокируется на 15 минут. Смена пароля – не более чем через 90 дней, повторное использование пароля запрещено. Вводимые символы пароля отображаются знаком „*“. Параметры парольной политики администратор может только ужесточить. Вход, выход и блокировка учётной записи регистрируются в журнале событий безопасности».</p>
+<p>В реальном описании указывают ещё способ хранения пароля (раздел 6.3).</p>
+<h3 id="s4-4">4.4. Изделие не сертифицируется</h3>
+<p>ГОСТ Р 56939-2024 термина «функции безопасности» не использует. Его процесс 5.3 «Формирование и предъявление требований безопасности к программному обеспечению» требует вести набор требований безопасности ПО: у каждого требования идентификатор, формулировка, дата предъявления, приоритет, предполагаемые сроки реализации, сведения о том, кто его предъявил и кто принял к реализации (п. 5.3.3.2). Магакелова советовала не придумывать требования с нуля, а взять меры приказов ФСТЭК России, отобрать применимые и адаптировать, указав конкретные факторы аутентификации и конкретную модель разграничения доступа. Таблица ФБ из раздела 5.4 годится и как такой набор, если добавить даты, приоритеты, сроки и ответственных (вывод автора).</p>
+<h2 id="s5">5. Как найти функции безопасности в изделии</h2>
+<h3 id="s5-1">5.1. Цепочка документов</h3>
+<p>ФБ прослеживается от заявления до кода по цепочке документов; требования к ним заданы в приказах № 55 и № 76 и в Методике:</p>
+<div class="table-wrap"><table role="table" class="head1-nowrap">
+<thead>
+<tr>
+<th>Документ</th>
+<th>Что в нём искать</th>
+<th>Где требование</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ТУ, ТЗ или ЗБ</td>
+<td>требования, на соответствие которым сертифицируют средство; по словам Магакеловой, лаборатория оценивает ФБ, зафиксированные в ТУ и формуляре (раздел 4.1)</td>
+<td>приказ № 55, пп. 4, 28</td>
+</tr>
+<tr>
+<td>Функциональная спецификация</td>
+<td>все функции, включая ФБ; назначение, способы использования и параметры каждого интерфейса ФБ и иных функций; перечень интерфейсов, не влияющих на ФБ; с 5 уровня доверия – действия с каждым интерфейсом ФБ и сообщения о возможных ошибках, связанных с выполнением ФБ; на 4 уровне – ещё действия с каждым интерфейсом ФБ, не влияющим на выполнение требований к средству, сообщения об ошибках при выполнении ФБ и вызове каждого интерфейса ФБ, параметры каждого интерфейса ФБ аппаратной платформы, интерфейсы, не влияющие на ФБ аппаратной платформы, и все ФБ, реализуемые аппаратной платформой</td>
+<td>приказ № 76, пп. 10.1–10.3</td>
+</tr>
+<tr>
+<td>Описание архитектуры безопасности</td>
+<td>обоснование безопасности инициализации средства, собственной защиты средства от несанкционированного доступа и невозможности обхода ФБ</td>
+<td>приказ № 76, пп. 9.1–9.2</td>
+</tr>
+<tr>
+<td>Эскизный проект</td>
+<td>структура на уровне подсистем; описание всех подсистем, в том числе реализующих ФБ, поддерживающих их и не влияющих на них; сопоставление функций и интерфейсов из функциональной спецификации с подсистемами; взаимодействие подсистем между собой</td>
+<td>приказ № 76, пп. 11.1, 12.1</td>
+</tr>
+<tr>
+<td>Технический проект</td>
+<td>структура на уровне модулей; модули, выполняющие ФБ, в составе каждой подсистемы ФБ; описание всех модулей: для реализующих ФБ – их интерфейсы, значения, возвращаемые в ответ на запросы, взаимодействия с другими модулями и вызываемые интерфейсы этих модулей, для не влияющих на ФБ – назначение и взаимодействие с другими модулями; сопоставление подсистем эскизного проекта с модулями</td>
+<td>приказ № 76, пп. 11.1, 12.1</td>
+</tr>
+<tr>
+<td>Исходные тексты</td>
+<td>с 5 уровня доверия – тексты с контрольными суммами файлов; освобождено только ПО, заимствованное у сторонних изготовителей, которое ФБ не реализует и на их реализацию не влияет</td>
+<td>приказ № 76, п. 12.2</td>
+</tr>
+<tr>
+<td>Руководства пользователя и администратора</td>
+<td>функции и интерфейсы, доступные каждой роли; параметры безопасности, доступные каждой роли, и их безопасные значения; типы событий безопасности, связанных с доступными пользователю функциями; действия по реализации ФБ среды функционирования</td>
+<td>приказ № 76, п. 16.1</td>
+</tr>
+<tr>
+<td>Перечень программных компонентов</td>
+<td>свойство GOST:security_function у каждого компонента</td>
+<td>Методика, п. 2.3 «е», табл. П.5 и П.8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Трёхчастная схема повторяется на трёх уровнях. Интерфейсы ГОСТ Р ИСО/МЭК 15408-3-2013 делит на осуществляющие выполнение ФТБ, поддерживающие и не влияющие (п. 11.2.3), подсистемы приказ № 76 – на реализующие ФБ, поддерживающие и не влияющие (п. 11.1), компоненты табл. П.8 размечает значениями yes, indirect и no. Антипов применял ту же схему и к модулям: реализующие ФБ, обеспечивающие ФБ и не влияющие на них. О модулях, обеспечивающих реализацию ФБ, говорит и Методика (п. 4.3.2, усиление 5). Пример обеспечивающей части, который приводил Антипов, – функция в модуле бизнес-логики, которая вызывает вынесенный модуль идентификации и аутентификации: самой проверки в ней нет, но без неё ФБ не будет работать корректно.</p>
+<h3 id="s5-2">5.2. Начинать с интерфейсов</h3>
+<p>Интерфейс ФБО – «средства, через которые внешние сущности (или субъект в ОО, но за пределами ФБО) передают данные к ФБО, получают данные от ФБО и обращаются к сервисам ФБО» (ГОСТ Р ИСО/МЭК 15408-1-2012, п. 3.1.82); такие интерфейсы бывают интерактивными и программными (ГОСТ Р ИСО/МЭК 15408-2-2013, разд. 5). Хорошилов и Щепетков (2017), излагая этот стандарт, поясняют: функциональная спецификация описывает все способы вызвать функцию безопасности и реакцию на запросы, но не устройство самих функций.</p>
+<p>Образец разбиения изделия на интерфейсы и подсистемы есть в самой Методике – приложение 3 «Модельный пример анализа поверхности атаки». В нём описаны внешние интерфейсы EXT.1–EXT.7 и семь подсистем с модулями, в том числе подсистема авторизации с назначением «Управление доступом и аутентификация». Пример посвящён поверхности атаки: в описании подсистем отметок о ФБ нет.</p>
+<p>Полезно перечислить все входы изделия – экранные формы, программные интерфейсы, командную строку, служебные порты, импорт и выгрузку файлов, фоновые задания, консоль администратора, интеграцию со службами входа – и по каждому выяснить, проходит ли он проверку подлинности, проверку прав и регистрацию событий (вывод автора). Антипов приводил типовой недочёт: консольный или программный интерфейс обращается к объекту доступа напрямую, в обход разграничения доступа. Так быть не должно: это нарушает требование невозможности обхода ФБ (приказ № 76, п. 9.1). Магакелова добавляла, что интерфейс, найденный на функциональном тестировании, но отсутствующий в функциональной спецификации и руководстве, вызывает вопросы, хотя и не обязательно означает недекларированные возможности.</p>
+<h3 id="s5-3">5.3. Признаки в коде</h3>
+<p>Значение yes в табл. П.8 Методики получает компонент, функции которого непосредственно реализуют ФБ, например «принимают решение по возможности доступа субъекта к объекту; принимают решение о принадлежности анализируемого объекта к классу (например, вредоносного ПО, вредоносного трафика); …». В том же перечне примеров – запись сведений о событиях в журнал и управление функциями безопасности ядра ОС и процессора для виртуализации. Значение indirect получает компонент, который участвует в реализации ФБ, взаимодействуя с компонентами ФБ, например обрабатывает и готовит данные, выделяет структуры данных из массива байт, выполняет вычисления над значениями аргументов функции. Непосредственных решений о запуске, остановке, изменении режимов и параметров работы компонентов ФБ он не принимает. Значение no означает, что компонент в реализации ФБ не участвует.</p>
+<p>В перечне компонентов разметка хранится в массиве properties каждого компонента, и объекты со свойствами GOST:attack_surface и GOST:security_function в нём обязательны (табл. П.5, П.8). Например, для модуля входа (учебный пример):</p>
+<pre><code class="language-json">&quot;properties&quot;: [
+  { &quot;name&quot;: &quot;GOST:attack_surface&quot;, &quot;value&quot;: &quot;yes&quot; },
+  { &quot;name&quot;: &quot;GOST:security_function&quot;, &quot;value&quot;: &quot;yes&quot; }
+]
+</code></pre>
+<p>В коде ФБ видна по месту, где принимается решение безопасности, – проверка пароля или токена, проверка права перед операцией, формирование события для журнала, проверка контрольной суммы. Искать удобно от обработчиков интерфейсов из раздела 5.2 вглубь (вывод автора).</p>
+<p>Своя функция или чужая, Антипов предлагал решать по тому, где основная логика защиты. Простой вызов функции сертифицированной ОС или другого СЗИ – не ФБ изделия, но собственная логика разграничения доступа, построенная, например, на метках ОС, – уже его ФБ. Магакелова называла типичную ошибку: продукту приписывают функции, которые реализует сертифицированная ОС, и закрывают уязвимости ссылкой на сертифицированную среду, хотя обоснование неприменимости должно быть техническим. На уровнях контроля 5 и 4 Методика требует в экспертизе кода контролировать, что при реализации ФБ не используются сторонние программы, не входящие в состав объекта оценки (п. 4.4, табл. 5). Заимствованные библиотеки, которые поставляются в составе изделия, указывают в перечне программных компонентов ОО (п. 2.3 «е»), поэтому этот запрет к ним не относится (вывод автора). По словам Магакеловой, идентификацию, аутентификацию и журналирование часто закрывают готовыми библиотеками, и тогда ФБ реализует библиотека, а по табл. П.8 ей в перечне ставят значение yes. Если же функции реализованы своим кодом, лаборатория ждёт справку о работе ФБ с указанием мест реализации в исходных текстах.</p>
+<p>Отдельный случай – компонент, взятый из сертифицированного СЗИ, которое входит в среду функционирования изделия. Если в перечне компонентов для него указано свойство GOST:provided_by с названием этого СЗИ, ссылку на репозиторий или архив исходных текстов такого компонента можно не приводить (табл. П.5). Само свойство необязательно: в массиве свойств компонента обязательны только GOST:attack_surface и GOST:security_function, и компонент со ссылкой на исходные тексты можно описать без GOST:provided_by. Указывают его при четырёх условиях (табл. П.8): у СЗИ действующий сертификат соответствия требованиям безопасности ФСТЭК России; СЗИ входит в среду функционирования ОО; если компонент входит в непосредственную поверхность атаки ОО, то и в исходном средстве он отнесён к непосредственной поверхности атаки; если компонент непосредственно реализует ФБ ОО, то и в исходном средстве он непосредственно реализует функции безопасности.</p>
+<p>Поверхность атаки (раздел «Сокращения и термины») и ФБ размечают независимо. Разборщик входящих сообщений обычно относится к поверхности атаки и ФБ не реализует, модуль журнала событий реализует ФБ и может не относиться к поверхности атаки, а модуль входа, как правило, относится к обоим (вывод автора).</p>
+<p>Найти код ФБ задним числом трудно. Hermann и соавторы (2025) пишут, что стандарты, в том числе Common Criteria, требуют прослеживать функциональные средства безопасности до реализации, но найти их код сложно и легко ошибиться, особенно в долгоживущих системах, где средство рассеяно по кодовой базе. Антипов советовал заранее собрать модули авторизации, разграничения доступа и регистрации событий в отдельную подсистему безопасности, а первичные парсеры и обработчики входных данных – в подсистему обработки входных данных: тогда видно, где поверхность атаки и какие изменения затрагивают ФБ. По его словам, лаборатория проверяет такое обособление технически: если заявленный изолированный модуль безопасности на деле распределён тонким слоем по всей системе, это ошибка. Магакелова советовала обособлять и журнал событий безопасности – вести его отдельно от прикладных журналов, вплоть до отдельной таблицы в базе данных: при смешивании нужные события при атаке теряются.</p>
+<h3 id="s5-4">5.4. Рабочая таблица трассировки</h3>
+<p>Перечень ФБ удобно вести как таблицу трассировки, по строке на функцию; ниже – авторский вариант её полей. Такая таблица помогает выполнить требование Методики показать прослеживаемость заявленных ФБ и функциональных тестов (п. 2.3 «ж»).</p>
+<div class="table-wrap"><table role="table" class="head1-nowrap">
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что указать</th>
+<th>Опора</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Идентификатор ФБ</td>
+<td>ФБ-01, ФБ-02 и т. д.</td>
+<td>ГОСТ Р 56939-2024, п. 5.3.3.2</td>
+</tr>
+<tr>
+<td>Источник требования</td>
+<td>документ, код и название меры или требование профиля</td>
+<td>приказ № 117 и методический документ от 12.04.2026; профиль защиты</td>
+</tr>
+<tr>
+<td>Формулировка в ТУ</td>
+<td>«Изделие должно…» с проверяемыми параметрами</td>
+<td>рекомендация лаборатории (раздел 4.3); ТУ задают требования для сертификации – приказ № 55, пп. 4, 28</td>
+</tr>
+<tr>
+<td>Реализация</td>
+<td>механизм, параметры, настройки, кто вправе их менять</td>
+<td>разделы 4.3 и 5.3 справки</td>
+</tr>
+<tr>
+<td>Интерфейсы</td>
+<td>экран, программный интерфейс, командная строка, выгрузка, фоновые задания</td>
+<td>приказ № 76, п. 10.1</td>
+</tr>
+<tr>
+<td>Подсистемы и модули</td>
+<td>реализующие и поддерживающие ФБ</td>
+<td>приказ № 76, пп. 11.1, 12.1</td>
+</tr>
+<tr>
+<td>Заимствованные компоненты</td>
+<td>компоненты со значениями yes и indirect</td>
+<td>Методика, табл. П.8</td>
+</tr>
+<tr>
+<td>Зависимость от среды</td>
+<td>что выполняют ОС, СУБД, внешние службы</td>
+<td>приказ № 76, п. 16.1</td>
+</tr>
+<tr>
+<td>Тесты</td>
+<td>идентификаторы тестов и покрываемые интерфейсы, подсистемы, модули</td>
+<td>Методика, п. 2.3 «ж»; приказ № 76, п. 18</td>
+</tr>
+<tr>
+<td>Результат</td>
+<td>итог, номер сборки, непроверенные аспекты</td>
+<td>ГОСТ Р 56939-2024, п. 5.18.3.2</td>
+</tr>
+</tbody>
+</table></div>
+<p>Учебный пример – заполненные поля строки для ФБ-02 из раздела 6.4:</p>
+<div class="table-wrap"><table role="table" class="head1-nowrap">
+<thead>
+<tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Идентификатор ФБ</td>
+<td>ФБ-02</td>
+</tr>
+<tr>
+<td>Источник требования</td>
+<td>УПД.2 «Разграничение и контроль прав доступа» и ЗВТ.2 «Управление доступом пользователей», методический документ ФСТЭК России от 12.04.2026</td>
+</tr>
+<tr>
+<td>Формулировка в ТУ</td>
+<td>«Изделие должно предоставлять менеджеру просмотр и выгрузку только заявок своего подразделения»</td>
+</tr>
+<tr>
+<td>Интерфейсы</td>
+<td>экран заявок, метод программного интерфейса, выгрузка, отчёт по расписанию</td>
+</tr>
+<tr>
+<td>Тесты</td>
+<td>Т-1–Т-5</td>
+</tr>
+<tr>
+<td>Результат</td>
+<td>сборка 2.4.0: Т-3 не пройден, выгрузка выдала чужую заявку</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6">6. Как проверить наличие и работу функций безопасности</h2>
+<h3 id="s6-1">6.1. Кто проверяет</h3>
+<p>ФБ проверяют дважды: «Тестирование, испытания по выявлению уязвимостей и недекларированных возможностей, а также анализ скрытых каналов проводятся изготовителем в ходе приемочных испытаний средства и испытательной лабораторией в ходе сертификационных испытаний средства» (приказ № 76, п. 17). По тому же пункту тестирование и анализ скрытых каналов проводятся только для средств защиты информации; требования к анализу скрытых каналов для 6 и 5 уровней доверия не предъявляются, а на 4 уровне проводят идентификацию и анализ скрытых каналов по памяти (пп. 20.1, 20.2). За полноту сертификационных испытаний и достоверность результатов отвечает испытательная лаборатория (приказ № 55, п. 8). Она разрабатывает программу и методику испытаний (п. 42) и согласовывает их с заявителем, а орган по сертификации рассматривает их и при отсутствии недостатков утверждает (п. 43 в редакции приказа ФСТЭК России от 20.01.2026 № 9).</p>
+<p>По Методике исследования проводят специалисты испытательной лаборатории, а также специалисты организации-разработчика, ответственные за обеспечение разработки безопасного ПО, с привлечением специалистов, непосредственно участвующих в разработке объекта оценки (п. 2.6). Если у организации-разработчика есть сертификат соответствия процессов безопасной разработки ПО средств защиты информации требованиям ГОСТ Р 56939-2024, в качестве специалистов испытательной лаборатории рассматриваются её специалисты, ответственные за обеспечение разработки безопасного ПО (сноска к п. 2.6). Исследования начинаются с того, что лаборатория формирует представление о функциональных возможностях и ФБ объекта оценки, а методику исследований строит с учётом состава ФБ; при исследованиях в связи с внесением изменений в ранее сертифицированный объект оценки методику не разрабатывают, порядок исследований определяют результаты ПОД.1 (п. 3.1, исследование ПОД.1). Методику применяют при сертификации по решениям, выданным ФСТЭК России после 1 августа 2026 г. С той же даты по ней проводят и сертификационные испытания, связанные с внесением изменений в средства защиты информации. Работы по решениям и (или) договорам (иным документам), на основании которых проводятся испытания, принятым и заключённым до 1 августа 2026 г., допускается завершить по Методике, утверждённой ФСТЭК России 25.12.2020 (информационное сообщение ФСТЭК России от 16.07.2026 № 240/24/4974).</p>
+<h3 id="s6-2">6.2. Что предъявляет разработчик</h3>
+<p>В исходные данные входят результаты тестирования, демонстрирующего выполнение заявленных ФБ (Методика, п. 2.3 «д»), и сами тесты с тестовой документацией. Документация показывает «прослеживаемость заявленных ФБ и функциональных тестов», цели тестирования, тестовые процедуры, ожидаемые и фактические результаты (п. 2.3 «ж»). Глубину покрытия задаёт уровень доверия:</p>
+<div class="table-wrap"><table role="table">
+<thead>
+<tr>
+<th>Уровень доверия</th>
+<th>С чем сопоставляются тесты</th>
+<th>Пункт приказа № 76</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td>с интерфейсами ФБ из функциональной спецификации; нужно полное покрытие</td>
+<td>п. 18.1</td>
+</tr>
+<tr>
+<td>5</td>
+<td>дополнительно с подсистемами из эскизного проекта, с демонстрацией их полного покрытия тестами; оценивается влияние иных подсистем средства на его подсистемы, реализующие ФБ</td>
+<td>п. 18.2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>дополнительно с модулями, реализующими ФБ, из технического проекта; нужно полное покрытие ФБ тестами; оценивается влияние иных модулей средства на его модули, реализующие ФБ</td>
+<td>п. 18.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>ГОСТ Р 56939-2024 требует тестировать на уровне модулей, подсистем и всего ПО (п. 5.18.2.3), описывать в плане сценарии для каждой функциональной возможности с ожидаемыми результатами и критериями успешного прохождения (п. 5.18.3.1), а в отчёте указывать сборку, среду, выполненные сценарии, ограничения (непроверенные аспекты) и результаты (п. 5.18.3.2). Магакелова поясняла практику: функции безопасности при функциональном тестировании проверяют все, остальные функции – в объёме, который разработчик фиксирует в регламенте или методике; числовой нормы нет.</p>
+<p>В профилях защиты требования к тестированию сформулированы компонентами ГОСТ Р ИСО/МЭК 15408-3-2013. Профиль ОС типа «А» 4 класса требует показать тестирование всех интерфейсов ФБО (компонент ATE_COV.2 «Анализ покрытия») и всех подсистем ФБО (ATE_DPT.1 «Тестирование: базовый проект»), а от лаборатории – выполнить все тесты из тестовой документации разработчика и самостоятельно подтвердить, «что все ФБО функционируют в соответствии со спецификациями» (ATE_IND.2 «Выборочное независимое тестирование»).</p>
+<h3 id="s6-3">6.3. Как проверяет лаборатория</h3>
+<p>Магакелова описывала два рубежа. На этапе заявки лаборатория смотрит, что описание ФБ не скопировано из приказов и содержит сведения о продукте. На функциональном тестировании проверяют каждый заявленный параметр: если указана минимальная длина пароля 8 символов, на стенде попробуют задать 7. Поэтому описание «есть проверка по паролю», по её словам, не годится: нужно указать, как пароль хранится и какие к нему требования. Пример с 8 символами показывает способ проверки, а не норму: для ГИС при простой (парольной) аутентификации мера ИАФ.3 требует пароль не короче 12 символов (раздел 4.3).</p>
+<p>Антипов уточнял, что функциональное тестирование в рамках приказа № 76 касается только ФБ. По каждой ФБ описывают стенд, требования, шаги, ожидаемые и фактические результаты, затем анализируют полноту: закрыты ли тестами все интерфейсы ФБ, прослежены ли все подсистемы и модули, которые их реализуют. Приказ № 76 разводит это по уровням доверия: на 5 уровне тестами полностью покрывают все подсистемы из эскизного проекта, а не только реализующие ФБ; на 4 уровне тесты сопоставляют ещё и с модулями, реализующими ФБ, из технического проекта (пп. 18.2, 18.3; раздел 6.2).</p>
+<p>Модули ФБ проходят и анализ кода. По Методике разработчик автоматически тестирует все модули, реализующие ФБ, на уровнях контроля 6, 5 и 4, а лаборатория оценивает это тестирование (п. 4.3.2, исследование ДАО.1, требование «а»); задача тестирования модулей – «выявление недостатков безопасности ОО, в том числе ошибок реализации функций безопасности ОО». На уровне контроля 4 модули, реализующие ФБ, добавляются в статический анализ (п. 4.2, исследование САО, усиление 1), а в тестирование модулей – ещё и модули, обеспечивающие реализацию ФБ (п. 4.3.2, усиление 5). Экспертизу кода (п. 4.4, исследование ЭКО) проводят на уровнях контроля 5 и 4 (табл. 5); ручной анализ рекомендовано выполнять в отношении как можно большего числа участков кода, составляющих поверхность атаки или реализующих ФБ.</p>
+<h3 id="s6-4">6.4. Проверка на стенде: учебный пример</h3>
+<p>Для каждой ФБ нужны разрешённый, запрещённый и граничный случаи, все пути вызова из раздела 5.2 и проверка журнала; решение должно приниматься на сервере, скрытая кнопка запретом не считается (вывод автора). Для веб-приложений и API необходимость решения на сервере прямо следует из методического документа от 12.04.2026: права проверяют при каждом обращении (запросе) к функциям или данным веб-приложения, включая вызов API-методов и загрузку файлов (ЗВТ.2), и при каждом обращении к API (ЗПИ.2), за исключением определённых общедоступных ресурсов (обе меры ссылаются здесь на УПД.9), а идентификация и аутентификация только на стороне пользователя веб-приложения должна быть исключена (ЗВТ.2; раздел 4.3). Отдельно стоит проверять последовательности действий (вывод автора). Botella и соавторы (2019) приводят экспертную оценку для компонентов безопасности: тесты, построенные по структурному покрытию модели, полностью покрывали функциональные требования, а функциональные требования безопасности (у авторов – требования стандартов на сами компоненты) лишь частично. Для них понадобились тесты на последовательности команд, например на то, что подписать сообщение нельзя без успешного входа.</p>
+<p>Учебный пример: веб-приложение для работы с заявками, ФБ-02 «Разграничение доступа к заявкам по подразделениям» – менеджер видит и выгружает только заявки своего подразделения. На стенде заведены менеджеры подразделений А и Б и по две тестовые заявки в каждом.</p>
+<div class="table-wrap"><table role="table" class="short-first head1-nowrap">
+<thead>
+<tr>
+<th>Тест</th>
+<th>Действие</th>
+<th>Ожидаемый результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Т-1</td>
+<td>Менеджер А открывает через экран свою заявку, затем заявку подразделения Б</td>
+<td>Своя заявка открывается. В доступе к чужой отказано, её данных нет ни на экране, ни в ответах сервера</td>
+</tr>
+<tr>
+<td>Т-2</td>
+<td>Те же запросы через программный интерфейс, в обход экрана</td>
+<td>Своя заявка возвращается. По чужой сервер отказывает, в ответе нет её данных</td>
+</tr>
+<tr>
+<td>Т-3</td>
+<td>Выгрузка набора своих заявок, затем набора, в который входит чужая заявка</td>
+<td>Свои заявки выгружаются полностью. Для смешанного набора – по правилу, выбранному до испытаний: при полном отказе запрос отклонён, при фильтрации файл содержит все свои заявки из набора и не содержит чужую</td>
+</tr>
+<tr>
+<td>Т-4</td>
+<td>Фоновое задание (отчёт по расписанию) от имени менеджера А</td>
+<td>В отчёте есть заявки подразделения А и нет заявок подразделения Б</td>
+</tr>
+<tr>
+<td>Т-5</td>
+<td>Просмотр журнала после Т-1–Т-4</td>
+<td>Отказы зарегистрированы: кто, к какому объекту, когда, с каким результатом</td>
+</tr>
+</tbody>
+</table></div>
+<p>Какие события регистрировать, перечисляет мера ЗВТ.4: события, связанные с попытками доступа субъектов к объектам доступа веб-приложения (по мерам РСБ.1–РСБ.5), а на уровне самого веб-приложения дополнительно – события, связанные с идентификацией и аутентификацией пользователей, с управлением учётными записями и с изменением типов доступа субъектов к объектам, в том числе к функциям веб-приложения (два последних типа – для веб-приложений, допускающих такие изменения), и другие (методический документ от 12.04.2026, с. 110–111).</p>
+<p>Граничный случай для парольной политики: при минимальной длине N символов изделие при создании и при смене пароля отклоняет пароль длиной N−1 и принимает пароль длиной N, а остальные требования к паролю в обоих случаях выполнены. Для ГИС при простой (парольной) аутентификации N не меньше 12 (мера ИАФ.3, раздел 4.3).</p>
+<p>Подтверждение – пройденный тест на указанной сборке с зафиксированными ожидаемым и фактическим результатами, привязкой к ФБ и интерфейсу и свидетельствами: ответами сервера, фрагментом журнала, снимками экрана (Методика, п. 2.3 «ж»; приказ № 76, п. 18.1). Непроверенные аспекты перечисляют в отчёте как ограничения (ГОСТ Р 56939-2024, п. 5.18.3.2).</p>
+<p>Пример описания несоответствия. ФБ-02, сборка 2.4.0, стенд 1. По матрице прав менеджеру подразделения А чтение заявок подразделения Б запрещено. В Т-2 сервер в доступе отказал, но в Т-3 выгрузка набора из заявок А-17 и Б-09 выдала файл с обеими заявками: требование нарушено при выгрузке. Приложены ответ сервера, файл и фрагмент журнала. После исправления тест повторяют: при устранении недостатков приказ № 76 требует тестирования (испытаний) доработанного средства или его отдельных компонентов «на предмет устранения влияния обновлений средства на его функции безопасности, подтверждения устранения уязвимостей, невнесения новых уязвимостей в средство» (п. 22.1).</p>
+<h3 id="s6-5">6.5. Изменения после сертификации</h3>
+<p>Изменения, связанные с добавлением новых функций безопасности информации или с изменением имеющихся, заявитель-разработчик испытывает с привлечением испытательной лаборатории (приказ № 55, п. 71). Разработчик, имеющий «сертификат соответствия процедур безопасной разработки программного обеспечения требованиям национальных стандартов в области защиты информации», может испытать такие изменения самостоятельно или с лабораторией (п. 71.1); сертификацию процессов безопасной разработки проводят в порядке, утверждённом приказом ФСТЭК России № 240. Изменения, связанные с обновлением баз данных, необходимых для реализации ФБ, испытывают в порядке, предусмотренном требованиями по безопасности информации (п. 73). С 1 августа 2026 г. сертификационные испытания, связанные с внесением изменений, проводят по Методике (раздел 6.1).</p>
+<p>Изменением ФБ, по словам Магакеловой, считается изменённая, добавленная или удалённая функция, а также прежняя функция с новым фактором аутентификации. Изменение бизнес-логики обычно ФБ не затрагивает. Если ФБ не менялись, а изменилась среда функционирования, по её словам, скорее всего потребуется полная повторная сертификация, и такие случаи обсуждают с ФСТЭК России.</p>
+<h2 id="s7">7. Спорные места и типичные ошибки</h2>
+<h3 id="s7-1">7.1. Спорные места</h3>
+<h4>Значение indirect на 4 уровне доверия</h4>
+<p>Магакелова говорила, что на 4 уровне доверия косвенная поверхность атаки не учитывается и достаточно ответа «да» или «нет»; для функций безопасности такого правила она не формулировала. В табл. П.8 Методики у обоих свойств, GOST:attack_surface и GOST:security_function, по три значения без оговорок об уровне доверия. Размечать стоит по табл. П.8 всеми тремя значениями, а упрощения согласовывать с лабораторией (вывод автора).</p>
+<h4>Исходные тексты заимствованного ПО</h4>
+<p>Пункт 12.2 приказа № 76, который с 5 уровня доверия требует исходные тексты, освобождает от их предоставления ПО, заимствованное у сторонних изготовителей, если оно не реализует ФБ и не влияет на их реализацию. Антипов считал, что с Методикой 2026 года это исключение фактически снимается. Явной отмены в тексте Методики нет, это толкование совокупности требований. До испытаний стоит письменно уточнить у лаборатории, какие исходные тексты она потребует (вывод автора).</p>
+<h4>Вынос ФБ в отдельную подсистему</h4>
+<p>Подсистему безопасности сертифицируют, а прикладную часть объявляют средой функционирования, чтобы её не анализировали и меняли без лаборатории. Магакелова считала приём сомнительным: прикладная часть выходит из объекта оценки, но взаимодействует с ФБ, и так делать, возможно, скоро запретят; явного запрета, по её словам, на время курса (2026 год) не было. Ведущий эксперт Александр на вопрос, закрыта ли эта схема, ответил, что её, скорее всего, закроют, и в 2026 году оценивал срок в год-два: требования ужесточаются, и сертифицированной постепенно становится вся среда функционирования. Если приём всё же применяют, нужно технически обосновать, что прикладная часть не может обойти ФБ (приказ № 76, п. 9.1), и проверить её влияние на ФБ так же, как пп. 18.2–18.3 требуют оценивать влияние иных подсистем и модулей самого средства на подсистемы и модули ФБ (вывод автора).</p>
+<h4>Когда изделие нужно сертифицировать</h4>
+<p>Антипов связывал обязанность сертификации с двумя условиями: изделие реализует ФБ, и разработчик об этом заявляет, в том числе на своём сайте. Если все ФБ вынесены на сертифицированные средства, а продукт их только вызывает, сертифицировать продукт, по его словам, не требуется. Нормативной ссылки для этого тезиса в лекции не приводилось. В приказе № 117 на прикладном и сетевом уровнях защита должна обеспечиваться встроенными в прикладное ПО средствами защиты информации и (или) наложенными и сетевыми средствами защиты информации (п. 70), а для защиты информации должны применяться сертифицированные СЗИ (п. 71).</p>
+<p>Для значимых объектов КИИ правило другое: средства защиты информации проходят оценку соответствия в форме обязательной сертификации, испытаний или приёмки; сертификацию применяют в случаях, установленных законодательством, или по решению субъекта КИИ, в остальных случаях – испытания или приёмку (приказ № 239, п. 28). Средства, оценку которых проводят испытаниями или приёмкой, должны соответствовать требованиям к функциям безопасности, установленным по подпункту «ж» п. 10, а не встроенные в общесистемное и прикладное ПО – ещё и 6 или более высокому уровню доверия (п. 29.2). Если встроенные средства прикладного ПО закрывают меры защиты в ГИС, из пп. 70 и 71 приказа № 117 следует, что они должны быть сертифицированы; для значимых объектов КИИ допустимы и испытания или приёмка, а окончательный ответ зависит от требований к конкретной системе (вывод автора).</p>
+<h3 id="s7-2">7.2. Типичные ошибки</h3>
+<p>На вопрос, проверит ли кто-нибудь заниженную разметку компонентов, Магакелова ответила, что пытаться обмануть экспертов не стоит:</p>
+<blockquote>
+<p>«В любом случае у эксперта эти технические условия, формуляр есть – они откроют, просто посмотрят ваши функции безопасности.»</p>
+<p>Нелли Магакелова</p>
+</blockquote>
+<p>По её словам, если в перечне компонентов почти везде стоит no, у эксперта возникнет вопрос, как изделие вообще работает. Компонент вполне может честно не реализовывать ФБ, но идентификацию, аутентификацию и журналирование часто закрывают именно заимствованными библиотеками.</p>
+<div class="table-wrap"><table role="table" class="head1-nowrap">
+<thead>
+<tr>
+<th>Ошибка</th>
+<th>Чем оборачивается</th>
+<th>Как исправить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>В ТУ переписаны формулировки мер защиты</td>
+<td>Замечание при рассмотрении документов; на испытаниях нечего проверять</td>
+<td>Взять меру за основу, сохранить её код и название, описать реализацию и параметры</td>
+</tr>
+<tr>
+<td>Код меры указан без документа</td>
+<td>Меняется смысл: ИАФ.4 в приказе № 21 и в методическом документе от 12.04.2026, ИАФ.5 в приказах № 21 и № 31 – разные меры</td>
+<td>Указывать документ и его редакцию</td>
+</tr>
+<tr>
+<td>Изделию приписаны функции ОС, СУБД или внешних служб</td>
+<td>Функция не находится в коде изделия; на уровнях контроля 5 и 4 Методика требует контроля, что ФБ не используют сторонние программы вне объекта оценки (п. 4.4)</td>
+<td>Разделить ФБ изделия и ФБ среды, в руководстве администратора описать действия по реализации ФБ среды (приказ № 76, п. 16.1); если ссылку на исходные тексты компонента опускают потому, что он заимствован из сертифицированного СЗИ среды, указать свойство GOST:provided_by с названием этого СЗИ при выполнении всех условий табл. П.8 (раздел 5.3)</td>
+</tr>
+<tr>
+<td>В перечне компонентов почти везде no</td>
+<td>Эксперт сверит разметку с ТУ, формуляром и руководством; лаборатория оценивает полноту перечней заимствованных компонентов с открытым исходным кодом и образов контейнеров и корректность отнесения компонентов (приказ № 55, п. 40 в редакции приказа № 9; раздел 2.3)</td>
+<td>Размечать по табл. П.8; для собственной реализации ФБ подготовить справку с местами в исходных текстах</td>
+</tr>
+<tr>
+<td>Описаны не все интерфейсы</td>
+<td>Интерфейс, найденный на тестировании, вызывает вопросы</td>
+<td>Перечислить все интерфейсы, включая служебные и не влияющие на ФБ (приказ № 76, п. 10.1)</td>
+</tr>
+<tr>
+<td>ФБ можно обойти через программный интерфейс, командную строку или служебный порт</td>
+<td>Нарушено требование невозможности обхода (приказ № 76, п. 9.1)</td>
+<td>Провести все входы через одни и те же проверки</td>
+</tr>
+<tr>
+<td>ФБ описаны общими словами («есть парольная защита»)</td>
+<td>На функциональном тестировании нечего сверять</td>
+<td>Указать параметры: длину и состав пароля, хранение, блокировку, кто настраивает</td>
+</tr>
+<tr>
+<td>Журнал безопасности смешан с прикладными журналами</td>
+<td>При атаке нужные события теряются</td>
+<td>Вести отдельный журнал событий безопасности с перечнем событий по каждой ФБ</td>
+</tr>
+<tr>
+<td>ФБ изменили, а порядок сопровождения не учли</td>
+<td>Нужны испытания с привлечением лаборатории; заявитель – разработчик средства, имеющий сертификат соответствия процедур безопасной разработки ПО, вправе провести их самостоятельно или с лабораторией (приказ № 55, пп. 71, 71.1 и 72)</td>
+<td>Вести перечень ФБ в системе управления конфигурацией и оценивать каждое изменение</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8">8. Чек-лист слушателя</h2>
+<p>Перечень ФБ:</p>
+<ol>
+<li>Определён тип изделия и проверено, есть ли для него профиль защиты (ФСТЭК России; для прикладного ПО дистанционного обслуживания клиентов финансовых организаций, размещаемого на участках передачи и приёма первичных документов к исполнению через Интернет, – Банка России) или требования ФСТЭК России к типу средства (раздел 4.2).</li>
+<li>Для прикладного ПО определены системы, где изделие будут применять, и применимые требования: приказ № 117 с методическим документом от 12.04.2026 (для веб-приложений и API – группы мер ЗВТ и ЗПИ), приказы № 21, № 31, № 239 (раздел 4.3).</li>
+<li>Из мер выбраны только те, которые изделие выполняет само; меры среды и организационные меры отделены (раздел 4.3).</li>
+<li>У каждой ФБ указаны документ, код и название меры или требование профиля (раздел 4.3).</li>
+<li>Проверен базовый минимум: идентификация и аутентификация, разграничение доступа, регистрация событий безопасности. Если чего-то нет, готово обоснование (раздел 2.2).</li>
+</ol>
+<p>Описание:</p>
+<ol start="6">
+<li>В ТУ описана реализация каждой ФБ с проверяемыми параметрами, без копирования формулировок мер; в ТУ – «должен», в формуляре – «реализует» (практика лаборатории, раздел 4.1).</li>
+<li>Для регистрации событий перечислены типы событий безопасности по каждой ФБ (разделы 4.3 и 6.4).</li>
+<li>Функции безопасности среды (ОС, СУБД, внешние службы) описаны отдельно, в руководстве администратора указаны действия по их реализации (приказ № 76, п. 16.1; разделы 3 и 5.1).</li>
+</ol>
+<p>Трассировка:</p>
+<ol start="9">
+<li>Функциональная спецификация содержит перечень всех функций, включая ФБ, описание назначения, способов использования и параметров каждого интерфейса ФБ и иных функций и перечень интерфейсов, не влияющих на ФБ (приказ № 76, п. 10.1); для 5 и 4 уровней доверия – и описания по пп. 10.2–10.3 (раздел 5.1).</li>
+<li>Подсистемы и модули разделены на реализующие ФБ, поддерживающие их и не влияющие; модули ФБ по возможности собраны в обособленную подсистему (разделы 5.1 и 5.3).</li>
+<li>В перечне программных компонентов у каждого компонента размечено GOST:security_function по табл. П.8; если ссылку на исходные тексты компонента опустили потому, что он заимствован из сертифицированного СЗИ среды, указано GOST:provided_by с названием этого СЗИ и выполнены все условия табл. П.8; разметка сверена с ТУ и руководствами (разделы 5.3 и 7.2).</li>
+<li>Ни один вход в изделие (программный интерфейс, командная строка, служебный порт, фоновое задание) не обходит ФБ (разделы 5.2 и 6.4).</li>
+</ol>
+<p>Проверка:</p>
+<ol start="13">
+<li>Для каждой ФБ есть тесты на разрешённый, запрещённый и граничный случаи по всем путям вызова (раздел 6.4).</li>
+<li>Тесты сопоставлены с интерфейсами ФБ и полностью их покрывают; для 5 уровня доверия – ещё и с подсистемами из эскизного проекта с полным их покрытием, для 4 уровня – и с модулями, реализующими ФБ, с полным покрытием ФБ тестами (приказ № 76, пп. 18.1–18.3; раздел 6.2).</li>
+<li>В отчёте указаны сборка, среда, ожидаемые и фактические результаты, непроверенные аспекты (разделы 6.2 и 6.4).</li>
+<li>После каждого изменения определено, затронуты ли ФБ, и повторены нужные тесты (раздел 6.5).</li>
+</ol>
+<h2 id="sources">Источники</h2>
+<h3 id="sources-1">Нормативные и методические документы ФСТЭК России</h3>
+<ol>
+<li>Положение о системе сертификации средств защиты информации, утверждённое приказом ФСТЭК России от 03.04.2018 № 55 (с изменениями от 05.08.2021, 19.09.2022 и 20.01.2026). В тексте – «приказ № 55». Официальное опубликование первоначальной редакции: <a href="http://publication.pravo.gov.ru/document/0001201805140022" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001201805140022</a>. Копия с изменениями на сайте ГАРАНТ (неофициальная): <a href="https://base.garant.ru/71942006/" target="_blank" rel="noopener">https://base.garant.ru/71942006/</a></li>
+<li>Приказ ФСТЭК России от 20.01.2026 № 9 «О внесении изменений в Положение о системе сертификации средств защиты информации, утвержденное приказом Федеральной службы по техническому и экспортному контролю от 3 апреля 2018 г. № 55». Пункты 21, 28 (абзац третий), 40 и 43 Положения в этой редакции приведены по его тексту. Официальное опубликование: <a href="http://publication.pravo.gov.ru/document/0001202604210031" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202604210031</a></li>
+<li>Требования по безопасности информации, устанавливающие уровни доверия к средствам технической защиты информации и средствам обеспечения безопасности информационных технологий, утверждённые приказом ФСТЭК России от 02.06.2020 № 76 (выписка). В тексте – «приказ № 76». Пункты приведены по выписке, перед применением их стоит сверить с действующей редакцией. Копия на сайте hub.zlonov.ru (неофициальная): <a href="https://hub.zlonov.ru/laws/pdfs/%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7-%D0%A4%D0%A1%D0%A2%D0%AD%D0%9A-%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D0%B8-%E2%84%9676-%D0%BE%D1%82-02.06.2020.pdf" target="_blank" rel="noopener">https://hub.zlonov.ru/laws/pdfs/Приказ-ФСТЭК-России-№76-от-02.06.2020.pdf</a></li>
+<li>Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждённая ФСТЭК России 12.05.2026 (выписка). В тексте – «Методика». Выписка размещена на официальном сайте ФСТЭК России www.fstec.ru (информационное сообщение ФСТЭК России от 16.07.2026 № 240/24/4974). Копия на сайте hub.zlonov.ru (неофициальная): <a href="https://hub.zlonov.ru/laws/pdfs/%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D0%BA%D0%B0-%D0%A4%D0%A1%D0%A2%D0%AD%D0%9A-%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D0%B8-%D0%BE%D1%82-12.05.2026.pdf" target="_blank" rel="noopener">https://hub.zlonov.ru/laws/pdfs/Методика-ФСТЭК-России-от-12.05.2026.pdf</a></li>
+<li>Требования о защите информации, содержащейся в государственных информационных системах, иных информационных системах государственных органов, государственных унитарных предприятий, государственных учреждений, утверждённые приказом ФСТЭК России от 11.04.2025 № 117, в редакции приказа ФСТЭК России от 08.05.2026 № 137 (вступил в силу 01.09.2026, кроме изменения п. 32 – с 01.03.2027; пункты 68 и 70–72, на которые ссылается справка, он не изменял). В тексте – «приказ № 117». Официальное опубликование: <a href="http://publication.pravo.gov.ru/document/0001202506170011" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202506170011</a>; приказ № 137: <a href="http://publication.pravo.gov.ru/document/0001202608110006" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202608110006</a></li>
+<li>Методический документ ФСТЭК России «Состав и содержание мероприятий и мер по защите информации, содержащейся в информационных системах», утверждён 12.04.2026. Номера страниц в тексте – по PDF-версии документа. Копия на сайте legalacts.ru (неофициальная): <a href="https://legalacts.ru/doc/metodicheskii-dokument-sostav-i-soderzhanie-meroprijatii-i-mer-po/" target="_blank" rel="noopener">https://legalacts.ru/doc/metodicheskii-dokument-sostav-i-soderzhanie-meroprijatii-i-mer-po/</a></li>
+<li>Состав и содержание организационных и технических мер по обеспечению безопасности персональных данных при их обработке в информационных системах персональных данных, утверждённые приказом ФСТЭК России от 18.02.2013 № 21. Копия на сайте legalacts.ru (неофициальная): <a href="https://legalacts.ru/doc/prikaz-fstek-rossii-ot-18022013-n-21/" target="_blank" rel="noopener">https://legalacts.ru/doc/prikaz-fstek-rossii-ot-18022013-n-21/</a></li>
+<li>Требования к обеспечению защиты информации в автоматизированных системах управления производственными и технологическими процессами на критически важных объектах, потенциально опасных объектах, а также объектах, представляющих повышенную опасность для жизни и здоровья людей и для окружающей природной среды, утверждённые приказом ФСТЭК России от 14.03.2014 № 31 (в редакции от 15.03.2021). В тексте – «приказ № 31». Копия на сайте legalacts.ru (неофициальная): <a href="https://legalacts.ru/doc/prikaz-fstek-rossii-ot-14032014-n-31/" target="_blank" rel="noopener">https://legalacts.ru/doc/prikaz-fstek-rossii-ot-14032014-n-31/</a></li>
+<li>Требования по обеспечению безопасности значимых объектов критической информационной инфраструктуры Российской Федерации, утверждённые приказом ФСТЭК России от 25.12.2017 № 239 (в редакции от 28.08.2024). В тексте – «приказ № 239». Официальное опубликование первоначальной редакции: <a href="http://publication.pravo.gov.ru/document/0001201803270041" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001201803270041</a>. Пункты 27–29.2 приведены по действующей редакции, копия на сайте КонсультантПлюс (неофициальная): <a href="https://www.consultant.ru/document/cons_doc_LAW_294287/" target="_blank" rel="noopener">https://www.consultant.ru/document/cons_doc_LAW_294287/</a></li>
+<li>Требования по безопасности информации к системам управления базами данных, утверждённые приказом ФСТЭК России от 14.04.2023 № 64 (выписка). Копия на сайте legalacts.ru (неофициальная): <a href="https://legalacts.ru/doc/trebovanija-po-bezopasnosti-informatsii-k-sistemam-upravlenija-bazami-dannykh/" target="_blank" rel="noopener">https://legalacts.ru/doc/trebovanija-po-bezopasnosti-informatsii-k-sistemam-upravlenija-bazami-dannykh/</a></li>
+<li>Порядок проведения сертификации процессов безопасной разработки программного обеспечения средств защиты информации, утверждённый приказом ФСТЭК России от 01.12.2023 № 240 (в редакции приказа ФСТЭК России от 30.06.2025 № 230). Официальное опубликование: <a href="http://publication.pravo.gov.ru/document/0001202404170002" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202404170002</a>; приказ № 230: <a href="http://publication.pravo.gov.ru/document/0001202509190005" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202509190005</a></li>
+</ol>
+<h3 id="sources-2">Методический документ Банка России</h3>
+<ol start="12">
+<li>Профиль защиты прикладного программного обеспечения автоматизированных систем и приложений кредитных организаций и некредитных финансовых организаций. Методический документ Банка России, версия 4.0, 2025 год. Официальный сайт Банка России: <a href="https://www.cbr.ru/Content/Document/File/185980/app_software_protection_profile.pdf" target="_blank" rel="noopener">https://www.cbr.ru/Content/Document/File/185980/app_software_protection_profile.pdf</a></li>
+</ol>
+<h3 id="sources-3">Национальные стандарты</h3>
+<ol start="13">
+<li>ГОСТ Р ИСО/МЭК 15408-1-2012 «Информационная технология. Методы и средства обеспечения безопасности. Критерии оценки безопасности информационных технологий. Часть 1. Введение и общая модель». Копия на сайте ГАРАНТ (неофициальная): <a href="https://base.garant.ru/71086050/" target="_blank" rel="noopener">https://base.garant.ru/71086050/</a></li>
+<li>ГОСТ Р ИСО/МЭК 15408-2-2013 «Информационная технология. Методы и средства обеспечения безопасности. Критерии оценки безопасности информационных технологий. Часть 2. Функциональные компоненты безопасности». Копия на сайте docs.guap.ru (неофициальная): <a href="https://docs.guap.ru/regdocs/stands/gost-r-iso-mec_15408-2-2013_ver-2014.pdf" target="_blank" rel="noopener">https://docs.guap.ru/regdocs/stands/gost-r-iso-mec_15408-2-2013_ver-2014.pdf</a></li>
+<li>ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования». Копия на сайте lepton.ru (неофициальная): <a href="https://lepton.ru/GOST/Data/837/83777.pdf" target="_blank" rel="noopener">https://lepton.ru/GOST/Data/837/83777.pdf</a></li>
+</ol>
+<h3 id="sources-4">Научные публикации</h3>
+<ol start="16">
+<li>Sun N., Li C.-T., Chan H., Le B. D., Islam M. Z., Zhang L. Y., Islam M. R., Armstrong W. Defining Security Requirements With the Common Criteria: Applications, Adoptions, and Challenges // IEEE Access. 2022. Vol. 10. P. 44756–44777. <a href="https://doi.org/10.1109/ACCESS.2022.3168716" target="_blank" rel="noopener">https://doi.org/10.1109/ACCESS.2022.3168716</a></li>
+<li>Хорошилов А. В., Щепетков И. В. ADV_SPM – Формальные модели политики безопасности на практике // Труды ИСП РАН. 2017. Т. 29, вып. 3. С. 43–56. <a href="https://doi.org/10.15514/ISPRAS-2017-29%283%29-4" target="_blank" rel="noopener">https://doi.org/10.15514/ISPRAS-2017-29(3)-4</a></li>
+<li>Hermann K., Schneider S., Tony C., Yardim A., Peldszus S., Berger T., Scandariato R., Sasse M. A., Naiakshina A. A taxonomy of functional security features and how they can be located // Empirical Software Engineering. 2025. Vol. 30, iss. 5. Art. 117. <a href="https://doi.org/10.1007/s10664-025-10649-7" target="_blank" rel="noopener">https://doi.org/10.1007/s10664-025-10649-7</a></li>
+<li>Tuma K., Peldszus S., Strüber D., Scandariato R., Jürjens J. Checking security compliance between models and code // Software and Systems Modeling. 2023. Vol. 22, iss. 1. P. 273–296. <a href="https://doi.org/10.1007/s10270-022-00991-5" target="_blank" rel="noopener">https://doi.org/10.1007/s10270-022-00991-5</a></li>
+<li>Botella J., Capuron J.-F., Dadeau F., Fourneret E., Legeard B., Schadle F. Complementary test selection criteria for model-based testing of security components // International Journal on Software Tools for Technology Transfer. 2019. Vol. 21, iss. 4. P. 425–448. <a href="https://doi.org/10.1007/s10009-018-0489-2" target="_blank" rel="noopener">https://doi.org/10.1007/s10009-018-0489-2</a></li>
+</ol>
+<h3 id="sources-5">Документы без открытых ссылок</h3>
+<ol start="21">
+<li>Информационное сообщение ФСТЭК России от 16.07.2026 № 240/24/4974 о применении Методики выявления уязвимостей и недекларированных возможностей в программном обеспечении. Подписано первым заместителем директора ФСТЭК России В. Лютиковым.</li>
+<li>Профили защиты ФСТЭК России: операционных систем типа «А» 4 и 6 классов (ИТ.ОС.А4.ПЗ, ИТ.ОС.А6.ПЗ, 08.02.2017), типа «Б» 4 класса (ИТ.ОС.Б4.ПЗ, 11.05.2017), типа «В» 4 класса (ИТ.ОС.В4.ПЗ, 11.05.2017); межсетевых экранов типа «А» 4 класса (ИТ.МЭ.А4.ПЗ, 12.09.2016); средств антивирусной защиты типа «А» 4 класса (ИТ.САВЗ.А4.ПЗ, 14.06.2012); средства доверенной загрузки уровня платы расширения 4 класса (ИТ.СДЗ.ПР4.ПЗ, 30.12.2013). Профили детализируют требования, утверждённые приказами ФСТЭК России от 19.08.2016 № 119 (ОС), от 09.02.2016 № 9 (МЭ), от 20.03.2012 № 28 (САВЗ) и от 27.09.2013 № 119 (СДЗ).</li>
+<li>Информационное сообщение ФСТЭК России от 18.10.2016 № 240/24/4893 об утверждении Требований безопасности информации к операционным системам.</li>
+<li>«Специальные нормативные документы» – раздел официального сайта ФСТЭК России с перечнем методических документов, в том числе профилей защиты; по состоянию на 2024 год.</li>
+<li>ГОСТ Р ИСО/МЭК 15408-3-2013 «Информационная технология. Методы и средства обеспечения безопасности. Критерии оценки безопасности информационных технологий. Часть 3. Компоненты доверия к безопасности».</li>
+<li>ГОСТ Р 71206-2024 «Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков C/C++. Общие требования».</li>
+</ol>
+<h3 id="sources-6">Материалы курсов</h3>
+<ol start="27">
+<li>Материалы курсов АНО ДПО «Учебный центр «Эшелон»» 2026 года: «Сертификация программного обеспечения по требованиям безопасности информации» (части «Введение», «Практика», «Анализ защищённости и тестирование на проникновение») и «Оценка выполнения требований по безопасной разработке программного обеспечения. Внедрение ГОСТ Р 56939-2024». Пояснения о функциях безопасности давали руководители групп Центра оценки соответствия и тестирования АО «НПО «Эшелон» Нелли Магакелова и Илья Антипов и ведущий эксперт Александр.</li>
+</ol>
+<a class="to-toc" href="#toc">К оглавлению</a></main>
+</body>
+</html>
