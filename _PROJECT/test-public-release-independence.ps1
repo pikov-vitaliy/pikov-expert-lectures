@@ -129,6 +129,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '4ec1792c6b9864ee06ea5880a8e4e81816315bff06ca1cd026bcacb5bbb1e6e8', # seclab: materials/slides.pdf reviewed course PDF
   '11568e3cf7108dc6c6ce4ccbe6943b6a706b7d4563f1133e9ad967132d0e719d', # seclab: materials/student-slides.pdf reviewed course PDF
   'b37cf426f7bc99e772513a60476aa450c40dd6f1f436cb7fb1f937dac94822b7', # isprasopen-2026-day-01: files/uns-2026.pdf speaker deck as distributed by the conference
+  'd6049cfcd19473aac3c8cf5b537c326dee0ccded744a49286b85cfea70e4dd47', # isprasopen-2026-day-01: files/fstec-2026.pdf speaker deck as distributed by the conference
   '0c1491b6114fa6401650808ca03be478fbc7b22ba1bb26d587440b655008759f', # isprasopen-2026-day-01: files/standarty-rbpo-2026.pdf speaker deck as distributed by the conference
   '4baab9a84b7c3d7c193d5e421759a7fedb4f86ebe7c92f6d4d3ec23010a3e7ca', # seclab: materials/security-functions.pdf reviewed student reference on security functions
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
