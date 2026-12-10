@@ -83,6 +83,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           powershell -NoProfile -ExecutionPolicy Bypass -File .\kamaz-ai\_build\build-materials-zip.ps1
 
+      - name: Build ISP RAS Open 2026 archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python .\isprasopen-2026-day-01\_build\build.py --check
+          python .\isprasopen-2026-day-01\_build\build.py --zip
+
       - name: Run content regression tests
         shell: pwsh
         run: |

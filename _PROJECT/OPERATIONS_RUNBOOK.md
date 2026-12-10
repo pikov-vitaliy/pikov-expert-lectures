@@ -82,6 +82,11 @@ Focused-тесты, document render/a11y и browser-проверки измен�
 В CI это шаг «content regression tests»; в нём закреплены, например, число тестов
 secure-sql и запрет устаревших чисел в текстах курса.
 
+Архив `isprasopen-2026-day-01/files/isprasopen-2026-day-01.zip` в git не хранится. Перед
+`build-release.ps1` он собирается командой
+`python .\isprasopen-2026-day-01\_build\build.py --zip`; страницы этого сайта правятся
+только в `_build` и пересобираются тем же сценарием без ключей.
+
 Сборка без `-AcceptedSourceCommit` всегда создаёт candidate release. Даже из
 чистого дерева он имеет `policyDecision=deny-deploy` и `deployable=false` и
 предназначен только для локальных static/independence/browser gates. Для

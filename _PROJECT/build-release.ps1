@@ -282,7 +282,8 @@ $script:ApprovedIgnoredReleaseArtifacts = @(
   'kamaz-ai/downloads/kamaz-ai-day-04.zip',
   'kamaz-ai/downloads/kamaz-ai-day-05.zip',
   'kamaz-ai/downloads/kamaz-ai-course.zip',
-  'kamaz-ai/downloads/kamaz-ai-workbook.zip'
+  'kamaz-ai/downloads/kamaz-ai-workbook.zip',
+  'isprasopen-2026-day-01/files/isprasopen-2026-day-01.zip'
 )
 
 function Test-HighRiskReleaseFileName([string]$Name) {
