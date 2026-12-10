@@ -62,6 +62,18 @@ https://www.youtube.com/watch?v=PIrubiKm480. They retell the videos in the
 course author's own words, contain no frames from the videos, and link to the
 originals. Rights to the videos belong to the channel's author.
 
+## ISP RAS Open Conference 2026 (isprasopen-2026-day-01)
+
+`isprasopen-2026-day-01/` is an educational digest of the public secure
+development track of the ISP RAS Open Conference (9 December 2026,
+https://www.isprasopen.ru/): slides shown to the audience, edited texts of the
+talks and two decks in `isprasopen-2026-day-01/files/`, included unchanged as
+distributed among the participants; their author agreed from the stage to post
+them in the community chat. All rights to the talks, slides and decks belong to the speakers and
+the conference organisers; the repository content license does not apply to
+them. The site is not an official resource of ISP RAS or FSTEC of Russia.
+Materials will be removed at the request of the rights holder.
+
 ## Contact
 
 For questions about educational content ownership or removal of third-party material, contact the repository owner.

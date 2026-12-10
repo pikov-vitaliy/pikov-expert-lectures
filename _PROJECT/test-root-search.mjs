@@ -41,16 +41,16 @@ test('every card carries the material kind used by /new/ and only known tags', (
     for (const tag of item.tags || []) assert.ok(tags.has(tag), `${short(item.url)}: unknown tag ${tag}`);
   }
   assert.deepEqual(Array.from(LECTURES.filter(l => (l.tags || []).includes('ai')), l => short(l.url)).sort(),
-    ['kamaz-ai', 'neural-network-digit-recognition', 'rubin']);
+    ['isprasopen-2026-day-01', 'kamaz-ai', 'neural-network-digit-recognition', 'rubin']);
 });
 
 test('control queries give the same result on both languages', () => {
-  const ai = ['kamaz-ai', 'neural-network-digit-recognition', 'rubin'];
+  const ai = ['isprasopen-2026-day-01', 'kamaz-ai', 'neural-network-digit-recognition', 'rubin'];
   for (const q of ['ИИ', 'ии', 'AI', 'ai', 'нейросеть', 'LLM', 'искусственный интеллект', 'artificial intelligence']) assert.deepEqual(found(q), ai, q);
   assert.deepEqual(found('ии для инженеров'), ['kamaz-ai']);
   for (const q of ['Рубин', 'rubin']) assert.deepEqual(found(q), ['rubin'], q);
   const fstec = found('ФСТЭК');
-  assert.equal(fstec.length, 13);
+  assert.equal(fstec.length, 14);
   for (const q of ['seclab', 'испытательными лабораториями', 'testing laboratories']) assert.deepEqual(found(q, 'practice'), ['seclab'], q);
   for (const q of ['FSTEC', 'ФСТЭК России', 'FSTEC of Russia']) assert.deepEqual(found(q), fstec, q);
   const astra = found('astra');
@@ -69,7 +69,7 @@ test('control queries give the same result on both languages', () => {
 test('typing letter by letter narrows without noise', () => {
   assert.equal(engine.search('Р', '').active, false);
   assert.deepEqual(found('Руб'), ['rubin']);
-  assert.deepEqual(found('нейр'), ['kamaz-ai', 'neural-network-digit-recognition', 'rubin']);
+  assert.deepEqual(found('нейр'), ['isprasopen-2026-day-01', 'kamaz-ai', 'neural-network-digit-recognition', 'rubin']);
   // Пока набирается первое слово многословного термина, выдача не обнуляется.
   for (const group of SEARCH_SYNONYMS) for (const term of group.terms) {
     if (!term.includes(' ') || !found(term).length) continue;
@@ -82,7 +82,7 @@ test('typing letter by letter narrows without noise', () => {
 });
 
 test('word forms, abbreviations and addresses', () => {
-  const ai = ['kamaz-ai', 'neural-network-digit-recognition', 'rubin'];
+  const ai = ['isprasopen-2026-day-01', 'kamaz-ai', 'neural-network-digit-recognition', 'rubin'];
   for (const q of ['нейросетями', 'нейросетей', 'искусственного интеллекта', 'языковыми моделями', 'neural networks']) assert.deepEqual(found(q), ai, q);
   assert.ok(!found('ИИ ОС').includes('rubin'), 'ОС must not match «остановки» in the prefix fallback');
   assert.deepEqual(found('rubin.pikov.expert'), ['rubin']);

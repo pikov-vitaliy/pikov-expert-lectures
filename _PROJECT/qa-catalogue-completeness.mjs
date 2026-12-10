@@ -33,7 +33,7 @@ for(const route of ['/','/ru/','/new/','/new/ru/'])for(const js of [true,false])
    assert.equal(await page.locator(links+':visible').count(),1,route+' DAST search');
    await page.locator(search).fill('');
    assert.equal(await page.locator(links+':visible').count(),expected.length);
-   if(modern){await page.locator('select[name=topic]').selectOption('rbpo');assert.equal(await page.locator(links+':visible').count(),21);await page.locator('select[name=topic]').selectOption('');await page.locator('select[name=kind]').selectOption('course');assert.ok(await page.locator('[data-material][data-kind=course]:visible').count()>0);await page.locator('select[name=kind]').selectOption('');}
+   if(modern){await page.locator('select[name=topic]').selectOption('rbpo');assert.equal(await page.locator(links+':visible').count(),22);await page.locator('select[name=topic]').selectOption('');await page.locator('select[name=kind]').selectOption('course');assert.ok(await page.locator('[data-material][data-kind=course]:visible').count()>0);await page.locator('select[name=kind]').selectOption('');}
    const language=modern?'[data-locale-switch]':'#langToggle';await page.locator(language).click();await page.waitForLoadState('networkidle');assert.equal(await page.locator('html').getAttribute('lang'),lang==='ru'?'en':'ru');
  }
  assert.deepEqual(errors,[],route+' page errors');await context.close();cases++;
