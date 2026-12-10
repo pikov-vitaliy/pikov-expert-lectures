@@ -43,9 +43,9 @@
   var box = document.getElementById('box'), zs = [].slice.call(document.querySelectorAll('.zoom')), at = 0;
   if (box && zs.length && box.showModal) {
     var im = document.getElementById('box-i'), ti = document.getElementById('box-t');
-    var show = function (i) { at = (i + zs.length) % zs.length; im.src = zs[at].dataset.src; im.alt = zs[at].querySelector('img').alt; ti.textContent = zs[at].dataset.title; };
+    var show = function (i) { box.classList.remove('big'); at = (i + zs.length) % zs.length; im.src = zs[at].dataset.src; im.alt = zs[at].querySelector('img').alt; ti.textContent = zs[at].dataset.title; };
     zs.forEach(function (z, i) { z.addEventListener('click', function () { show(i); box.showModal(); }); });
-    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { if (b.dataset.d) show(at + Number(b.dataset.d)); else box.close(); } else if (e.target === box || e.target === im) box.close(); });
+    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { if (b.dataset.d) show(at + Number(b.dataset.d)); else box.close(); } else if (e.target === im) { box.classList.toggle('big'); } else if (e.target === box) box.close(); });
     box.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
     box.addEventListener('close', function () { var f = zs[at]; if (f.offsetParent) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); } });
   }

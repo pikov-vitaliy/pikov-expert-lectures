@@ -46,7 +46,13 @@ def mini_md(t):
         l = lines[i]
         if not l.strip():
             i += 1; continue
-        if re.match(r'#+ ', l):
+        if l.lstrip().startswith('```'):
+            code = []; i += 1
+            while i < len(lines) and not lines[i].lstrip().startswith('```'):
+                code.append(lines[i]); i += 1
+            i += 1
+            out.append('<pre tabindex="0"><code>' + esc('\n'.join(code)) + '</code></pre>')
+        elif re.match(r'#+ ', l):
             out.append(f'<p class="st-h">{inline(re.sub(r"^#+ ", "", l))}</p>'); i += 1
         elif l.lstrip().startswith('|') and i + 1 < len(lines) and re.match(r'^\s*\|?[\s:|-]+\|[\s:|-]*$', lines[i + 1]):
             cells = lambda r: [c.strip() for c in re.split(r'(?<!\\)\|', r.strip().strip('|'))]
@@ -157,7 +163,7 @@ def page(name, title, desc, body, active=None, ld=None):
 <p>Открытая конференция ИСП РАН им. В. П. Иванникова, 9–11 декабря 2026 года, НИТУ МИСИС. Официальный сайт – <a href="https://www.isprasopen.ru/" rel="noopener">www.isprasopen.ru</a>.</p>
 <p>Материал для студентов и специалистов подготовил <a href="https://pikov.expert/">Виталий Пиков</a>. Права на доклады и презентации принадлежат их авторам и организаторам конференции. Речь приведена в литературной обработке; официальная позиция ведомств и организаций – в их документах.</p>
 </div></footer>
-<dialog id="box" aria-label="Слайд крупно"><div class="box-bar"><span id="box-t"></span><span class="box-b"><button type="button" data-d="-1" aria-label="Предыдущий слайд">‹</button><button type="button" data-d="1" aria-label="Следующий слайд">›</button><button type="button" data-x aria-label="Закрыть">×</button></span></div><img id="box-i" alt=""></dialog>
+<dialog id="box" aria-label="Слайд крупно"><div class="box-bar"><span id="box-t"></span><span class="box-b"><button type="button" data-d="-1" aria-label="Предыдущий слайд">‹</button><button type="button" data-d="1" aria-label="Следующий слайд">›</button><button type="button" data-x aria-label="Закрыть">×</button></span></div><div class="box-v"><img id="box-i" alt=""></div></dialog>
 <script src="assets/site.js?v={SITE['version']}"></script>
 </body>
 </html>
@@ -196,10 +202,10 @@ def render_talk(t, idx):
     got = [d for k, d in blocks if k == 'slide']
     assert got == nums, f'{t["slug"]}: слайды {got} != {nums[0]}–{nums[-1]}'
     used, toc, out, mdout = {'top', 'main', 'glavnoe', 'toc'}, [], [], [f'# {t["title"]}', '', t['who'], '', SITE['where'], '']
-    cur = ['', t['title'], []]
+    cur = ['', t['title'], [], None]; pn = [0]
     def flush():
-        if cur[2]: SEARCH.append([t['slug'], cur[0] or 'main', cur[1], ' '.join(cur[2])])
-        cur[2] = []
+        if cur[2]: SEARCH.append([t['slug'], cur[3] or cur[0] or 'main', cur[1], ' '.join(cur[2])])
+        cur[2] = []; cur[3] = None
     words = 0
     for k, d in blocks:
         if k in ('h2', 'h3'):
@@ -214,9 +220,12 @@ def render_talk(t, idx):
         elif k == 'list':
             out.append(f'<div class="say">{mini_md(d)}</div>'); cur[2].append(d); mdout += [d, '']; words += len(d.split())
         else:
+            pid = ''
+            if not cur[2] and out and out[-1].startswith('<figure'):
+                pn[0] += 1; cur[3] = f'p{pn[0]}'; pid = f' id="p{pn[0]}"'
             words += len(d.split()); plain = re.sub(r'\*\*', '', d); cur[2].append(plain); mdout += [d, '']
             m = re.match(r'\*\*([^*]{2,60}?)[.:]?\*\*[.:]?\s*(.*)$', d, re.S)
-            out.append(f'<p class="say turn"><b class="who">{esc(m[1])}</b> {inline(m[2])}</p>' if m else f'<p class="say">{inline(d)}</p>')
+            out.append(f'<p class="say turn"{pid}><b class="who">{esc(m[1])}</b> {inline(m[2])}</p>' if m else f'<p class="say"{pid}>{inline(d)}</p>')
     flush()
     mins = max(1, round(words / 170))
     prev = SITE['talks'][idx - 1] if idx else None
@@ -289,11 +298,16 @@ def main():
     if '--check' in sys.argv:
         if bad: sys.exit('устарело: ' + ', '.join(bad))
         print('CHECK OK', len(OUT)); return
-    pub = sorted(str(p.relative_to(ROOT)).replace('\\', '/') for p in ROOT.rglob('*') if p.is_file() and '_build' not in p.parts and 'release' not in p.relative_to(ROOT).parts and p.name not in ('.htaccess', 'robots.txt', 'sitemap.xml') and p.suffix != '.zip')
+    want = ['assets/mark.svg', 'assets/og.png', 'assets/site.css', 'assets/site.js'] + list(OUT) + [f'slides/{n:03d}.webp' for n in SLIDES] + [t['pdf'] for t in SITE['talks'] if t.get('pdf')]
+    pub = sorted(set(want))
+    extra = {str(p.relative_to(ROOT)).replace('\\', '/') for d in ('assets', 'files', 'slides') for p in (ROOT / d).iterdir() if p.suffix != '.zip'} - set(pub)
+    assert not extra, f'лишние файлы: {extra}'
     with zipfile.ZipFile(ROOT / ZIP, 'w', zipfile.ZIP_DEFLATED) as z:
         for n in pub:
             zi = zipfile.ZipInfo('isprasopen-2026-day-01/' + n, (2026, 12, 10, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED; zi.external_attr = 0o644 << 16
-            z.writestr(zi, (ROOT / n).read_bytes())
+            data = (ROOT / n).read_bytes()
+            if n == 'index.html': data = re.sub(rb'<li><a href="files/isprasopen-2026-day-01\.zip".*?</li>', b'', data, flags=re.S)
+            z.writestr(zi, data)
     print('ZIP OK' if '--zip' in sys.argv else 'BUILD OK', len(OUT), 'zip', (ROOT / ZIP).stat().st_size, 'public', len(pub))
     if '--zip' in sys.argv: return
     (B / 'public-files.txt').write_text('\n'.join(sorted(pub + ['.htaccess', 'robots.txt', 'sitemap.xml', ZIP])) + '\n', encoding='utf8')
