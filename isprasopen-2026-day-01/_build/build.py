@@ -265,7 +265,10 @@ def render_index():
             tt = next(x for x in T if x['slug'] == pg); assert a in tt['anchors'], (pg, a)
         return inline(s)
     facts = ''.join(f'<li><b>{chk(f["t"])}</b><span>{chk(f["d"])}</span></li>' for f in SITE['facts'])
-    plans = ''.join(f'<tr><th scope="row">{chk(p["when"])}</th><td>{chk(p["what"])}</td><td>{chk(p["who"])}</td></tr>' for p in SITE['plans'])
+    later = ('Срок не назван', 'Ближайшее время', 'Сразу после конференции')
+    rows = lambda ps: ''.join(f'<tr><th scope="row">{chk(p["when"])}</th><td>{chk(p["what"])}</td><td>{chk(p["who"])}</td></tr>' for p in ps)
+    plans = rows([p for p in SITE['plans'] if p['when'] not in later])
+    rest = [p for p in SITE['plans'] if p['when'] in later]
     gl = ''.join(f'<div><dt>{esc(g["t"])}</dt><dd>{chk(g["d"])}</dd></div>' for g in sorted(SITE['glossary'], key=lambda g: g['t'].lower()))
     links = ''.join(f'<section><h3>{esc(g["group"])}</h3><ul>{"".join(f"<li>{chk(x)}</li>" for x in g["items"])}</ul></section>' for g in SITE['links'])
     files = ''.join(f'<li><a href="{f["href"]}"{" download" if not f.get("name") else f" download={chr(34)}{esc(f[chr(110)+chr(97)+chr(109)+chr(101)])}{chr(34)}"}><b>{esc(f["t"])}</b><span>{esc(f["d"])}</span></a></li>' for f in SITE['files'])
@@ -274,7 +277,7 @@ def render_index():
 <main id="main" class="home">
 <section id="programma"><h2>Программа дня</h2><div class="cards">{cards}</div></section>
 <section id="glavnoe"><h2>Главное за день</h2><ul class="facts">{facts}</ul></section>
-<section id="sroki"><h2>Сроки и планы</h2><p>{inline(SITE["plans_note"])}</p><div class="tw"><table><thead><tr><th scope="col">Когда</th><th scope="col">Что</th><th scope="col">Кто сказал</th></tr></thead><tbody>{plans}</tbody></table></div></section>
+<section id="sroki"><h2>Сроки и планы</h2><p>{inline(SITE["plans_note"])}</p><div class="tw"><table><thead><tr><th scope="col">Когда</th><th scope="col">Что</th><th scope="col">Кто сказал</th></tr></thead><tbody>{plans}</tbody></table></div><details class="more"><summary>Планы без точной даты ({len(rest)})</summary><div class="tw"><table><thead><tr><th scope="col">Когда</th><th scope="col">Что</th><th scope="col">Кто сказал</th></tr></thead><tbody>{rows(rest)}</tbody></table></div></details></section>
 <section id="fayly"><h2>Презентации и файлы</h2><p>{inline(SITE["files_note"])}</p><ul class="dl">{files}</ul></section>
 <section id="slovar"><h2>Словарь</h2><dl class="gl">{gl}</dl></section>
 <section id="ssylki"><h2>Документы и ссылки</h2><div class="links">{links}</div></section>
