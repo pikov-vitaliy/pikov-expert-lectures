@@ -223,13 +223,13 @@ index 264d92a9a535..8e3c7a58269d 100644
 --- a/fs/btrfs/verity.c
 +++ b/fs/btrfs/verity.c
 @@ -716,7 +716,7 @@ static struct page *btrfs_read_merkle_tree_page(struct inode *inode,
- 	index += merkle_pos &gt;&gt; PAGE_SHIFT;
+        index += merkle_pos &gt;&gt; PAGE_SHIFT;
  again:
- 	folio = __filemap_get_folio(inode-&gt;i_mapping, index, FGP_ACCESSED, 0);
--	if (!IS_ERR(folio)) {
-+	if (folio) {
- 		if (folio_test_uptodate(folio))
- 			goto out;</code></pre></div></details></div></figcaption>
+        folio = __filemap_get_folio(inode-&gt;i_mapping, index, FGP_ACCESSED, 0);
+-       if (!IS_ERR(folio)) {
++       if (folio) {
+                if (folio_test_uptodate(folio))
+                        goto out;</code></pre></div></details></div></figcaption>
 </figure>
 <p class="say" id="p11">Ошибка достаточно тривиальная в том смысле, что функция поменяла интерфейс: она возвращала NULL, стала возвращать код ошибки, но какое-то место было не совсем корректно адаптировано. Ровно в этом же списке видим, что 29 ноября была ситуация, когда статический анализ выявил ошибку – опять же из-за некорректного бэкпортирования патчей.</p>
 <figure class="slide" id="slide-062">
@@ -308,18 +308,18 @@ index 888005192704..27726c01ac1b 100644
 --- a/sound/usb/usx2y/us122l.c
 +++ b/sound/usb/usx2y/us122l.c
 @@ -209,8 +209,10 @@ static int usb_stream_hwdep_mmap(struct snd_hwdep *hw,
- 	offset = area-&gt;vm_pgoff &lt;&lt; PAGE_SHIFT;
- 	mutex_lock(&amp;us122l-&gt;mutex);
- 	s = us122l-&gt;sk.s;
--	if (!s)
--		return -ENODEV;
-+	if (!s) {
-+		err = -ENODEV;
-+		goto out;
-+	}
- 	read = offset &lt; s-&gt;read_size;
- 	if (read) {
- 		if (area-&gt;vm_flags &amp; VM_WRITE) {</code></pre></div></details><a href="https://linuxtesting.org" rel="noopener">linuxtesting.org</a></div></figcaption>
+        offset = area-&gt;vm_pgoff &lt;&lt; PAGE_SHIFT;
+        mutex_lock(&amp;us122l-&gt;mutex);
+        s = us122l-&gt;sk.s;
+-       if (!s)
+-               return -ENODEV;
++       if (!s) {
++               err = -ENODEV;
++               goto out;
++       }
+        read = offset &lt; s-&gt;read_size;
+        if (read) {
+                if (area-&gt;vm_flags &amp; VM_WRITE) {</code></pre></div></details><a href="https://linuxtesting.org" rel="noopener">linuxtesting.org</a></div></figcaption>
 </figure>
 <p class="say" id="p13">Вот соответствующий патчик, который правит проблему. Можете видеть, что при бэкпортировании просто протёк return кода ошибки в стабильную ветку, тогда как там надо сделать ещё несколько дополнительных телодвижений.</p>
 <p class="say">И эта история показывает, что да, мы находимся в 2026 году, но тем не менее такие проблемы у нас продолжают появляться в достаточно, я бы сказал, качественно работающем продукте. И для того, чтобы их выявлять, те методы, которые я обозначал, – статический анализ, динамический анализ – нужны, важны и должны применяться на регулярной основе.</p>
