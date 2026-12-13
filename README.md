@@ -8,16 +8,16 @@
 
 ## Состояние репозитория
 
-Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **10 декабря 2026 года**:
+Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **13 декабря 2026 года**:
 
 | Показатель | Значение |
 |---|---:|
-| Записей в каталоге | 50 |
-| Канонических папок материалов | 46 |
+| Записей в каталоге | 51 |
+| Канонических папок материалов | 47 |
 | Тематических разделов на главной | 5 |
-| `ready-local` | 30 |
+| `ready-local` | 31 |
 | `published-snapshot` | 20 |
-| Уникальных URL в `sitemap.xml` вместе с корнем | 52 |
+| Уникальных URL в `sitemap.xml` вместе с корнем | 53 |
 
 Несколько записей могут вести в одну папку: например, базовый пентест, углублённый пентест, статический анализ и фаззинг представлены страницами или якорями домена `new-courses.pikov.expert`.
 
@@ -87,6 +87,7 @@
 | 48 | Взаимодействие с испытательными лабораториями | [seclab.pikov.expert](https://seclab.pikov.expert/) | РБПО | `ready-local` |
 | 49 | Открытая конференция ИСП РАН 2026: секция по безопасной разработке, день первый | [isprasopen-2026-day-01.pikov.expert](https://isprasopen-2026-day-01.pikov.expert/) | РБПО | `ready-local` |
 | 50 | Открытая конференция ИСП РАН 2026: День безопасной разработки ПО (второй день, по прямой ссылке) | [isprasopen-2026-day-02.pikov.expert](https://isprasopen-2026-day-02.pikov.expert/) | РБПО | `ready-local` |
+| 51 | MosSecOS. Как собрать Linux и проверить его безопасность | [mossecos-lessons.pikov.expert](https://mossecos-lessons.pikov.expert/) | РБПО | `ready-local` |
 
 ## Структура
 
