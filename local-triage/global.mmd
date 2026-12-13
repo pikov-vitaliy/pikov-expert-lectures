@@ -1,0 +1,135 @@
+flowchart TD
+
+subgraph group_triage_interface["Triage interface"]
+  node_browser_ui["Browser triage UI<br/>[app.js]"]
+  node_route_common["Shared route state<br/>[common.py]"]
+  node_sast_findings["SAST finding cards<br/>[findings.py]"]
+  node_sca_findings["SCA components and cards<br/>[sca.py]"]
+end
+
+subgraph group_domain_data["Domain and data"]
+  node_triage_engine["Triage analysis engine<br/>[triage.py]"]
+  node_defect_domain["Defect text rules<br/>[defect.py]"]
+  node_defect_drafts["Defect drafts<br/>[defect_drafts.py]"]
+  node_view_context["Page view context<br/>[view.py]"]
+  node_database[("Application database<br/>[db.py]")]
+  node_postgres_storage[("PostgreSQL storage<br/>[postgresql.py]")]
+  node_local_state[("Local state storage<br/>[local_state.py]")]
+end
+
+subgraph group_llm_hints["LLM hint pipeline"]
+  node_llm_core["LLM client contract<br/>[llm.py]"]
+  node_llm_chat["LLM chat orchestration<br/>[llm_chat.py]"]
+  node_llm_ollama["Ollama client<br/>[llm_ollama.py]"]
+  node_llm_net["Model network safety<br/>[llm_net.py]"]
+  node_model_traffic["Model traffic accounting<br/>[model_traffic.py]"]
+end
+
+subgraph group_hub_exchange["AppSec.Hub exchange"]
+  node_hub_defect_rules["Hub defect rules<br/>[hub_defects.py]"]
+  node_hub_defect_routes["Hub defect routes"]
+  node_hub_status_rules["Hub status rules<br/>[hub_status.py]"]
+  node_hub_status_routes["Hub status routes"]
+  node_hub_sync["Hub synchronisation<br/>[hub_sync.py]"]
+  node_hub_ops["Queued Hub operations<br/>[hub_ops.py]"]
+  node_hub_worker["Hub executor worker<br/>[hub_worker.py]"]
+end
+
+subgraph group_platform_launch["Platform and launch"]
+  node_main_app["Application entrypoint<br/>[main.py]"]
+  node_app_config["Runtime configuration<br/>[config.py]"]
+  node_npm_launcher["npx local-triage launcher<br/>[cli.js]"]
+end
+
+node_student(("Student operator"))
+node_llm_service(("Ollama or DeepSeek"))
+node_hub_service(("AppSec.Hub ASOC"))
+
+node_student -->|"triages in browser"| node_browser_ui
+node_main_app -->|"loads settings"| node_app_config
+node_main_app -->|"opens database"| node_database
+node_main_app -->|"configures storage"| node_postgres_storage
+node_main_app -->|"uses local state"| node_local_state
+node_main_app -->|"wires Ollama client"| node_llm_ollama
+node_route_common -->|"reads via db_of"| node_database
+node_route_common -->|"gets settings"| node_app_config
+node_route_common -->|"renders pages"| node_view_context
+node_route_common -->|"delegates triage"| node_triage_engine
+node_route_common -->|"uses LLM client"| node_llm_core
+node_route_common -->|"records metrics"| node_model_traffic
+node_sast_findings -->|"reads findings"| node_database
+node_sast_findings -->|"builds defect text"| node_defect_domain
+node_sast_findings -->|"loads drafts"| node_defect_drafts
+node_sast_findings -->|"prepares Hub defect"| node_hub_defect_rules
+node_sca_findings -->|"reads components"| node_database
+node_sca_findings -->|"builds SCA text"| node_defect_domain
+node_sca_findings -->|"prepares Hub defect"| node_hub_defect_rules
+node_triage_engine -.->|"requests model hint"| node_llm_service
+node_llm_chat -->|"uses client contract"| node_llm_core
+node_llm_chat -->|"uses safe transport"| node_llm_net
+node_llm_chat -->|"records traffic"| node_model_traffic
+node_llm_ollama -->|"implements client"| node_llm_core
+node_llm_ollama -->|"uses safe transport"| node_llm_net
+node_llm_ollama -->|"records traffic"| node_model_traffic
+node_llm_ollama -->|"reads model settings"| node_app_config
+node_llm_net -->|"uses shared errors"| node_llm_core
+node_llm_ollama -.->|"calls provider API"| node_llm_service
+node_hub_defect_routes -->|"applies defect rules"| node_hub_defect_rules
+node_hub_defect_routes -->|"validates defect"| node_defect_domain
+node_hub_defect_routes -->|"uses draft text"| node_defect_drafts
+node_hub_defect_routes -->|"persists operations"| node_database
+node_hub_defect_routes -->|"shares defect flow"| node_hub_status_routes
+node_hub_status_routes -->|"applies status rules"| node_hub_status_rules
+node_hub_status_routes -->|"checks defect state"| node_hub_defect_rules
+node_hub_status_routes -->|"consults sync state"| node_hub_sync
+node_hub_status_routes -->|"reads review state"| node_database
+node_hub_defect_rules -->|"uses defect model"| node_defect_domain
+node_hub_defect_rules -->|"uses draft owner"| node_defect_drafts
+node_hub_defect_rules -->|"marks entered Hub"| node_database
+node_hub_status_rules -->|"validates Hub request"| node_hub_ops
+node_hub_sync -->|"synchronises defects"| node_hub_defect_rules
+node_hub_sync -->|"synchronises statuses"| node_hub_status_rules
+node_hub_sync -->|"queues operations"| node_hub_ops
+node_hub_sync -->|"persists sync state"| node_database
+node_hub_ops -->|"queues for executor"| node_hub_worker
+node_hub_worker -.->|"executes Hub request"| node_hub_service
+
+click node_browser_ui "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/static/app.js"
+click node_route_common "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/routes/common.py"
+click node_sast_findings "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/routes/findings.py"
+click node_sca_findings "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/routes/sca.py"
+click node_triage_engine "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/triage.py"
+click node_defect_domain "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/defect.py"
+click node_defect_drafts "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/defect_drafts.py"
+click node_view_context "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/view.py"
+click node_database "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/db.py"
+click node_postgres_storage "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/storage/postgresql.py"
+click node_local_state "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/storage/local_state.py"
+click node_llm_core "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/llm.py"
+click node_llm_chat "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/llm_chat.py"
+click node_llm_ollama "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/llm_ollama.py"
+click node_llm_net "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/llm_net.py"
+click node_model_traffic "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/model_traffic.py"
+click node_hub_defect_rules "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/hub_defects.py"
+click node_hub_defect_routes "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/routes/hub_defect_routes.py"
+click node_hub_status_rules "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/hub_status.py"
+click node_hub_status_routes "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/routes/hub_status_routes.py"
+click node_hub_sync "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/hub_sync.py"
+click node_hub_ops "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/hub_ops.py"
+click node_hub_worker "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/deploy/hub-worker/hub_worker.py"
+click node_main_app "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/main.py"
+click node_app_config "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/app/config.py"
+click node_npm_launcher "https://github.com/pikov-vitaliy/local-triage-for-students/blob/main/npm/cli.js"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_browser_ui,node_route_common,node_sast_findings,node_sca_findings toneBlue
+class node_triage_engine,node_defect_domain,node_defect_drafts,node_view_context,node_database,node_postgres_storage,node_local_state toneAmber
+class node_llm_core,node_llm_chat,node_llm_ollama,node_llm_net,node_model_traffic toneMint
+class node_hub_defect_rules,node_hub_defect_routes,node_hub_status_rules,node_hub_status_routes,node_hub_sync,node_hub_ops,node_hub_worker toneRose
+class node_main_app,node_app_config,node_npm_launcher,node_student,node_llm_service,node_hub_service toneIndigo

@@ -1,0 +1,309 @@
+{
+  "groups": [
+    {
+      "id": "stage0",
+      "label": "Вход",
+      "description": null
+    },
+    {
+      "id": "stage1",
+      "label": "Объект",
+      "description": null
+    },
+    {
+      "id": "stage2",
+      "label": "Условие и канал",
+      "description": null
+    },
+    {
+      "id": "stage3",
+      "label": "Обработка",
+      "description": null
+    },
+    {
+      "id": "stage4",
+      "label": "Что вернулось",
+      "description": null
+    },
+    {
+      "id": "stage5",
+      "label": "Кто решает",
+      "description": null
+    }
+  ],
+  "nodes": [
+    {
+      "id": "examples",
+      "label": "Примеры",
+      "type": "OWASP и другие",
+      "description": "В учебном стенде есть десять открытых приложений и Demo Library. Выберите пример, подготовьте исходники и нажмите «Создать проект». Приложение загрузит готовый отчёт. Учебные проекты получают отметку открытого кода при создании.",
+      "groupId": "stage0",
+      "path": "docs/stand-student-guide.md",
+      "shape": "box"
+    },
+    {
+      "id": "report",
+      "label": "Отчёт Excel",
+      "type": "Находки проекта",
+      "description": "Оператор создаёт проект и загружает Excel из AppSec.Hub. Приложение распознаёт таблицу и сохраняет находки в PostgreSQL. В учебной версии готовая выгрузка уже есть у примера.",
+      "groupId": "stage0",
+      "path": "app/hub_import.py",
+      "shape": "box"
+    },
+    {
+      "id": "slice",
+      "label": "Код · SAST",
+      "type": "Путь и строка",
+      "description": "Для статического анализа нужен контекст. Срез берут из локальной копии репозитория или из сохранённых данных. Если требуется запрос, программа маскирует распознанные секреты и персональные данные.",
+      "groupId": "stage1",
+      "path": "app/triage.py",
+      "shape": "box"
+    },
+    {
+      "id": "library",
+      "label": "Компоненты",
+      "type": "SCA  /  версия",
+      "description": "Во вкладке «Компоненты» можно исследовать библиотеки из выгрузки. Укажите строки и проверьте, какие имена и версии попадут в задание. Доступны выгрузка ZIP и исследование через профиль.",
+      "groupId": "stage1",
+      "path": "app/routes/components.py",
+      "shape": "box"
+    },
+    {
+      "id": "inside",
+      "label": "Код закрыт",
+      "type": "Свой сервер",
+      "description": "Для конфиденциального кода выберите профиль на своём компьютере или сервере в сети организации. Описание и срез получает модель внутри этого контура. Маскирование не меняет режим доступа к коду.",
+      "groupId": "stage2",
+      "path": "app/executors.py",
+      "shape": "box"
+    },
+    {
+      "id": "allow",
+      "label": "Код открыт",
+      "type": "Отметка владельца",
+      "description": "В обычном проекте владелец просматривает пример запроса, указывает основание и подтверждает отметку «Код не секретный». Перед каждой внешней отправкой программа проверяет разрешение. Открытый проект тоже можно разбирать локально.",
+      "groupId": "stage2",
+      "path": "app/executors.py",
+      "shape": "box"
+    },
+    {
+      "id": "kit",
+      "label": "Архив ZIP",
+      "type": "Задание без кода",
+      "description": "Для закрытого проекта удобен пакет из шести файлов. В нём нет исходников приложения, названия проекта, внутренних номеров AST и путей. Получатель видит имена и версии выбранных библиотек. Их передачу нужно согласовать.",
+      "groupId": "stage2",
+      "path": "app/sca_research.py",
+      "shape": "box"
+    },
+    {
+      "id": "profile",
+      "label": "Профиль API",
+      "type": "Согласие на состав",
+      "description": "Настройте профиль исследования, выберите строки и подтвердите состав запроса. Подходит и для закрытого проекта, если разрешено раскрыть сведения о компонентах. Отметка о передаче кода не требуется.",
+      "groupId": "stage2",
+      "path": "app/routes/components.py",
+      "shape": "box"
+    },
+    {
+      "id": "private",
+      "label": "Ollama / Strata",
+      "type": "ПК или сеть компании",
+      "description": "Ollama и Strata позволяют запустить выбранную модель. Для Strata используется профиль API чат-завершений. На шаге «Триаж» оператор выбирает модель и охват и запускает прогон.",
+      "groupId": "stage3",
+      "path": "README.md",
+      "shape": "box"
+    },
+    {
+      "id": "cloud",
+      "label": "DeepSeek API",
+      "type": "Описание и срез",
+      "description": "Для проекта с отметкой можно выбрать внешний профиль. Передаются инструкция, описание находки и срез. Путь и текст могут раскрыть устройство части системы. Весь репозиторий не прикладывается.",
+      "groupId": "stage3",
+      "path": "docs/external-providers.md",
+      "shape": "box"
+    },
+    {
+      "id": "external",
+      "label": "Внешний агент",
+      "type": "ChatGPT или Claude",
+      "description": "Подойдёт режим с доступом к файлам и источникам. Передайте задание из ZIP, при необходимости распаковав его. В task.md есть точный промпт и порядок самопроверки. Попросите вернуть один заполненный answer.json.",
+      "groupId": "stage3",
+      "path": "app/sca_research.py",
+      "shape": "box"
+    },
+    {
+      "id": "web",
+      "label": "DeepSeek",
+      "type": "search  /  fetch",
+      "description": "Если поддержан поисковый API, модель запрашивает инструмент. Приложение вызывает у провайдера search для поиска и fetch для чтения страницы. При включённом OSV приложение отдельно запрашивает данные о версии до вызова модели.",
+      "groupId": "stage3",
+      "path": "app/sca_research_net.py",
+      "shape": "box"
+    },
+    {
+      "id": "model",
+      "label": "Вердикт",
+      "type": "Оценка и доводы",
+      "description": "В карточке видны ответ модели, уверенность и объяснение. Сверяйте их с правилом и кодом. Можно начать проверку готовых карточек до окончания прогона. Ответ модели сохранён отдельно от решения оператора.",
+      "groupId": "stage4",
+      "path": "app/db.py",
+      "shape": "box"
+    },
+    {
+      "id": "answer",
+      "label": "Исследование",
+      "type": "Факты и источники",
+      "description": "Файл answer.json сверяется с форматом и составом задания. При ошибке формата отклоняется весь файл. В сетевом режиме программа проверяет ответы построчно. Оператор проверяет применимость уязвимостей, версии и источники.",
+      "groupId": "stage4",
+      "path": "app/routes/components.py",
+      "shape": "box"
+    },
+    {
+      "id": "operator",
+      "label": "Оператор",
+      "type": "Личное решение",
+      "description": "Аналитик проверяет каждую находку и записывает основание. Для компонента он выбирает действие и при необходимости применяет его к находкам. Передача поддерживаемого статуса в Hub требует отдельного действия.",
+      "groupId": "stage5",
+      "path": "app/db.py",
+      "shape": "document"
+    }
+  ],
+  "edges": [
+    {
+      "from": "examples",
+      "to": "report",
+      "label": "Готовая выгрузка",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "docs/stand-student-guide.md"
+    },
+    {
+      "from": "report",
+      "to": "slice",
+      "label": "Путь и номер строки",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/triage.py"
+    },
+    {
+      "from": "report",
+      "to": "library",
+      "label": "Координаты библиотеки",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/sca_research.py"
+    },
+    {
+      "from": "slice",
+      "to": "inside",
+      "label": "Модель своего контура",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/executors.py"
+    },
+    {
+      "from": "slice",
+      "to": "allow",
+      "label": "Разрешение на передачу",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "docs/external-providers.md"
+    },
+    {
+      "from": "library",
+      "to": "kit",
+      "label": "Подготовить задание",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/sca_research.py"
+    },
+    {
+      "from": "library",
+      "to": "profile",
+      "label": "Просмотреть и согласовать",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/routes/components.py"
+    },
+    {
+      "from": "inside",
+      "to": "private",
+      "label": "Срез остаётся внутри",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/executors.py"
+    },
+    {
+      "from": "allow",
+      "to": "cloud",
+      "label": "Внешний профиль",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "docs/external-providers.md"
+    },
+    {
+      "from": "kit",
+      "to": "external",
+      "label": "Файлы без кода проекта",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/sca_research.py"
+    },
+    {
+      "from": "profile",
+      "to": "web",
+      "label": "Запрос по компоненту",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/sca_research_net.py"
+    },
+    {
+      "from": "private",
+      "to": "model",
+      "label": "Результат по коду",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/triage.py"
+    },
+    {
+      "from": "cloud",
+      "to": "model",
+      "label": "Ответ внешней модели",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/triage.py"
+    },
+    {
+      "from": "external",
+      "to": "answer",
+      "label": "Импорт answer.json",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/routes/components.py"
+    },
+    {
+      "from": "web",
+      "to": "answer",
+      "label": "Построчная проверка",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/sca_research_net.py"
+    },
+    {
+      "from": "model",
+      "to": "operator",
+      "label": "Проверить подсказку",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/db.py"
+    },
+    {
+      "from": "answer",
+      "to": "operator",
+      "label": "Проверить сведения",
+      "description": null,
+      "style": "solid",
+      "evidencePath": "app/db.py"
+    }
+  ]
+}
