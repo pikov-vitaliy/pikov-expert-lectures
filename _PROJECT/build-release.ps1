@@ -267,6 +267,7 @@ $script:MaterialsZipFolders = @('27-07-2026', '29-07-2026')
 # source allowlists immediately before release selection. They are the only
 # ignored source artifacts that the global release builder may publish.
 $script:ApprovedIgnoredReleaseArtifacts = @(
+  'local-triage/materials.zip',
   'dast/downloads/my-first-python-project-v02.zip',
   'kapo/downloads/sca-osa-course.zip',
   '27-07-2026/materials.zip',
