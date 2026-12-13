@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru" data-view="index">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как собрать свой Linux и проверить его безопасность · MosSecOS · Виталий Пиков</title>
+<meta name="description" content="Учебный проект Виталия Пикова. Меняем строку в LibreOffice Writer, собираем MosSecOS на основе openSUSE и разбираем решения SAST и SCA.">
+<meta name="author" content="Виталий Александрович Пиков">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Как собрать свой Linux и проверить его безопасность · MosSecOS · Виталий Пиков">
+<meta property="og:description" content="Учебный проект Виталия Пикова. Меняем строку в LibreOffice Writer, собираем MosSecOS на основе openSUSE и разбираем решения SAST и SCA.">
+<meta property="og:image" content="https://mossecos-lessons.pikov.expert/assets/cover.webp">
+<meta property="og:url" content="https://mossecos-lessons.pikov.expert/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mossecos-lessons.pikov.expert/">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/golos.ttf" as="font" type="font/ttf" crossorigin>
+<script>try{let m=localStorage.getItem('ms-lesson-mode');if(m==='dark'||m==='light')document.documentElement.dataset.mode=m}catch{}document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Как собрать свой Linux и проверить его безопасность","url":"https://mossecos-lessons.pikov.expert/","description":"Учебный проект Виталия Пикова. Меняем строку в LibreOffice Writer, собираем MosSecOS на основе openSUSE и разбираем решения SAST и SCA.","inLanguage":"ru","image":"https://mossecos-lessons.pikov.expert/assets/cover.webp","author":{"@type":"Person","name":"Виталий Александрович Пиков","url":"https://pikov.expert/"},"provider":{"@type":"Person","name":"Пиков Виталий Александрович","url":"https://pikov.expert/"},"timeRequired":"PT7H30M"}</script>
+<script defer src="assets/site.js"></script>
+<!-- analytics begin -->
+<script>
+if(location.protocol==='https:'&&location.hostname==='mossecos-lessons.pikov.expert'&&document.documentElement.dataset.view!=='practice'&&!location.search.includes("offline=1")){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,accurateTrackBounce:true});
+}
+</script>
+<!-- analytics end -->
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="topbar"><div class="wrap top"><a class="brand" href="index.html" aria-label="MosSecOS. К началу"><img src="assets/mark.svg" width="43" height="43" alt=""><b>MosSecOS</b></a>
+<nav id="links" aria-label="Разделы курса"><a href="index.html#day">Программа</a><a href="stand.html">Стенд</a><a href="index.html#talks">Лекции</a><a href="practice.html">Практикум</a><a href="campus.html">Установка</a><a href="reference.html">Справочник</a></nav>
+<div class="opts">
+<button class="round tool" type="button" id="mode" title="Сменить тему" aria-label="Сменить тему"><svg aria-hidden="true" class="i i-sun" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M1 12h3m16 0h3m-3.2-7.8-2.2 2.2M6.4 17.6l-2.2 2.2"/></svg><svg aria-hidden="true" class="i i-moon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></svg></button>
+<button class="round tool" id="burger" aria-controls="links" type="button" aria-expanded="false" aria-label="Открыть меню"><svg aria-hidden="true" class="i i-menu" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" class="i i-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
+</div></div></header>
+<main id="main">
+<div class="hero"><div class="wrap">
+<div class="eyebrow">Практикум по безопасной разработке</div>
+<h1>Как собрать<br>свой <em>Linux</em></h1>
+<p>Изменим одну строку в LibreOffice Writer. Проследим её путь от редактора кода до рабочего стола MosSecOS и решим, можно ли выпускать сборку.</p>
+<div class="actions"><a class="btn" href="lecture-1.html"><svg aria-hidden="true" class="i i-play" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.2 19.5 12 6 19.8Z" fill="currentColor"/></svg> Начать лекцию</a><a class="btn outline" href="practice.html">К практикуму <svg aria-hidden="true" class="i i-go" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><!-- download begin --><a class="btn outline" data-media="mossecos-kit-3d8dde9e345d.zip" data-sha256="3d8dde9e345d725bff41e3ba5d94064a830a4c3ab4d3513afff5b7935ab5f993" title="Материалы дня без видео и ISO · ZIP, 5,9 МБ" download><svg aria-hidden="true" class="i i-download" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg> Скачать материалы</a><!-- download end --></div>
+<div class="by"><span>Виталий Пиков</span><span>10 академических часов</span><span>5 занятий</span></div>
+<div class="stamp"><span>Москва</span><svg width="40" height="48" viewBox="0 0 42 48" fill="none" stroke="white" stroke-width="1.5" aria-hidden="true"><path d="M5 43V13L16 6v37M5 13l11 6M22 43V5l14 7v31M2 43h38M23 13l12 6M23 20l12 6M23 27l12 6"/></svg>Учебная сборка MosSecOS</div>
+</div></div>
+<div class="now" id="live"><div class="wrap">
+<div class="clock"><time id="msk">09:30</time><span>МСК</span></div>
+<div class="timing"><div class="minirow"><strong id="active-name">Программа дня</strong><span id="remain">09:30–18:20</span></div><div class="track" aria-hidden="true"></div><div class="minirow" id="coming">Две лекции, обед и три практические работы</div></div>
+<a class="btn outline tight" id="go-now" href="#day">К расписанию <svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
+</div></div>
+<section class="block" id="day"><div class="wrap">
+<div class="eyebrow">Расписание</div>
+<h2>Одна правка за учебный день</h2>
+<p class="lead">Время московское. Утром разберём настоящий запуск конвейера. После обеда вы повторите разбор в браузере и подготовите заключение для команды.</p>
+<div class="agenda" id="agenda"><article data-start="09:30" data-end="11:00" class="lesson"><div class="time">09:30–11:00<small>90 минут</small></div><div><div class="over">Лекция 1</div><h3>От требования до ISO</h3><p>Договоримся о смысле правки. Свяжем коммит, проверку кода, пакет, образ и его состав.</p></div><a href="lecture-1.html" class="btn outline tight">К лекции<svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></article>
+<article data-start="11:00" data-end="11:10" class="rest"><div class="time">11:00–11:10</div><p>Перерыв</p></article>
+<article data-start="11:10" data-end="12:40" class="lesson"><div class="time">11:10–12:40<small>90 минут</small></div><div><div class="over">Лекция 2</div><h3>Что проверять после сборки</h3><p>Испытаем функцию и сопоставим её поведение с результатом в системе. Разберём место DAST и фаззинга в проекте.</p></div><a href="lecture-2.html" class="btn outline tight">К лекции<svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></article>
+<article data-start="12:40" data-end="13:30" class="rest"><div class="time">12:40–13:30</div><p>Обед</p></article>
+<article data-start="13:30" data-end="15:00" class="lesson"><div class="time">13:30–15:00<small>90 минут</small></div><div><div class="over">Практика 1</div><h3>Почему остановилась сборка</h3><p>Зададим критерии, изменим подпись, найдём строку в отчёте Semgrep и проверим исправление.</p></div><a href="practice.html#work1" class="btn outline tight">К заданию<svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></article>
+<article data-start="15:00" data-end="15:10" class="rest"><div class="time">15:00–15:10</div><p>Перерыв</p></article>
+<article data-start="15:10" data-end="16:40" class="lesson"><div class="time">15:10–16:40<small>90 минут</small></div><div><div class="over">Практика 2</div><h3>Что именно установлено</h3><p>Проверим контрольную сумму, объясним числа в описи, сравним работу Writer с требованием.</p></div><a href="practice.html#work2" class="btn outline tight">К заданию<svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></article>
+<article data-start="16:40" data-end="16:50" class="rest"><div class="time">16:40–16:50</div><p>Перерыв</p></article>
+<article data-start="16:50" data-end="18:20" class="lesson"><div class="time">16:50–18:20<small>90 минут</small></div><div><div class="over">Практика 3</div><h3>Можно ли передать образ команде</h3><p>Сопоставим семь сообщений двух анализаторов в трёх группах и подготовим ответ разработчику.</p></div><a href="practice.html#work3" class="btn outline tight">К заданию<svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></article>
+</div>
+<p class="fine up">450 минут занятий, три коротких перерыва по 10 минут и 50 минут на обед. Расписание показывает этап по московскому времени в день просмотра. <a href="teachers.html#timing">План для преподавателя</a></p>
+</div></section>
+<section class="paper block" id="talks"><div class="wrap">
+<div class="eyebrow">Лекторий</div><h2>Две стороны одной сборки</h2>
+<div class="grid2 talks up">
+<article class="talk">
+<a class="artist" href="lecture-1.html"><div class="art ink"><b>01</b><div class="sheet"><img src="assets/screens/writer-menu.png" width="479" height="271" loading="lazy" alt="Новый пункт в меню Writer"></div></div><div class="content">
+<div class="over">09:30–11:00 · 113 слайдов</div><h3>От требования до ISO</h3></div></a>
+<div class="content"><p>Кто решает, что попадёт в образ? Посмотрим на изменение в Git, остановку в Jenkins и сборку пакета в Open Build Service. Выясним, зачем нужны два вида анализа.</p></div>
+<div class="actions"><a class="btn" href="lecture-1.html"><svg aria-hidden="true" class="i i-play" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.2 19.5 12 6 19.8Z" fill="currentColor"/></svg> Лекция 1</a><a class="textlink" href="lecture-1.html#text">Читать конспект <svg aria-hidden="true" class="i i-book" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v15m0-15C10.5 4 5 3.5 2 4v15c4-.5 7 0 10 2 3-2 6-2.5 10-2V4c-4-.5-8 0-10 2Z"/></svg></a></div>
+</article>
+<article class="talk">
+<a class="artist" href="lecture-2.html"><div class="art rose"><b>02</b><img src="assets/screens/writer-count.png" width="604" height="300" loading="lazy" alt="Результат подсчёта слов в установленной системе"></div><div class="content">
+<div class="over">11:10–12:40 · 117 слайдов</div><h3>Что проверять после сборки</h3></div></a>
+<div class="content"><p>Проверим, как функция читает подпись, как связаны отчёты и как команда ведёт себя у пользователя. Обсудим, куда добавить динамический анализ и фаззинг.</p></div>
+<div class="actions"><a class="btn" href="lecture-2.html"><svg aria-hidden="true" class="i i-play" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.2 19.5 12 6 19.8Z" fill="currentColor"/></svg> Лекция 2</a><a class="textlink" href="lecture-2.html#text">Читать конспект <svg aria-hidden="true" class="i i-book" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v15m0-15C10.5 4 5 3.5 2 4v15c4-.5 7 0 10 2 3-2 6-2.5 10-2V4c-4-.5-8 0-10 2Z"/></svg></a></div>
+</article></div></div></section>
+<section class="block" id="start"><div class="wrap">
+<div class="cols"><div><div class="eyebrow">Условия участия</div><h2>С чего начать</h2><p class="lead">Нужны браузер и знакомство с коммитами Git, Linux и назначением проверок безопасности.</p></div>
+<div class="flow">
+<p>Курс рассчитан на разработчиков, тестировщиков и Security Champion. В парах один участник отвечает за изменение, второй проверяет доказательства и возвращает замечания.</p>
+<p>На стенде преподавателя работает внутренняя версия <strong>MosSecOS 0.1.1</strong> на основе openSUSE Leap 16.1. Для занятий взяты результаты конкретной сборки. Отдельная редакция <a href="campus.html">Campus 0.1.2</a> предназначена для самостоятельной установки в пустую виртуальную машину.</p>
+<p>Для обязательных заданий достаточно распаковать комплект и открыть <code>index.html</code>. Доступ к серверам, установка Linux и подключение к сети не требуются. Используйте только выданные данные.</p>
+<div class="actions"><!-- kit begin --><a class="btn" data-media="mossecos-kit-3d8dde9e345d.zip" data-sha256="3d8dde9e345d725bff41e3ba5d94064a830a4c3ab4d3513afff5b7935ab5f993" download>Скачать без видео · ZIP, 5,9 МБ<svg aria-hidden="true" class="i i-download" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></a><noscript>Адрес архива <code>https://mossecos-lessons.pikov.expert/media/mossecos-kit-3d8dde9e345d.zip</code></noscript><!-- kit end --><a href="stand.html" class="textlink">Изучить стенд <svg aria-hidden="true" class="i i-next" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></div>
+</div></div>
+<div class="up"><div class="scroll" tabindex="0" role="region" aria-label="Проверяемые результаты"><table><caption>Проверяемые результаты</caption><thead><tr><th scope="col">Что сможете сделать</th><th scope="col">Что проверить</th><th scope="col">Что сохранить</th><th scope="col">Признак верного решения</th><th scope="col">Основание</th></tr></thead><tbody><tr><td>Объяснить остановку SAST</td><td>Два изменения в Git</td><td>Замечание к коду</td><td>Названы файл, строка и причина</td><td><a href="reference.html#cwe" class="">CWE-532</a></td></tr><tr><td>Подтвердить происхождение ISO</td><td>Сопоставить результаты сборки</td><td>Коммит и два хеша</td><td>Подмена обнаружена, исходная копия проверена</td><td><a href="reference.html#ssdf" class="">SSDF PS.3</a></td></tr><tr><td>Проверить требование</td><td>Сверить текст и итог в Writer</td><td>Вход и результат</td><td>Проверены подпись, действие и подсчёт</td><td><a href="reference.html#writer" class="">Writer</a></td></tr><tr><td>Обосновать решение</td><td>Разобрать семь строк SCA в трёх группах</td><td>Заключение для команды</td><td>Указаны применимость, пробелы, владелец и повторная проверка</td><td><a href="reference.html#sca" class="">CycloneDX, Dependency-Track</a></td></tr></tbody></table></div></div>
+<p class="up"><strong>Что сдавать.</strong> Обезличенный отчёт с причиной остановки, доказательствами исправления, версией образа и решением о выпуске. Для зачёта нужно не менее 70 из 100 баллов и соблюдение обязательных условий. <a href="practice.html#grade">Критерии оценки</a></p>
+<p class="fine">Программа связана с областью DevSecOps и ролью управления рисками цепочки поставки ПО в <a href="reference.html#nice">NICE</a>. Первоисточники и границы применимости приведены в <a href="reference.html#sources">справочнике</a>.</p>
+</div></section>
+<section class="paper block"><div class="wrap">
+<div class="banner dark coverart"><div class="eyebrow">Самостоятельная работа</div><h2>Запустить MosSecOS у себя</h2>
+<p>Понадобится отдельная виртуальная машина с новым пустым диском. Сравните своё меню Writer с контрольным снимком и откройте учебный файл в Wireshark.</p>
+<div class="actions"><a class="btn" href="campus.html"><svg aria-hidden="true" class="i i-disc" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6 12a6 6 0 0 1 6-6"/></svg> Установка Campus</a><a class="btn outline" href="reference.html#faq">Вопросы и ответы</a></div></div></div></section>
+</main>
+<footer><div class="wrap last"><div><a class="brand" href="index.html" aria-label="MosSecOS. К началу"><img src="assets/mark.svg" width="43" height="43" alt=""><b>MosSecOS</b></a><p>Автор курса<br><strong>Виталий Александрович Пиков</strong></p><a class="brand-back" href="https://pikov.expert/">Все материалы автора <svg aria-hidden="true" class="i i-link" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></a></div>
+<div><strong>Занятия</strong><a href="lecture-1.html">От требования до ISO</a><a href="lecture-2.html">Проверки после сборки</a><a href="practice.html">Три практические работы</a></div>
+<div><strong>Материалы</strong><a href="stand.html">Схема стенда</a><a href="campus.html">Установка Campus</a><a href="reference.html#sources">Первоисточники</a><a href="teachers.html">Преподавателю</a></div></div>
+<div class="wrap closing"><span>Авторский учебный проект на основе openSUSE. Самостоятельная сборка для занятий.</span><a href="#main">В начало страницы</a></div></footer>
+<dialog id="viewer" aria-label="Снимок системы"><div><button type="button" class="round" aria-label="Закрыть снимок" autofocus><svg aria-hidden="true" class="i i-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button><img alt=""><p></p></div></dialog>
+</body></html>

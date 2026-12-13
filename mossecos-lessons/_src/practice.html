@@ -1,0 +1,165 @@
+<div class="localnav"><div class="wrap"><a href="#warm">Перед началом</a><a href="#work1">1. Код</a><a href="#work2">2. Образ</a><a href="#work3">3. Решение</a><a href="#grade">Оценка</a><a href="#report">Отчёт</a></div></div>
+<noscript><div class="wrap up warn">Для работы тренажёра включите JavaScript в браузере или выполните упражнения на бумаге по сохранённым данным. Проверяющий найдёт разбор в разделе «Преподавателю».</div></noscript>
+<section class="block" id="warm"><div class="wrap">
+<div class="eyebrow">Начало работы 1 &nbsp; / &nbsp; 13:30–13:40 мск</div>
+<h2>Одно требование на весь день</h2>
+<p class="lead">Вместе с напарником вы отвечаете за изменение пункта меню в Writer. Один из вас правит, другой просит доказательства. При разборе состава поменяйтесь ролями. В одиночку сначала запишите решение, затем посмотрите на него глазами проверяющего.</p>
+<div class="grid2 up">
+<div class="card flow"><h3>С чем работаем</h3><div><b class="tag">Тренажёр</b><p>Здесь можно менять текст, проверять гипотезы и считать хеш. Изменения остаются в вашем браузере. Страница не выполняет код, не делает push и не запускает сборку.</p></div>
+<div><b class="tag">Сохранённый запуск</b><p>Числа, снимки и сокращённые отчёты взяты из опыта с версией 0.1.1. Если преподаватель повторяет опыт, его запуск будет иметь другие номера.</p></div>
+<div><b class="tag">Campus 0.1.2</b><p>Дополнительная установка в своей пустой ВМ. При отсутствии гипервизора все работы можно выполнить по комплекту.</p></div></div>
+<div class="flow"><h3>Материалы для сверки</h3>
+<p>Прочитайте данные на странице. Отдельные файлы пригодятся, если хотите повторить расчёт самостоятельно.</p>
+<div class="labfiles"><a href="assets/lab/runs.json" download>История запусков <small>runs.json</small>{{icon:download}}</a><a href="assets/lab/sample.json" download>Выдержка из описи <small>sample.json</small>{{icon:download}}</a><a href="assets/lab/observations.json" download>Примеры SCA <small>observations.json</small>{{icon:download}}</a></div>
+<p class="warn">Используйте только комплект занятия и свою изолированную учебную машину. Не вводите личные данные, адреса стендов или сведения из рабочей сети. В конце скачайте отчёт и очистите черновик, если устройство общее.</p></div></div>
+<div class="labstatus up"><div><strong id="filled">Ход работы</strong><small id="save-state" role="status">Черновик хранится в браузере, если это разрешено его настройками.</small></div><progress id="answered" max="1" value="0" aria-label="Заполненные поля"></progress><button type="button" class="btn tight" data-export>Скачать черновик {{icon:download}}</button></div>
+[[q:in]]
+</div></section>
+<section class="paper block" id="work1"><div class="wrap">
+<div class="eyebrow">Работа 1 &nbsp; / &nbsp; 13:30–15:00</div><h2>Правка есть. Почему её не увидел сборщик?</h2>
+<p class="lead">К концу работы оставьте разработчику проверяемое требование и комментарий к строке, из-за которой остановилось продвижение.</p>
+{{video1}}
+<div class="segment"><div class="over">13:40–13:55 &nbsp; / &nbsp; Тренажёр</div>
+<h3>Оформите требование и поменяйте перевод</h3>
+<p>WR-04 обозначает учебную задачу по изменению команды подсчёта слов. Новая подпись должна быть «Статистика группы МосСек…». Сохраните вызов подсчёта слов. Команда должна работать в новом профиле с русским интерфейсом. В журнал не должны попадать идентификаторы участников.</p>
+[[field:requirement|Как проверяющий поймёт, что задача выполнена?|Укажите действие, ожидаемое окно, пользователя и ограничение для журнала.]]
+<div class="workbench"><div class="labtop"><b>src/Packages/mossecos-hello/UI.po</b><span>Тренажёр</span></div>
+<div class="work-editor"><p><span>Исходная строка</span><code>msgstr "Подсчитать слова в отчёте…"</code></p>
+<label for="po">37 689 &nbsp; · &nbsp; Измените только текст внутри кавычек</label>
+<div class="editor-line"><code>msgstr "</code><input value="Подсчитать слова в отчёте…" maxlength="85" data-answer="label" aria-label="Русская подпись в UI.po" id="po" autocomplete="off" spellcheck="false"><code>"</code></div>
+<div class="code-actions"><button type="button" id="ellipsis">Вставить знак …</button><button type="button" id="resetpo">Вернуть исходную строку</button></div>
+<p><span>Идентификатор действия</span><code>.uno:WordCountDialog</code></p></div>
+<div class="work-preview"><b>Предпросмотр команды</b><div class="menu-paper"><div>Формат &nbsp; Таблица &nbsp; <strong>Сервис</strong></div><p>Язык</p><p id="menu-label"></p><p>Проверка доступности…</p></div><small>Как выглядит предполагаемая подпись. Это ещё не установленная программа.</small></div></div>
+<div class="actions"><button type="button" class="btn" id="try-po">Проверить правку</button><span class="feedback" id="po-reply" role="status"></span></div></div>
+<div class="segment"><div class="over">13:55–14:20 &nbsp; / &nbsp; Сохранённый запуск</div><h3>Откройте замечание Semgrep</h3>
+<div class="grid2"><div><p>В том же коммите была посторонняя отладочная правка. Увеличьте снимок и сопоставьте имя файла, номер строки и уровень замечания с фрагментом.</p>
+<pre><code>compile-writer.py
+84  participant_id = "DEMO-17"
+85  print(participant_id)</code></pre>
+<p>Значение вымышленное. Код приведён для чтения. Сценарий с этой строкой не запускали на данных группы.</p></div>
+[[shot:jenkins-issue|Запуск MosSecOS № 19. Карточка замечания Semgrep.]]</div>
+[[field:finding|Какой комментарий вы оставите автору?|Назовите файл, строку, риск, предлагаемое исправление и проверку после него.]]
+[[q:log]]</div>
+<div class="segment"><div class="over">14:20–14:40 &nbsp; / &nbsp; Исправление</div><h3>Сохраните полезное изменение</h3><p>Выберите, какие строки должны остаться в изменении. Напарник проверит, что вы исправили замечание, сохранив требование. Для тренажёра удалите и переменную, которая после исправления не нужна.</p>
+<fieldset id="patch-set"><legend>Что войдёт в исправленную версию</legend>
+<label><input type="checkbox" data-answer="keep" checked> <span>Новая русская подпись в UI.po</span></label>
+<label><input type="checkbox" data-answer="var" checked> <span>Объявление переменной participant_id</span></label>
+<label><input type="checkbox" data-answer="print" checked> <span>Печать participant_id</span></label></fieldset>
+<div class="actions"><button type="button" id="test-patch" class="btn">Проверить состав правки</button><span class="feedback" id="patch-result" role="status"></span></div>
+<p class="fine">Простое сравнение с условиями упражнения. Оно не запускает Semgrep. Реальные решения Jenkins показаны в таблице.</p>
+{{sast}}
+[[q:admission]]</div>
+<div class="segment"><div class="over">14:40–15:00 &nbsp; / &nbsp; Сверка в паре</div><h3>Проследите один и тот же коммит</h3>
+<p>Сверьте статус у преподавателя, если он начал демонстрацию. В 14:45 продолжайте по таблице независимо от готовности нового образа. По полям operation и image_admission файла runs.json определите, какой номер допуска записан у исходного ISO и почему два последних запуска не сделали второй ISO.</p>
+[[field:review1|Что сейчас может утверждать разработчик?|Сопоставьте № 19, 20 и 21. Укажите предел проверки.]]
+<button type="button" class="btn outline tight" data-export>Сохранить работу 1 {{icon:download}}</button>
+</div></div></section>
+<section class="block" id="work2"><div class="wrap">
+<div class="eyebrow">Работа 2 &nbsp; / &nbsp; 15:10–16:40</div>
+<h2>Именно эту сборку мы проверяли?</h2>
+<p class="lead">Проследите путь одного коммита до установленной программы. Затем попробуйте опровергнуть собственный вывод.</p>
+{{video2}}
+<div class="segment"><div class="over">15:10–15:25 &nbsp; / &nbsp; След изменения</div>
+<h3>Соберите паспорт образа</h3>
+<div class="grid2"><div><p>Перед вами сокращённые сведения о внутренней версии. Сравните идентификатор Git с таблицей SAST. Найдите в паспорте исходную ревизию пакета, а на снимке OBS покажите файл с переводом. Уточните, что связывает проверку состава с конкретным файлом.</p>{{passport}}</div>
+[[shot:obs-package|Карточка исходного пакета в Open Build Service.]]</div>
+[[field:identity|Как вы отличите повторное чтение от новой сборки?|Запишите коммит, идентификатор исходников пакета, версию, SHA-256 ISO и действие второго запуска.]]
+</div>
+<div class="segment" id="digest"><div class="over">15:25–15:45 &nbsp; / &nbsp; Расчёт в браузере</div>
+<h3>Что произойдёт, если заменить одну цифру?</h3>
+<p>Откройте выдержку и запишите прогноз. Посчитайте хеш исходной копии. Затем замените цифру в номере пакета mossecos-hello и повторите расчёт. В конце верните исходные байты и проверьте ещё раз. Оригинальный файл на диске не изменится.</p>
+<div class="hashpad" id="hashpad" data-bytes="{{sample}}" data-sha="{{samplehash}}">
+<div class="hash-head"><strong>sample.json</strong><span id="byte-state">Копия в памяти</span></div>
+<details><summary>Посмотреть восемь записей</summary><pre><code id="file-preview"></code></pre></details>
+<p>Запись, с которой вы работаете</p><code id="pkg-version"></code>
+<div class="actions"><button type="button" class="btn" id="compute">Вычислить SHA-256</button><button type="button" id="tamper" class="btn outline">Изменить один байт</button><button type="button" class="btn outline" id="restore">Восстановить</button></div>
+<dl><dt>Эталон для выдержки</dt><dd><code>{{samplehash}}</code></dd><dt>Результат расчёта</dt><dd><code id="digest-value">Вычисление ещё не запущено</code></dd></dl>
+<div id="integrity" class="feedback" role="status"></div><ol id="attempts"></ol>
+</div>
+<details class="backup"><summary>Как проверить файл вне браузера</summary>
+<p>Скачайте только <a href="assets/lab/sample.json" download>sample.json</a> в пустую папку. Выполните в ней одну команду для вашей системы.</p>
+<p>PowerShell</p><pre><code>Get-FileHash .\sample.json -Algorithm SHA256</code></pre>
+<p>Linux</p><pre><code>sha256sum sample.json</code></pre>
+<p>Для отрицательной проверки сохраните копию под другим именем. Поменяйте в ней 0.1.1-lp161.1.1 на 0.1.2-lp161.1.1, сохраните UTF-8 без BOM и переводы строк LF. Проверьте копию по её имени. Сравните с исходным файлом. Если редактор изменил и переводы строк, вы проверили больше одной замены.</p></details>
+<p class="note">На стенде по заранее известному ключу OBS проверили подпись файла с контрольной суммой. Затем с этой суммой сравнили SHA-256 образа 0.1.1. Здесь вы сверяете только sample.json и его хеш с одной страницы. По ним нельзя проверить подпись контрольных данных ISO.</p>
+[[q:hash]]
+[[field:bytes|Где вы остановите проверку?|Запишите прогноз, оба разных значения или их начала, результат восстановления и источник доверия к образу.]]
+</div>
+<div class="segment"><div class="over">15:45–16:05 &nbsp; / &nbsp; Состав</div>
+<h3>Почему в системе меньше пакетов, чем в SBOM?</h3>
+<p>Внутри 0.1.1 установлено 992 пакета. В той же базе присутствуют 8 записей открытых ключей. В опись попали ещё 273 компонента Go и сама система. Сопоставьте единицы учёта. Учтите, что один RPM может содержать много библиотек.</p>
+<div class="grid2"><div>[[q:total]]</div><div>[[q:author]]</div></div>
+[[field:count|Как вы согласовали числа?|Приведите равенство и пример двух разных уровней описания одной программы.]]
+</div>
+<div class="segment"><div class="over">16:05–16:30 &nbsp; / &nbsp; Поведение</div>
+<h3>Откройте «Сервис» в Writer</h3>
+<p>Проверьте сохранённые снимки 0.1.1. Если установили <a href="campus.html#writer">Campus</a>, повторите опыт там и явно укажите свою версию. Введите одну строку без кавычек, оставьте курсор в конце без выделения. Перед открытием диалога посчитайте слова и знаки вручную.</p>
+<pre><code id="words">MosSecOS was built offline using our OBS.</code></pre>
+<button type="button" class="btn tight outline" data-copy="words">Скопировать строку</button>
+<div class="grid2 up">[[shot:writer-menu|Открыто меню «Сервис» во внутренней версии 0.1.1.]]
+<details class="backup"><summary>Сверить результат с диалогом</summary>[[shot:writer-count|Writer после выбора команды. Сравните три числа с вашим расчётом.]]</details></div>
+[[q:levels]]
+[[field:ui|Что показала проверка и где могла возникнуть ошибка?|Укажите версию, источник наблюдения, имя команды, три результата. Предложите по одной проверке функции и связи компонентов.]]
+</div>
+<div class="segment"><div class="over">16:30–16:40 &nbsp; / &nbsp; Передача результата</div>
+<h3>Ограничьте вывод</h3>
+[[field:limits|Какую гипотезу не проверили?|Разделите подлинность файла, правильность описи, работу команды и отсутствие уязвимостей.]]
+<button type="button" class="btn outline tight" data-export>Сохранить работы 1 и 2 {{icon:download}}</button>
+</div></div></section>
+<section class="block paper" id="work3"><div class="wrap"><div class="eyebrow">Работа 3 &nbsp; / &nbsp; 16:50–18:20</div>
+<h2>Кто остановит выпуск?</h2>
+<p class="lead">Возьмите роль Security Champion. Объясните автору, почему принято такое решение, как воспроизвести проверку и что сделать дальше.</p>
+{{video3}}
+<div class="segment"><div class="over">16:50–17:00 &nbsp; / &nbsp; Две задачи Jenkins</div><h3>Сопоставьте запуски</h3>
+<p>Всё упражнение касается 0.1.1. У каждой задачи своя нумерация. Сверьте строки в таблице с полем <code>chain</code> в файле <a href="assets/lab/runs.json" download>runs.json</a>.</p>
+{{jobs}}
+<div class="grid2 up">[[shot:jenkins-sca|У задачи MosSecOS-SCA своя история и четыре этапа.]]
+<div>[[q:again]]</div></div></div>
+<div class="segment"><div class="over">17:00–17:15 &nbsp; / &nbsp; Единица учёта</div><h3>Сколько разных вопросов к разработчику?</h3>
+<p>За один запуск получено 65 строк Trivy и 149 строк Dependency-Track. Обе системы могут сообщить об одной проблеме. Один и тот же идентификатор может относиться к разным компонентам. Сохраняйте номера строк, чтобы не потерять связь с исходным отчётом.</p>
+<div class="grid2">[[shot:trivy-issues|Подробности замечания Trivy в Jenkins.]][[shot:dt-issues|Dependency-Track в Jenkins. Сравните идентификатор и компонент.]]</div>
+[[q:pair]]</div>
+<div class="segment" id="cases"><div class="over">17:15–17:35 &nbsp; / &nbsp; Разбор в парах</div>
+<h3>Семь строк, три ситуации</h3>
+<p>Сверьте исходные номера, имена и версии. В таблице сохранены уровни обоих источников. UNASSIGNED означает, что источник не присвоил уровень. Предложите для каждой ситуации вывод и условие, при котором вы его измените.</p>
+{{cases}}
+<div class="facts3">
+<article><b class="tag">Строки 66 и 67</b><h4>Как узнать версию Syft?</h4>
+<p>Сведения о модуле дают <code>(devel)</code>. По данным пакета и сопоставлению с исходниками собран Syft 1.45.1. Указанная проблема исправлена в 1.42.3. Сравните эти величины. Сохраните оба имени сообщения.</p>
+<a href="https://github.com/advisories/GHSA-rjcw-vg7j-m9rc">GHSA-rjcw-vg7j-m9rc</a> · <a href="https://pkg.go.dev/vuln/GO-2026-4809">GO-2026-4809</a>[[q:version]]</article>
+<article><b class="tag">Строки 1, 69 и 71</b><h4>Достаточно ли имени модуля?</h4>
+<p>Зависимость ar есть в сведениях о сборке Syft. Надёжного подтверждения использования конкретной функции в этом файле нет. Разработчик настаивает, что функция не вызывается. Каких данных вам не хватает?</p>
+<a href="https://github.com/advisories/GHSA-8r27-mm5g-38ww">GHSA-8r27-mm5g-38ww</a> · <a href="https://pkg.go.dev/vuln/GO-2026-7043">GO-2026-7043</a>[[q:reach]]</article>
+<article><b class="tag">Строки 57 и 198</b><h4>На какой платформе работает код?</h4>
+<p>В образе 0.1.1 файл Syft собран для Linux на x86-64 с Go 1.26.8. Именно его стандартная библиотека фигурирует в этих строках. Отдельная пробная пересборка с Go 1.26.11 в образ не вошла. Условие в бюллетене стандартной библиотеки Go касается Windows. Хост с гипервизором работает под Windows. В какой из этих сред выполняется проверяемый файл?</p>
+<a href="https://pkg.go.dev/vuln/GO-2026-6604">GO-2026-6604</a>[[q:platform]]</article>
+</div>
+[[field:triage|Приведите три обоснования с номерами строк|Опишите совпадение, область применимости, имеющееся свидетельство и причину вернуться к вопросу.]]
+</div>
+<div class="segment"><div class="over">17:35–17:50 &nbsp; / &nbsp; Что пропущено</div>
+<h3>Проверьте границы анализа и условия передачи</h3>
+<div class="grid2"><div><p>Первый проход Trivy не распознал производную систему. Экспериментальная привязка к openSUSE Leap позволила сопоставить 982 из 992 пакетов с базовым дистрибутивом. Десять локальных пакетов остались за рамками этой оценки.</p>
+<p>Поиск в Dependency-Track дал строки отчёта, но полноту анализа подтвердить не удалось. В файле запусков найдите поле <code>reasons</code> у № 8. Сопоставьте с условиями допуска.</p></div>
+[[shot:dt-inventory|Что о составе и результате известно из карточки проверки в Jenkins.]]</div>
+<p class="note">Допустим, команда собирается передать изменённую программу вместе с дистрибутивом. Выберите пакет из <a href="assets/lab/sample.json" download>sample.json</a> и укажите его версию. Перечислите, какие исходники, патчи, тексты лицензий и уведомления нужно запросить до передачи. Объясните, чего нельзя узнать из одной описи. Смотрите <a href="reference.html#rights">раздел об условиях распространения</a>.</p>
+[[field:gaps|Какие вопросы остались по покрытию и правам?|Приведите две причины из отчёта. Назовите пакет, документы и способ проверки исходников.]]
+</div>
+<div class="segment" id="decision"><div class="over">17:50–18:05 &nbsp; / &nbsp; Решение</div><h3>Напишите разработчику</h3>
+<p>Партнёр должен найти нужную сборку по вашему сообщению. Он видит только текст и приложенные ссылки. Учитывайте заблокированный выпуск и различие между предварительным разбором и изменением правил CI.</p>
+[[q:gate]]
+[[field:decision|Что можно делать с этим ISO?|Укажите объект, статус, две причины, исполнителя, конкретный срок и признаки успешной перепроверки.]]
+</div>
+<div class="segment"><div class="over">18:05–18:15 &nbsp; / &nbsp; Обмен и самопроверка</div><h3>Проверьте решение напарника</h3>
+[[field:peer|Что вы попросили уточнить?|Назовите одно спорное утверждение и данные, которые его подтвердят или опровергнут.]]
+<div class="grid2">[[q:finish1]][[q:finish2]][[q:finish3]][[q:finish4]]</div>
+</div></div></section>
+<section class="block" id="grade"><div class="wrap"><div class="eyebrow">Проверка работы</div><h2>Что входит в оценку</h2><p class="lead">Преподаватель оценивает аргументы в отчёте. Тренажёр показывает только обратную связь по отдельным действиям и вопросам.</p>
+{{rubric}}
+<p class="warn">Зачёт от 70 баллов из 100. Работа возвращается независимо от суммы, если вы использовали реальные данные людей, проводили испытания вне комплекта и своей изолированной учебной ВМ, выбрали занятый диск или разрешили выпуск при действующей блокировке. Первичные открытые источники читать можно.</p></div></section>
+<section class="block paper" id="report"><div class="wrap"><div class="eyebrow">18:15–18:20 &nbsp; / &nbsp; Сдача в конце работы 3</div>
+<h2>Сохраните отчёт</h2><div class="grid2"><div>
+<p>Скачайте файл Markdown и откройте его текстовым редактором. В нём сохранены ваши ответы и выполненные расчёты. Убедитесь, что заполнены все три работы и нет персональных данных. Передайте файл преподавателю согласованным способом.</p>
+<div class="actions"><button type="button" class="btn" data-export>Скачать отчёт {{icon:download}}</button><button type="button" class="btn outline" id="clear-work">Очистить черновик {{icon:reset}}</button></div><p class="fine" id="report-note" role="status"></p></div>
+<div class="card flow"><h3>Что осталось сделать</h3><div id="remaining"></div><p class="fine">Файл не отправляется автоматически. На общем компьютере после сдачи удалите также скачанные копии. Очистка затрагивает только этот тренажёр.</p></div></div>
+<div class="actions up"><a class="textlink" href="campus.html">Продолжить в своей ВМ {{icon:next}}</a><a class="textlink" href="reference.html#faq">Разобрать вопросы {{icon:next}}</a></div>
+</div></section>
