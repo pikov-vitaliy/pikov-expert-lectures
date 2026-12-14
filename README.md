@@ -8,7 +8,7 @@
 
 ## Состояние репозитория
 
-Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **13 декабря 2026 года**:
+Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **14 декабря 2026 года**:
 
 | Показатель | Значение |
 |---|---:|
@@ -88,7 +88,7 @@
 | 49 | Открытая конференция ИСП РАН 2026: секция по безопасной разработке, день первый | [isprasopen-2026-day-01.pikov.expert](https://isprasopen-2026-day-01.pikov.expert/) | РБПО | `ready-local` |
 | 50 | Открытая конференция ИСП РАН 2026: День безопасной разработки ПО (второй день, по прямой ссылке) | [isprasopen-2026-day-02.pikov.expert](https://isprasopen-2026-day-02.pikov.expert/) | РБПО | `ready-local` |
 | 51 | MosSecOS. Как собрать Linux и проверить его безопасность | [mossecos-lessons.pikov.expert](https://mossecos-lessons.pikov.expert/) | РБПО | `ready-local` |
-| 52 | Триаж находок SAST и SCA (по прямой ссылке) | [local-triage.pikov.expert](https://local-triage.pikov.expert/) | РБПО | `ready-local` |
+| 52 | Local Triage. Триаж находок SAST и SCA | [local-triage.pikov.expert](https://local-triage.pikov.expert/) | РБПО | `ready-local` |
 
 ## Структура
 
