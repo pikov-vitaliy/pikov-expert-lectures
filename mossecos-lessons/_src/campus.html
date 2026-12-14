@@ -1,16 +1,16 @@
-<div class="localnav"><nav class="wrap" aria-label="Установка"><a href="#get">Образ</a><a href="#machine">Виртуальная машина</a><a href="#setup">Установка</a><a href="#first">Первый вход</a><a href="#try">Проверки</a><a href="#stop">Помощь</a></nav></div>
+<div class="localnav"><nav class="wrap" aria-label="Установка"><a href="#get">Образ</a><a href="#machine">Виртуальная машина</a><a href="#setup">Установка</a><a href="#first">Первый вход</a><a href="#try">Проверки</a><a href="#sources">Исходники</a><a href="#stop">Помощь</a></nav></div>
 <section class="block" id="get"><div class="wrap"><div class="cols">
 <div class="flow"><div class="over">MosSecOS Campus &nbsp; / &nbsp; 0.1.2</div>
-<h2>Система для слушателей</h2>
+<h2>Ваша копия Campus</h2>
 <p>Найдите в меню Writer подпись, которую вы изменили в тренажёре. У Campus свой рабочий стол, учебный браузер на WebKitGTK и задания внутри образа. Сеть для них не нужна.</p>
 <p>В лекциях разобран внутренний образ 0.1.1. У Campus другой состав, собственный хеш и своя установка. Результаты SCA для 0.1.1 не описывают состав Campus.</p></div>
 [[shot:campus-home|Браузер Campus на установленной системе. Стартовая страница открывается с диска.]]</div>
 <div class="warn up"><strong>Только для новой виртуальной машины.</strong> Установщик стирает целевой диск целиком. Не записывайте ISO на флешку для загрузки физического компьютера. Не подключайте существующие диски, общие папки и сетевой адаптер. Не используйте личные данные. Для повседневной работы с интернетом эта учебная сборка не предназначена.</div>
 {{distribution}}
-<div class="grid2 up"><div class="flow"><h3>Как сверить ISO</h3><p>Проверяйте файл до подключения к виртуальной машине. Сопоставьте размер и все 64 цифры SHA-256 с карточкой. Буквы в верхнем и нижнем регистре равнозначны. При несовпадении остановитесь.</p>
+<div class="grid2 up"><div class="flow"><h3>Как сверить ISO</h3><p>Проверяйте файл до подключения к виртуальной машине. Сопоставьте размер и все 64 знака SHA-256 с карточкой. Буквы в верхнем и нижнем регистре равнозначны. При несовпадении остановитесь.</p>
 <p>Сверка с хешем из карточки выше поможет заметить повреждение файла. Для независимого подтверждения запросите эталон у преподавателя другим каналом.</p></div>
-<div class="flow"><p><strong>В папке с ISO, PowerShell</strong></p><pre><code id="ps-check">Get-FileHash .\mossecos-campus-0.1.2-x86_64.iso -Algorithm SHA256</code></pre><button type="button" class="btn outline tight" data-copy="ps-check">Скопировать команду</button>
-<p><strong>В папке с ISO, Linux</strong></p><pre><code id="linux-check">sha256sum mossecos-campus-0.1.2-x86_64.iso</code></pre><button type="button" class="btn outline tight" data-copy="linux-check">Скопировать команду</button></div></div>
+<div class="flow"><p><strong>В папке с ISO, PowerShell</strong></p><pre><code id="ps-check">Get-FileHash .\{{isofile}} -Algorithm SHA256</code></pre><button type="button" class="btn outline tight" data-copy="ps-check">Скопировать команду</button>
+<p><strong>В папке с ISO, Linux</strong></p><pre><code id="linux-check">sha256sum {{isofile}}</code></pre><button type="button" class="btn outline tight" data-copy="linux-check">Скопировать команду</button></div></div>
 </div></section>
 <section class="paper block" id="machine"><div class="wrap">
 <div class="eyebrow">01 &nbsp; / &nbsp; Подготовка</div><h2>Одна ВМ и один новый диск</h2>
@@ -74,12 +74,13 @@
 <pre><code id="camp-os">cat /etc/os-release
 cat /etc/mossecos-image-version
 mossecos-hello
-rpm -q mossecos-campus wireshark nano vim
+rpm -q libreoffice-writer wireshark
+rpm -q nano vim nmap mossecos-campus
 rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey$' | wc -l
 zypper --no-refresh lr</code></pre>
 <button class="btn outline tight" type="button" data-copy="camp-os">Скопировать команды</button></div>
 [[shot:campus-version|На странице «Узнать версию» приведены команды для установленной системы.]]</div>
-<details><summary>Чем отличаются номера?</summary><p>Для Campus ожидается <code>ID=mossecos</code>. Серия ОС обозначена 0.1, версия установочного образа 0.1.2. Версия и выпуск конкретного RPM задаются отдельно. В описи сборки 981 пакет без записей открытых ключей. Это другая опись, чем в первой лекции.</p><p>Запрос zypper показывает настроенные репозитории. В этой версии сетевой источник обновлений не настроен. Если списка нет, так и отметьте в отчёте. Не подключайте посторонние источники.</p></details>
+<details><summary>Чем отличаются номера?</summary><p>Для Campus ожидается <code>ID=mossecos</code>. Серия ОС обозначена 0.1, версия установочного образа 0.1.2. Версия и выпуск конкретного RPM задаются отдельно. В Campus установлен 981 пакет RPM без учёта записей открытых ключей. В первой лекции мы считали пакеты в образе 0.1.1.</p><p>Запрос zypper показывает настроенные репозитории. В этой версии сетевой источник обновлений не настроен. Если списка нет, так и отметьте в отчёте. Не подключайте посторонние источники.</p></details>
 </article>
 <article class="vm-task" id="writer"><div class="over">Опыт 2 &nbsp; / &nbsp; LibreOffice</div><h3>Найдите правку в меню Writer</h3>
 <div class="cols"><div class="flow">
@@ -87,7 +88,7 @@ zypper --no-refresh lr</code></pre>
 <p>Для сравнения с первой лекцией возьмите ту же английскую фразу. В ней OBS означает Open Build Service. Она нужна для подсчёта слов и символов.</p>
 <pre><code id="control-text">MosSecOS was built offline using our OBS.</code></pre><button type="button" class="btn outline tight" data-copy="control-text">Скопировать строку</button>
 <p>Откройте «Сервис» и выберите «Статистика группы МосСек…». Проверьте число слов и знаков. Что изменится, если убрать точку?</p></div>
-[[shot:campus-work|Страница задания «Меню Writer» доступна в самой ВМ.]]</div>
+[[shot:campus-work|Откройте в браузере Campus раздел «Где видна правка?».]]</div>
 <div class="grid2 up">[[shot:campus-menu|Новая русская подпись в меню «Сервис» на установленной Campus.]]
 [[shot:campus-words|Результат для строки с точкой. Семь слов, 41 знак с пробелами и 35 без пробелов.]]</div>
 <details><summary>Проверить предположение</summary><p>Если удалить только точку, ожидаем те же семь слов, 40 знаков с пробелами и 34 без пробелов. Если результат другой, проверьте выделение, дополнительные пробелы, кавычки и переводы строк.</p></details></article>
@@ -102,6 +103,7 @@ zypper --no-refresh lr</code></pre>
 [[shot:campus-reply|Фильтр dns, выбран ответ. Wireshark показывает ссылку на первый пакет и интервал.]]</div>
 <details><summary>Сверить поля и интервал</summary><p>Запрос записи A для <code>writer.test</code> и ответ с адресом <code>192.0.2.42</code> имеют Transaction ID <code>0x4d53</code>. Отправитель и получатель поменялись местами. У второго пакета установлен признак ответа. Между событиями 0,024 секунды, то есть 24 мс.</p><p>Это искусственный пример. Он не измеряет задержку вашей сети. <a href="https://www.wireshark.org/docs/wsug_html_chunked/ChIOOpenSection.html">Справка Wireshark об открытии файлов</a>.</p></details>
 </article></div></section>
+{{sources}}
 <section class="block paper" id="stop"><div class="wrap cols">
 <div><div class="eyebrow">Помощь</div><h2>Когда остановиться</h2><p>Не продолжайте установку при сомнении в назначении диска. Все задания можно пройти по снимкам. В отчёте разделите наблюдение на иллюстрации и свой эксперимент.</p></div>
 <div class="details"><details><summary>Хеш не совпал или файл меньше</summary><p>Не подключайте ISO. Проверьте имя и завершение загрузки. Сравните со значением для той же версии. Если расхождение сохраняется, сообщите преподавателю.</p></details>

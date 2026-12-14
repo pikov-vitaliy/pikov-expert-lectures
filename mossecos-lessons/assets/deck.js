@@ -50,8 +50,10 @@ frame.addEventListener('touchend',e=>{if(!pt)return;const u=e.changedTouches[0],
 frame.addEventListener('click',()=>root.focus({preventScroll:true}));
 $$('[data-goto]').forEach(b=>b.onclick=()=>{v?.pause();go(+b.dataset.goto-1,true)});
 if(v){
+ v.addEventListener('mos-slide',ev=>{if(Number.isInteger(ev.detail))go(ev.detail)});
  const pool=rows.map(r=>+r.querySelector('[data-at]').dataset.at);
  $$('[data-at]').forEach(b=>b.onclick=()=>{
+  if(!v.dispatchEvent(new CustomEvent('mos-seek',{detail:+b.dataset.at+.025,cancelable:true})))return;
   v.currentTime=+b.dataset.at+.025;v.scrollIntoView({block:'center',behavior:'instant'});v.focus({preventScroll:true});v.play().catch(()=>{});
  });
  $('#to-slides').onclick=()=>{v.pause();go(Math.max(0,pool.filter(t=>t<=v.currentTime+.02).length-1),true)};
