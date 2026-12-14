@@ -80,9 +80,8 @@ Materials will be removed at the request of the rights holder.
 Development Day held by the ARPP "Domestic Software" association and ISP RAS
 within the ISP RAS Open Conference (10 December 2026,
 https://www.isprasopen.ru/): slides shown to the audience, edited texts of the
-talks and nine speaker decks in `isprasopen-2026-day-02/files/` as distributed
-among the participants, with slide content unchanged; personal names of third
-parties were removed from the document properties of four files. One speaker did not provide a
+talks and nine speaker decks in `isprasopen-2026-day-02/files/`, included
+unchanged as distributed among the participants. One speaker did not provide a
 deck; his slides are reproduced as frames of the public broadcast. All rights
 to the talks, slides and decks belong to the speakers, their companies and the
 organisers; the repository content license does not apply to them. The site is
