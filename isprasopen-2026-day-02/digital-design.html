@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Декларативный ASOC и AppSec-Pipeline для сотен продуктов | ИСП РАН Open 2026</title>
+<meta name="description" content="Доклад Ивана Мыськива и Андрея Аверина (Digital Design): декларативный ASOC, компоненты GitLab CI, Security Gate, принятие риска в Git, SBOM для ФСТЭК России.">
+<meta name="author" content="Виталий Пиков">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://isprasopen-2026-day-02.pikov.expert/digital-design.html">
+<meta property="og:type" content="article"><meta property="og:locale" content="ru_RU"><meta property="og:site_name" content="Виталий Пиков">
+<meta property="og:title" content="Декларативный ASOC и AppSec-Pipeline для сотен продуктов | ИСП РАН Open 2026">
+<meta property="og:description" content="Доклад Ивана Мыськива и Андрея Аверина (Digital Design): декларативный ASOC, компоненты GitLab CI, Security Gate, принятие риска в Git, SBOM для ФСТЭК России.">
+<meta property="og:url" content="https://isprasopen-2026-day-02.pikov.expert/digital-design.html">
+<meta property="og:image" content="https://isprasopen-2026-day-02.pikov.expert/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<script>(function(){var K='ispras-theme',r=document.documentElement;function n(){var h=new Date().getHours();return h>=20||h<7}function u(){var d=new Date(),h=d.getHours();if(h>=20){d.setDate(d.getDate()+1);d.setHours(7,0,0,0)}else if(h<7)d.setHours(7,0,0,0);else d.setHours(20,0,0,0);return d.getTime()}var mem=null;function m(){try{var c=JSON.parse(localStorage.getItem(K)||'null');if(c&&(c.t==='dark'||c.t==='light')&&c.u>Date.now())return c.t}catch(e){}return mem&&mem.u>Date.now()?mem.t:null}window.isprasTheme={paint:function(){r.dataset.theme=m()||(n()?'dark':'light');var b=document.getElementById('theme');if(b){var d=r.dataset.theme==='dark';b.textContent=d?'\u2600':'\u263E';b.setAttribute('aria-label',d?'Включить светлую тему':'Включить тёмную тему');b.title=b.getAttribute('aria-label')}},flip:function(){mem={t:r.dataset.theme==='dark'?'light':'dark',u:u()};try{localStorage.setItem(K,JSON.stringify(mem))}catch(e){}this.paint()}};window.isprasTheme.paint();try{if(localStorage.getItem('ispras-mode'))r.dataset.mode=localStorage.getItem('ispras-mode')}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/site.css?v=20261214b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Декларативный ASOC и AppSec-Pipeline для сотен продуктов | ИСП РАН Open 2026", "description": "Доклад Ивана Мыськива и Андрея Аверина (Digital Design): декларативный ASOC, компоненты GitLab CI, Security Gate, принятие риска в Git, SBOM для ФСТЭК России.", "inLanguage": "ru", "url": "https://isprasopen-2026-day-02.pikov.expert/digital-design.html", "image": "https://isprasopen-2026-day-02.pikov.expert/assets/og.png", "isAccessibleForFree": true, "editor": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}, "about": {"@type": "Event", "name": "Открытая конференция ИСП РАН им. В. П. Иванникова", "startDate": "2026-12-09", "endDate": "2026-12-11", "url": "https://www.isprasopen.ru/", "location": {"@type": "Place", "name": "НИТУ МИСИС", "address": "Москва"}, "organizer": {"@type": "Organization", "name": "ИСП РАН"}}, "isPartOf": {"@type": "CreativeWork", "name": "День безопасной разработки АРПП «Отечественный софт» и ИСП РАН", "url": "https://isprasopen-2026-day-02.pikov.expert/"}, "contributor": [{"@type": "Person", "name": "Иван Мыськив"}, {"@type": "Person", "name": "Андрей Аверин"}]}</script>
+<script>if(/(^|\.)pikov\.expert$/.test(location.hostname)){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(109116119,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});}</script>
+</head>
+<body id="top">
+<a class="skip" href="#main">К содержанию</a>
+<header class="bar"><div class="bar-in">
+<a class="brand" href="index.html"><img src="assets/mark.svg" width="30" height="30" alt=""><span>ИСП РАН Open 2026<small>день второй</small></span></a>
+<nav class="nav" aria-label="Выступления"><a href="opening.html">Открытие</a><a href="kaspersky.html">Сертификация и ИИ</a><a href="axiom.html">Фаззинг JDK</a><a href="diasoft.html">Вайбкодинг и РБПО</a><a href="bft.html">Реестр компонентов</a><a href="codescoring.html">Цепочки поставок 2026</a><a href="appsec.html">Цепочка поставки и ИИ</a><a href="digital-design.html" aria-current=page>Декларативный ASOC</a><a href="infowatch.html">ИИ-аудит кода</a><a href="findevsecops.html">FinDevSecOps</a><a href="ksb.html">Экономика РБПО</a></nav>
+<a class="brand-back" href="https://pikov.expert/" title="Сайт Виталия Пикова">pikov.expert</a>
+<button id="theme" type="button" aria-label="Сменить тему">☾</button>
+</div></header>
+<main id="main" class="talk">
+<div class="thead"><p class="eyebrow"><a href="index.html">Второй день</a> · выступление 8 из 11</p>
+<h1>Декларативный ASOC и AppSec-Pipeline для сотен продуктов</h1>
+<p class="who-line">Иван Мыськив, начальник отдела, и Андрей Аверин, руководитель группы, Digital Design</p>
+<p class="meta">24 слайда · около 17 мин чтения</p>
+<div class="files"><a href="files/digital-design.md" download>Текст (Markdown)</a><a href="files/digital-design-2026.pdf" download="Digital-Design-2026-Декларативный-ASOC.pdf">Презентация автора (PDF)</a></div></div>
+<section class="key" aria-labelledby="glavnoe"><h2 id="glavnoe">Главное</h2><ul><li>Уйдя от DefectDojo, команда сделала процесс декларативным: настройки и изменения хранятся в Git, который служит единой точкой правды (<a href="#ot-defectdojo-k-deklarativnosti">раздел</a>).</li><li>Три репозитория: шаблоны конвейеров (SAST, SCA, SBOM, DAST, фаззинг), декларативное описание продуктов с правилами и исключениями и собственный ASOC (<a href="#slide-123">слайд 4</a>, <a href="#tri-repozitoriya">раздел</a>).</li><li>Проверки встроены в компоненты GitLab CI для сборки, контейнеризации и деплоя: подключая сборку, разработчик сразу получает SAST, сборку образа – SCA и SBOM, деплой – DAST (<a href="#komponenty-gitlab-ci-razrabotchik-na-kryuchke">раздел</a>). При подготовленном CI подключение, по слайду, занимает пять минут (<a href="#slide-124">слайд 5</a>).</li><li>Каждый новый сканер сначала сам проверяют на уязвимости: попадались сканеры с уязвимыми пакетами (<a href="#shablony-i-upravlenie-skanerami">раздел</a>).</li><li>Продукт в конфигурации собирается из репозиториев, к нему можно привязать заказчика и версию поставки и проследить уязвимости вплоть до поставки (<a href="#biznes-linii-produkty-postavki">раздел</a>).</li><li>На слайде принятие риска оформлено правилом в Git с причиной и ответственным; действие правила можно ограничить областью, веткой, CVE и сроком (<a href="#slide-134">слайд 15</a>). В устном примере уязвимость на время вносят в false positive с обоснованием и датой: когда дата пройдёт, она снова блокирует Security Gate (<a href="#kak-soglasovat-risk">раздел</a>).</li><li>Security Gate в принудительном режиме обрывает конвейер, если уязвимостей больше допустимого; исключения, по словам Андрея Аверина, делают редко (<a href="#prinuditelnyy-rezhim">раздел</a>).</li><li>SBOM от сканеров дополняется разметкой поверхности атаки и функций безопасности и выгружается для перечней ФСТЭК России в JSON, CSV и ODT (<a href="#slide-137">слайд 18</a>).</li><li>В планах – вынести Security Gate из GitLab CI в отдельный сервис и сделать гейт для внешних зависимостей до их попадания в контур (<a href="#slide-142">слайд 23</a>, <a href="#security-gate-otdelnym-servisom">раздел</a>).</li></ul></section>
+<div class="cols">
+<aside class="toc" id="toc"><details open><summary>Содержание</summary><ol><li class="h2"><a href="#sotni-produktov-v-odnom-konture">Сотни продуктов в одном контуре</a></li><li class="h3"><a href="#ot-defectdojo-k-deklarativnosti">От DefectDojo к декларативности</a></li><li class="h2"><a href="#kak-eto-ustroeno">Как это устроено</a></li><li class="h3"><a href="#tri-repozitoriya">Три репозитория</a></li><li class="h3"><a href="#komponenty-gitlab-ci-razrabotchik-na-kryuchke">Компоненты GitLab CI: разработчик на крючке</a></li><li class="h3"><a href="#paketnyy-fayrvol">Пакетный файрвол</a></li><li class="h3"><a href="#shablony-i-upravlenie-skanerami">Шаблоны и управление сканерами</a></li><li class="h2"><a href="#vsya-konfiguraciya-v-git">Вся конфигурация в Git</a></li><li class="h3"><a href="#biznes-linii-produkty-postavki">Бизнес-линии, продукты, поставки</a></li><li class="h3"><a href="#gruppy-i-pasport-repozitoriya">Группы и паспорт репозитория</a></li><li class="h3"><a href="#zadachi-v-trekere-i-merge-request-ot-razrabotchikov">Задачи в трекере и merge request от разработчиков</a></li><li class="h3"><a href="#kak-soglasovat-risk">Как согласовать риск</a></li><li class="h2"><a href="#security-gate-i-sbom-dlya-fstek-rossii">Security Gate и SBOM для ФСТЭК России</a></li><li class="h3"><a href="#prinuditelnyy-rezhim">Принудительный режим</a></li><li class="h3"><a href="#sbom-dlya-perechney-fstek-rossii">SBOM для перечней ФСТЭК России</a></li><li class="h3"><a href="#kto-gde-rabotaet">Кто где работает</a></li><li class="h2"><a href="#itogi-i-plany">Итоги и планы</a></li><li class="h3"><a href="#security-gate-otdelnym-servisom">Security Gate – отдельным сервисом</a></li><li class="h2"><a href="#vopros-veduschego">Вопрос ведущего</a></li><li class="h3"><a href="#pereryv">Перерыв</a></li></ol></details></aside>
+<article class="text"><div class="modes" role="group" aria-label="Что показывать"><button type="button" data-m="all">Слайды и речь</button><button type="button" data-m="slides">Только слайды</button><button type="button" data-m="text">Только речь</button></div>
+<h2 id="sotni-produktov-v-odnom-konture">Сотни продуктов в одном контуре<a class="anc" href="#sotni-produktov-v-odnom-konture" aria-label="Ссылка на раздел">#</a></h2>
+<p class="say turn"><b class="who">Роман Карпов</b> Следующий доклад как раз об этом: как организовать такую работу в промышленном масштабе.</p>
+<p class="say">Коллеги, представьте, что у вас несколько сотен продуктов, разные команды, разные стеки, языки программирования, и всё это необходимо объединить в единый, управляемый и безопасный контур. Задача, думаю, знакома, особенно большим организациям, как в первом докладе «Лаборатории Касперского»: наверняка у них такой опыт тоже есть. Но сейчас об этом нам расскажут Иван Мыськив, начальник отдела, и Андрей Аверин, руководитель группы, компания Digital Design. Коллеги, очень интересно услышать про ваш опыт.</p>
+<figure class="slide" id="slide-120">
+<button class="zoom" type="button" data-src="slides/120.webp" data-title="Слайд 1 из 24. Декларативный ASOC и AppSec-Pipeline" aria-label="Открыть слайд 1 крупно"><img src="slides/120.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Титульный слайд Digital Design на тёмном фоне: название доклада и цепочка из трёх этапов"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-120">Слайд 1 из 24</a> <b>Декларативный ASOC и AppSec-Pipeline</b></p><p>Титульный слайд доклада Центра информационной безопасности Digital Design «Декларативный ASOC и AppSec-Pipeline» с подзаголовком «Для сотен продуктов». Внизу цепочка: проверки в CI, политики в Git, решение о выпуске.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p><strong>DIGITAL DESIGN</strong> | Центр информационной безопасности</p>
+<p class="st-h">Декларативный ASOC и AppSec-Pipeline</p>
+<p>Для сотен продуктов</p>
+<p>Проверки в CI – Политики в Git – Решение о выпуске</p></div></details><a href="files/digital-design-2026.pdf#page=1">Страница 1 презентации (PDF)</a></div></figcaption>
+</figure>
+<figure class="slide" id="slide-121">
+<button class="zoom" type="button" data-src="slides/121.webp" data-title="Слайд 2 из 24. Кто мы и план доклада" aria-label="Открыть слайд 2 крупно"><img src="slides/121.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Слайд с именами и должностями двух авторов и планом доклада из трёх частей"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-121">Слайд 2 из 24</a> <b>Кто мы и план доклада</b></p><p>Авторы: Иван Мыськив, начальник отдела, и Андрей Аверин, руководитель группы (Центр информационной безопасности Digital Design). План из трёх частей: проблемы, которые были; как реализовали; что получили и что дальше.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p><strong>DIGITAL DESIGN</strong> | Центр информационной безопасности</p>
+<p><strong>Кто мы?</strong></p>
+<ul><li>Мыськив Иван – Начальник отдела</li><li>Аверин Андрей – Руководитель группы</li></ul>
+<p><strong>Краткий План:</strong></p>
+<p>Проблемы которые были – Как реализовали – Что получили и что дальше</p></div></details><a href="files/digital-design-2026.pdf#page=2">Страница 2 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say turn" id="p1"><b class="who">Иван Мыськив</b> Добрый день ещё раз. Меня зовут Иван Мыськив, я начальник отдела Центра информационной безопасности у нас в компании и руководитель DevOps- и DevSecOps-инженеров. Со мной сегодня мой коллега Андрей Аверин.</p>
+<p class="say turn"><b class="who">Андрей Аверин</b> Всем добрый день.</p>
+<p class="say turn"><b class="who">Иван Мыськив</b> Он руководитель группы DevOps-инженеров в нашей компании.</p>
+<p class="say">Мы достаточно большая компания-разработчик. У нас огромное количество различных продуктов: от систем электронного документооборота до кадрового электронного документооборота. Но при этом у нас есть ещё достаточно большой пласт заказчиков заказной разработки, где могут быть самые различные пожелания: мы хотим веб-сайт, мы хотим отдельную систему, автоматизацию, мы хотим накрутить туда LLM, ИИ-агентов и всё-всё-всё. Соответственно, разные стеки фреймворков, архитектурные решения, технологии и процессы. Нам необходимо со стороны ИБ это как-то контролировать, выстраивать процессы безопасной разработки.</p>
+<h3 id="ot-defectdojo-k-deklarativnosti">От DefectDojo к декларативности<a class="anc" href="#ot-defectdojo-k-deklarativnosti" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-122">
+<button class="zoom" type="button" data-src="slides/122.webp" data-title="Слайд 3 из 24. Почему пришлось менять процесс" aria-label="Открыть слайд 3 крупно"><img src="slides/122.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Таблица из трёх проблем прежнего процесса проверок и строка-замечание о DefectDojo"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-122">Слайд 3 из 24</a> <b>Почему пришлось менять процесс</b></p><p>Причины перехода от разрозненных проверок с DefectDojo к единому маршруту от коммита до решения в CI: проверки разошлись между командами, контекст отчётов теряется, решения трудно повторить. Отдельной строкой о DefectDojo: «InternalError», интерфейс переусложнён.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Почему пришлось менять процесс</p>
+<p>От разрозненных проверок с DefectDojo к единому маршруту от коммита до решения в CI.</p>
+<div class="tw"><table><thead><tr><th scope="col">Проблема</th><th scope="col">Описание</th></tr></thead><tbody>
+<tr><td><strong>Проверки разошлись</strong></td><td>Команды поддерживают свои настройки, версии и условия запуска. Разные CI/CD и скрипты проверок</td></tr>
+<tr><td><strong>Контекст теряется</strong></td><td>Отчёт приходится вручную связывать с продуктом, веткой и изменением. Обсуждения и результаты всегда теряются</td></tr>
+<tr><td><strong>Решения трудно повторить</strong></td><td>Отдельная обработка отчётов и ручная приоритезация растут вместе с числом проектов.</td></tr>
+</tbody></table></div>
+<p><em>DefectDojo=InternalError/UI Переусложнен</em></p>
+<p>Центр информационной безопасности · 02 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=3">Страница 3 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p2">Когда мы изначально задумывались об этом процессе, мы, как, наверное, многие компании или команды, начинали рассматривать решения, которые есть на рынке или в open source. И, как многие, наверное, пришли к такой системе, как DefectDojo. Много говорить про неё не буду: про неё достаточно много рассказывают на различных конференциях и вебинарах, и, на самом деле, отзывы не такие лестные.</p>
+<p class="say">Мы тоже с этим столкнулись и начали думать, как централизовать этот процесс, сделать его единым. При этом он должен быть простым, лёгким и понятным для разработчиков и не сильно нагружать их, чтобы начать сканирование или проводить процессы безопасной разработки в компании.</p>
+<p class="say">И мы пришли к решению именно декларативности, потому что мы работаем в Git и хотим видеть и изменения этого процесса, и его настройку, и то, как всё это конфигурируется. При этом мы все вместе с разработчиками сидим в Git, и хотелось сделать его для нас единой точкой правды. Начали в первую очередь с самого AppSec: с обвязки и с инструментов, которые у нас используются. И тут я передам слово Андрею, который расскажет подробнее уже про отдельные процессы.</p>
+<h2 id="kak-eto-ustroeno">Как это устроено<a class="anc" href="#kak-eto-ustroeno" aria-label="Ссылка на раздел">#</a></h2>
+<h3 id="tri-repozitoriya">Три репозитория<a class="anc" href="#tri-repozitoriya" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-123">
+<button class="zoom" type="button" data-src="slides/123.webp" data-title="Слайд 4 из 24. Три репозитория, один процесс" aria-label="Открыть слайд 4 крупно"><img src="slides/123.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Три колонки: два репозитория Git и сервис ASOC с логотипом кабана; внизу цепочка из четырёх шагов"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-123">Слайд 4 из 24</a> <b>Три репозитория, один процесс</b></p><p>Процесс строится на трёх компонентах: appsec-pipeline запускает проверки AppSec (шаблоны CI, сканеры, отправка отчётов), asoc-configs хранит конфигурацию ASOC (области действия, настройки гейта, обработка находок), asoc* выполняет обработку, правила, отчёты и SecGate. Цепочка: коммит, проверки AppSec и SBOM, находки и правила, результат в Git и ASOC.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Три репозитория, один процесс</p>
+<div class="tw"><table><thead><tr><th scope="col"><code>appsec-pipeline</code> (значок Git)</th><th scope="col"><code>asoc-configs</code> (значок Git)</th><th scope="col"><code>asoc*</code> (логотип: голова кабана)</th></tr></thead><tbody>
+<tr><td><strong>Запускает проверки AppSec</strong></td><td><strong>Хранит всю конфигурацию ASOC</strong></td><td><strong>Обработка, правила, отчеты, SecGate, и др.</strong></td></tr>
+<tr><td>Шаблоны CI, сканеры и отправка отчётов.</td><td>Области действия, настройки гейта и обработка находок.</td><td>Контекст, приоритеты, статусы и решение для CI.</td></tr>
+</tbody></table></div>
+<p>Коммит в репозиторий – Проверки AppSec и SBOM – Находки и правила / Исходные отчеты – Результат в Git и ASOC</p>
+<p>Центр информационной безопасности · 03 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=4">Страница 4 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say turn" id="p3"><b class="who">Андрей Аверин</b> У нас было несколько вариантов архитектуры, она до сих пор развивается, мы стараемся её улучшать. Расскажу о текущем варианте и о том, как он построен.</p>
+<p class="say">У нас есть три основных репозитория. Первый – это набор правил, по сути набор шаблонных YAML-файлов для GitLab CI, в которых содержится несколько вариантов пайплайнов: SAST-сканирование, SCA-сканирование, получение SBOM, DAST и фаззинг. Второй – это декларативное описание репозиториев продуктов и различного ПО, которое разрабатывает наша компания. В нём мы храним все правила, принятые риски, исключения и всё, что связано с дополнительными настройками. И третий наш репозиторий – это репозиторий нашего собственного ASOC, где мы его разрабатываем: проверяем различные теории, тестируем новые модули и экспериментируем.</p>
+<h3 id="komponenty-gitlab-ci-razrabotchik-na-kryuchke">Компоненты GitLab CI: разработчик на крючке<a class="anc" href="#komponenty-gitlab-ci-razrabotchik-na-kryuchke" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-124">
+<button class="zoom" type="button" data-src="slides/124.webp" data-title="Слайд 5 из 24. Подключение через четыре строки CI" aria-label="Открыть слайд 5 крупно"><img src="slides/124.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Два блока YAML для .gitlab-ci.yml: подключение общего шаблона AppSec и компонента проверки образов; справа пояснение"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-124">Слайд 5 из 24</a> <b>Подключение через четыре строки CI</b></p><p>Проверки подключаются блоком include из четырёх строк в .gitlab-ci.yml репозитория (проект, ветка и файл шаблона SAST/SCA/DAST/Fuzz) либо через компонент GitLab CI для образов. Включённый SecGate связывается с выпуском через зависимость jobs; при подготовленном CI подключение занимает пять минут.</p><p class="warn"><b>Примечание.</b> В строке file закрывающая кавычка типографская (’), а не прямая: такой YAML не разберётся.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Подключение через четыре строки CI</p>
+<p>Блок подключения в .gitlab-ci.yml репозитория</p>
+<pre tabindex="0"><code># .gitlab-ci.yml
+include:
+  - project: &#x27;$APPSEC_PROJECT&#x27;
+    ref: &#x27;$APPSEC_BRANCH&#x27;
+    file: &#x27;$APPSEC_FILE’ #SAST/SCA/DAST/Fuzz</code></pre>
+<pre tabindex="0"><code>include: #Images
+  - component: $CI_SERVER_FQDN/build/pipeline@&lt;component_version&gt;
+    inputs:
+      services: [ service1, service2, service3 ]</code></pre>
+<p>Пять минут — для подключения при подготовленном CI.</p>
+<p><strong>Готовый CI и компоненты</strong></p>
+<p>Команда использует общий шаблон или компоненты в которых уже встроены все проверки</p>
+<p>Включенный SecGate связываем с выпуском через зависимость jobs.</p>
+<p>Центр информационной безопасности · 04 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=5">Страница 5 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p4">Следующая тема: как то, что было на предыдущем слайде, подключается в конечные репозитории, где идёт разработка конкретного ПО компании. На первом скриншоте, который повыше, видно, как подключить в нашем пайплайне конкретное сканирование. Это может быть, как я уже сказал, SAST, SCA, DAST, фаззинг.</p>
+<p class="say">А ниже – то, что мы получили в рамках построения процессов РБПО. Это уже не просто компонент конкретного сканирования, а, например, компонент сборки ПО. Как ранее сказал Иван, в нашей компании целый зоопарк технологий, и никто не знает, когда этот зоопарк перестанет расти. Скорее всего, никогда, с учётом того, что ИИшка теперь может написать целый язык программирования за вечер и за очень много токенов. Так вот, для каждого языка программирования, для каждого фреймворка, который мы используем, мы постарались собрать собственный компонент GitLab CI.</p>
+<p class="say">С таким компонентом было довольно легко заманить разработчиков, которые пишут конечное ПО, в ловушку. Как это получилось? Есть разработчик, он пилит своё приложение. Например, после работы захотел попилить свой проектик, чтобы потом похвастаться перед коллегами. Но он также хочет настроить для него процесс CI/CD и, конечно же, подключить туда РБПО, DevSecOps и так далее. И мы ему говорим: «Дорогой наш товарищ разработчик, вот готовый компонент. Приходи к нам, пользуйся, всё уже сделано за тебя. Максимум подключи себе вот этот скриптик, чтобы обеспечить саму сборку». Разработчик довольный идёт, подключает компонент – и бац, мы сразу же подсаживаем его на крючок: сразу подключаем SAST-сканирование.</p>
+<p class="say">Потом этот разработчик, получив готовую сборку своего приложения, хочет его контейнеризовать, потому что это правильно. Объяснять сейчас не буду, все и так прекрасно понимают. И мы говорим разработчику: «Дорогой товарищ, а у нас уже есть и компонент для сборки образа. Есть пропатченный Kaniko, один из форков, естественно, не старая неподдерживаемая версия. Есть Buildah, есть BuildKit, который работает в режиме rootless. Что хочешь, то и бери». Разработчик берёт, подключает этот компонент, и получается, что мы второй раз подсадили его на крючок. SCA-сканирование уже проверяет его образ на наличие уязвимых компонентов и всего остального, что может проверить SCA. А мы заранее получаем готовый SBOM в нашу ASOC-платформу и можем впоследствии указать разработчику, что не стоит использовать устаревшие компоненты, да и вообще пора бы следить за безопасностью.</p>
+<p class="say">Дальше ПО, которое разрабатывается, должно каким-то образом попасть в Kubernetes-кластер или на сервер, чтобы развернуться, например, в Docker Compose. Для этого мы используем компоненты для деплоя: деплой по SSH, деплой с помощью Helm в Kubernetes. И туда мы уже подключаем компонент DAST: разработчику остаётся только вписать адрес стенда и, если требуется, учётные данные, и мы будем тестировать этот стенд инструментами DAST.</p>
+<p class="say">Так мы получаем удобство и для разработчика, и для ИБ. Почему это удобно разработчику, понятно: ему больше не нужно запариваться. В крайнем случае он может попросить агента: «Сделай мне, пожалуйста, на основе нашей библиотеки пайплайн, составленный по кирпичикам». А мы сразу получаем наблюдаемость за всем, что происходит у нас в контуре.</p>
+<h3 id="paketnyy-fayrvol">Пакетный файрвол<a class="anc" href="#paketnyy-fayrvol" aria-label="Ссылка на раздел">#</a></h3>
+<p class="say">Конечно, этот процесс пока не идеален, мы его ещё отлаживаем. От подключения конкретного сканирования, как на первом скриншоте, мы в целом планируем уйти – например, в процессе SCA. Сейчас мы разрабатываем собственный пакетный файрвол. В нём мы планируем сделать карантинную зону для всего, что заливается в наше хранилище репозиториев, как извне, так и изнутри, и проверять компоненты ещё до того, как они попадут в репозиторий. К сожалению, это не всегда происходит так быстро, но пилотные внедрения показали, что кое-что всё-таки не стоит пропускать.</p>
+<h3 id="shablony-i-upravlenie-skanerami">Шаблоны и управление сканерами<a class="anc" href="#shablony-i-upravlenie-skanerami" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-125">
+<button class="zoom" type="button" data-src="slides/125.webp" data-title="Слайд 6 из 24. Способы подключить проверки" aria-label="Открыть слайд 6 крупно"><img src="slides/125.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Таблица из четырёх строк: вид проверки, шаблон CI и объект проверки"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-125">Слайд 6 из 24</a> <b>Способы подключить проверки</b></p><p>Четыре вида проверок со своими шаблонами CI: SAST (trigger-sast.yml) – исходный код, зависимости и SBOM; Images (trigger-sca.yml) – образ image:tag из хранилища артефактов; DAST (trigger-dast.yml) – запущенный стенд с параметрами доступа из хранилища секретов; Fuzz (trigger-fuzz.yml) – интерфейс и подготовленный fuzz harness. Весь перечень инструментов, версий, настроек и правил хранится в одном месте.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Способы подключить проверки</p>
+<p>Весь перечень инструментов/версий/настроек и правил для инструментов в едином месте</p>
+<div class="tw"><table><thead><tr><th scope="col">Проверка</th><th scope="col">Шаблон CI</th><th scope="col">Что проверяем</th></tr></thead><tbody>
+<tr><td><strong>SAST</strong></td><td>trigger-sast.yml</td><td>Исходный код и зависимости проекта. SBOM</td></tr>
+<tr><td><strong>Images</strong></td><td>trigger-sca.yml</td><td>Образ <code>image:tag</code> из хранилища артефактов. (список через матрицу)</td></tr>
+<tr><td><strong>DAST</strong></td><td>trigger-dast.yml</td><td>Запущенный стенд. Адрес и параметры доступа берём из хранилища секретов. (список через матрицу)</td></tr>
+<tr><td><strong>Fuzz</strong></td><td>trigger-fuzz.yml</td><td>Интерфейс ПА и подготовленный fuzz harness.</td></tr>
+</tbody></table></div>
+<p>Центр информационной безопасности · 05 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=6">Страница 6 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p5">Как подключаются проверки, я уже сказал. Здесь немного углублюсь в то, как это реализовано в GitLab CI/CD, – возможно, кому-то будет полезно. У нас есть основные файлы, которые мы подключаем в продуктовый репозиторий, и эти файлы уже в репозитории нашего AppSec-пайплайна запускают конкретные проверки. У нас есть Jinja-файлы, которые шаблонизируются прямо во время выполнения пайплайна и подключают нужные сканеры. Таким образом мы получаем пайплайн, который можем шаблонизировать как захотим.</p>
+<p class="say">Если есть конкретный проект, к которому по какой-то причине никак невозможно применить один из сканеров, мы просто отключаем его в конфигурации этого проекта или группы проектов. Точно так же можем подключить новые сканеры – для тестирования или чтобы выполнить какие-то задачи по дополнительному сбору информации или по сравнению сканеров между собой. Потому что большое количество сканеров – это тоже не всегда хорошо. Во-первых, это конфликт результатов. Во-вторых, это периодическое растягивание времени пайплайна, а время на самом деле довольно ценно.</p>
+<figure class="slide" id="slide-126">
+<button class="zoom" type="button" data-src="slides/126.webp" data-title="Слайд 7 из 24. Централизованное управление сканерами" aria-label="Открыть слайд 7 крупно"><img src="slides/126.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Три колонки: общий шаблон, профиль, дочерний CI; внизу цепочка: исходники, образы, приложения, отчёты"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-126">Слайд 7 из 24</a> <b>Централизованное управление сканерами</b></p><p>Управление сканерами в три слоя: общий шаблон фиксирует версии, конфигурации и правила сканеров; профиль выбирает инструменты для группы, репозитория или ветки; дочерний CI запускает проверки, Jinja включает нужные jobs в пайплайн. Состав проверок меняется в профиле, точка подключения у проекта остаётся общей.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Централизованное управление сканерами</p>
+<p>Состав проверок меняется в профиле. У проекта сохраняется общая точка подключения.</p>
+<div class="tw"><table><thead><tr><th scope="col"><code>Общий шаблон</code></th><th scope="col"><code>Профиль</code></th><th scope="col"><code>Дочерний CI</code></th></tr></thead><tbody>
+<tr><td><strong>Фиксирует параметры</strong></td><td><strong>Выбирает инструменты</strong></td><td><strong>Запускает проверки</strong></td></tr>
+<tr><td>Версии, конфигурации и правила сканеров.</td><td>Настройки группы, репозитория или конкретной ветки.</td><td>Jinja включает нужные jobs в пайплайн.</td></tr>
+</tbody></table></div>
+<p>Исходники – Образы – Приложения – Отчеты</p>
+<p>Центр информационной безопасности · 06 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=7">Страница 7 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p6">Теперь о централизованном управлении сканерами. Сейчас каждый сканер, который мы внедряем, прежде всего сам проходит проверку на информационную безопасность, потому что нам периодически попадались сканеры, которые содержали уязвимые пакеты. После того как мы проверили сканер на уязвимости, начинаем его пилотирование: проверяем на различных языках программирования, если он поддерживает мультиязычность, проверяем, какие находки он может выявить, и после этого коллегиально решаем, готовы ли мы его внедрить. А потом уже в опытной эксплуатации смотрим, нравится он нам или нет, устраивают ли нас его результаты.</p>
+<figure class="slide" id="slide-127">
+<button class="zoom" type="button" data-src="slides/127.webp" data-title="Слайд 8 из 24. Что видно в выводе GitLab CI" aria-label="Открыть слайд 8 крупно"><img src="slides/127.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Три снимка терминала: таблица находок по критичности, статус SecGate и распределение находок по статусам"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-127">Слайд 8 из 24</a> <b>Что видно в выводе GitLab CI</b></p><p>Пример вывода GitLab CI с пройденным SecGate: 34 находки (critical 0, high 0, medium 4, low 10, info 20) при ограничениях critical 0 и high 200, risk_score 1.47059; SecGate включён, статус passed, оценены типы сканеров sast, sca, secrets, iac. По статусам: recurrent 27, reopened 7, остальные 0. Сводка видна в логе CI, для разбора есть выгрузка и комментарий к MR, отчёт в CSV/Excel сохраняется в артефактах.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Что видно в выводе GitLab CI</p>
+<p>Пример CI с пройденным SecGate</p>
+<p><strong>Общий список уязвимостей</strong></p>
+<p><code>-- Findings (ограничения)</code></p>
+<div class="tw"><table><thead><tr><th scope="col">КРИТИЧНОСТЬ</th><th scope="col">ЗНАЧЕНИЕ</th><th scope="col">ОГРАНИЧЕНИЕ</th></tr></thead><tbody>
+<tr><td>critical</td><td>0</td><td>0</td></tr>
+<tr><td>high</td><td>0</td><td>200</td></tr>
+<tr><td>medium</td><td>4</td><td>-1</td></tr>
+<tr><td>low</td><td>10</td><td>-1</td></tr>
+<tr><td>info</td><td>20</td><td>-1</td></tr>
+<tr><td>Всего</td><td>34</td><td>-1</td></tr>
+<tr><td>risk_score</td><td>1.47059</td><td>-1</td></tr>
+</tbody></table></div>
+<p><strong>Контроль SecGate</strong></p>
+<p><code>-- Security Gate Status</code></p>
+<div class="tw"><table><thead><tr><th scope="col">ПОЛЕ</th><th scope="col">ЗНАЧЕНИЕ</th></tr></thead><tbody>
+<tr><td>security_gate_enabled</td><td>true</td></tr>
+<tr><td>status</td><td>passed</td></tr>
+<tr><td>message</td><td>Security gate passed</td></tr>
+<tr><td>evaluated_scanner_types</td><td>sast,sca,secrets,iac</td></tr>
+</tbody></table></div>
+<p><strong>Статусы по уязвимостям</strong></p>
+<p><code>-- Gate findings by status</code></p>
+<div class="tw"><table><thead><tr><th scope="col">СТАТУС</th><th scope="col">КОЛИЧЕСТВО</th></tr></thead><tbody>
+<tr><td>new</td><td>0</td></tr>
+<tr><td>recurrent</td><td>27</td></tr>
+<tr><td>reopened</td><td>7</td></tr>
+<tr><td>confirmed</td><td>0</td></tr>
+<tr><td>risk-accepted</td><td>0</td></tr>
+<tr><td>fixed</td><td>0</td></tr>
+<tr><td>false-positive</td><td>0</td></tr>
+<tr><td>excluded</td><td>0</td></tr>
+<tr><td>Всего</td><td>34</td></tr>
+</tbody></table></div>
+<p>Сводка и решение видны в логе CI. Для подробного разбора есть выгрузка и комментарий к MR. Отчет в CSV/Excel в артефактов для быстрого доступа</p>
+<p>Центр информационной безопасности · 07 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=8">Страница 8 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p7">И последнее, перед тем как я верну микрофон Ивану, – то, что мы видим в GitLab CI. На самом деле GitLab CI – лишь один из интерфейсов, в которых мы показываем разработчикам, что они там вообще напрограммировали. Здесь мы выводим результаты сканирования по количеству уязвимостей, результаты по Security Gate и результаты по Security Gate в части превышений. Готов снова передать слово Ивану.</p>
+<h2 id="vsya-konfiguraciya-v-git">Вся конфигурация в Git<a class="anc" href="#vsya-konfiguraciya-v-git" aria-label="Ссылка на раздел">#</a></h2>
+<h3 id="biznes-linii-produkty-postavki">Бизнес-линии, продукты, поставки<a class="anc" href="#biznes-linii-produkty-postavki" aria-label="Ссылка на раздел">#</a></h3>
+<p class="say turn"><b class="who">Иван Мыськив</b> Спасибо. Андрей уже рассказал про декларативность настройки всего этого AppSec-пайплайна. Но мы ещё и весь процесс работы с триажем, с уязвимостями, с проектами и продуктами тоже ведём, условно, в GitLab. У нас по крайней мере GitLab, но это может быть и любая другая Git-система.</p>
+<figure class="slide" id="slide-128">
+<button class="zoom" type="button" data-src="slides/128.webp" data-title="Слайд 9 из 24. Структура GitOps" aria-label="Открыть слайд 9 крупно"><img src="slides/128.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Дерево каталогов манифестов asoc-configs для пространства acme и пояснения к логическим блокам"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-128">Слайд 9 из 24</a> <b>Структура GitOps</b></p><p>Структура репозитория asoc-configs: в пространстве acme лежат namespace.yaml, каталоги customers, rules, repositories/platform (group.yaml, правила, репозиторий payments-api с repository.yaml, ветками и шаблоном задач) и products/platform/payments-api. Логические блоки: namespace – команда или подразделение, group – общие настройки поддерева, repositories – код и ветки, products – состав и правила продукта.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Структура GitOps</p>
+<p><code>asoc-configs</code> и структура репозитория ASOC</p>
+<p>Дерево манифестов</p>
+<pre tabindex="0"><code>acme/
+├── namespace.yaml
+├── customers/
+├── rules/
+├── repositories/platform/
+│   ├── group.yaml
+│   ├── rules/
+│   └── payments-api/
+│       ├── repository.yaml
+│       ├── branches/branches.yaml
+│       ├── issues/ticket.yaml
+│       └── rules/
+└── products/platform/payments-api/
+    ├── product.yaml
+    ├── rules/
+    └── sbom-certs-configs/</code></pre>
+<p><strong>Логические блоки директорий</strong></p>
+<ul><li><code>namespace</code> — команда или подразделение.</li><li><code>group</code> — общие настройки поддерева.</li><li><code>repositories/</code> — код и ветки.</li><li><code>products/</code> — состав и правила продукта.</li><li>…..</li></ul>
+<p>Центр информационной безопасности · 08 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=9">Страница 9 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p8">Суть в том, что мы описываем всё просто в репозитории. У нас есть основная, корневая группа – для нас это сущность, называемая бизнес-линией: отдельная команда, отдельная продуктовая команда или, условно, какой-то заказчик, для которого ведётся заказная разработка. В рамках этого namespace, этой группы мы можем задавать различные конфигурации: от настроек репозиториев до объединения репозиториев в продукт. Продукт может состоять из десятков репозиториев, а то и из нескольких сотен, если это какая-то большая микросервисная архитектура.</p>
+<p class="say">В конфигурации конкретного продукта мы можем объединить перечень репозиториев и получить так называемый продукт, чтобы видеть уязвимости, все зависимости, все компоненты, все SBOM именно в рамках этого продукта. Тем самым мы отслеживаем весь жизненный цикл: от репозитория до конечного продукта и даже до поставки заказчику. Потому что в этой конфигурации можно привязать и конкретного заказчика, которому мы передаём продукт, или конкретного пользователя: какой продукт и какой версии. Мы видим весь этот цикл и можем отследить все уязвимости – где они находятся, в каких версиях, – чтобы уже детальнее и глубже их изучать и реагировать на них.</p>
+<h3 id="gruppy-i-pasport-repozitoriya">Группы и паспорт репозитория<a class="anc" href="#gruppy-i-pasport-repozitoriya" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-129">
+<button class="zoom" type="button" data-src="slides/129.webp" data-title="Слайд 10 из 24. Общая политика в group.yaml" aria-label="Открыть слайд 10 крупно"><img src="slides/129.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Манифест group.yaml группы platform в YAML и пояснения о наследовании настроек"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-129">Слайд 10 из 24</a> <b>Общая политика в group.yaml</b></p><p>Манифест Group (apiVersion asoc.v1) для группы platform в пространстве acme включает SecGate (security_gate: true) и порог severity_threshold: high для задач. При синхронизации ASOC применяет настройки групп от родительской к вложенной, репозиторий может их переопределить; флаг SecGate задаётся для namespace, repo, product или branch.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Общая политика в group.yaml</p>
+<pre tabindex="0"><code># repositories/platform/group.yaml
+apiVersion: asoc.v1
+kind: Group
+metadata:
+  name: platform
+  namespace: acme
+spec:
+  security_gate: true
+  asoc_config:
+    issues:
+      severity_threshold: high</code></pre>
+<p><strong>Нужна группа с несколькими репозиториями?</strong></p>
+<p>При синхронизации ASOC применяет настройки групп от родительской к вложенной.</p>
+<p>Репозиторий может переопределить параметры группы.</p>
+<p>Флаг SecGate можно задать для <code>namespace/repo/product/branch</code></p>
+<p>Центр информационной безопасности · 09 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=10">Страница 10 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p9">Также для удобства разработчика мы сделали различные конфигурации. К примеру, группа, которая может объединять перечень репозиториев, чтобы настраивать правила сразу на несколько из них: скажем, Security Gate на десяток вложенных репозиториев. Просто для удобства: чтобы можно было заранее настроить на одну группу, в которую входит десяток репозиториев, Security Gate или правила исключений и false positive.</p>
+<figure class="slide" id="slide-130">
+<button class="zoom" type="button" data-src="slides/130.webp" data-title="Слайд 11 из 24. Настройки одного репозитория" aria-label="Открыть слайд 11 крупно"><img src="slides/130.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Фрагмент spec из repository.yaml: языки, SLA, задачи Jira и пороги SecGate; справа пояснения"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-130">Слайд 11 из 24</a> <b>Настройки одного репозитория</b></p><p>В repository.yaml заданы языки Go и TypeScript, SLA (critical – 3, high – 14, отсчёт open_risk), задачи в Jira (проект SEC, тип Task, ручное создание) и пороги SecGate: для кода (sast, secrets) и образа 0 критических находок, для DAST не более двух High.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Настройки одного репозитория</p>
+<pre tabindex="0"><code># repository.yaml · spec
+spec:
+  languages: [Go, TypeScript]
+  security_gate: true
+  asoc_config:
+    sla:
+      critical: 3
+      high: 14
+      clock: open_risk
+    issues:
+      tracker: jira
+      issue_enabled: true
+      create_mode: manual
+      jira: {project_key: SEC, issue_type: Task}
+    security_gate:
+      planes:
+        code:  {scanner_types: [sast, secrets], max_critical: 0}
+        image: {max_critical: 0}
+        dast:  {max_high: 2}</code></pre>
+<p><strong>Области SecGate DAST/SAST/Images</strong></p>
+<p>Код и образ допускают 0 критических находок. DAST допускает до двух High.</p>
+<p>Также:</p>
+<ul><li>languages описывает ЯП репозитория</li><li>SLA задаёт сроки</li><li>issues управляет задачами.</li></ul>
+<p>Центр информационной безопасности · 10 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=11">Страница 11 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p10">Так же описывается и сам репозиторий. Он состоит из различных конфигураций, различных полей: настройка Security Gate, настройка создания задач в Jira или любом трекере, Security Gate с контролем количества уязвимостей – critical, high, различных severity. И дополнительно перечень языков программирования: он автоматически обновляется, если было привнесено что-то новое. Сканеры, которые используются у нас в AppSec-пайплайне, используют эту информацию, чтобы подбирать правила сканирования для этих репозиториев. По сути, для нас это даже паспорт ПО: мы видим всю инвентаризацию и можем определить, что продукт состоит из таких-то репозиториев, и получить его паспорт, его общий, скажем так, уровень качества.</p>
+<h3 id="zadachi-v-trekere-i-merge-request-ot-razrabotchikov">Задачи в трекере и merge request от разработчиков<a class="anc" href="#zadachi-v-trekere-i-merge-request-ot-razrabotchikov" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-131">
+<button class="zoom" type="button" data-src="slides/131.webp" data-title="Слайд 12 из 24. Как шаблон становится задачей Jira" aria-label="Открыть слайд 12 крупно"><img src="slides/131.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Шаблон IssueTicket в YAML и пример получившейся задачи Jira SEC-42 о возможном делении на ноль"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-131">Слайд 12 из 24</a> <b>Как шаблон становится задачей Jira</b></p><p>Шаблон IssueTicket jira-appsec (issues/ticket.yaml) задаёт заголовок, описание и метки задачи через подстановки {{…}}; пример результата – задача SEC-42 типа Task «[SAST] Возможное деление на ноль» в репозитории platform/payments-api, ветка main, критичность high, сканер opengrep. Тип задачи задаётся в issues.jira.issue_type, шаблон – на уровне namespace, группы или репозитория.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Как шаблон становится Jira Task</p>
+<pre tabindex="0"><code># issues/ticket.yaml
+apiVersion: asoc.v1
+kind: IssueTicket
+metadata:
+  name: jira-appsec
+spec:
+  title: &quot;[{{scanner_type}}] {{title}}&quot;
+  findings: append
+  description: |
+    *Репозиторий:* {{repository}}
+    *Ветка:* {{branch}}
+    *Критичность:* {{severity}}
+    *Сканер:* {{scanner_name}}
+  labels: [appsec, &quot;{{severity}}&quot;]</code></pre>
+<p>Шаблон можно задать на уровне namespace, группы или репозитория.</p>
+<p><strong>SEC- 42 · Task</strong></p>
+<p>[SAST] Возможное деление на ноль</p>
+<ul><li><strong>Репозиторий:</strong> <code>platform/payments-api</code></li><li><strong>Ветка:</strong> <code>main</code></li><li><strong>Критичность:</strong> <code>high</code></li><li><strong>Сканер:</strong> <code>opengrep</code></li></ul>
+<p>ASOC добавляет данные и ссылку.</p>
+<p>Тип Task задаётся в <code>issues.jira.issue_type</code>.</p>
+<p>Центр информационной безопасности · 11 / 24</p></div></details><a href="files/digital-design-2026.pdf#page=12">Страница 12 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p11">Создание задач тоже настраивается декларативно. Для разных групп, бизнес-линий или команд можно настроить уведомления так, как они хотят их получать. Это может быть Jira, может быть тот же GitLab Issues. Команды сами, как хотят, заранее настраивают и описывают шаблон, мы его подтверждаем, и они им пользуются.</p>
+<figure class="slide" id="slide-132">
+<button class="zoom" type="button" data-src="slides/132.webp" data-title="Слайд 13 из 24. Декларативный ASOC и API" aria-label="Открыть слайд 13 крупно"><img src="slides/132.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Таблица из четырёх строк: «Правила и настройки», «Отчётность», «Инвентаризация», «Задачи» с пояснениями"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-132">Слайд 13 из 24</a> <b>Декларативный ASOC и API</b></p><p>Четыре области декларативного ASOC: репозиторий asoc-configs задаёт исключения, статусы, SLA и условия SecGate, а также шаблон и маршрут задач в Jira или GitLab Issues. Параметры MR-отчёта описываются в YAML, манифесты описывают репозитории и состав продуктов; отчёт и инвентарь доступны через API или интерфейс ASOC.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Декларативный ASOC и API</p>
+<div class="tw"><table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td><strong>Правила и настройки</strong></td><td><code>asoc-configs</code> задаёт исключения, статусы, SLA и условия SecGate.</td></tr>
+<tr><td><strong>Отчётность</strong></td><td>YAML задаёт параметры MR-отчёта. Экспорт запускается через API или интерфейс ASOC.</td></tr>
+<tr><td><strong>Инвентаризация</strong></td><td>Манифесты описывают репозитории, состав продуктов и поставок. Инвентарь доступен по API или в интерфейсе.</td></tr>
+<tr><td><strong>Задачи</strong></td><td><code>asoc-configs</code> задаёт шаблон, условия и маршрут в Jira или GitLab Issues.</td></tr>
+</tbody></table></div></div></details><a href="files/digital-design-2026.pdf#page=13">Страница 13 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p12">Ещё важно: этот репозиторий – и для разработчиков. Любой разработчик, который захочет что-то изменить, может прислать merge request в этот репозиторий. Мы его отсмотрим и после этого примем решение: действительно, можно добавить, к примеру, исключение, отреагировать на какой-нибудь false positive, добавить Security Gate или убрать его. Всё это важно отслеживать, и такой подход позволяет нам централизованно всем этим управлять.</p>
+<h3 id="kak-soglasovat-risk">Как согласовать риск<a class="anc" href="#kak-soglasovat-risk" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-133">
+<button class="zoom" type="button" data-src="slides/133.webp" data-title="Слайд 14 из 24. От отчёта сканера к решению" aria-label="Открыть слайд 14 крупно"><img src="slides/133.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Две колонки «На входе» и «В ASOC», под ними цепочка из трёх шагов: «Отчёт», «Единая модель находки», «Решение»"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-133">Слайд 14 из 24</a> <b>От отчёта сканера к решению</b></p><p>Путь находки: на входе отчёт сканера с контекстом (тип проверки, репозиторий, ветка, для образа и DAST – конкретная цель), в ASOC он становится находкой с приоритетом, например для payments-api на ветке main. Цепочка: отчёт – единая модель находки – решение по статусу, критичности и контексту.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">От отчёта сканера к решению</p>
+<p><strong>На входе – Отчёт и контекст</strong></p>
+<p>Тип проверки, репозиторий и ветка. Для образа и DAST указываем конкретную цель. (матрица jobs)</p>
+<p><strong>В ASOC – Находка с приоритетом</strong></p>
+<p>Например, payments-api на main. По статусу, критичности и контексту принимаем решение.</p>
+<p>Схема: <strong>Отчёт</strong> – <strong>Единая модель находки</strong> – <strong>Решение</strong></p></div></details><a href="files/digital-design-2026.pdf#page=14">Страница 14 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p13">Важно и то, что весь этот процесс – от настройки процессов application security, настройки самого ASOC и его конфигурации до, как я уже говорил, различных правил, исключений и принятия рисков – тоже настраивается декларативно.</p>
+<figure class="slide" id="slide-134">
+<button class="zoom" type="button" data-src="slides/134.webp" data-title="Слайд 15 из 24. Как согласовать принятие риска" aria-label="Открыть слайд 15 крупно"><img src="slides/134.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Слева листинг YAML-файла rules/risk-accepted.yml, справа три пронумерованных шага: предпросмотр, merge request, синхронизация"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-134">Слайд 15 из 24</a> <b>Как согласовать принятие риска</b></p><p>Пример правила rules/risk-accepted.yml: принятие риска по CVE-2024-1234 с причиной «Ожидаем патч поставщика», ответственным и сроком действия до 2027-06-01. Порядок согласования: предпросмотр совпадений в ASOC, merge request с Approve, проверка применения после merge через webhook или sync; действие правила можно ограничить областью, веткой, CVE и сроком.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Как согласовать принятие риска</p>
+<p><code>rules/risk-accepted.yml</code></p>
+<pre tabindex="0"><code>spec:
+  policy: risk-accepted
+  entries:
+    - target: findings
+      match:
+        match_by: cve
+        match_value: CVE-2024-1234
+      reason: &quot;Ожидаем патч поставщика&quot;
+      accepted_by: Ivanov.II@local.com
+      treatment: accept
+      expires_at: &quot;2027-06-01&quot;</code></pre>
+<p>Действие правила можно ограничить областью, веткой, CVE и сроком.</p>
+<ol><li><strong>Предпросмотр в ASOC</strong> – Проверяем совпадения.</li><li><strong>Merge request и Approve</strong> – Согласуем причину, область и срок.</li><li><strong>Синхронизация</strong> – Проверяем применение после merge через webhook или sync</li></ol></div></details><a href="files/digital-design-2026.pdf#page=15">Страница 15 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p14">К примеру, как мы согласуем риск. Допустим, у нас есть уязвимость, которая сейчас не пропатчена или её невозможно пропатчить, и у нас есть компенсирующие меры. Или уязвимость пришла от вендора, и он сказал, что поправит её в течение пары дней. Но мы не хотим, чтобы Security Gate сейчас блокировал нам всю разработку. Тогда мы можем просто добавить эту уязвимость в false positive, написать обоснование и дату, до которой это будет действовать. Когда дата пройдёт, уязвимость снова будет отображаться и снова блокировать Security Gate.</p>
+<p class="warn say"><strong>Примечание.</strong> В речи уязвимость на время добавляют в false positive, на слайде – правило <code>risk-accepted.yml</code> с причиной, ответственным и сроком действия.</p>
+<figure class="slide" id="slide-135">
+<button class="zoom" type="button" data-src="slides/135.webp" data-title="Слайд 16 из 24. Какие правила поддерживает ASOC" aria-label="Открыть слайд 16 крупно"><img src="slides/135.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Таблица из пяти YAML-файлов правил ASOC с описанием действия по совпадению"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-135">Слайд 16 из 24</a> <b>Какие правила поддерживает ASOC</b></p><p>Пять типов правил ASOC: exclusion.yml, false-positive.yml, confirmed.yml, fixed.yml и risk-accepted.yml. Для ложного срабатывания и принятия риска требуются ответственный, способ обработки и срок; правила задаются на уровнях namespace, group, repos и product и сливаются между собой.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Какие правила поддерживает ASOC</p>
+<p>Также все правила задаются на всех уровнях со слиянием между собой (namespace/group/repos/product)</p>
+<div class="tw"><table><thead><tr><th scope="col">Файл</th><th scope="col">Действие по совпадению</th></tr></thead><tbody>
+<tr><td><strong>exclusion.yml</strong></td><td>Ставит excluded находкам в указанной области. Например, для совпадений в сгенерированных файлах.</td></tr>
+<tr><td><strong>false-positive.yml</strong></td><td>Фиксирует ложное срабатывание сканера. Требует ответственного, способ обработки и срок.</td></tr>
+<tr><td><strong><em>confirmed.yml</strong></em></td><td>Помечает подтверждённую находку. (Также синхронизация с Task Tracker)</td></tr>
+<tr><td><strong><em>fixed.yml</strong></em></td><td>Фиксирует решение, что совпавшая находка исправлена. (Также автоматически при отсутствии в отчете)</td></tr>
+<tr><td><strong>risk-accepted.yml</strong></td><td>Фиксирует принятие риска. Требует ответственного, способ обработки и срок.</td></tr>
+</tbody></table></div></div></details><a href="files/digital-design-2026.pdf#page=16">Страница 16 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p15">Какие правила мы сейчас поддерживаем? Базовые – это исключения, false positive, fixed и risk accepted. Часть из них, конечно, автоматизирована. Если сканер прислал отчёт с перечнем уязвимостей и в нём нет находок, которые были раньше, они автоматически попадут в fixed. Если инженер или разработчик создал задачу в Jira, находка автоматически получает статус confirmed, подтверждённая: она уже в работе, и идут процессы её исправления. Про Security Gate я оставлю слово Андрею.</p>
+<h2 id="security-gate-i-sbom-dlya-fstek-rossii">Security Gate и SBOM для ФСТЭК России<a class="anc" href="#security-gate-i-sbom-dlya-fstek-rossii" aria-label="Ссылка на раздел">#</a></h2>
+<h3 id="prinuditelnyy-rezhim">Принудительный режим<a class="anc" href="#prinuditelnyy-rezhim" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-136">
+<button class="zoom" type="button" data-src="slides/136.webp" data-title="Слайд 17 из 24. Решение ASOC возвращается в CI" aria-label="Открыть слайд 17 крупно"><img src="slides/136.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Тёмный слайд с командой asoc-client check и двумя исходами: зелёный «Выпуск продолжается» и красный «CI останавливает шаг»"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-136">Слайд 17 из 24</a> <b>Решение ASOC возвращается в CI</b></p><p>Команда asoc-client check: включённый SecGate проверяет условия для конкретной ветки и цели. Если SecGate пройден, AppSec-джоба завершается успешно и выпуск продолжается; если отклонён, CI останавливает шаг и зависимые задачи блокируются. Лог CI показывает факт, лимит и причину, а зависимость needs связывает гейт с выпуском.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Решение ASOC возвращается в CI</p>
+<p>Включённый SecGate проверяет условия для конкретной ветки и цели.</p>
+<pre tabindex="0"><code>asoc-client check</code></pre>
+<p>Лог CI показывает факт, лимит и причину. Зависимость needs связывает гейт с выпуском.</p>
+<div class="tw"><table><thead><tr><th scope="col">SecGate пройден</th><th scope="col">SecGate отклонил выпуск</th></tr></thead><tbody>
+<tr><td><strong>Выпуск продолжается</strong></td><td><strong>CI останавливает шаг</strong></td></tr>
+<tr><td>AppSec-джоба завершилась успешно.</td><td>Зависимые задачи в CI/CD заблокированы.</td></tr>
+</tbody></table></div></div></details><a href="files/digital-design-2026.pdf#page=17">Страница 17 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say turn" id="p16"><b class="who">Андрей Аверин</b> Вернёмся к разговору про Security Gate. Когда мы его разрабатывали, то сразу столкнулись с несколькими проблемами. Во-первых, как корректно его внедрить. Так как в текущей итерации разработки мы привязались к GitLab CI, мы задумались о том, чтобы сделать его отдельной джобой. Попытались это внедрить и поняли, что с нашей архитектурой каждому разработчику придётся вписывать его в свой репозиторий. В итоге от этого варианта отказались и добавили его на последний этап нашего пайплайна – скриншоты были раньше, – где мы пишем, пройден Security Gate или нет.</p>
+<p class="say">Теперь для каждого из репозиториев, в зависимости от степени критичности системы, применяется автоматический принудительный режим; исключения на самом деле делаем редко. Код с довольно большим количеством уязвимостей, превышающим допустимые нормы, мы просто не выпускаем. Пайплайн обрывается, разработчик видит уведомление о том, что пайплайн провален, идёт смотреть почему, видит, что после успешного сканирования упала финальная стадия, на которой мы отображаем уязвимости, и идёт их править.</p>
+<p class="say">Для этого мы используем собственный клиент – ASOC-клиент. Он участвует на большинстве стадий любого типа сканирования, будь то SAST, SCA или DAST. Написан он на Golang, так же как и наше основное решение.</p>
+<h3 id="sbom-dlya-perechney-fstek-rossii">SBOM для перечней ФСТЭК России<a class="anc" href="#sbom-dlya-perechney-fstek-rossii" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-137">
+<button class="zoom" type="button" data-src="slides/137.webp" data-title="Слайд 18 из 24. SBOM для перечней ФСТЭК России" aria-label="Открыть слайд 18 крупно"><img src="slides/137.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Две колонки: sources.yaml «Заимствованные компоненты» и containers.yaml «Образы контейнеров», внизу форматы JSON, CSV и ODT"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-137">Слайд 18 из 24</a> <b>SBOM для перечней ФСТЭК России</b></p><p>SBOM в формате CycloneDX от сканеров дополняется экспертной разметкой из GitOps: sources.yaml для заимствованных компонентов (поверхность атаки, функции безопасности, источник) по информационному сообщению ФСТЭК России № 240/24/4436 и containers.yaml для образов контейнеров (назначение и состав ПО) по № 240/24/38. Выгрузка – в JSON, CSV и ODT.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">SBOM для перечней ФСТЭК</p>
+<p>CycloneDX от сканеров и экспертная разметка из GitOps</p>
+<div class="tw"><table><thead><tr><th scope="col"><code>sources.yaml</code></th><th scope="col"><code>containers.yaml</code></th></tr></thead><tbody>
+<tr><td><strong>Заимствованные компоненты</strong></td><td><strong>Образы контейнеров</strong></td></tr>
+<tr><td>Поверхность атаки, функции безопасности и источник компонента.</td><td>Назначение образа и состав входящего в него ПО.</td></tr>
+<tr><td>Информационные сообщения ФСТЭК России № 240/24/4436</td><td>Информационные сообщения ФСТЭК России № 240/24/38</td></tr>
+</tbody></table></div>
+<p><strong>JSON, CSV и ODT</strong></p></div></details><a href="files/digital-design-2026.pdf#page=18">Страница 18 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p17">Одной из главных наших фич стал перечень SBOM для ФСТЭК России. Откуда это вообще взялось? У нас появилась необходимость делать перечни в формате, который нужен ФСТЭК России. Мы попробовали существующие решения, они нам не очень подошли, а вручную ничего размечать не хотелось. Поэтому мы решили и здесь использовать наш декларативный подход. Мы взяли стандартный функционал публикации SBOM из нашего ASOC и добавили туда генерацию отчётов в формате, требуемом ФСТЭК России. А для декларативности добавили разметку поверхности атаки. Так мы можем размечать компоненты, которые обнаруживаются в исходном коде, и компоненты, которые обнаруживаются в контейнерах.</p>
+<figure class="slide" id="slide-138">
+<button class="zoom" type="button" data-src="slides/138.webp" data-title="Слайд 19 из 24. Пример разметки SBOM Certs" aria-label="Открыть слайд 19 крупно"><img src="slides/138.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Два блока YAML: sources.yaml с компонентом golang.org/x/crypto@v0.31.0 и containers.yaml с образом payments-api"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-138">Слайд 19 из 24</a> <b>Пример разметки SBOM Certs</b></p><p>Пример разметки: в sources.yaml компонент pkg:golang/golang.org/x/crypto@v0.31.0 сопоставляется по PURL и помечается как функция безопасности с косвенной поверхностью атаки; в containers.yaml образ payments-api сопоставляется по имени с назначением «HTTP API платежей». Контекст разметки – проект ГОСТ Р «Защита информации. Разработка безопасного ПО. Композиционный анализ ПО. Общие требования».</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Пример разметки SBOM Certs</p>
+<p>Контекст разметки — проект ГОСТ Р «Защита информации. Разработка безопасного ПО. Композиционный анализ ПО. Общие требования».</p>
+<p><code>sources.yaml</code></p>
+<pre tabindex="0"><code>scope: sources
+components:
+  - match: pkg:golang/golang.org/x/crypto@v0.31.0
+    attack_surface: indirect
+    security_function: &quot;yes&quot;
+    source_langs: [Go]
+    vcs: https://go.googlesource.com/crypto</code></pre>
+<p><code>containers.yaml</code></p>
+<pre tabindex="0"><code>scope: containers
+components:
+  - match: &quot;name:payments-api&quot;
+    attack_surface: &quot;yes&quot;
+    security_function: &quot;no&quot;
+    purpose: &quot;HTTP API платежей&quot;</code></pre>
+<p>В первом случае совпадение идёт по PURL. Во втором используем имя образа и фиксируем его назначение.</p></div></details><a href="files/digital-design-2026.pdf#page=19">Страница 19 презентации (PDF)</a><a href="https://go.googlesource.com/crypto" rel="noopener">vcs в примере sources.yaml</a></div></figcaption>
+</figure>
+<p class="say" id="p18">На слайде приведён пример разметки SBOM Certs. Как видите, тут есть основная информация о компоненте, его характеристики. Это справедливо как для исходников, так и для компонентов из SCA.</p>
+<h3 id="kto-gde-rabotaet">Кто где работает<a class="anc" href="#kto-gde-rabotaet" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-139">
+<button class="zoom" type="button" data-src="slides/139.webp" data-title="Слайд 20 из 24. Где работают Dev, AppSec и владелец платформы" aria-label="Открыть слайд 20 крупно"><img src="slides/139.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Таблица из трёх строк: роль, рабочая среда и задача для разработчиков и для AppSec/DevSecOps"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-139">Слайд 20 из 24</a> <b>Где работают Dev, AppSec и владелец платформы</b></p><p>Распределение ролей: разработчик, тимлид и DevOps работают в Git CI, MR и ASOC с результатами проверок и уязвимостями; AppSec/DevSecOps в ASOC и asoc-configs согласует изменения правил, а в AppSec-Pipeline обновляет общий шаблон и профили проверок. Из находки можно создать задачу в Jira или GitLab Issues по шаблону.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Где работают Dev, AppSec и владелец платформы</p>
+<p>Из находки можно создать задачу в Jira или GitLab Issues по шаблону.</p>
+<div class="tw"><table><thead><tr><th scope="col">Роль</th><th scope="col">Рабочая среда</th><th scope="col">Задача</th></tr></thead><tbody>
+<tr><td><strong>Разработчик/Тимлид/DevOps</strong></td><td>Git CI, MR и ASOC</td><td>Обработка результатов проверки и разбор уязвимостей, создание задач …</td></tr>
+<tr><td><strong>AppSec / DevSecOps</strong></td><td>ASOC и <code>asoc-configs</code></td><td>Обработка контекста, согласование изменений правил или конфигураций.</td></tr>
+<tr><td><strong>AppSec / DevSecOps</strong></td><td><code>AppSec-Pipeline</code></td><td>Обновляет общий шаблон и профили проверок.</td></tr>
+</tbody></table></div></div></details><a href="files/digital-design-2026.pdf#page=20">Страница 20 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p19">И давайте завершим этот кусочек тем, что определим, где у нас работает разработчик, где – AppSec-инженер и где – владелец платформы. Разработчик и AppSec-инженер работают в нашем основном репозитории с конфигурацией. Application Security инженер или DevSecOps работает ещё и в репозитории самого ASOC. И все вместе мы работаем в репозитории с правилами. Иван, передаю слово.</p>
+<h2 id="itogi-i-plany">Итоги и планы<a class="anc" href="#itogi-i-plany" aria-label="Ссылка на раздел">#</a></h2>
+<figure class="slide" id="slide-140">
+<button class="zoom" type="button" data-src="slides/140.webp" data-title="Слайд 21 из 24. Что упрощает декларативность" aria-label="Открыть слайд 21 крупно"><img src="slides/140.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Таблица из пяти свойств: унификация, централизация, шаблонизация, контролируемость, точечная настройка"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-140">Слайд 21 из 24</a> <b>Что упрощает декларативность</b></p><p>Желаемое поведение описывается в Git, AppSec-Pipeline и ASOC применяют настройки. Пять эффектов: общие статусы находок разных сканеров, однократная смена профиля сканеров или SLA группы с наследованием, подключение проверок одним include и подстановка полей находки в Jira Task через IssueTicket, видимость правки в MR и ограничение принятия риска конкретным CVE и сроком.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Что упрощает декларативность</p>
+<p>В Git описываем желаемое поведение. AppSec-Pipeline и ASOC применяют настройки.</p>
+<div class="tw"><table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td><strong>Унификация</strong></td><td>Отчёты разных сканеров становятся находками с общими статусами. Команды получают сопоставимую сводку в CI.</td></tr>
+<tr><td><strong>Централизация</strong></td><td>Общий профиль сканеров или SLA группы меняем один раз. Настройки получают проекты, которые их наследуют.</td></tr>
+<tr><td><strong>Шаблонизация</strong></td><td>Один include подключает проверки. IssueTicket подставляет поля находки в Jira Task.</td></tr>
+<tr><td><strong>Контролируемость</strong></td><td>В MR видны правка и её область. После синхронизации ASOC можно сверить применение и причину решения в логе CI.</td></tr>
+<tr><td><strong>Точечная настройка</strong></td><td>Сканер можно добавлять для одной ветки. Принятие риска можно ограничивать конкретным CVE, сроком, и т.д.</td></tr>
+</tbody></table></div></div></details><a href="files/digital-design-2026.pdf#page=21">Страница 21 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say turn" id="p20"><b class="who">Иван Мыськив</b> В заключение я быстро проговорю, что мы реализовали в итоге. Мы реализовали унификацию: она достаточно простая для разработчиков, им удобно. Если у них возникают сложности, мы правим их достаточно быстро, потому что все работаем в одном месте. При этом у нас достаточно гибкая шаблонизация, гибкая настройка для проектов, для различных групп, для отдельных репозиториев и для всего-всего.</p>
+<figure class="slide" id="slide-141">
+<button class="zoom" type="button" data-src="slides/141.webp" data-title="Слайд 22 из 24. Подключение, правила и обратная связь" aria-label="Открыть слайд 22 крупно"><img src="slides/141.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Тёмный слайд с логотипом Digital Design, крупным заголовком и цепочкой из трёх шагов"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-141">Слайд 22 из 24</a> <b>Подключение, правила и обратная связь</b></p><p>Итоговый маршрут из трёх шагов: шаблон в CI, согласование правил в Git, решение в пайплайне. Внизу вопрос «Можем повторить этот маршрут на следующем продукте?».</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p>Digital Design | Центр информационной безопасности</p>
+<p class="st-h">Подключение, правила и обратная связь</p>
+<p>Шаблон в CI – Согласование правил в Git – Решение в пайплайне</p>
+<p><strong>Можем повторить этот маршрут на следующем продукте?</strong></p></div></details><a href="files/digital-design-2026.pdf#page=22">Страница 22 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p21">Подключение, как уже говорил Андрей, занимает совсем немного времени. Это либо компонент, в который уже встроены все необходимые проверки безопасности и отдельные инструменты, либо, если нужно просто протестировать, пара строчек кода в GitLab CI YAML – и пожалуйста, AppSec-пайплайн у вас подключён.</p>
+<h3 id="security-gate-otdelnym-servisom">Security Gate – отдельным сервисом<a class="anc" href="#security-gate-otdelnym-servisom" aria-label="Ссылка на раздел">#</a></h3>
+<figure class="slide" id="slide-142">
+<button class="zoom" type="button" data-src="slides/142.webp" data-title="Слайд 23 из 24. Что дальше для SecGate" aria-label="Открыть слайд 23 крупно"><img src="slides/142.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Две колонки: «Общий контракт» – унифицированный SecGate для CI/CD и «Проверка при получении» – SecGate для зависимостей"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-142">Слайд 23 из 24</a> <b>Что дальше для SecGate</b></p><p>Планы развития SecGate: унифицированный SecGate с одинаковым интерфейсом решения по политике для CI/CD и других потребителей и SecGate для зависимостей и внешних компонентов с проверкой пакетов, включая антивирусный анализ. Второе направление отсылает к проекту ГОСТ Р «Защита информации. Разработка безопасного ПО. Композиционный анализ ПО. Общие требования».</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p class="st-h">Что дальше для SecGate</p>
+<p>Какие процессы дорабатываем?</p>
+<div class="tw"><table><thead><tr><th scope="col">Общий контракт</th><th scope="col">Проверка при получении</th></tr></thead><tbody>
+<tr><td><strong>Унифицированный SecGate для CI/CD</strong></td><td><strong>SecGate для зависимостей и внешних компонентов*</strong></td></tr>
+<tr><td>Одинаковый интерфейс решения по политике для CI/CD и других потребителей.</td><td>Проверка внешних пакетов и зависимостей, включая антивирусный анализ.</td></tr>
+</tbody></table></div>
+<p>*проект ГОСТ Р «Защита информации. Разработка безопасного ПО. Композиционный анализ ПО. Общие требования».</p></div></details><a href="files/digital-design-2026.pdf#page=23">Страница 23 презентации (PDF)</a></div></figcaption>
+</figure>
+<p class="say" id="p22">Стоит ещё сказать, что мы хотим делать дальше и к чему хотим прийти. Тот же Security Gate сейчас работает как отдельная джоба, но мы не хотим привязываться к ней как к целевому варианту. Мы хотим реализовать Security Gate отдельно. Понятное дело, разработчик может поправить GitLab CI YAML, DevOps-инженер, у которого есть к нему доступ, может его просто закомментировать или удалить, и тогда мы потеряем результат и не будем понимать, сканируются ли в итоге проекты и всё ли хорошо. Поэтому мы хотим вынести его из GitLab CI YAML и вообще из Git и сделать отдельным сервисом, который будет всё проверять.</p>
+<p class="say">И ещё, как уже рассказывали в прошлых презентациях, мы хотим сделать Security Gate для зависимых компонентов, которые мы тянем из open source, чтобы блокировать их до того, как они попадут в наш контур.</p>
+<figure class="slide" id="slide-143">
+<button class="zoom" type="button" data-src="slides/143.webp" data-title="Слайд 24 из 24. Спасибо! Вопросы?" aria-label="Открыть слайд 24 крупно"><img src="slides/143.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Заключительный тёмный слайд Digital Design с контактами офисов в Санкт-Петербурге и Москве и QR-кодом"></button>
+<figcaption><p class="cap"><a class="num" href="#slide-143">Слайд 24 из 24</a> <b>Спасибо! Вопросы?</b></p><p>Заключительный слайд Digital Design, Центр информационной безопасности: адреса и телефоны офисов в Санкт-Петербурге и Москве, сайт digdes.ru, почта info@digdes.com и QR-код со ссылкой на сайт компании.</p><div class="acts"><details><summary>Текст слайда</summary><div class="st"><p>Digital Design | Центр информационной безопасности</p>
+<p class="st-h">Спасибо!</p>
+<p class="st-h">Вопросы?</p>
+<p><strong>Санкт-Петербург</strong> Наб. реки Смоленки, дом 33 +7 (812) 346 58 33</p>
+<p><strong>Москва</strong> Одесская ул., дом 2, корпус С +7 (499) 788 74 94</p>
+<p>[QR-код: https://digdes.ru/]</p>
+<p>digdes.ru · info@digdes.com</p></div></details><a href="files/digital-design-2026.pdf#page=24">Страница 24 презентации (PDF)</a><a href="https://digdes.ru/" rel="noopener">digdes.ru</a><a href="mailto:info@digdes.com" rel="noopener">info@digdes.com</a><a href="https://digdes.ru/" rel="noopener">QR-код на слайде</a></div></figcaption>
+</figure>
+<p class="say" id="p23">У меня, наверное, всё. Готовы ответить на ваши вопросы. Спасибо.</p>
+<h2 id="vopros-veduschego">Вопрос ведущего<a class="anc" href="#vopros-veduschego" aria-label="Ссылка на раздел">#</a></h2>
+<p class="say turn"><b class="who">Роман Карпов</b> Спасибо большое, ребята. Супер, прямо экспертно – в том плане, что приятно слушать не просто о методологии, а на примерах того, как это реально работает. Я так понимаю, вы сами этим пользуетесь на собственном производстве. Интересно, какая проблема была при внедрении: техническая, в части реализации, или культурная, в части того, чтобы договориться с разработчиками? Это всегда такая вилка.</p>
+<p class="say turn"><b class="who">Иван Мыськив</b> Наверное, начну отвечать я, а Андрей, если что, подхватит. У нас в команде и с разработчиками достаточно тёплое общение. Мы близко общаемся и поддерживаем друг друга: спрашиваем у них, как им было бы удобно реализовать, к примеру, Security Gate или AppSec-пайплайн, не усложнит ли это им процессы. И подстраиваемся под них, при этом закладывая безопасность в самом начале, исходя из начальных условий, но и дорабатывая всё это совместно.</p>
+<p class="say turn"><b class="who">Андрей Аверин</b> Но, несмотря на столь тёплые слова Ивана, самая первая архитектура была полной противоположностью. На этапе пилотирования мы максимально усложнили жизнь нашим разработчикам: полностью отдали им в эксплуатацию подключение AppSec-пайплайна и контроль за подключением к нашим сервисам – тогда это был ещё DefectDojo и ещё один инструмент. Они контролировали, какие учётки подключаются, какие сканеры включать. В определённый момент мы от этого очень устали, у нас появилось достаточно идей, и появилась вторая итерация этой архитектуры. Теперь всё это контролируем мы, а со стороны разработчиков и команды продукта контролируется только от трёх до N строчек в компонентах, которые мы показывали.</p>
+<h3 id="pereryv">Перерыв<a class="anc" href="#pereryv" aria-label="Ссылка на раздел">#</a></h3>
+<p class="say turn"><b class="who">Роман Карпов</b> Я чувствовал, что в словах Ивана есть подвох. Спасибо большое.</p>
+<p class="say">У нас небольшой перерыв на кофе. Если есть вопросы, можем продолжить обсуждение в кулуарах. В 16:40 мы стартуем со второй докладной частью. Там будут классные доклады, ещё три. Один из первых, с которого мы стартуем, – о том, как четыре человека и LLM могут совершить невозможное. Ещё будет тема про экономику: мы сегодня много говорили про ИИ, но того, как посчитать, где же деньги и насколько это вообще выгодно, по-моему, пока не касались. Давайте попробуем походить и в эту сторону. Итак, всем кофе, в 16:40 стартуем. Коллеги в онлайне – тоже.</p>
+</article></div>
+<nav class="pager" aria-label="Соседние выступления"><a href="appsec.html"><small>Назад</small>Цепочка поставки и ИИ</a><a class="r" href="infowatch.html"><small>Дальше</small>ИИ-аудит кода</a></nav>
+</main>
+<footer class="foot"><div>
+<p>Открытая конференция ИСП РАН им. В. П. Иванникова, 9–11 декабря 2026 года, НИТУ МИСИС; День безопасной разработки провели АРПП «Отечественный софт» и ИСП РАН. Официальный сайт – <a href="https://www.isprasopen.ru/" rel="noopener">www.isprasopen.ru</a>.</p>
+<p>Материал для студентов и специалистов подготовил <a href="https://pikov.expert/">Виталий Пиков</a>. Права на доклады и презентации принадлежат их авторам и организаторам конференции. Речь приведена в литературной обработке; официальная позиция ведомств и организаций – в их документах.</p>
+</div></footer>
+<dialog id="box" aria-label="Слайд крупно"><div class="box-bar"><span id="box-t"></span><span class="box-b"><button type="button" data-d="-1" aria-label="Предыдущий слайд">‹</button><button type="button" data-d="1" aria-label="Следующий слайд">›</button><button type="button" data-x aria-label="Закрыть">×</button></span></div><div class="box-v"><img id="box-i" alt=""></div></dialog>
+<script src="assets/site.js?v=20261214b"></script>
+</body>
+</html>

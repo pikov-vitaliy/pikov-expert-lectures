@@ -74,6 +74,21 @@ the conference organisers; the repository content license does not apply to
 them. The site is not an official resource of ISP RAS or FSTEC of Russia.
 Materials will be removed at the request of the rights holder.
 
+## ISP RAS Open Conference 2026, day two (isprasopen-2026-day-02)
+
+`isprasopen-2026-day-02/` is an educational digest of the public Secure
+Development Day held by the ARPP "Domestic Software" association and ISP RAS
+within the ISP RAS Open Conference (10 December 2026,
+https://www.isprasopen.ru/): slides shown to the audience, edited texts of the
+talks and nine speaker decks in `isprasopen-2026-day-02/files/` as distributed
+among the participants, with slide content unchanged; personal names of third
+parties were removed from the document properties of four files. One speaker did not provide a
+deck; his slides are reproduced as frames of the public broadcast. All rights
+to the talks, slides and decks belong to the speakers, their companies and the
+organisers; the repository content license does not apply to them. The site is
+not an official resource of ISP RAS, ARPP or FSTEC of Russia. Materials will be
+removed at the request of the rights holder.
+
 ## Contact
 
 For questions about educational content ownership or removal of third-party material, contact the repository owner.

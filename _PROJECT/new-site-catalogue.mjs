@@ -48,6 +48,7 @@ const KIND_BY_URL = new Map([
   ['https://rubin.pikov.expert/', 'lecture'],
   ['https://rbpo-bpmn.pikov.expert/', 'reference'],
   ['https://isprasopen-2026-day-01.pikov.expert/', 'reference'],
+  ['https://isprasopen-2026-day-02.pikov.expert/', 'reference'],
 ]);
 
 // Подпись карточки, когда тип для фильтра и видимое название расходятся.
