@@ -1,0 +1,27 @@
+flowchart TB
+  post["Маршруты Rails<br/>POST отчёта"]
+  save["ChecksController<br/>Запись статуса"]
+  role["ReportPolicy<br/>Право изменения"]
+  store["Status::Report<br/>Именованные проверки"]
+  project["Project<br/>Сборка и архитектура"]
+  state["StagingProject<br/>Расчёт состояния"]
+  accept["Приёмка staging<br/>POST accept"]
+  job["Фоновая задача<br/>Очередь staging"]
+  requests["BsRequest<br/>Приёмка запросов"]
+  post -->|"вызов"| save
+  save -->|"авторизация"| role
+  save -->|"запись при допуске"| store
+  project -->|"запрос по build_id"| store
+  project -->|"проверки"| state
+  state -->|"overall_state"| accept
+  accept -.->|"только acceptable"| job
+  job -->|"приёмка"| requests
+  click post "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L872-L894"
+  click save "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/concerns/set_checkable.rb#L12-L34"
+  click role "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/policies/status/report_policy.rb#L6-L13"
+  click store "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/status/report.rb#L11-L37"
+  click project "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1563-L1570"
+  click state "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183"
+  click accept "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L785-L791"
+  click job "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/jobs/staging_project_accept_job.rb#L1-L22"
+  click requests "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L606"

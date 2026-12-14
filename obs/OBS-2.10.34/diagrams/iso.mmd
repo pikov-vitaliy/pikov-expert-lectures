@@ -1,0 +1,25 @@
+flowchart LR
+  base["Снимок SUSE<br/>База и обновления"]
+  rpm["Собственные RPM<br/>Патчи и рецепты"]
+  set["Готовые пакеты<br/>Зафиксированный набор"]
+  profile["Описание продукта<br/>KIWI и профиль"]
+  iso["Установочный ISO<br/>Носитель и подпись"]
+  os["Установленная ОС<br/>Выбранный профиль"]
+  updated["Обновлённая ОС<br/>После перехода"]
+  updates["Обновления<br/>Канал репозитория"]
+  serv["Сопровождение<br/>Выпуск исправления"]
+  base -->|"входы"| rpm
+  rpm -->|"готово"| set
+  set -->|"репозитории"| profile
+  profile -->|"сборка"| iso
+  iso -->|"установка"| os
+  os -->|"обновить"| updated
+  serv -->|"решение"| updates
+  updates -->|"пакеты"| updated
+  click rpm "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L73-L168"
+  click set "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildRepo.pm#L153-L199"
+  click profile "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
+  click iso "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L288-L310"
+  click updated "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L30-L65"
+  click updates "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Patchinfo.pm#L97-L137"
+  click serv "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L68-L104"

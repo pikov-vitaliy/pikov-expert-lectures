@@ -1,0 +1,42 @@
+flowchart TB
+  sched["bs_sched<br/>Планирование"]
+  queue["jobs / arch<br/>Задание XML"]
+  dispatch["bs_dispatch<br/>Подбор исполнителя"]
+  worker["bs_worker<br/>Сборка пакета"]
+  source["bs_srcserver<br/>Ревизия пакета"]
+  rep["bs_repserver<br/>Приём результата"]
+  sign["bs_signer<br/>Подпись пакетов"]
+  result["bs_sched<br/>Учёт результата"]
+  stage[":repo<br/>Набор к публикации"]
+  publish["bs_publish<br/>Публикация RPM"]
+  copy["bs_repserver<br/>Копия при выпуске"]
+  tool["Программа sign<br/>Внешняя команда"]
+  upload["bs_sched<br/>Учёт копии"]
+  sched -->|"запись"| queue
+  queue -->|"задание"| dispatch
+  dispatch -->|"PUT /build"| worker
+  worker -->|"/getsources"| source
+  worker -->|"зависимости и /putjob"| rep
+  rep -->|"нужна подпись"| sign
+  rep -.->|"без подписи"| result
+  sign -.->|"built"| result
+  result -->|"отбор publish"| stage
+  stage -->|"при изменении"| publish
+  copy -->|"если нужна переподпись"| sign
+  sign -->|"RPM"| tool
+  publish -->|"если включено, repomd.xml"| tool
+  copy -.->|"без подписи"| upload
+  sign -.->|"uploadbuild"| upload
+  click sched "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_sched#L391-L410"
+  click queue "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L301-L318"
+  click dispatch "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1321-L1355"
+  click worker "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L998-L1030"
+  click source "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2352-L2372"
+  click rep "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2137-L2158"
+  click sign "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L468-L478"
+  click result "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/EventHandler.pm#L94-L122"
+  click stage "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/PublishRepo.pm#L176-L195"
+  click publish "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2878-L2917"
+  click copy "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L216-L236"
+  click tool "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L157-L163"
+  click upload "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/EventHandler.pm#L108-L125"

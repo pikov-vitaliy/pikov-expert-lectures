@@ -1,0 +1,15 @@
+flowchart LR
+  source["Приёмка исходников<br/>SAST и рецензии"]
+  candidate["Сборка кандидата<br/>OBS, RPM и ISO"]
+  release["Выдача клиенту<br/>Служба выпуска"]
+  denycode["Нет приёмки<br/>Изменение ожидает"]
+  denyiso["Закрытый образ<br/>SCA и испытания ВМ"]
+  denyrel["Выдача запрещена<br/>Конфликт или отзыв"]
+  source -->|"принято"| candidate
+  candidate -->|"проверено"| release
+  source -.->|"отказ"| denycode
+  candidate -.->|"ожидание"| denyiso
+  release -.->|"отказ"| denyrel
+  click source "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L265-L323"
+  click candidate "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
+  click denycode "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L609"

@@ -1,0 +1,88 @@
+# Отдельный проект для проверки модели, без полномочий на выпуск.
+stages: [source, build, composition, runtime, decision]
+
+variables:
+  SCENARIO: "incomplete"
+
+default:
+  tags: [isolated-linux-demo]
+
+model_source:
+  stage: source
+  timeout: 10 minutes
+  allow_failure: false
+  script:
+    - python3 -B -X utf8 model.py source --candidate "$CI_PIPELINE_ID" --example "$SCENARIO"
+  artifacts:
+    when: always
+    paths:
+      - evidence/source.json
+
+model_build:
+  stage: build
+  timeout: 10 minutes
+  allow_failure: false
+  needs:
+    - job: model_source
+      artifacts: true
+  script:
+    - python3 -B -X utf8 model.py build --candidate "$CI_PIPELINE_ID" --example "$SCENARIO"
+  artifacts:
+    when: always
+    paths:
+      - evidence/build.json
+
+model_composition:
+  stage: composition
+  timeout: 10 minutes
+  allow_failure: false
+  needs:
+    - job: model_source
+      artifacts: true
+    - job: model_build
+      artifacts: true
+  script:
+    - python3 -B -X utf8 model.py composition --candidate "$CI_PIPELINE_ID" --example "$SCENARIO"
+  artifacts:
+    when: always
+    paths:
+      - evidence/composition.json
+
+model_runtime:
+  stage: runtime
+  timeout: 10 minutes
+  allow_failure: false
+  needs:
+    - job: model_source
+      artifacts: true
+    - job: model_build
+      artifacts: true
+    - job: model_composition
+      artifacts: true
+  script:
+    - python3 -B -X utf8 model.py runtime --candidate "$CI_PIPELINE_ID" --example "$SCENARIO"
+  artifacts:
+    when: always
+    paths:
+      - evidence/runtime.json
+
+model_decision:
+  stage: decision
+  timeout: 10 minutes
+  allow_failure: false
+  needs:
+    - job: model_source
+      artifacts: true
+    - job: model_build
+      artifacts: true
+    - job: model_composition
+      artifacts: true
+    - job: model_runtime
+      artifacts: true
+  resource_group: example-iso
+  script:
+    - python3 -B -X utf8 model.py decision --candidate "$CI_PIPELINE_ID" --example "$SCENARIO"
+  artifacts:
+    when: always
+    paths:
+      - evidence/decision.json

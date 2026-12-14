@@ -1,0 +1,20 @@
+flowchart LR
+  src["Исходная версия<br/>Код и патчи"]
+  iso["Конечный ISO<br/>Подписанный набор"]
+  machine["Временная ВМ<br/>Профиль UEFI"]
+  installed["После установки<br/>Инвентарь и настройки"]
+  dast["Сервис приложения<br/>Сценарии DAST"]
+  instrument["Особая сборка<br/>Инструментирование"]
+  fuzz["Фазинг<br/>Корпус и покрытие"]
+  combine["Общая оценка<br/>Применимость отчётов"]
+  desktop["Работа системы<br/>Загрузка и обновление"]
+  src -->|"поставка"| iso
+  iso -->|"загрузка"| machine
+  machine -->|"установка"| installed
+  installed -->|"сервис"| dast
+  dast -->|"отчёт"| combine
+  src -->|"отдельно"| instrument
+  instrument -->|"испытание"| fuzz
+  fuzz -->|"связь"| combine
+  installed -->|"сценарии"| desktop
+  desktop -->|"отчёт"| combine

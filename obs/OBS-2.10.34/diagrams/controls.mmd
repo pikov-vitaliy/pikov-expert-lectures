@@ -1,0 +1,22 @@
+flowchart LR
+  source["Код и рецепт<br/>Подготовленное дерево"]
+  binary["RPM и ISO<br/>Окончательные файлы"]
+  vm["Установленная ОС<br/>Профиль и конфигурация"]
+  sast["SAST<br/>Код и охват"]
+  sca["SCA<br/>Состав и сведения"]
+  dast["DAST и испытания<br/>Наблюдаемое поведение"]
+  receipt["Дерево и правила<br/>Квитанция SAST"]
+  allchecks["Решение<br/>Связанные отчёты"]
+  profile["Хеш образа<br/>И параметры среды"]
+  source -->|"сборка"| binary
+  binary -->|"установка"| vm
+  source -->|"объект"| sast
+  binary -->|"объект"| sca
+  vm -->|"объект"| dast
+  sast -->|"отчёт"| receipt
+  sca -->|"отчёт"| allchecks
+  dast -->|"отчёт"| profile
+  receipt -->|"проверка"| allchecks
+  profile -->|"проверка"| allchecks
+  click source "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L184-L221"
+  click binary "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"

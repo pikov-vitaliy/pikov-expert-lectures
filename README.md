@@ -12,12 +12,12 @@
 
 | Показатель | Значение |
 |---|---:|
-| Записей в каталоге | 52 |
-| Канонических папок материалов | 48 |
+| Записей в каталоге | 53 |
+| Канонических папок материалов | 49 |
 | Тематических разделов на главной | 5 |
-| `ready-local` | 32 |
+| `ready-local` | 33 |
 | `published-snapshot` | 20 |
-| Уникальных URL в `sitemap.xml` вместе с корнем | 54 |
+| Уникальных URL в `sitemap.xml` вместе с корнем | 55 |
 
 Несколько записей могут вести в одну папку: например, базовый пентест, углублённый пентест, статический анализ и фаззинг представлены страницами или якорями домена `new-courses.pikov.expert`.
 
@@ -89,6 +89,7 @@
 | 50 | Открытая конференция ИСП РАН 2026: День безопасной разработки, день второй | [isprasopen-2026-day-02.pikov.expert](https://isprasopen-2026-day-02.pikov.expert/) | РБПО | `ready-local` |
 | 51 | MosSecOS. Как собрать Linux и проверить его безопасность | [mossecos-lessons.pikov.expert](https://mossecos-lessons.pikov.expert/) | РБПО | `ready-local` |
 | 52 | Local Triage. Триаж находок SAST и SCA | [local-triage.pikov.expert](https://local-triage.pikov.expert/) | РБПО | `ready-local` |
+| 53 | Архитектура Open Build Service | [obs.pikov.expert](https://obs.pikov.expert/) | РБПО | `ready-local` |
 
 ## Структура
 

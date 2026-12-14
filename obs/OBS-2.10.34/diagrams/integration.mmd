@@ -1,0 +1,25 @@
+flowchart LR
+  ci["Запуск CI<br/>Кандидат и цель"]
+  before["Исходное состояние<br/>История и поколение"]
+  commit["Приёмка в OBS<br/>Ревизия и srcmd5"]
+  obs["Планировщик OBS<br/>Зависимости и ISO"]
+  wait["Ожидание<br/>Событие или опрос"]
+  verify["История сборки<br/>Попытка и вариант"]
+  fetch["Получение файла<br/>Опись и SHA-256"]
+  compare["Повторное чтение<br/>История и buildid"]
+  snapshot["Снимок кандидата<br/>Закрытая выдача"]
+  ci -->|"регистрация"| before
+  before -->|"фиксация"| commit
+  commit -->|"событие"| obs
+  obs -->|"состояние"| wait
+  wait -->|"готово"| verify
+  verify -->|"выбор"| fetch
+  fetch -->|"проверка"| compare
+  compare -->|"совпало"| snapshot
+  click before "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1157-L1184"
+  click commit "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L3025-L3097"
+  click obs "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L293-L318"
+  click wait "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/build_controller.rb#L144-L158"
+  click verify "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1157-L1184"
+  click fetch "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/build/file_controller.rb#L1-L40"
+  click compare "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402"

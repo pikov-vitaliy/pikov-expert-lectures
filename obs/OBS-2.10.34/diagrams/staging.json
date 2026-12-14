@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "OBS 2.10.34 · Кто принимает staging-проект",
+    "output": "staging.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/openSUSE/open-build-service.git",
+      "revision": "fa51210541b4710b6d48bd3d44b298aa49726652"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "post",
+      "type": "frontend",
+      "label": "Маршруты Rails",
+      "sublabel": "POST отчёта",
+      "explanation": "Маршруты Rails принимают POST отчётов для built, published и requests. На схеме подробно показана ветвь репозиториев и архитектур.",
+      "sources": [
+        {
+          "path": "src/api/config/routes.rb",
+          "line": 872,
+          "end_line": 894
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "type": "backend",
+      "label": "ChecksController",
+      "sublabel": "Запись статуса",
+      "explanation": "Получателем служит submit request, репозиторий или репозиторий с архитектурой. Для двух последних отчёт выбирается по UUID. Повторный результат с тем же именем обновляет запись.",
+      "sources": [
+        {
+          "path": "src/api/app/controllers/status/concerns/set_checkable.rb",
+          "line": 12,
+          "end_line": 34
+        },
+        {
+          "path": "src/api/app/controllers/status/checks_controller.rb",
+          "line": 11,
+          "end_line": 27
+        },
+        {
+          "path": "src/api/app/controllers/status/checks_controller.rb",
+          "line": 39,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "role",
+      "type": "security",
+      "label": "ReportPolicy",
+      "sublabel": "Право изменения",
+      "explanation": "Для update? используется create?. Нужен пользователь с can_modify? для каждого проекта, к которому относится отчёт.",
+      "sources": [
+        {
+          "path": "src/api/app/policies/status/report_policy.rb",
+          "line": 6,
+          "end_line": 13
+        },
+        {
+          "path": "src/api/app/models/status/report.rb",
+          "line": 40,
+          "end_line": 50
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Status::Report",
+      "sublabel": "Именованные проверки",
+      "explanation": "Состояния pending, error, failure и success. Недостающие имена вычисляются отдельно.",
+      "sources": [
+        {
+          "path": "src/api/app/models/status/report.rb",
+          "line": 11,
+          "end_line": 37
+        },
+        {
+          "path": "src/api/app/models/status/check.rb",
+          "line": 9,
+          "end_line": 30
+        }
+      ]
+    },
+    {
+      "id": "project",
+      "type": "backend",
+      "label": "Project",
+      "sublabel": "Сборка и архитектура",
+      "explanation": "В расчёт входят объекты с непустыми required_checks. OBS выбирает отчёты по набору build_id. Для отсутствующего отчёта создаёт объект, чтобы найти недостающие имена.",
+      "sources": [
+        {
+          "path": "src/api/app/models/project.rb",
+          "line": 1563,
+          "end_line": 1570
+        },
+        {
+          "path": "src/api/app/models/project.rb",
+          "line": 1591,
+          "end_line": 1613
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "type": "backend",
+      "label": "StagingProject",
+      "sublabel": "Расчёт состояния",
+      "explanation": "Сначала проверяются accepting, empty и unacceptable. Затем незавершённая или отключённая сборка даёт building, поломка даёт failed. Пропущенная проверка или pending дают testing, error или failure дают failed. Затем учитываются review и acceptable.",
+      "sources": [
+        {
+          "path": "src/api/app/models/concerns/staging_project.rb",
+          "line": 165,
+          "end_line": 183
+        },
+        {
+          "path": "src/api/app/models/concerns/staging_project.rb",
+          "line": 109,
+          "end_line": 111
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "type": "security",
+      "label": "Приёмка staging",
+      "sublabel": "POST accept",
+      "explanation": "Отдельное действие пользователя с правом update?. Контроллер ставит задачу в очередь только при acceptable. В остальных состояниях запрос отклоняется.",
+      "sources": [
+        {
+          "path": "src/api/config/routes.rb",
+          "line": 785,
+          "end_line": 791
+        },
+        {
+          "path": "src/api/app/controllers/staging/staging_projects_controller.rb",
+          "line": 43,
+          "end_line": 57
+        }
+      ]
+    },
+    {
+      "id": "job",
+      "type": "messagebus",
+      "label": "Фоновая задача",
+      "sublabel": "Очередь staging",
+      "explanation": "Задача продолжает работу при accepting или acceptable. Она обрабатывает запросы и убирает принятые пакеты из staging. Процедура меняет запросы на исходники.",
+      "sources": [
+        {
+          "path": "src/api/app/jobs/staging_project_accept_job.rb",
+          "line": 1,
+          "end_line": 22
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "type": "backend",
+      "label": "BsRequest",
+      "sublabel": "Приёмка запросов",
+      "explanation": "Задача подтверждает рецензию своего staging, если она есть, затем запрашивает accepted без force. Оставшийся review может помешать приёмке. Успешный HTTP-ответ на постановку в очередь требует последующей проверки каждого запроса.",
+      "sources": [
+        {
+          "path": "src/api/app/models/bs_request.rb",
+          "line": 579,
+          "end_line": 606
+        },
+        {
+          "path": "src/api/app/models/bs_request_permission_check.rb",
+          "line": 299,
+          "end_line": 322
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "post-to-save",
+      "from": "post",
+      "to": "save",
+      "label": "вызов"
+    },
+    {
+      "id": "save-to-role",
+      "from": "save",
+      "to": "role",
+      "label": "авторизация",
+      "variant": "security"
+    },
+    {
+      "id": "save-to-store",
+      "from": "save",
+      "to": "store",
+      "label": "запись при допуске"
+    },
+    {
+      "id": "project-to-store",
+      "from": "project",
+      "to": "store",
+      "label": "запрос по build_id"
+    },
+    {
+      "id": "project-to-state",
+      "from": "project",
+      "to": "state",
+      "label": "проверки"
+    },
+    {
+      "id": "state-to-accept",
+      "from": "state",
+      "to": "accept",
+      "label": "overall_state"
+    },
+    {
+      "id": "accept-to-job",
+      "from": "accept",
+      "to": "job",
+      "label": "только acceptable",
+      "variant": "dashed"
+    },
+    {
+      "id": "job-to-requests",
+      "from": "job",
+      "to": "requests",
+      "label": "приёмка"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Что влияет на решение",
+      "items": [
+        "Учитываются отчёты репозитория и архитектуры.",
+        "Отчёт запроса хранится отдельно."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Вывод автора",
+      "items": [
+        "Результат проверки сам не запускает приёмку.",
+        "Эта ветка не управляет публикацией ISO."
+      ]
+    }
+  ]
+}
