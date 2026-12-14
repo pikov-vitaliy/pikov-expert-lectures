@@ -134,8 +134,9 @@ def page(name, title, desc, body, active=None, ld=None):
     url = URL + ('' if name == 'index.html' else name)
     items = ''.join(f'<li><a href="{t["slug"]}.html"{" aria-current=page" if t["slug"] == active else ""}><b>{i + 1}</b><span>{esc(t["short"])}<small>{esc(", ".join(t["people"]))}</small></span></a></li>' for i, t in enumerate(SITE['talks']))
     n = len(SITE['talks'])
+    home_cur = ' aria-current="page"' if name == 'index.html' else ''
     nav = (f'<details class="prog" id="prog"><summary>Программа дня<span class="prog-n"> · {n} выступлений</span></summary>'
-           f'<div class="prog-p"><ol>{items}</ol><a class="prog-home" href="index.html">Главная страница дня: главное, сроки, словарь, файлы</a></div></details>')
+           f'<div class="prog-p"><ol>{items}</ol><a class="prog-home" href="index.html"{home_cur}>Главная страница дня: главное, сроки, словарь, файлы</a></div></details>')
     ld = ld or {}
     data = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': title, 'description': desc, 'inLanguage': 'ru', 'url': url,
             'image': URL + 'assets/og.png', 'isAccessibleForFree': True,
