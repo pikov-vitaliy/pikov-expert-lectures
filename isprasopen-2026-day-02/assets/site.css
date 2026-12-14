@@ -75,7 +75,27 @@ dialog img{display:block;width:100%;max-height:calc(98vh - 58px);object-fit:cont
 @media print{.bar,.modes,.toc,.pager,.foot,.acts,.find,.anc,.files,dialog{display:none}body{background:#fff;color:#000;font-size:11.5pt}main{padding:0}.cols{display:block}.slide,.card{break-inside:avoid}.zoom img{max-height:11cm;object-fit:contain}h2,h3{break-after:avoid}.hero{background:none;color:#000;padding:0}}
 .more{margin-top:14px}.more summary{cursor:pointer;color:var(--link);font-weight:600;padding:6px 0}.more .tw{margin-top:8px}
 /* второй день: 11 выступлений – меню во второй строке; карточка без слайдов; ссылка на соседний день */
-.nav{order:5;flex:1 1 100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}.bar-in{flex-wrap:wrap;gap:6px 14px}.brand{flex:1}.bar{position:static}:root{--bar:0px}
+.nav,.nav[aria-label]{flex:1;display:flex;justify-content:center;overflow:visible}
+.prog{position:static}.bar-in{position:relative}
+.prog>summary{list-style:none;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.35);font-size:15px;white-space:nowrap;user-select:none}
+.prog>summary::-webkit-details-marker{display:none}
+.prog>summary::after{content:" ▾"}
+.prog[open]>summary::after{content:" ▴"}
+.prog>summary:hover,.prog[open]>summary{background:rgba(255,255,255,.12)}
+.prog>summary:focus-visible{outline:2px solid var(--deep-ink);outline-offset:2px}
+.prog-p{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 4px);width:min(880px,calc(100vw - 40px));max-height:calc(100vh - 100px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:12px;z-index:30;text-align:left}
+.prog-p ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.prog-p a{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-radius:10px;color:inherit;text-decoration:none;white-space:normal;font-size:15px}
+.prog-p a:hover{background:var(--bg)}
+.prog-p a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.prog-p a[aria-current]{background:var(--chip);color:var(--chip-ink)}
+.prog-p b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-size:14px}
+.prog-p a[aria-current] b{background:transparent;color:inherit;border:1px solid currentColor}
+.prog-p span{display:flex;flex-direction:column;line-height:1.3;font-weight:600;min-width:0}
+.prog-p small{font-weight:400;opacity:.85;font-size:13px;margin-top:2px}
+.prog-p .prog-home{display:block;white-space:normal;margin:8px 4px 2px;padding:9px 10px;border-top:1px solid var(--line);color:var(--accent);font-size:14px}
+@media (max-width:1180px){.nav,.nav[aria-label]{justify-content:flex-end}}
+@media (max-width:760px){.prog-p ol{grid-template-columns:1fr}.prog-n{display:none}}
 .card .ph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:16/9;border-bottom:1px solid var(--line);background:var(--deep);color:var(--deep-ink);font-size:clamp(22px,2.4vw,30px);font-weight:600;letter-spacing:.02em}
 .hero .other{margin:-8px 0 22px;color:var(--deep-muted)}
 .hero .other a{color:var(--deep-ink)}
