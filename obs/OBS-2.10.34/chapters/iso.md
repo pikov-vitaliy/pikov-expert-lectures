@@ -38,7 +38,7 @@ flowchart LR
   click serv "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L68-L104"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Снимок SUSE · База и обновления | Заранее согласованный источник, архитектура, набор модулей, дата и описание всех разрешённых входов. [SUSE · Repository Mirroring Tool, SLES 15 SP7](https://documentation.suse.com/en-us/sles/15-SP7/single-html/SLES-rmt/index.html) [SUSE · Flaw remediation](https://www.suse.com/support/security/flaw-remediation/) |
 | Собственные RPM · Патчи и рецепты | Сохранить версии исходных пакетов и все отличия от поставщика. Убедиться, что исправления не потеряны. [Проверка обычного пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L73-L168) |
@@ -85,7 +85,7 @@ flowchart LR
 | Идентификаторы снимка репозитория и подписанных метаданных обновления | Связать установку и дальнейшее обслуживание с той версией, которую проверили |
 | Результаты контрольной установки и перехода с прежней версии | Выявить проблемы эксплуатации, которые невозможно обнаружить чтением исходников |
 
-Если выпускается только один ISO, первый опыт можно провести на одной архитектуре и одном поддерживаемом профиле. До распространения выводов на другие профили необходимо проверить их собственный набор пакетов, настройки и способ загрузки. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html)
+Если выпускается только один ISO, первый опыт можно провести на одной архитектуре и одном поддерживаемом профиле. До распространения выводов на другие профили необходимо проверить их собственный набор пакетов, настройки и способ загрузки. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64)
 
 ### 5. Выпустить обновление, не потеряв связь с ISO
 

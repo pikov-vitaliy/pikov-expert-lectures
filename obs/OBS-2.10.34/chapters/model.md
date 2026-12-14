@@ -40,7 +40,7 @@ flowchart LR
   click ar "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/api/build/repository.rb#L8-L15"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Пользователь · Группа и роль | Отношения задают участие в проекте или отдельном пакете. При аудите учитывают также группу и административные возможности. [Пользователи, группы и роли](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/relationship.rb#L1-L19) |
 | Project · Пространство сборки | Проект связывает пакеты, права и цели сборки. Его метаданные могут менять состав входов. [Связи проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L20-L55) |

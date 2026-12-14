@@ -34,7 +34,7 @@ flowchart LR
   click denycode "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L609"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Приёмка исходников · SAST и рецензии | Принимать однозначно заданное дерево и рецепт. Учитывать результаты генерации, а также зависимости и версию политики. [Авторизация рецензента и переход из review](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L265-L323) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Сборка кандидата · OBS, RPM и ISO | В пилоте OBS собирает образ в закрытой области. Изоляцию проверяют отдельно. Для результата фиксируют номер сборки и хеш файла. [Зависимости образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130) [Запись задания, причины и buildinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L293-L318) |

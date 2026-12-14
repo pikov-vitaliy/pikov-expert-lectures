@@ -40,7 +40,7 @@ flowchart LR
   click bg "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/jobs/staging_project_accept_job.rb#L1-L23"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | osc или Web UI · Запрос операции | Работает с понятиями проекта, пакета, исходной ревизии и запроса на изменение. [OBS User Guide · Architecture](https://openbuildservice.org/help/manuals/obs-user-guide/cha-obs-architecture) |
 | Rails · Контроллер и политика | Проверяет право выполнить команду, валидирует параметры и при необходимости обращается к backend. [Пользователь API и авторизация](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L6-L51) [Кто может менять отчёт](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/policies/status/report_policy.rb#L1-L24) |

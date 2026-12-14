@@ -40,7 +40,7 @@ flowchart TB
   click requests "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L606"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Маршруты Rails · POST отчёта | Маршруты Rails принимают POST отчётов для built, published и requests. На схеме подробно показана ветвь репозиториев и архитектур. [routes.rb · 872–894](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L872-L894) |
 | ChecksController · Запись статуса | Получателем служит submit request, репозиторий или репозиторий с архитектурой. Для двух последних отчёт выбирается по UUID. Повторный результат с тем же именем обновляет запись. [set_checkable.rb · 12–34](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/concerns/set_checkable.rb#L12-L34) [checks_controller.rb · 11–27](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/checks_controller.rb#L11-L27) [checks_controller.rb · 39–49](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/checks_controller.rb#L39-L49) |
@@ -117,7 +117,7 @@ flowchart TB
 | Все препятствия сняты, запрос присутствует | acceptable |
 
 
-**Границы опыта.** В изолированной проверке два исходных метода `state` и `build_or_check_state` версии 2.10.34 выполнены в JRuby на всех 2 048 комбинациях 11 логических признаков. Ответы запросов к базе и признаки коллекций заменены тестовыми значениями, включая сочетания, которые могут не встречаться в обычной установке. Интерактивный пример показывает результаты этих вызовов. Он не проверяет работу самой базы, кэширование и права доступа к API. [Расчёт состояния staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183) [Ожидание рецензий и overall_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L79-L111)
+**Границы опыта.** В изолированной проверке два исходных метода `state` и `build_or_check_state` версии 2.10.34 выполнены в JRuby на всех 2 048 комбинациях 11 логических признаков. Ответы запросов к базе и признаки коллекций заменены тестовыми значениями, включая сочетания, которые могут не встречаться в обычной установке. Интерактивный пример использует сохранённые результаты этих вызовов. Сценарий испытания и среда JRuby в комплект не входят. Пример не проверяет работу самой базы, кэширование и права доступа к API. [Расчёт состояния staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183) [Ожидание рецензий и overall_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L79-L111)
 
 ### Ограничение, критичное для интеграции
 

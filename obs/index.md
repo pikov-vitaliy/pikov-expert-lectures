@@ -5,26 +5,29 @@
 [Краткое решение](brief.md) · [Модель процесса BPMN](OBS-2.10.34/diagrams/release.bpmn) · [Два примера CI](OBS-2.10.34/ci/README.md)
 
 1. [Какой контроль нужен при выпуске ОС](#decision)
-2. [Как устроен Open Build Service](#system)
-3. [Проект задаёт правила, пакет хранит рецепт](#model)
-4. [Где принимают команды и хранят состояние](#api)
-5. [От коммита до файлов на сборочном узле](#sources)
-6. [Кто решает, что и где собирать](#build)
-7. [Как пакет попадает к потребителю](#delivery)
-8. [Что штатно умеют проверки OBS](#status)
-9. [Как разнести OBS по серверам](#topology)
-10. [Как из RPM получается установочный ISO](#iso)
-11. [Контракт между CI и OBS](#integration)
-12. [Два варианта организации CI](#ci)
-13. [В каком месте проводить проверки](#controls)
-14. [Как проверять работающую ОС](#dynamic)
-15. [Процесс допуска без изменений в ядре OBS](#workflow)
-16. [Как должно работать решение о выпуске](#policy)
-17. [Какие части OBS дорабатывать](#options)
-18. [Как доказать, что контроль работает](#tests)
-19. [Как отследить ошибку и не спутать состояния](#maintenance)
-20. [Справочник модулей OBS](#catalog)
-21. [Основания и границы анализа](#reading)
+2. [OBS в цифрах](#numbers)
+3. [Как устроен Open Build Service](#system)
+4. [Проект задаёт правила, пакет хранит рецепт](#model)
+5. [Где принимают команды и хранят состояние](#api)
+6. [От коммита до файлов на сборочном узле](#sources)
+7. [Кто решает, что и где собирать](#build)
+8. [Как пакет попадает к потребителю](#delivery)
+9. [Что штатно умеют проверки OBS](#status)
+10. [Как разнести OBS по серверам](#topology)
+11. [Как из RPM получается установочный ISO](#iso)
+12. [Контракт между CI и OBS](#integration)
+13. [Два варианта организации CI](#ci)
+14. [В каком месте проводить проверки](#controls)
+15. [Как проверять работающую ОС](#dynamic)
+16. [Процесс допуска без изменений в ядре OBS](#workflow)
+17. [Как должно работать решение о выпуске](#policy)
+18. [Что ещё есть в OBS для контроля](#mechanisms)
+19. [Какие части OBS дорабатывать](#options)
+20. [Как доказать, что контроль работает](#tests)
+21. [Как отследить ошибку и не спутать состояния](#maintenance)
+22. [Для студентов: как изучать OBS](#students)
+23. [Справочник модулей OBS](#catalog)
+24. [Основания и границы анализа](#reading)
 
 <a id="decision"></a>
 
@@ -58,7 +61,7 @@ flowchart LR
   click denycode "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L609"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Приёмка исходников · SAST и рецензии | Принимать однозначно заданное дерево и рецепт. Учитывать результаты генерации, а также зависимости и версию политики. [Авторизация рецензента и переход из review](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L265-L323) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Сборка кандидата · OBS, RPM и ISO | В пилоте OBS собирает образ в закрытой области. Изоляцию проверяют отдельно. Для результата фиксируют номер сборки и хеш файла. [Зависимости образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130) [Запись задания, причины и buildinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L293-L318) |
@@ -80,7 +83,7 @@ flowchart LR
 
 ### Пилот, который даст ответ
 
-Для первого опыта взять один локальный RPM и один образ x86_64. Подготовить наборы A и B с разными идентификаторами и хешами, но одинаковым именем ISO внутри каждого набора. A допустить при полном комплекте доказательств. Для B проверить отказ при попытке подмены уже проверенного файла и при передаче другой копии. Затем повторить опыт с недоступным анализатором, отозванным разрешением и двумя одновременными попытками публикации. Зафиксировать, что именно скачал обычный клиент с точки раздачи. Для полной приёмки расширить пилот второй целью, зеркалом, зависимым проектом, альтернативными путями ввода и обновлением уже установленной ОС.
+Для первого опыта взять один локальный RPM и один образ x86_64. Подготовить наборы A и B с разными идентификаторами и хешами, но с одинаковым именем файла ISO в обоих наборах. A допустить при полном комплекте доказательств. Для B проверить отказ при попытке подмены уже проверенного файла и при передаче другой копии. Затем повторить опыт с недоступным анализатором, отозванным разрешением и двумя одновременными попытками публикации. Зафиксировать, что именно скачал обычный клиент с точки раздачи. Для полной приёмки расширить пилот второй целью, зеркалом, зависимым проектом, альтернативными путями ввода и обновлением уже установленной ОС.
 
 **Критерий приёмки.** При успешном переключении клиент получает именно новый разрешённый набор. При отказе прежний набор остаётся доступен, пока он действителен. Если прежний набор отозван или просрочен, выдача приостанавливается. У каждого отказа есть причина, владелец и запись в журнале. Успех требует независимой проверки прав на запись, альтернативных путей доставки, прямого чтения и безопасного возврата. Это проект испытаний. Подтверждать его следует на выбранной конфигурации предприятия.
 
@@ -88,7 +91,285 @@ flowchart LR
 
 Для доклада откройте [общую схему](#system), покажите [путь установочного образа](#iso) и [измените условия решения](#policy). Для технического разбора пройдите от [исходного дерева](#sources) до [публикации](#delivery), затем сравните [штатный staging](#status) с [предлагаемым процессом](#workflow).
 
-Разобран оригинальный Open Build Service (OBS) **2.10.34** на фиксированном коммите. Организация выпуска дистрибутива на базе SUSE Linux, роли CI и политика допуска приведены как проект решения. Версию OBS, состав продуктов SUSE, действующие полномочия и способы раздачи в целевой инфраструктуре необходимо уточнить. Сопоставление с ГОСТ Р 56939-2024 и NIST SSDF предназначено для планирования. [Дерево OBS 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652) [OBS · Выпуск 2.10.34](https://openbuildservice.org/2026/08/07/tiny-wins/) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+Разобран оригинальный Open Build Service (OBS) **2.10.34** на фиксированном коммите. Организация выпуска дистрибутива на базе SUSE Linux, роли CI и политика допуска приведены как проект решения. Версию OBS, состав продуктов SUSE, действующие полномочия и способы раздачи в целевой инфраструктуре необходимо уточнить. Сопоставление с ГОСТ Р 56939-2024 и NIST SSDF предназначено для планирования. [Дерево OBS 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652) [OBS · Выпуск 2.10.34](https://openbuildservice.org/2026/08/07/tiny-wins/) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+<a id="numbers"></a>
+
+## OBS в цифрах
+
+Цифры относятся к выпуску 2.10.34. Это коммит `fa51210541` от 05.08.2026, на него указывает тег 2.10.34. Подсчёт выполнен по дереву этого коммита, а не по рабочей копии. Строкой считается любая строка текстового файла, включая пустые и комментарии. Двоичные файлы в строки не входят. Подмодуль `src/backend/build` с инструментом obs-build хранится в отдельном репозитории и в подсчёт не включён. [OBS · тег 2.10.34](https://github.com/openSUSE/open-build-service/releases/tag/2.10.34) [Дерево OBS 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652) [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3)
+
+| Показатель | Значение |
+|---|---|
+| Файлов в дереве | 4 591, из них двоичных 478 |
+| Строк в текстовых файлах | 736 402 |
+| Из них кассеты тестов Rails | 450 187 (61 %) |
+| Программ `bs_*` в `src/backend` | 27, строк 30 771 |
+| Модулей Perl `BS*` | 102, строк 37 843 |
+| Моделей, контроллеров и фоновых заданий Rails | 231, 115 и 27 файлов Ruby |
+| Миграций базы данных | 159 |
+| Коммитов в истории выпуска | 27 327 с 21.02.2006 |
+| Выпусков ветки 2.10 | 2.10 и 33 корректирующих |
+
+### Из чего состоит репозиторий
+
+Больше половины строк репозитория приходится не на код. В каталоге `src/api/spec/cassettes` лежат 1 009 файлов YAML с записанными HTTP-обменами Rails и backend. Тесты RSpec через библиотеку VCR подставляют их вместо ответов backend. Это 450 187 строк, 61 % всех строк, поэтому на графике кассеты не показаны. [Записанные обмены с backend для тестов Rails](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/spec/cassettes) [Настройка VCR для тестов Rails](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/spec/support/vcr.rb#L1-L31)
+
+<figure class="chart" tabindex="0" style="margin:24px 0 14px;overflow-x:auto">
+<svg viewBox="0 0 720 288" width="100%" role="img" aria-label="Строки текстовых файлов по частям репозитория OBS 2.10.34 без кассет тестов: backend: код 70 998; backend: тесты 12 073; Rails: app 68 387; Rails: тесты 70 565; Rails: lib 18 979; Rails: config и db 10 120; docs 13 986; dist 9 939; остальное 11 168" style="max-width:720px;min-width:540px;height:auto;overflow:visible">
+<rect x="200" y="6" width="12" height="12" rx="2" fill="var(--b)"/><text x="217" y="16" font-size="13" fill="var(--dim)">backend</text><rect x="280.4" y="6" width="12" height="12" rx="2" fill="var(--red)"/><text x="297.4" y="16" font-size="13" fill="var(--dim)">Rails</text><rect x="346.4" y="6" width="12" height="12" rx="2" fill="var(--dim)"/><text x="363.4" y="16" font-size="13" fill="var(--dim)">тесты</text><rect x="412.4" y="6" width="12" height="12" rx="2" fill="var(--wait)"/><text x="429.4" y="16" font-size="13" fill="var(--dim)">документация, установка и прочее</text>
+<line x1="200" y1="30" x2="200" y2="284" stroke="var(--line)"/>
+<text x="192" y="49" text-anchor="end" font-size="13" fill="var(--main)">backend: код</text><rect x="200" y="36" width="410" height="18" rx="3" fill="var(--b)"/><text x="616" y="49" font-size="13" fill="var(--dim)">70 998</text>
+<text x="192" y="77" text-anchor="end" font-size="13" fill="var(--main)">backend: тесты</text><rect x="200" y="64" width="70" height="18" rx="3" fill="var(--dim)"/><text x="276" y="77" font-size="13" fill="var(--dim)">12 073</text>
+<text x="192" y="105" text-anchor="end" font-size="13" fill="var(--main)">Rails: app</text><rect x="200" y="92" width="395" height="18" rx="3" fill="var(--red)"/><text x="601" y="105" font-size="13" fill="var(--dim)">68 387</text>
+<text x="192" y="133" text-anchor="end" font-size="13" fill="var(--main)">Rails: тесты</text><rect x="200" y="120" width="407" height="18" rx="3" fill="var(--dim)"/><text x="613" y="133" font-size="13" fill="var(--dim)">70 565</text>
+<text x="192" y="161" text-anchor="end" font-size="13" fill="var(--main)">Rails: lib</text><rect x="200" y="148" width="110" height="18" rx="3" fill="var(--red)"/><text x="316" y="161" font-size="13" fill="var(--dim)">18 979</text>
+<text x="192" y="189" text-anchor="end" font-size="13" fill="var(--main)">Rails: config и db</text><rect x="200" y="176" width="58" height="18" rx="3" fill="var(--red)"/><text x="264" y="189" font-size="13" fill="var(--dim)">10 120</text>
+<text x="192" y="217" text-anchor="end" font-size="13" fill="var(--main)">docs</text><rect x="200" y="204" width="81" height="18" rx="3" fill="var(--wait)"/><text x="287" y="217" font-size="13" fill="var(--dim)">13 986</text>
+<text x="192" y="245" text-anchor="end" font-size="13" fill="var(--main)">dist</text><rect x="200" y="232" width="57" height="18" rx="3" fill="var(--wait)"/><text x="263" y="245" font-size="13" fill="var(--dim)">9 939</text>
+<text x="192" y="273" text-anchor="end" font-size="13" fill="var(--main)">остальное</text><rect x="200" y="260" width="64" height="18" rx="3" fill="var(--wait)"/><text x="270" y="273" font-size="13" fill="var(--dim)">11 168</text>
+</svg>
+<figcaption>Строки текстовых файлов по частям репозитория. Кассеты тестов Rails (450 187 строк) не показаны.</figcaption>
+</figure>
+
+Код backend на Perl и приложение Rails близки по объёму: 70 998 и 68 387 строк. Тестов Rails без кассет немного больше, чем кода приложения: 70 565 строк. В `src/api/lib` 13 188 строк из 18 979 занимает HTML-документация классов `Backend::Api`, созданная генератором YARD. [Каталог src/backend в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend) [Каталог src/api/app в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app) [HTML-документация Backend::Api](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/doc)
+
+Изменение обмена Rails с backend затрагивает и кассеты, на которых построены тесты. Объём таких правок стоит закладывать в оценку доработки (вывод автора).
+
+| Часть | Каталоги | Текстовых файлов | Строк |
+|---|---|---|---|
+| backend: код | `src/backend` без `t` и `testdata` | 160 | 70 998 |
+| backend: тесты | `src/backend/t`, `src/backend/testdata` | 162 | 12 073 |
+| Rails: app | `src/api/app` | 1 388 | 68 387 |
+| Rails: тесты | `src/api/spec`, `src/api/test` без кассет | 638 | 70 565 |
+| Rails: lib | `src/api/lib` | 102 | 18 979 |
+| Rails: config и db | `src/api/config`, `src/api/db` | 218 | 10 120 |
+| docs | `docs` | 176 | 13 986 |
+| dist | `dist` | 127 | 9 939 |
+| остальное | `src/api/vendor`, `src/api/public`, корень и прочее | 133 | 11 168 |
+| кассеты тестов Rails | `src/api/spec/cassettes` | 1 009 | 450 187 |
+| **всего** |  | 4 113 | 736 402 |
+
+### Языки
+
+В OBS две основные среды: Ruby в веб-части и Perl в backend. Из 119 169 строк Ruby 62 037 приходится на тесты в `src/api/spec` и `src/api/test`. Perl почти весь находится в `src/backend`: 74 129 строк из 74 799, если не считать каталог `src/api/vendor`. Страницы веб-интерфейса и письма оформлены шаблонами HAML и ERB. Разметка и данные (XML, схемы XML, YAML, HTML, JSON) на график не вынесены, это ещё 36 593 строки.
+
+<figure class="chart" tabindex="0" style="margin:24px 0 14px;overflow-x:auto">
+<svg viewBox="0 0 720 206" width="100%" role="img" aria-label="Строки по языкам без кассет тестов и каталога vendor: Ruby 119 169; Perl 74 799; HAML 12 971; JavaScript 6 091; Shell 4 962; ERB 4 353; SCSS 3 419" style="max-width:720px;min-width:540px;height:auto;overflow:visible">
+<line x1="128" y1="4" x2="128" y2="202" stroke="var(--line)"/>
+<text x="120" y="23" text-anchor="end" font-size="13" fill="var(--main)">Ruby</text><rect x="128" y="10" width="480" height="18" rx="3" fill="var(--b)"/><text x="614" y="23" font-size="13" fill="var(--dim)">119 169</text>
+<text x="120" y="51" text-anchor="end" font-size="13" fill="var(--main)">Perl</text><rect x="128" y="38" width="301" height="18" rx="3" fill="var(--b)"/><text x="435" y="51" font-size="13" fill="var(--dim)">74 799</text>
+<text x="120" y="79" text-anchor="end" font-size="13" fill="var(--main)">HAML</text><rect x="128" y="66" width="52" height="18" rx="3" fill="var(--b)"/><text x="186" y="79" font-size="13" fill="var(--dim)">12 971</text>
+<text x="120" y="107" text-anchor="end" font-size="13" fill="var(--main)">JavaScript</text><rect x="128" y="94" width="25" height="18" rx="3" fill="var(--b)"/><text x="159" y="107" font-size="13" fill="var(--dim)">6 091</text>
+<text x="120" y="135" text-anchor="end" font-size="13" fill="var(--main)">Shell</text><rect x="128" y="122" width="20" height="18" rx="3" fill="var(--b)"/><text x="154" y="135" font-size="13" fill="var(--dim)">4 962</text>
+<text x="120" y="163" text-anchor="end" font-size="13" fill="var(--main)">ERB</text><rect x="128" y="150" width="18" height="18" rx="3" fill="var(--b)"/><text x="152" y="163" font-size="13" fill="var(--dim)">4 353</text>
+<text x="120" y="191" text-anchor="end" font-size="13" fill="var(--main)">SCSS</text><rect x="128" y="178" width="14" height="18" rx="3" fill="var(--b)"/><text x="148" y="191" font-size="13" fill="var(--dim)">3 419</text>
+</svg>
+<figcaption>Языки программирования и шаблонов, строки без кассет тестов и каталога src/api/vendor.</figcaption>
+</figure>
+
+Для сопровождения нужны разработчики обеих сред. Знания одного Ruby недостаточно, чтобы менять планировщик, исполнитель сборки или публикацию (вывод автора).
+
+| Язык | Файлов | Строк | Непустых строк |
+|---|---|---|---|
+| Ruby | 1 329 | 119 169 | 101 681 |
+| Perl | 212 | 74 799 | 67 473 |
+| HAML | 531 | 12 971 | 12 333 |
+| JavaScript | 69 | 6 091 | 5 463 |
+| Shell | 44 | 4 962 | 4 235 |
+| ERB | 160 | 4 353 | 3 999 |
+| SCSS | 76 | 3 419 | 2 997 |
+
+### Backend: программы и модули
+
+В каталоге `src/backend` 27 программ с префиксом `bs_`, вместе 30 771 строка. Часть из них работает постоянно, часть нужна для обслуживания и дополнительных форматов. Назначение каждой описано в [справочнике модулей](#catalog). Четыре крупнейшие программы – сервер исходников, сервер репозиториев, исполнитель сборки и публикатор – занимают 18 276 строк, 59 % кода программ. [bs_srcserver](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L21-L121) [bs_repserver](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L22-L122) [bs_worker](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L24-L124) [bs_publish](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L24-L124)
+
+Общий код вынесен в модули Perl с именами `BS*`: их 102, вместе 37 843 строки. Больше всего модулей у планировщика: вместе с 14 обработчиками типов заданий и 3 источниками событий их 32. [Каталог BSSched/BuildJob в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob)
+
+| Каталог | Чей код | Модулей | Строк |
+|---|---|---|---|
+| `src/backend` | общие модули в корне каталога | 44 | 16 744 |
+| `src/backend/BSSched` | планировщик | 15 | 9 633 |
+| `src/backend/BSSched/BuildJob` | обработчики типов заданий | 14 | 4 217 |
+| `src/backend/BSSrcServer` | сервер исходников | 13 | 3 929 |
+| `src/backend/BSPublisher` | публикатор | 4 | 1 280 |
+| `src/backend/BSRepServer` | сервер репозиториев | 8 | 1 241 |
+| `src/backend/BSSched/EventSource` | источники событий планировщика | 3 | 490 |
+| `src/backend/BSDispatcher` | диспетчер | 1 | 309 |
+| **всего** |  | 102 | 37 843 |
+
+<figure class="chart" tabindex="0" style="margin:24px 0 14px;overflow-x:auto">
+<svg viewBox="0 0 720 372" width="100%" role="img" aria-label="Двенадцать крупнейших файлов backend и src/api/app по числу строк: bs_srcserver 6 820; bs_repserver 4 408; bs_worker 4 009; bs_publish 3 039; BSXML.pm 1 983; bs_productconvert 1 671; models/project.rb 1 639; BSSched/ProjPacks.pm 1 567; models/package.rb 1 524; bs_dispatch 1 469; BSSrcdiff.pm 1 319; BSSched/BuildJob.pm 1 298" style="max-width:720px;min-width:540px;height:auto;overflow:visible">
+<rect x="208" y="6" width="12" height="12" rx="2" fill="var(--b)"/><text x="225" y="16" font-size="13" fill="var(--dim)">backend, Perl</text><rect x="331.6" y="6" width="12" height="12" rx="2" fill="var(--red)"/><text x="348.6" y="16" font-size="13" fill="var(--dim)">Rails, Ruby</text>
+<line x1="208" y1="30" x2="208" y2="368" stroke="var(--line)"/>
+<text x="200" y="49" text-anchor="end" font-size="13" fill="var(--main)">bs_srcserver</text><rect x="208" y="36" width="420" height="18" rx="3" fill="var(--b)"/><text x="634" y="49" font-size="13" fill="var(--dim)">6 820</text>
+<text x="200" y="77" text-anchor="end" font-size="13" fill="var(--main)">bs_repserver</text><rect x="208" y="64" width="271" height="18" rx="3" fill="var(--b)"/><text x="485" y="77" font-size="13" fill="var(--dim)">4 408</text>
+<text x="200" y="105" text-anchor="end" font-size="13" fill="var(--main)">bs_worker</text><rect x="208" y="92" width="247" height="18" rx="3" fill="var(--b)"/><text x="461" y="105" font-size="13" fill="var(--dim)">4 009</text>
+<text x="200" y="133" text-anchor="end" font-size="13" fill="var(--main)">bs_publish</text><rect x="208" y="120" width="187" height="18" rx="3" fill="var(--b)"/><text x="401" y="133" font-size="13" fill="var(--dim)">3 039</text>
+<text x="200" y="161" text-anchor="end" font-size="13" fill="var(--main)">BSXML.pm</text><rect x="208" y="148" width="122" height="18" rx="3" fill="var(--b)"/><text x="336" y="161" font-size="13" fill="var(--dim)">1 983</text>
+<text x="200" y="189" text-anchor="end" font-size="13" fill="var(--main)">bs_productconvert</text><rect x="208" y="176" width="103" height="18" rx="3" fill="var(--b)"/><text x="317" y="189" font-size="13" fill="var(--dim)">1 671</text>
+<text x="200" y="217" text-anchor="end" font-size="13" fill="var(--main)">models/project.rb</text><rect x="208" y="204" width="101" height="18" rx="3" fill="var(--red)"/><text x="315" y="217" font-size="13" fill="var(--dim)">1 639</text>
+<text x="200" y="245" text-anchor="end" font-size="13" fill="var(--main)">BSSched/ProjPacks.pm</text><rect x="208" y="232" width="97" height="18" rx="3" fill="var(--b)"/><text x="311" y="245" font-size="13" fill="var(--dim)">1 567</text>
+<text x="200" y="273" text-anchor="end" font-size="13" fill="var(--main)">models/package.rb</text><rect x="208" y="260" width="94" height="18" rx="3" fill="var(--red)"/><text x="308" y="273" font-size="13" fill="var(--dim)">1 524</text>
+<text x="200" y="301" text-anchor="end" font-size="13" fill="var(--main)">bs_dispatch</text><rect x="208" y="288" width="90" height="18" rx="3" fill="var(--b)"/><text x="304" y="301" font-size="13" fill="var(--dim)">1 469</text>
+<text x="200" y="329" text-anchor="end" font-size="13" fill="var(--main)">BSSrcdiff.pm</text><rect x="208" y="316" width="81" height="18" rx="3" fill="var(--b)"/><text x="295" y="329" font-size="13" fill="var(--dim)">1 319</text>
+<text x="200" y="357" text-anchor="end" font-size="13" fill="var(--main)">BSSched/BuildJob.pm</text><rect x="208" y="344" width="80" height="18" rx="3" fill="var(--b)"/><text x="294" y="357" font-size="13" fill="var(--dim)">1 298</text>
+</svg>
+<figcaption>Крупнейшие файлы кода backend и src/api/app без тестов, тестовых данных и сгенерированной документации, строки.</figcaption>
+</figure>
+
+Из 12 крупнейших файлов кода без тестов 10 относятся к backend. В Rails крупнее всего модели проекта и пакета. Тесты бывают того же масштаба: в `src/api/test/functional/source_controller_test.rb` 4 253 строки. [source_controller_test.rb целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/test/functional/source_controller_test.rb#L1-L4253) Число строк показывает размер файла и не говорит о трудоёмкости доработки.
+
+| Файл | Часть | Строк | Источник |
+|---|---|---|---|
+| `src/backend/bs_srcserver` | backend | 6 820 | [bs_srcserver целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1-L6820) |
+| `src/backend/bs_repserver` | backend | 4 408 | [bs_repserver целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1-L4408) |
+| `src/backend/bs_worker` | backend | 4 009 | [bs_worker целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L1-L4009) |
+| `src/backend/bs_publish` | backend | 3 039 | [bs_publish целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1-L3039) |
+| `src/backend/BSXML.pm` | backend | 1 983 | [BSXML.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSXML.pm#L1-L1983) |
+| `src/backend/bs_productconvert` | backend | 1 671 | [bs_productconvert целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_productconvert#L1-L1671) |
+| `src/api/app/models/project.rb` | Rails | 1 639 | [project.rb целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1-L1639) |
+| `src/backend/BSSched/ProjPacks.pm` | backend | 1 567 | [ProjPacks.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/ProjPacks.pm#L1-L1567) |
+| `src/api/app/models/package.rb` | Rails | 1 524 | [package.rb целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1-L1524) |
+| `src/backend/bs_dispatch` | backend | 1 469 | [bs_dispatch целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1-L1469) |
+| `src/backend/BSSrcdiff.pm` | backend | 1 319 | [BSSrcdiff.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcdiff.pm#L1-L1319) |
+| `src/backend/BSSched/BuildJob.pm` | backend | 1 298 | [BuildJob.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L1-L1298) |
+
+### История до ответвления ветки 2.10
+
+История выпуска 2.10.34 состоит из двух отрезков. До 14.06.2019 она совпадает с основной веткой разработки: 26 747 коммитов начиная с 21.02.2006. Затем идут 580 коммитов ветки сопровождения 2.10. Коммиты основной ветки, сделанные после ответвления, в историю выпуска не входят и здесь не учтены. [История коммитов выпуска 2.10.34](https://github.com/openSUSE/open-build-service/commits/fa51210541b4710b6d48bd3d44b298aa49726652) [Точка ответвления ветки 2.10, 14.06.2019](https://github.com/openSUSE/open-build-service/commit/f11509d6b2c418c59d72a56f2e082550c24f5888)
+
+<figure class="chart" tabindex="0" style="margin:24px 0 14px;overflow-x:auto">
+<svg viewBox="0 0 720 262" width="100%" role="img" aria-label="Коммиты по годам в истории до ответвления ветки 2.10, 2006–2019, в скобках число адресов авторов: 2006: 431 (9); 2007: 907 (18); 2008: 963 (20); 2009: 1 236 (29); 2010: 2 844 (34); 2011: 2 237 (31); 2012: 2 073 (31); 2013: 1 466 (38); 2014: 968 (36); 2015: 1 728 (46); 2016: 2 513 (52); 2017: 3 308 (40); 2018: 4 464 (57); 2019: 1 609 (31). 2019 год – до 14.06.2019." style="max-width:720px;min-width:540px;height:auto;overflow:visible">
+<line x1="74" y1="212" x2="714" y2="212" stroke="var(--line)"/>
+<rect x="82.7" y="194" width="28.3" height="18" rx="2" fill="var(--b)"/><text x="96.9" y="188" text-anchor="middle" font-size="13" fill="var(--main)">431</text><text x="96.9" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'06</text><text x="96.9" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">9</text>
+<rect x="128.4" y="173" width="28.3" height="39" rx="2" fill="var(--b)"/><text x="142.6" y="167" text-anchor="middle" font-size="13" fill="var(--main)">907</text><text x="142.6" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'07</text><text x="142.6" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">18</text>
+<rect x="174.1" y="171" width="28.3" height="41" rx="2" fill="var(--b)"/><text x="188.3" y="165" text-anchor="middle" font-size="13" fill="var(--main)">963</text><text x="188.3" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'08</text><text x="188.3" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">20</text>
+<rect x="219.8" y="159" width="28.3" height="53" rx="2" fill="var(--b)"/><text x="234.0" y="153" text-anchor="middle" font-size="13" fill="var(--main)">1 236</text><text x="234.0" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'09</text><text x="234.0" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">29</text>
+<rect x="265.5" y="91" width="28.3" height="121" rx="2" fill="var(--b)"/><text x="279.7" y="85" text-anchor="middle" font-size="13" fill="var(--main)">2 844</text><text x="279.7" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'10</text><text x="279.7" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">34</text>
+<rect x="311.3" y="117" width="28.3" height="95" rx="2" fill="var(--b)"/><text x="325.4" y="111" text-anchor="middle" font-size="13" fill="var(--main)">2 237</text><text x="325.4" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'11</text><text x="325.4" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">31</text>
+<rect x="357.0" y="124" width="28.3" height="88" rx="2" fill="var(--b)"/><text x="371.1" y="118" text-anchor="middle" font-size="13" fill="var(--main)">2 073</text><text x="371.1" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'12</text><text x="371.1" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">31</text>
+<rect x="402.7" y="150" width="28.3" height="62" rx="2" fill="var(--b)"/><text x="416.9" y="144" text-anchor="middle" font-size="13" fill="var(--main)">1 466</text><text x="416.9" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'13</text><text x="416.9" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">38</text>
+<rect x="448.4" y="171" width="28.3" height="41" rx="2" fill="var(--b)"/><text x="462.6" y="165" text-anchor="middle" font-size="13" fill="var(--main)">968</text><text x="462.6" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'14</text><text x="462.6" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">36</text>
+<rect x="494.1" y="138" width="28.3" height="74" rx="2" fill="var(--b)"/><text x="508.3" y="132" text-anchor="middle" font-size="13" fill="var(--main)">1 728</text><text x="508.3" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'15</text><text x="508.3" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">46</text>
+<rect x="539.8" y="105" width="28.3" height="107" rx="2" fill="var(--b)"/><text x="554.0" y="99" text-anchor="middle" font-size="13" fill="var(--main)">2 513</text><text x="554.0" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'16</text><text x="554.0" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">52</text>
+<rect x="585.5" y="71" width="28.3" height="141" rx="2" fill="var(--b)"/><text x="599.7" y="65" text-anchor="middle" font-size="13" fill="var(--main)">3 308</text><text x="599.7" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'17</text><text x="599.7" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">40</text>
+<rect x="631.3" y="22" width="28.3" height="190" rx="2" fill="var(--b)"/><text x="645.4" y="16" text-anchor="middle" font-size="13" fill="var(--main)">4 464</text><text x="645.4" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'18</text><text x="645.4" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">57</text>
+<rect x="677.0" y="144" width="28.3" height="68" rx="2" fill="var(--dim)"/><text x="691.1" y="138" text-anchor="middle" font-size="13" fill="var(--main)">1 609</text><text x="691.1" y="230" text-anchor="middle" font-size="13" fill="var(--main)">'19</text><text x="691.1" y="250" text-anchor="middle" font-size="13" fill="var(--dim)">31</text>
+<text x="0" y="250" font-size="13" fill="var(--dim)">авторов</text>
+</svg>
+<figcaption>Коммиты по годам до ответвления ветки 2.10, нижний ряд – число адресов авторов. 2019 год показан до 14.06.2019.</figcaption>
+</figure>
+
+Больше всего коммитов пришлось на 2018 год: 4 464, адресов авторов 57. С 2015 года растёт доля коммитов слияния: 16 % в 2015 году и 33 % в 2018 году. С 2017 года в истории есть коммиты бота обновления зависимостей.
+
+| Год | Коммитов | Из них слияний | Адресов авторов |
+|---|---|---|---|
+| 2006 | 431 | 0 | 9 |
+| 2007 | 907 | 0 | 18 |
+| 2008 | 963 | 0 | 20 |
+| 2009 | 1 236 | 17 | 29 |
+| 2010 | 2 844 | 63 | 34 |
+| 2011 | 2 237 | 21 | 31 |
+| 2012 | 2 073 | 8 | 31 |
+| 2013 | 1 466 | 0 | 38 |
+| 2014 | 968 | 5 | 36 |
+| 2015 | 1 728 | 278 | 46 |
+| 2016 | 2 513 | 600 | 52 |
+| 2017 | 3 308 | 1 025 | 40 |
+| 2018 | 4 464 | 1 493 | 57 |
+| 2019 | 1 609 | 622 | 31 |
+
+### Ветка сопровождения 2.10
+
+Выпуск 2.10 помечен тегом, коммит которого датирован 03.07.2019. На тот же коммит указывает и тег 2.10.0. Затем на ветке вышли 33 корректирующих выпуска с тегами от 2.10.1 до 2.10.34. Тега 2.10.8 в репозитории нет, хотя файл заметок `ReleaseNotes-2.10.8` в дереве есть. [Заметки к выпуску 2.10](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/ReleaseNotes-2.10#L1-L147) [Заметки к выпуску 2.10.8](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/ReleaseNotes-2.10.8#L1-L18) [Теги выпусков OBS](https://github.com/openSUSE/open-build-service/tags)
+
+<figure class="chart" tabindex="0" style="margin:24px 0 14px;overflow-x:auto">
+<svg viewBox="0 0 720 266" width="100%" role="img" aria-label="Ветка 2.10 по годам: коммиты, число адресов авторов и корректирующих выпусков: 2019: 147 коммитов, 17 авторов, 0 выпусков; 2020: 97 коммитов, 16 авторов, 7 выпусков; 2021: 61 коммит, 10 авторов, 3 выпуска; 2022: 112 коммитов, 14 авторов, 8 выпусков; 2023: 31 коммит, 8 авторов, 2 выпуска; 2024: 11 коммитов, 5 авторов, 2 выпуска; 2025: 38 коммитов, 7 авторов, 7 выпусков; 2026: 83 коммита, 11 авторов, 4 выпуска. 2019 год – коммиты после точки ответвления 14.06.2019, 2026 год – до 05.08.2026." style="max-width:720px;min-width:540px;height:auto;overflow:visible">
+<line x1="74" y1="172" x2="714" y2="172" stroke="var(--line)"/>
+<rect x="97.0" y="22" width="34.0" height="150" rx="2" fill="var(--b)"/><text x="114.0" y="16" text-anchor="middle" font-size="13" fill="var(--main)">147</text><text x="114.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2019</text><text x="114.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">17</text>
+<rect x="177.0" y="73" width="34.0" height="99" rx="2" fill="var(--b)"/><text x="194.0" y="67" text-anchor="middle" font-size="13" fill="var(--main)">97</text><text x="194.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2020</text><text x="194.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">16</text>
+<circle cx="177.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="188.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="199.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="210.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="177.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="188.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="199.5" cy="240" r="4.5" fill="var(--good)"/>
+<rect x="257.0" y="110" width="34.0" height="62" rx="2" fill="var(--b)"/><text x="274.0" y="104" text-anchor="middle" font-size="13" fill="var(--main)">61</text><text x="274.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2021</text><text x="274.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">10</text>
+<circle cx="257.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="268.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="279.5" cy="228" r="4.5" fill="var(--good)"/>
+<rect x="337.0" y="58" width="34.0" height="114" rx="2" fill="var(--b)"/><text x="354.0" y="52" text-anchor="middle" font-size="13" fill="var(--main)">112</text><text x="354.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2022</text><text x="354.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">14</text>
+<circle cx="337.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="348.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="359.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="370.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="337.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="348.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="359.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="370.5" cy="240" r="4.5" fill="var(--good)"/>
+<rect x="417.0" y="140" width="34.0" height="32" rx="2" fill="var(--b)"/><text x="434.0" y="134" text-anchor="middle" font-size="13" fill="var(--main)">31</text><text x="434.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2023</text><text x="434.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">8</text>
+<circle cx="417.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="428.5" cy="228" r="4.5" fill="var(--good)"/>
+<rect x="497.0" y="161" width="34.0" height="11" rx="2" fill="var(--b)"/><text x="514.0" y="155" text-anchor="middle" font-size="13" fill="var(--main)">11</text><text x="514.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2024</text><text x="514.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">5</text>
+<circle cx="497.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="508.5" cy="228" r="4.5" fill="var(--good)"/>
+<rect x="577.0" y="133" width="34.0" height="39" rx="2" fill="var(--b)"/><text x="594.0" y="127" text-anchor="middle" font-size="13" fill="var(--main)">38</text><text x="594.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2025</text><text x="594.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">7</text>
+<circle cx="577.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="588.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="599.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="610.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="577.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="588.5" cy="240" r="4.5" fill="var(--good)"/>
+<circle cx="599.5" cy="240" r="4.5" fill="var(--good)"/>
+<rect x="657.0" y="87" width="34.0" height="85" rx="2" fill="var(--b)"/><text x="674.0" y="81" text-anchor="middle" font-size="13" fill="var(--main)">83</text><text x="674.0" y="190" text-anchor="middle" font-size="13" fill="var(--main)">2026</text><text x="674.0" y="210" text-anchor="middle" font-size="13" fill="var(--dim)">11</text>
+<circle cx="657.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="668.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="679.5" cy="228" r="4.5" fill="var(--good)"/>
+<circle cx="690.5" cy="228" r="4.5" fill="var(--good)"/>
+<text x="0" y="210" font-size="13" fill="var(--dim)">авторов</text>
+<text x="0" y="232" font-size="13" fill="var(--dim)">выпуски</text>
+</svg>
+<figcaption>Коммиты ветки 2.10 по годам (по дате автора), ряд «авторов» – число адресов, точки – корректирующие выпуски 2.10.N по дате коммита тега.</figcaption>
+</figure>
+
+После точки ответвления 14.06.2019 и до коммита выпуска 05.08.2026 в истории выпуска 580 коммитов от 31 адреса авторов, 47 из них сделал бот обновления зависимостей. Активность неровная: 11 коммитов в 2024 году и 112 в 2022 году. Принадлежность к ветке определяется графом Git, а по годам коммиты разнесены по дате автора, поэтому в 2019 год попали и коммиты, написанные до ответвления и перенесённые в ветку позже. В заметках к 2.10.34 перечислены обновления библиотек Ruby с исправлениями уязвимостей. [Коммиты ветки 2.10 до выпуска 2.10.34](https://github.com/openSUSE/open-build-service/compare/f11509d6b2c418c59d72a56f2e082550c24f5888...fa51210541b4710b6d48bd3d44b298aa49726652) [Заметки к выпуску 2.10.34](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/ReleaseNotes-2.10.34#L1-L23) [OBS · Выпуск 2.10.34](https://openbuildservice.org/2026/08/07/tiny-wins/)
+
+Корректирующие выпуски выходят неравномерно, от 2 до 8 в год. Постоянного календаря выпусков по этим данным не видно (вывод автора).
+
+| Год | Коммитов | Адресов авторов | Корректирующих выпусков | Версии |
+|---|---|---|---|---|
+| 2019 | 147 | 17 | 0 | основной выпуск 2.10 |
+| 2020 | 97 | 16 | 7 | 2.10.1 – 2.10.7 |
+| 2021 | 61 | 10 | 3 | 2.10.9, 2.10.10, 2.10.11 |
+| 2022 | 112 | 14 | 8 | 2.10.12 – 2.10.19 |
+| 2023 | 31 | 8 | 2 | 2.10.20, 2.10.21 |
+| 2024 | 11 | 5 | 2 | 2.10.22, 2.10.23 |
+| 2025 | 38 | 7 | 7 | 2.10.24 – 2.10.30 |
+| 2026 | 83 | 11 | 4 | 2.10.31 – 2.10.34 |
+
+### Даты выпусков
+
+В таблице – первый выпуск каждой серии по дате коммита тега. На 14.12.2026 в репозитории 148 тегов с номером версии, самый новый – 2.10.34. Тег 2.10.34 создан 10.08.2026, через 5 дней после коммита, на который он указывает. Для версий 0.9, 0.9.1, 1.0, 1.5, 1.6 и 1.8 в дереве есть файлы заметок о выпуске, а тегов нет. Теги 1.9.90, 1.9.91 и 1.9.92 указывают на коммиты с 25.05.2010 по 07.06.2010, более ранние, чем у тега 2.0.0, и в таблицу не включены. [Теги выпусков OBS](https://github.com/openSUSE/open-build-service/tags) [OBS · тег 2.10.34](https://github.com/openSUSE/open-build-service/releases/tag/2.10.34)
+
+| Серия | Тег первого выпуска | Дата коммита тега |
+|---|---|---|
+| 1.7 | 1.7.0 | 08.02.2010 |
+| 2.0 | 2.0.0 | 10.06.2010 |
+| 2.1 | 2.1.0 | 13.10.2010 |
+| 2.3 | 2.3.0 | 02.05.2012 |
+| 2.4 | 2.4.0 | 30.04.2013 |
+| 2.5 | 2.5.0 | 27.03.2014 |
+| 2.6 | 2.6.0 | 04.02.2015 |
+| 2.7 | 2.7.0 | 03.06.2016 |
+| 2.8 | 2.8.0 | 28.03.2017 |
+| 2.9 | 2.9.0 | 19.03.2018 |
+| 2.10 | 2.10 | 03.07.2019 |
+
+### Как получены цифры
+
+Авторы считаются по уникальному адресу почты. Человек с несколькими адресами учтён несколько раз, боты учтены наравне с людьми. За всю историю выпуска получилось 260 адресов. Это верхняя оценка числа участников. Даты в истории по годам – даты авторов коммитов. Даты тегов – даты фиксации коммита, на который указывает тег; у 2.4.0 она на пять дней позже даты автора. 2026 год неполный: он заканчивается коммитом выпуска 05.08.2026. Модели, контроллеры и фоновые задания Rails – файлы `.rb` в `src/api/app/models`, `src/api/app/controllers` и `src/api/app/jobs` вместе с подкаталогами, миграции – все файлы `src/api/db/migrate`. [Каталог src/api/app в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app) [Каталог миграций src/api/db/migrate в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/migrate)
 
 <a id="system"></a>
 
@@ -141,7 +422,7 @@ flowchart LR
   click signer "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2384-L2414"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Разработчик · osc и Web UI | Клиент читает проект, передаёт изменения или создаёт запрос на их приёмку. Все пользовательские операции должны учитывать его полномочия. [OBS User Guide · Architecture](https://openbuildservice.org/help/manuals/obs-user-guide/cha-obs-architecture) |
 | Rails API · Права и операции | Контроллеры и модели обрабатывают действия, проверяют права и обращаются к backend. [Пользователь API и авторизация](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L6-L51) [Команды пакета и полномочия](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L143-L231) |
@@ -176,7 +457,7 @@ flowchart LR
 
 ### Как читать схемы
 
-Каждая стрелка показывает указанную связь, например вызов, зависимость или переход состояния. Доминирующий путь на схеме не задаёт единую транзакцию. Фоновая работа продолжается после HTTP-ответа. Нажмите на узел, чтобы увидеть его роль, данные и ссылку на код. Для обсуждения на экране разверните карту. В текстовой версии рядом с каждой схемой есть таблица связей или пояснения к узлам.
+Каждая стрелка показывает указанную связь, например вызов, зависимость или переход состояния. Доминирующий путь на схеме не задаёт единую транзакцию. Фоновая работа продолжается после HTTP-ответа. Выберите узел, чтобы увидеть его роль и данные. Если указан источник, откроется ссылка на код, руководство или стандарт. Для обсуждения на экране разверните карту. В текстовой версии рядом с каждой схемой есть таблица связей или пояснения к узлам.
 
 Архитектура описана на уровне служб, хранилищ, внешних контрактов и путей принятия решений. [Каталог](#catalog) содержит все файлы `bs_*` верхнего уровня backend в этом теге, обработчики типов сборки и основные узлы Rails. Удобнее искать точку изменения по обязанности модуля, чем по языку реализации.
 
@@ -222,7 +503,7 @@ flowchart LR
   click ar "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/api/build/repository.rb#L8-L15"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Пользователь · Группа и роль | Отношения задают участие в проекте или отдельном пакете. При аудите учитывают также группу и административные возможности. [Пользователи, группы и роли](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/relationship.rb#L1-L19) |
 | Project · Пространство сборки | Проект связывает пакеты, права и цели сборки. Его метаданные могут менять состав входов. [Связи проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L20-L55) |
@@ -316,7 +597,7 @@ flowchart LR
   click bg "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/jobs/staging_project_accept_job.rb#L1-L23"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | osc или Web UI · Запрос операции | Работает с понятиями проекта, пакета, исходной ревизии и запроса на изменение. [OBS User Guide · Architecture](https://openbuildservice.org/help/manuals/obs-user-guide/cha-obs-architecture) |
 | Rails · Контроллер и политика | Проверяет право выполнить команду, валидирует параметры и при необходимости обращается к backend. [Пользователь API и авторизация](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L6-L51) [Кто может менять отчёт](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/policies/status/report_policy.rb#L1-L24) |
@@ -400,7 +681,7 @@ flowchart LR
   click prep "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3085-L3132"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Рецепт и архив · Файлы пакета | Имена, контрольные суммы и содержание изменений принимаются через штатный API. [Метаданные, файлы и команды исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L805-L846) |
 | Фиксация · Сервер исходников | Запись изменений связывает ревизию со списком файлов. Сведения о Git ведутся отдельно. [Фиксация списка файлов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L3025-L3097) |
@@ -496,7 +777,7 @@ flowchart TB
   click upload "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/EventHandler.pm#L108-L125"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | bs_sched · Планирование | Планировщик ведёт раздельные очереди по архитектурам. Когда зависимости доступны, он пишет причину сборки, buildinfo и состояние scheduled. [Список событий планировщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_sched#L391-L410) [Запись задания, причины и buildinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L293-L318) [bs_sched · 864–880](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_sched#L864-L880) |
 | jobs / arch · Задание XML | Описание задания пишется в jobs/<arch>. Когда передана причина запуска, состояние и причина сохраняются в каталоге пакета. [BuildJob.pm · 301–318](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L301-L318) |
@@ -586,7 +867,7 @@ flowchart LR
   click direct "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/build/file_controller.rb#L1-L40"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Результат сборки · Пакет учтён | Хранятся результат, статус и файлы конкретного пакета. В обычной ветви предварительная обработка подписи уже завершена либо не требовалась. [Ошибки и использование результата](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L484-L525) |
 | Набор :full · Вход для сборок | Текущая цель использует внутренний набор зависимостей согласно настройкам. Учитывается useforbuild. [Содержимое каталога :full](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildRepo.pm#L153-L199) |
@@ -667,7 +948,7 @@ flowchart TB
   click requests "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L606"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Маршруты Rails · POST отчёта | Маршруты Rails принимают POST отчётов для built, published и requests. На схеме подробно показана ветвь репозиториев и архитектур. [routes.rb · 872–894](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L872-L894) |
 | ChecksController · Запись статуса | Получателем служит submit request, репозиторий или репозиторий с архитектурой. Для двух последних отчёт выбирается по UUID. Повторный результат с тем же именем обновляет запись. [set_checkable.rb · 12–34](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/concerns/set_checkable.rb#L12-L34) [checks_controller.rb · 11–27](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/checks_controller.rb#L11-L27) [checks_controller.rb · 39–49](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/checks_controller.rb#L39-L49) |
@@ -744,7 +1025,7 @@ flowchart TB
 | Все препятствия сняты, запрос присутствует | acceptable |
 
 
-**Границы опыта.** В изолированной проверке два исходных метода `state` и `build_or_check_state` версии 2.10.34 выполнены в JRuby на всех 2 048 комбинациях 11 логических признаков. Ответы запросов к базе и признаки коллекций заменены тестовыми значениями, включая сочетания, которые могут не встречаться в обычной установке. Интерактивный пример показывает результаты этих вызовов. Он не проверяет работу самой базы, кэширование и права доступа к API. [Расчёт состояния staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183) [Ожидание рецензий и overall_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L79-L111)
+**Границы опыта.** В изолированной проверке два исходных метода `state` и `build_or_check_state` версии 2.10.34 выполнены в JRuby на всех 2 048 комбинациях 11 логических признаков. Ответы запросов к базе и признаки коллекций заменены тестовыми значениями, включая сочетания, которые могут не встречаться в обычной установке. Интерактивный пример использует сохранённые результаты этих вызовов. Сценарий испытания и среда JRuby в комплект не входят. Пример не проверяет работу самой базы, кэширование и права доступа к API. [Расчёт состояния staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183) [Ожидание рецензий и overall_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L79-L111)
 
 ### Ограничение, критичное для интеграции
 
@@ -797,7 +1078,7 @@ flowchart LR
   click arm "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1316-L1359"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Сервер исходников · Маршрутизация | Единая логическая точка для API. Размещение и отказоустойчивость проектируются отдельно. [Распределение ролей backend](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32) [Выбор секции и сервера проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Partition.pm#L26-L76) |
 | Секция A · bs_repserver | Секция хранит состояние своих проектов и обслуживает запросы к их репозиториям. [Выбор секции и сервера проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Partition.pm#L26-L76) |
@@ -835,7 +1116,7 @@ flowchart LR
 - **Эксплуатация.** Согласованно сохранять SQL, исходники, метаданные и необходимые опубликованные наборы. Для секретов и ключей нужен отдельный порядок восстановления. После восстановления сверять ревизии, права, фактическую выдачу и возможность повторной сборки контрольного пакета.
 - **Поставка.** Ограничить запись на зеркала и в канал обновлений. Независимым клиентом сверять, что активная версия соответствует разрешённой описи.
 
-Основания для разделения полномочий, защиты результатов и сохранения выпусков приведены в практиках SSDF PS.1–PS.3 и в разделах 5.4, 5.12 и 5.14 ГОСТ Р 56939-2024. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html)
+Для разделения полномочий, защиты результатов и хранения выпусков применимы практики SSDF PS.1–PS.3. Связь с ГОСТ Р 56939-2024 и ограничения сопоставления приведены в [таблице ориентиров](#reading). [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64)
 
 <a id="iso"></a>
 
@@ -877,7 +1158,7 @@ flowchart LR
   click serv "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L68-L104"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Снимок SUSE · База и обновления | Заранее согласованный источник, архитектура, набор модулей, дата и описание всех разрешённых входов. [SUSE · Repository Mirroring Tool, SLES 15 SP7](https://documentation.suse.com/en-us/sles/15-SP7/single-html/SLES-rmt/index.html) [SUSE · Flaw remediation](https://www.suse.com/support/security/flaw-remediation/) |
 | Собственные RPM · Патчи и рецепты | Сохранить версии исходных пакетов и все отличия от поставщика. Убедиться, что исправления не потеряны. [Проверка обычного пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L73-L168) |
@@ -924,7 +1205,7 @@ flowchart LR
 | Идентификаторы снимка репозитория и подписанных метаданных обновления | Связать установку и дальнейшее обслуживание с той версией, которую проверили |
 | Результаты контрольной установки и перехода с прежней версии | Выявить проблемы эксплуатации, которые невозможно обнаружить чтением исходников |
 
-Если выпускается только один ISO, первый опыт можно провести на одной архитектуре и одном поддерживаемом профиле. До распространения выводов на другие профили необходимо проверить их собственный набор пакетов, настройки и способ загрузки. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html)
+Если выпускается только один ISO, первый опыт можно провести на одной архитектуре и одном поддерживаемом профиле. До распространения выводов на другие профили необходимо проверить их собственный набор пакетов, настройки и способ загрузки. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64)
 
 ### 5. Выпустить обновление, не потеряв связь с ISO
 
@@ -970,7 +1251,7 @@ flowchart LR
   click compare "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Запуск CI · Кандидат и цель | Номер процесса, точное дерево и список требуемых выходов. Идентификатор клиента служит для корреляции. [Jenkins · Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/) [GitLab · CI/CD YAML](https://docs.gitlab.com/ci/yaml/) |
 | Исходное состояние · История и поколение | Резервируют уникальную цель, фиксируют предыдущий результат и архитектуру. Старый успех не открывает выдачу. [История пакета и причина задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1157-L1184) [Актуальность состояния архитектуры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402) |
@@ -1043,7 +1324,9 @@ flowchart LR
 
 ### Вариант А. Jenkins Pipeline
 
-### Jenkins и выпуск ISO
+В предлагаемой схеме до решения о выпуске нужны доступные для проверки квитанции. Архив Jenkins сохраняет результаты запуска отдельно.
+
+#### Jenkins и выпуск ISO
 
 Проект решения. Предложенная интеграция. Две аналитические ветви используют один зафиксированный набор. Окончательное право остаётся вне исполнителей CI.
 
@@ -1057,7 +1340,7 @@ flowchart LR
   iso["Закрытый ISO<br/>OBS и отпечаток"]
   sca["SCA<br/>SBOM и зависимости"]
   vm["Виртуальная машина<br/>Установка и DAST"]
-  report["Архив сборки<br/>post / always"]
+  report["Квитанции и отчёты<br/>Вход для решения"]
   gate["Задание выпуска<br/>Решение по описи"]
   channel["Канал выпуска<br/>Версия N + 1"]
   git -->|"проверка"| sast
@@ -1072,7 +1355,7 @@ flowchart LR
   click iso "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Git и Pipeline · Дерево разработчика | Проверка из Git получает однозначно заданный коммит. Доверенный Pipeline хранится отдельно от изменяемого кода. [Jenkins · Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/) |
 | SAST · Первое решение | Статический анализ и рецензия проверяют дерево, конфигурацию и охват. Отказ не позволяет передать изменение в доверенный проект. [Jenkins · Controller Isolation](https://www.jenkins.io/doc/book/security/controller-isolation/) [Jenkins · Credentials](https://www.jenkins.io/doc/book/security/credentials/) |
@@ -1080,7 +1363,7 @@ flowchart LR
 | Закрытый ISO · OBS и отпечаток | Пакеты и образ собирает OBS. Идентификатором неизменяемого комплекта служит хеш его описи. [Зависимости образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130) [Актуальность состояния архитектуры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402) |
 | SCA · SBOM и зависимости | Сверяются все обязательные классы, актуальность баз и применимость результатов. Незавершённый импорт не считается успехом. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Виртуальная машина · Установка и DAST | В одноразовой ВМ проверяют тот же хеш и целевой профиль. Ключей выдачи внутри ВМ нет. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) |
-| Архив сборки · post / always | Сохранить диагностические файлы даже после отказа. Закрытое хранилище материалов выпуска ведётся отдельно. [Jenkins · Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/) |
+| Квитанции и отчёты · Вход для решения | Проверить наличие, подлинность и соответствие отчётов конкретной описи. В демонстрационном Jenkinsfile этап решения читает локальные квитанции предыдущих этапов без проверки цифровых подписей. Общий post сохраняет их в архив после решения либо более раннего отказа. [Jenkins · Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/) |
 | Задание выпуска · Решение по описи | Выделенное задание запрашивает решение для фиксированного набора. Один Pipeline не исключает других писателей. [Jenkins · Controller Isolation](https://www.jenkins.io/doc/book/security/controller-isolation/) [Jenkins · Credentials](https://www.jenkins.io/doc/book/security/credentials/) |
 | Канал выпуска · Версия N + 1 | Единственная служба меняет указатель после подтверждения всех условий. Клиент проверяет подпись и актуальность. [TUF · Модель угроз обновления](https://theupdateframework.io/docs/security/) |
 
@@ -1088,7 +1371,8 @@ flowchart LR
 2. Приёмка. Этап SAST сохраняет отчёт и данные об охвате даже при отказе. Доверенный сценарий из отдельно защищённого источника сверяет квитанцию и передаёт принятую ревизию в OBS. Непроверенный Jenkinsfile из ветки не должен управлять подписанием.
 3. Сборка ISO. Адаптер сохраняет координаты, ожидает результат ограниченное время и фиксирует комплект файлов. Для длительного ожидания можно применять `timeout` и `waitUntil` либо отдельное задание по событию. Важно, где в это время удерживается агент.
 4. Анализ. Отдельные видимые этапы `SCA` и `VM tests / DAST` получают один и тот же неизменяемый идентификатор. Независимые проверки допустимо проводить параллельно при наличии изолированных ресурсов. При ошибке отчёт сохраняется, а допуск закрыт.
-5. Решение. В `post { always { ... } }` архивируются небольшие квитанции и отчёты. Выдача не должна находиться в `always`. Доверенное задание выпуска обращается к службе допуска, которая повторно сверяет состав, полномочия и поколение.
+5. Решение. Доверенное задание выпуска читает уже полученные квитанции и обращается к службе допуска. Она повторно сверяет состав, полномочия и поколение. Выдача возможна только при отдельном положительном решении.
+6. Архив запуска. В приложенном Jenkinsfile после модельного решения либо более ранней остановки срабатывает общий блок `post { always { ... } }`. Он вызывает `archiveArtifacts` для имеющихся квитанций. Само архивирование не даёт разрешения. Выдачу в `always` помещать нельзя.
 
 `disableConcurrentBuilds()` ограничивает параллелизм внутри одного Pipeline. Это не общая блокировка между всеми заданиями и внешними писателями. Секреты не передают на узлы для недоверенного кода. Контроллер Jenkins не должен служить исполнителем произвольных сборок. [Jenkins · Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/) [Jenkins · Basic Steps](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/) [Jenkins · Credentials](https://www.jenkins.io/doc/book/security/credentials/) [Jenkins · Controller Isolation](https://www.jenkins.io/doc/book/security/controller-isolation/) [Jenkins · Archive artifacts](https://www.jenkins.io/doc/pipeline/steps/core/) [Jenkins · Using a Jenkinsfile](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/)
 
@@ -1096,7 +1380,9 @@ flowchart LR
 
 ### Вариант Б. GitLab CI/CD
 
-### GitLab CI/CD и выпуск ISO
+В проекте выпуска GitLab каждое задание получает квитанции нужных ему предшественников. На схеме показан обмен для закрытого кандидата.
+
+#### GitLab CI/CD и выпуск ISO
 
 Проект решения. Предложенная интеграция. Две аналитические ветви используют один зафиксированный набор. Окончательное право остаётся вне исполнителей CI.
 
@@ -1125,7 +1411,7 @@ flowchart LR
   click iso "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Merge request · Дерево разработчика | Сверить коммит merge request и точное дерево после интеграции. Не выдавать полномочия выпуска конвейеру недоверенной ветки. [GitLab · CI/CD YAML](https://docs.gitlab.com/ci/yaml/) |
 | SAST · Первое решение | Статический анализ и рецензия проверяют дерево, конфигурацию и охват. Отказ не позволяет передать изменение в доверенный проект. [GitLab · Protected environments](https://docs.gitlab.com/ci/environments/protected_environments/) [GitLab · Deployment approvals](https://docs.gitlab.com/ci/environments/deployment_approvals/) |
@@ -1155,16 +1441,18 @@ flowchart LR
 
 ### Исполняемые примеры для обсуждения
 
-К комплекту приложены [Jenkinsfile](OBS-2.10.34/ci/Jenkinsfile), [gitlab-ci.yml](OBS-2.10.34/ci/gitlab-ci.yml), [модель на Python](OBS-2.10.34/ci/model.py), [условия](OBS-2.10.34/ci/examples.json) и [инструкция](OBS-2.10.34/ci/README.md). Они моделируют пять этапов и создают квитанции. В примерах меткой кандидата служит идентификатор тестового запуска. Проверка реальных хешей исходного дерева и ISO остаётся задачей интеграции. Каждый последующий шаг сверяет цепочку всех предыдущих квитанций. Сетевых вызовов, ключей, реальных анализаторов, создания ISO и выпуска в этих примерах нет. Успех означает только успешное прохождение синтетического сценария.
+Для запуска нужен Python 3.9 или новее. Если в Windows интерпретатор установлен под именем `python`, замените `python3` на `python` в двух локальных командах.
+
+К комплекту приложены [Jenkinsfile](OBS-2.10.34/ci/Jenkinsfile), [gitlab-ci.yml](OBS-2.10.34/ci/gitlab-ci.yml), [модель на Python](OBS-2.10.34/ci/model.py), [условия](OBS-2.10.34/ci/examples.json) и [инструкция](OBS-2.10.34/ci/README.md). Оба примера выполняют пять этапов последовательно и создают квитанции. Параллельные ветви на схемах показывают один из вариантов будущей интеграции. В примерах меткой кандидата служит идентификатор тестового запуска. Проверка реальных хешей исходного дерева и ISO остаётся задачей интеграции. Каждый последующий шаг сверяет цепочку всех предыдущих квитанций. Сетевых вызовов, ключей, реальных анализаторов, создания ISO и выпуска в этих примерах нет. Успех означает только успешное прохождение синтетического сценария.
 
 ```text
-python -B -X utf8 model.py all --example incomplete --candidate run-01
+python3 -B -X utf8 model.py all --example incomplete --candidate run-01
 ```
 
 Во второй чистой папке с копией `model.py` и `examples.json` выполните другую команду.
 
 ```text
-python -B -X utf8 model.py all --example clean --candidate run-02
+python3 -B -X utf8 model.py all --example clean --candidate run-02
 ```
 
 В первом примере этап проверки состава возвращает код 2 и состояние ожидания. Код 4 обозначает блокировку, код 5 повторную сверку, код 3 ошибку параметров, чтения или несогласованность квитанций. Во втором проходят все пять этапов с `released=false`. Успешная промежуточная квитанция означает «Этап пройден». Только последнее решение может иметь значение «Допуск», причём лишь внутри модели. Для промышленной реализации нужны адаптер OBS, доверенные анализаторы и служба допуска. Синтаксис и локальная логика проверяются отдельно от исполнения в установленных версиях CI. Перед подключением использовать Declarative Linter Jenkins и CI Lint GitLab на соответствующих системах. [Jenkins · Pipeline Development Tools](https://www.jenkins.io/doc/book/pipeline/development/) [GitLab · CI Lint](https://docs.gitlab.com/ci/yaml/lint/)
@@ -1173,7 +1461,7 @@ python -B -X utf8 model.py all --example clean --candidate run-02
 
 ## В каком месте проводить проверки
 
-**Проверка должна описывать объект, судьбу которого она меняет.** Результат SAST относится к дереву исходников. SCA относится к зафиксированному составу поставки и версии данных об уязвимостях. Динамические проверки относятся к запускаемому экземпляру определённого образа и его настройкам. Перед выпуском необходимо связать эти объекты. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance)
+**Проверка должна описывать объект, судьбу которого она меняет.** Результат SAST относится к дереву исходников. SCA относится к зафиксированному составу поставки и версии данных об уязвимостях. Динамические проверки относятся к запускаемому экземпляру определённого образа и его настройкам. Перед выпуском необходимо связать эти объекты. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance)
 
 ### Какие проверки нужны каждому объекту
 
@@ -1206,17 +1494,17 @@ flowchart LR
   click binary "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Код и рецепт · Подготовленное дерево | Сопоставить дерево, версии генераторов, применённые патчи и конфигурацию. [Решение о запуске сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L184-L221) [Применение изменений в ссылке](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Link.pm#L209-L241) |
 | RPM и ISO · Окончательные файлы | Составить перечень файлов и хешей на границе закрытой зоны. Передать один снимок всем проверяющим. [Зависимости образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130) |
 | Установленная ОС · Профиль и конфигурация | Развернуть конкретный ISO с зафиксированной конфигурацией. Проверять работающие интерфейсы. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
-| SAST · Код и охват | Код, конфигурация и сценарии сборки. Неизученные файлы требуют решения AppSec. Автоматический допуск закрыт при пробелах. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [［21］ W. Charoenwet и др. · ISSTA, 2024](https://arxiv.org/abs/2407.12241) |
-| SCA · Состав и сведения | Учесть RPM, вложенные зависимости, происхождение, исправления, лицензии и ограничения охвата. [SUSE · OVAL](https://www.suse.com/support/security/oval/) [［20］ S. Yu и др. · DSN, 2024](https://www.cs.ucr.edu/~heng/pubs/sbom-dsn24.pdf) |
-| DAST и испытания · Наблюдаемое поведение | Применять DAST к работающим сервисам. Установка и загрузка составляют самостоятельные испытания. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) |
+| SAST · Код и охват | Код, конфигурация и сценарии сборки. Неизученные файлы требуют решения AppSec. Автоматический допуск закрыт при пробелах. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [［21］ W. Charoenwet и др. · ISSTA, 2024](https://doi.org/10.1145/3650212.3680313) |
+| SCA · Состав и сведения | Учесть RPM, вложенные зависимости, происхождение, исправления, лицензии и ограничения охвата. [SUSE · OVAL](https://www.suse.com/support/security/oval/) [［20］ S. Yu и др. · DSN, 2024](https://doi.org/10.1109/DSN58291.2024.00018) |
+| DAST и испытания · Наблюдаемое поведение | Применять DAST к работающим сервисам. Установка и загрузка составляют самостоятельные испытания. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) |
 | Дерево и правила · Квитанция SAST | Сохранить версии правил, список проверенных файлов, исключения и отчёт на проверенный хеш дерева. [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) |
 | Решение · Связанные отчёты | Нужны все свидетельства с правильными предметами, издателями и сроками. Для разрешения выдачи нужно ещё проверить поколение. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
-| Хеш образа · И параметры среды | Привязать отчёт к хешу образа, конфигурации, версии теста и профилю ВМ. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) |
+| Хеш образа · И параметры среды | Привязать отчёт к хешу образа, конфигурации, версии теста и профилю ВМ. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) |
 
 ### Матрица решений
 
@@ -1233,7 +1521,7 @@ flowchart LR
 
 ### Как повысить качество SAST
 
-Semgrep полезен для проверки подготовленных правил проекта. Нужно хранить идентификатор набора правил, перечень обработанных языков, проверенные файлы, исключения и ошибки разбора. Если для изменённого файла нет поддерживаемого анализатора или он не разобран, автоматическая приёмка останавливается. Ответственный за AppSec определяет дополнительную проверку и фиксирует её результат. Ноль сообщений при нулевом охвате не является успехом. Для C и C++ стоит добавить анализ с реальными параметрами компиляции и сопоставлением с подготовленным деревом. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [［21］ W. Charoenwet и др. · ISSTA, 2024](https://arxiv.org/abs/2407.12241)
+Semgrep полезен для проверки подготовленных правил проекта. Нужно хранить идентификатор набора правил, перечень обработанных языков, проверенные файлы, исключения и ошибки разбора. Если для изменённого файла нет поддерживаемого анализатора или он не разобран, автоматическая приёмка останавливается. Ответственный за AppSec определяет дополнительную проверку и фиксирует её результат. Ноль сообщений при нулевом охвате не является успехом. Для C и C++ стоит добавить анализ с реальными параметрами компиляции и сопоставлением с подготовленным деревом. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [［21］ W. Charoenwet и др. · ISSTA, 2024](https://doi.org/10.1145/3650212.3680313)
 
 Например, для пакета, меняющего меню Writer, стоит проверить скрипт подготовки, содержимое патча, соответствие рецепта и журнал тестов. Если правило выявляет запись идентификатора в журнал, в отчёте должны быть файл, строка, правило, проверенная ревизия и итог повторного запуска после исправления.
 
@@ -1245,7 +1533,7 @@ Semgrep полезен для проверки подготовленных пр
 4. Разобрать применимость. Документировать факты, владельца, обоснование, компенсирующие меры и срок пересмотра. VEX подходит для заявления о затронутости. Принятие риска и вывод о неприменимости требуют разных оснований.
 5. Пересчитать решение по всем обязательным категориям. Отдельно проверять лицензии и выполнение условий распространения. Чистый отчёт об уязвимостях ничего не сообщает о лицензионных обязательствах.
 
-[ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SUSE · Update advisories](https://www.suse.com/support/update/announcement/) [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) [［20］ S. Yu и др. · DSN, 2024](https://www.cs.ucr.edu/~heng/pubs/sbom-dsn24.pdf)
+[Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SUSE · Update advisories](https://www.suse.com/support/update/announcement/) [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) [［20］ S. Yu и др. · DSN, 2024](https://doi.org/10.1109/DSN58291.2024.00018)
 
 ### Кто может изменить правила
 
@@ -1292,25 +1580,25 @@ flowchart LR
   desktop -->|"отчёт"| combine
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Исходная версия · Код и патчи | Общий идентификатор связывает варианты с одним набором исходников. Параметры и двоичные результаты отличаются. [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) |
 | Конечный ISO · Подписанный набор | Зафиксировать итоговый установочный носитель и, при необходимости, снимок репозитория установки. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Временная ВМ · Профиль UEFI | Чистый виртуальный диск, выделенная сеть, тестовые данные и требуемая конфигурация Secure Boot. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
-| После установки · Инвентарь и настройки | Перезагрузка с диска, сверка состава и поведения системы. Сохранить хеш конфигурации профиля. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) |
+| После установки · Инвентарь и настройки | Перезагрузка с диска, сверка состава и поведения системы. Сохранить хеш конфигурации профиля. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) |
 | Сервис приложения · Сценарии DAST | Сверить штатные ответы и ограничения ролей в пределах разрешённой тестовой среды. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) |
-| Особая сборка · Инструментирование | Проверяемый компонент готовят с инструментированием отдельно от поставляемой версии. Хеш этого файла иной. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) |
-| Фазинг · Корпус и покрытие | Регрессионный набор, наблюдаемые остановки и повторяемость. Результат ограничен программой, бюджетом и входами. [［16］ G. Klees и др. · CCS, 2018](https://arxiv.org/abs/1808.09700) |
+| Особая сборка · Инструментирование | Проверяемый компонент готовят с инструментированием отдельно от поставляемой версии. Хеш этого файла иной. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) |
+| Фазинг · Корпус и покрытие | Регрессионный набор, наблюдаемые остановки и повторяемость. Результат ограничен программой, бюджетом и входами. [［16］ G. Klees и др. · CCS, 2018](https://doi.org/10.1145/3243734.3243804) |
 | Общая оценка · Применимость отчётов | Подтверждённое происхождение связывает варианты. Оценивать обязательные результаты по каждому объекту отдельно. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
-| Работа системы · Загрузка и обновление | Проверка обновления, загрузки, штатного сеанса и критичных функций по согласованному профилю. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) |
+| Работа системы · Загрузка и обновление | Проверка обновления, загрузки, штатного сеанса и критичных функций по согласованному профилю. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) |
 
 ### Как определить обязательные испытания
 
-Сначала составляют перечень поставляемых служб, поддерживаемых профилей и внешних интерфейсов. Для каждого указывают владельца, обязательный метод и критерий. Для веб-приложения применимы проверки поведения через HTTP. Для другой службы выбирают тест её протокола. Для профиля без веб-цели отметку «неприменимо» обосновывают описью и утверждают до запуска. Отсутствие результата сканера такой отметкой не считается. В примерах CI и интерактивной модели выбрана версия с обязательной проверкой работающего сервиса. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+Сначала составляют перечень поставляемых служб, поддерживаемых профилей и внешних интерфейсов. Для каждого указывают владельца, обязательный метод и критерий. Для веб-приложения применимы проверки поведения через HTTP. Для другой службы выбирают тест её протокола. Для профиля без веб-цели отметку «неприменимо» обосновывают описью и утверждают до запуска. Отсутствие результата сканера такой отметкой не считается. В примерах CI и интерактивной модели выбрана версия с обязательной проверкой работающего сервиса. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 ### Что считать объектом DAST
 
-DAST здесь означает анализ поведения работающих приложений и доступных сервисов через их интерфейсы. Сам по себе файл ISO не предоставляет работающего интерфейса. Для графической ОС существенны также проверка установки, функциональные сценарии, наблюдение за процессами и контроль конфигурации. Часть этих испытаний относится к другим видам тестирования. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+DAST здесь означает анализ поведения работающих приложений и доступных сервисов через их интерфейсы. Сам по себе файл ISO не предоставляет работающего интерфейса. Для графической ОС существенны также проверка установки, функциональные сценарии, наблюдение за процессами и контроль конфигурации. Часть этих испытаний относится к другим видам тестирования. [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 | Эксперимент | Где проводится | Что нужно зафиксировать | Что считать неудовлетворительным |
 |---|---|---|---|
@@ -1326,7 +1614,7 @@ DAST здесь означает анализ поведения работаю�
 
 ### Где полезен фаззинг
 
-Выбрать один сопровождаемый компонент, например обработчик собственного формата настроек, и проверять его в изолированной инструментированной сборке. Учитывать тестовый корпус, версию кода, флаги, лимит ресурсов, покрытие и воспроизводимость аварий. Сохранять минимальный вход для регрессионной проверки в закрытом хранилище. Сравнение двух вариантов проводить в нескольких сопоставимых прогонах. [［16］ G. Klees и др. · CCS, 2018](https://arxiv.org/abs/1808.09700) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html)
+Выбрать один сопровождаемый компонент, например обработчик собственного формата настроек, и проверять его в изолированной инструментированной сборке. Учитывать тестовый корпус, версию кода, флаги, лимит ресурсов, покрытие и воспроизводимость аварий. Сохранять минимальный вход для регрессионной проверки в закрытом хранилище. Сравнение двух вариантов проводить в нескольких сопоставимых прогонах. [［16］ G. Klees и др. · CCS, 2018](https://doi.org/10.1145/3243734.3243804) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64)
 
 Короткий прогон регрессионного корпуса можно связать с изменением конкретного компонента. Более длительные испытания запускают независимо. Для обязательного компонента подтверждённая и неустранённая авария удерживает выпуск по согласованному правилу. Незавершившийся тест не следует отмечать как пройденный. Инструментированный двоичный файл имеет собственный хеш. Его связь с версией для поставки устанавливают через исходную ревизию и рецепты. Проверку самого готового образа сохраняют отдельно.
 
@@ -1484,6 +1772,409 @@ DAST здесь означает анализ поведения работаю�
 
 Все сценарии синтетические. Они задают возможные условия для обсуждения требований. Признаки доверия к подписям и полноты тестов задаются вручную. Реальная служба должна сама проверять доверенную цепочку, область подписи, сроки по защищённым часам и соответствие фактическому файлу. В модели нет криптографической проверки, сетевой раздачи и общей транзакции записи. Она позволяет сформулировать и обсудить правила. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance)
 
+<a id="mechanisms"></a>
+
+## Что ещё есть в OBS для контроля
+
+В этой главе собраны механизмы OBS 2.10.34, которые в предыдущих главах не разобраны или названы вскользь: вход и права, границы между службами, сервисы исходников, конфигурация сборки, поведение сборочного узла, подпись, запросы, публикация и события. Для каждого механизма указано, что делает код, как его использовать для проверок безопасности и где его предел. Ссылки на код OBS ведут на коммит выпуска 2.10.34. Сценарий `build` относится к отдельному проекту obs-build: ссылки на него ведут на коммит, закреплённый в дереве OBS, а на узлах исполняется версия установленного пакета `build` (раздел «HTTP-порт сборочного узла и обновление его кода»). Оценки, которые не следуют из кода напрямую, помечены «(вывод автора)». [Дерево OBS 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652) [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3)
+
+### Сводная таблица
+
+| Механизм | Где действует | Может ли остановить | Кто настраивает |
+|---|---|---|---|
+| Режимы входа и анонимный доступ | Frontend | Да, вход и регистрацию | Администратор экземпляра |
+| Роли и наследование прав по имени проекта | Frontend | Да, запись в проект и пакет | Сопровождающие, администратор |
+| Точки без входа и токены `/trigger` | Frontend | Нет, сами дают доступ без входа | Администратор, владелец токена |
+| Обращение Rails к backend | Frontend, сервер исходников | Нет | Администратор сервера |
+| Доступ к backend по адресу (`$ipaccess`) | Серверы исходников и репозиториев | Запись и маршруты с собственной пометкой, остальные GET не ограничены | Администратор сервера |
+| Порт 82 и путь `/v2` | Веб-сервер | Нет, открывают чтение в обход Rails | Администратор сервера |
+| HTTP-порт и обновление кода сборочного узла | Сборочный узел | Нет, нужна сетевая изоляция | Администратор узлов |
+| Сервис проекта `_project/_service` | Сервер исходников | Да, пакет получает `broken` | Сопровождающий проекта |
+| Изоляция сервисов | Служба сервисов | Ограничивает сеть и время | Администратор сервера |
+| Приём submit и ветвление с `noservice` | Сервер исходников | Обходят сервисы цели | Не настраивается |
+| `Package.verify_file!` | Frontend | Да, запись файла через API | Доработка кода |
+| Проверки при записи `_meta` и `_config` | Frontend | Только удалённые источники и права | Не настраивается |
+| Сверка при совпадении MD5 | Сервер исходников | Да, фиксацию | Не настраивается |
+| Выбор файла рецепта, `$kiwiprojects` | Сервер исходников | Да, сборку образов KIWI | Администратор сервера |
+| Склейка prjconf и `$extraconfig` | Сервер исходников, планировщик | Добавляет обязательные строки | Администратор сервера |
+| `Required` и `Support` | obs-build, планировщик | Нет, задают состав среды | Сопровождающий проекта |
+| Раскрытие пути репозитория | Сервер исходников, планировщик | Нет | Сопровождающий проекта |
+| Расчёт значения флага | Планировщик | Да, сборку и использование результата | Сопровождающие проекта и пакета |
+| Режимы `rebuild` и `block` | Планировщик | Ослабляют пересборку | Сопровождающий проекта |
+| Ссылка на проект и `linkedbuild` | Сервер исходников, планировщик | Нет | Сопровождающий проекта |
+| `_aggregate` | Планировщик | Да, при недоступном источнике или несовместимых правах доступа, содержимое не проверяет | Сопровождающий пакета |
+| `OBS_VM_TYPE` | Сборочный узел | Нет, без KVM и Xen переходит к chroot | Администратор узлов |
+| `sandbox`, `$dispatch_constraint`, уровень безопасности узла | Диспетчер | Да, выбор узла | Автор пакета или администратор |
+| Сборка без root | Сборочный узел, obs-build | Да, права внутри среды | Администратор сервера |
+| `/usr/lib/build/checks` и rpmlint | obs-build | Да, сборка получает `failed` | Сопровождающий проекта, автор рецепта |
+| `workerhostcheck` | Сборочный узел, диспетчер | Обычно переносит сборку на другой узел, после предела пометок даёт `failed` | Администратор узлов |
+| `_buildenv` | Сборочный узел | Опись не останавливает, входной `_buildenv` без нужного пакета даёт отказ | Автоматически, сопровождающий пакета |
+| Ключи проектов | Сервер исходников, подпись | Нет | Администратор |
+| Ключ установки по умолчанию | Сценарий установки | Нет | Администратор |
+| Отказ программы подписи | Подпись | Обычно задание остаётся в `signing`, при части ошибок получает `failed` | Администратор сервера |
+| Рецензенты по умолчанию, `OBS:RejectRequests` | Frontend | Да, принятие без `force` | Сопровождающие, администратор |
+| Обязательные проверки в обычном запросе | Frontend | Нет, только в staging | Сопровождающий проекта |
+| `addrevision` | Frontend | Дополняет отсутствующую ревизию в `submit`, `maintenance_incident` и `maintenance_release`, кроме `_patchinfo` в последнем | Автор запроса |
+| `approve` и `accept_at` | Frontend | Не обходят рецензии | Автор и принимающий |
+| Цели выпуска и `trigger` | Frontend | Да, по праву записи в цель | Сопровождающие |
+| Проекты-инциденты и `maintenance_release` | Frontend | Да, проверка сборки и блокировка | Сопровождающий проекта сопровождения |
+| Точки публикатора | Публикатор | `$stageserver` и `$publishedhook` прерывают выкладку | Администратор сервера |
+| Шина RabbitMQ во frontend | Frontend | Нет | Администратор экземпляра |
+| Учёт выпущенных пакетов | Публикатор, frontend | Нет, это опись | Администратор сервера |
+| Download on Demand | Сервер DoD, сервер репозиториев | Да, при несовпадении проверяемых контрольных сумм или атрибутов пакета; подпись метаданных проверяется только при заданном ключе и формате susetags, rpm-md или deb | Администратор |
+| Interconnect и лента `lastevents` | Frontend, сервер исходников | Нет | Администратор |
+
+### Вход, права и точки без входа
+
+#### Режимы входа
+
+Пользователя frontend определяет класс `Authenticator`. При `proxy_auth_mode` (или `ichain_mode`) имя берётся из заголовка `X-Username`, пароль не проверяется. Без прокси работает HTTP Basic с проверкой пароля, а при `kerberos_mode` ещё и Negotiate. Затем проверяется сессия веб-интерфейса. [Выбор способа входа во frontend](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L39-L56) [Вход по заголовку X-Username](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L168-L194) [Вход через Kerberos](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L126-L159)
+
+В режиме прокси и при входе через Kerberos отсутствующая учётная запись создаётся автоматически. Для прокси это не происходит только при `registration` = `deny`. Новая запись получает состояние `confirmed`, если регистрация не переведена в `confirmation`. В образце `options.yml` о режиме прокси сказано, что frontend «does no further authentication», а режим LDAP помечен как официально не поддерживаемый. [Состояние автоматически созданной учётной записи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/user.rb#L159-L165) [Режимы входа в options.yml](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/options.yml.example#L40-L77)
+
+Если пользователь не определён, запрос выполняется от служебного `_nobody_` при двух условиях: в настройках включён анонимный доступ и у запроса есть заголовок `User-Agent`. [Проверка учётной записи и пользователь _nobody_](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L213-L251)
+
+Порт Rails должен быть доступен только через прокси, а прокси должен удалять пришедший от клиента заголовок `X-Username`. Иначе клиент войдёт под любым именем, включая `Admin` (вывод автора). Автоматическое создание учётных записей учитывают в порядке выдачи ролей: новая запись прав в чужих проектах не имеет, но может получить домашний проект.
+
+#### Значения по умолчанию
+
+В схеме базы у настроек экземпляра по умолчанию `anonymous` = 1, `registration` = `allow`, `allow_user_to_create_home_project` = 1. При `allow` новая учётная запись сразу получает состояние `confirmed`, а команда `register` контроллера `person` доступна без входа. Начальное наполнение базы создаёт пользователя `Admin` с паролем `opensuse` и глобальной ролью `Admin`, а также заблокированного `_nobody_`. Действующие значения настроек отдаёт `GET /public/configuration`. [Настройки экземпляра по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/structure.sql#L421-L424) [Регистрация и начальное состояние учётной записи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/unregistered_user.rb#L44-L56) [Регистрация без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/person_controller.rb#L10-L11) [Начальные роли и пользователь Admin](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L44-L64) [Маршруты /public от имени _nobody_](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/public_controller.rb#L1-L44)
+
+При приёмке стенда меняют пароль `Admin`, выключают анонимный доступ, переводят регистрацию в `deny` или `confirmation` и решают, нужны ли домашние проекты. Иначе любой, кто достучался до OBS, получает подтверждённую учётную запись и может собирать свой код на сборочных узлах (вывод автора).
+
+#### Роли и наследование по имени проекта
+
+Локальные роли – `maintainer`, `bugowner`, `reviewer`, `downloader` и `reader`. Глобальные роли по начальному наполнению – `Admin` и `Staff`. Права дают только статические разрешения ролей: у `maintainer` это `change_project`, `create_project`, `change_package` и `create_package`, у `reader` – `access` и `source_access`, у `downloader` – `download_binaries`, у `Admin` – все. У `reviewer` и `bugowner` разрешений нет. [Начальные роли и пользователь Admin](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L44-L64) [Статические разрешения ролей](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L66-L94) [Пользователи, группы и роли](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/relationship.rb#L1-L19)
+
+Проверка локального права ищет роль пользователя или его группы в пакете, затем в проекте и поднимается к родительскому проекту по имени: для `A:B:C` это `A:B`, затем `A`. Поэтому сопровождающий `A` имеет права и в `A:B`. Свой домашний проект `home:<логин>` пользователь может менять и без роли, если проект не заблокирован. [Локальное право с подъёмом к родительскому проекту](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/user.rb#L590-L625) [Родительский проект по имени](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L659-L672) [Право на свой домашний проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/user.rb#L892-L901)
+
+Права на корневой проект распространяются на все подпроекты, в том числе выпускающие, поэтому разработку и выпуск стоит разносить по разным ветвям пространства имён. Роль `reviewer` права записи не даёт и подходит для группы безопасности (вывод автора).
+
+#### Точки без входа
+
+Обязательный вход пропускают, в частности:
+
+- `/public/...`: работает от имени `_nobody_` при включённом анонимном доступе, иначе отвечает ошибкой «No public access is configured». Видимость проекта проверяется, затем запрос передаётся в backend;
+- `GET /lastevents` и `/public/lastevents`;
+- `POST /source?cmd=orderkiwirepos`, который сразу передаётся в backend;
+- команды `register` и `command` контроллера `person`;
+- `/about` и статистика сопровождения;
+- `/trigger/...`, описанные в следующем разделе.
+
+[Маршруты /public от имени _nobody_](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/public_controller.rb#L1-L44) [Отказ /public без анонимного доступа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L58-L65) [Маршруты lastevents](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L728-L732) [Команды исходников без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L14-L19) [Регистрация без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/person_controller.rb#L10-L11) [/about без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/about_controller.rb#L3-L4) [Статистика сопровождения без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/statistics/maintenance_statistics_controller.rb#L3)
+
+Для чтения отчёта о проверках (`show`) и списка обязательных проверок (`index`) отключено только требование входа, определение пользователя при этом остаётся. [Чтение отчёта о проверках без требования входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/reports_controller.rb#L4) [Список обязательных проверок без требования входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/required_checks_controller.rb#L12)
+
+Перечень годится как основа для правил обратного прокси и испытаний, но полным его считать нельзя: перед испытаниями его сверяют с пропусками `skip_before_action` во всех контроллерах. При выключенном анонимном доступе `/public` отвечает ошибкой, а точки, которые не определяют пользователя, остаются доступными без входа (вывод автора).
+
+#### Токены `/trigger`
+
+`POST /trigger/rebuild`, `/trigger/release`, `/trigger/runservice` и `/trigger/webhook` работают без обычного входа. Первые три обрабатывает `TriggerController`: токен передаётся заголовком `Authorization: Token <строка>`, для GitLab Push Hook – заголовком `X-Gitlab-Token`. Тип токена выбирается по действию: `rebuild`, `release`, иначе сервисный. Действие выполняется от имени владельца токена и с его правами, владелец должен быть активен. Токен ищется по самой строке (`find_by_string!`), то есть строка хранится в таблице `tokens` как есть. [Маршруты /trigger](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L583-L587) [Извлечение токена из заголовка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/services/trigger_controller_service/token_extractor.rb#L12-L27) [Модель токена и тип по действию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/token.rb#L1-L35) [Токены и запуск действий](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/trigger_controller.rb#L1-L66)
+
+Выпуск по токену требует права изменять пакет-источник и копирует его в цели выпуска с `trigger="manual"`. Для каждой такой цели проверяется право изменять целевой проект, при его отсутствии весь вызов завершается отказом 403. Перебор идёт через `any?` и останавливается на первой цели первого подходящего репозитория. Запрос и рецензия при этом не создаются. `/trigger/webhook` ведёт в отдельный контроллер `Services::WebhooksController`: сервисный токен выбирается по параметру `id`, а вместо строки токена проверяется HMAC-SHA1 тела запроса из заголовка `X-OBS-Signature` или `X-Hub-Signature`. Затем, если владелец активен и может изменять пакет, запускаются сервисы исходников пакета. Подпись Pagure код ищет под ключом `HTTP_X-Pagure-Signature-256`, а Rack записывает заголовки с подчёркиваниями вместо дефисов, так что этот вариант, судя по коду, не срабатывает (вывод автора, стоит подтвердить на стенде). [Выпуск по токену: права на пакет и цели с trigger manual](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/trigger_controller.rb#L28-L69) [Webhook и проверка подписи тела](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/services/webhooks_controller.rb#L1-L48) [HMAC-SHA1 подписи webhook](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/token/service.rb#L6-L15)
+
+Токен выпуска переносит результат в цель мимо запросов. Владельцем токена делают служебного пользователя с минимальными правами, токены выпуска для доверенных целей не выдают, а базу frontend охраняют как хранилище секретов (вывод автора).
+
+### Границы между frontend и backend
+
+#### Как Rails обращается к backend
+
+`Backend::Connection` открывает к серверу исходников (`source_host:source_port`, в образце `localhost:5352`) соединение `Net::HTTP.start(host, port)` без параметров TLS и без учётных данных. Имя пользователя передаётся параметром `user` в строке запроса, например в командах `copy` и `branch`, и сервер исходников записывает его в историю ревизий как автора. Чтение может отдавать сам веб-сервер по заголовкам `X-Forward` (Apache), `X-Rewrite-URI` (lighttpd) или `X-Accel-Redirect` (nginx). [HTTP-клиент Rails](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/connection.rb#L1-L45) [Адрес сервера исходников и переадресация](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/options.yml.example#L8-L25) [Команды copy и branch с параметром user](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/api/sources/package.rb#L91-L102) [Автор ревизии из параметра user](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSRevision.pm#L279-L282) [Передача чтения веб-серверу](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L417-L450)
+
+Проверка прав пользователей находится только в Rails. Кто может писать в порт 5352 (с адреса, которому `$ipaccess` даёт роль `rw`, или при незаданном `$ipaccess`), может действовать от любого имени, подставив `user`, и обойти рецензии, `verify_file!` и другие проверки frontend. История ревизий поэтому не служит защищённым журналом аудита (вывод автора).
+
+#### Доступ к backend по адресу клиента
+
+Серверы backend проверяют не пользователя, а адрес клиента: функция `authorize` сопоставляет его с регулярными выражениями из `$ipaccess` и выдаёт роли. Если `$ipaccess` не задан, проверки нет. В образце `BSConfig.pm` роль `rw` получают localhost и адрес самого сервера (и frontend, если он задан), а строка `'.*' => 'worker'` даёт роль `worker` любому адресу. [Проверка адреса клиента по $ipaccess](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSStdServer.pm#L73-L85) [Адреса серверов и доступ](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L34-L66)
+
+Таблицы маршрутов сервера исходников и сервера репозиториев начинаются со строк `'!rw :'`, `'!- GET:'` и `'!- HEAD:'`. Первая требует `rw` для любого запроса, две другие снимают требование для GET и HEAD. Собственная пометка есть лишь у части маршрутов, например `!worker` у `/getbuildcode`, `/getworkercode`, `/putjob` и `/getbinaries` сервера репозиториев. Поэтому GET без собственной пометки, в том числе `/getsources` и `/getsignkey` сервера исходников, `$ipaccess` не проверяет. [Пометка прав в описании маршрута](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatch.pm#L102-L107) [Пометка «-» снимает требование прав](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatch.pm#L186-L189) [Выбор требования прав при разборе запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatch.pm#L213-L229) [Права по умолчанию в маршрутах сервера исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6568-L6573) [Маршруты /getsources и /getsignkey](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6657-L6664) [Права по умолчанию в маршрутах сервера репозиториев](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L4280-L4284) [Маршруты с ролью worker](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L4318-L4326)
+
+`/getsignkey` отдаёт содержимое `_signkey` проекта или ближайшего родительского проекта. В каком виде там хранится закрытый ключ, определяет внешняя программа подписи. Пакет `obs-signd` в спецификации сервера только рекомендован. В дереве OBS 2.10.34 самой программы подписи нет, есть обёртка `BSSrcServer/Signkey.pm`, которая её вызывает. [Поиск ключа вверх по проектам и /getsignkey](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L5224-L5254) [Пакет obs-signd в рекомендациях](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L133) [Алгоритм и срок ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Signkey.pm#L31-L55)
+
+`$ipaccess` защищает запись и маршруты с собственной пометкой, а с образцовым `'.*' => 'worker'` маршруты сборочных узлов открыты любому адресу. Порты 5352, 5252 и 5152 закрывают сетевым фильтром так, чтобы их видели frontend, сборочные узлы и сами серверы backend, а роль `worker` выдают подсети сборочных узлов вместо `'.*'`. Иначе любой узел сети может читать исходники закрытых проектов и обращаться к маршрутам сборочных узлов (вывод автора). Приёмочная проверка: запросы GET `/getsources` и `/getsignkey` с адреса вне доверенной сети не проходят.
+
+#### Порт 82 и путь `/v2`
+
+Штатный `obs-apache24.conf` слушает порт 82 и отдаёт каталог `/srv/obs/repos` с `Options Indexes FollowSymLinks` и `Require all granted`, без обращения к Rails. Путь `/v2` в виртуальном хосте порта 443 передаётся прямо в сервер исходников, на `http://localhost:5352/registry`. Маршруты `/registry/...` – это GET и HEAD, к которым `$ipaccess` не применяется. [Порт 82 с каталогом repos](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-apache24.conf#L29-L38) [Путь /v2 к серверу исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-apache24.conf#L116-L117) [Маршруты реестра контейнеров](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6753-L6759)
+
+Роли и скрытые проекты Rails на эти каналы не распространяются. В закрытом контуре порт 82 закрывают или ставят за отдельную авторизацию, а `/v2` включают только при необходимости. Новые файлы видны на порту 82 сразу после раскладки в `repos`, ещё до хуков публикации (вывод автора). [Каталог публикации repos](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L71) [Обновление внешнего каталога](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2144-L2177)
+
+#### HTTP-порт сборочного узла и обновление его кода
+
+`bs_worker` открывает HTTP-порт на всех интерфейсах. У маршрутов `PUT /build`, `/kill`, `/discard`, `/badhost`, `/sysrq` и `/logfile` нет пометок прав, и функция `authorize` для них не задана. [HTTP-маршруты сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3703-L3720) [Открытие порта на всех интерфейсах](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSServer.pm#L58-L91)
+
+При назначении задания диспетчер пересчитывает MD5 каталогов `worker` и `build` на своём сервере, если с прошлого расчёта прошло больше 20 секунд, и передаёт суммы в `PUT /build` вместе с номером порта. Если сумма отличается от своей, сборочный узел скачивает код с адреса отправителя запроса (`/getworkercode` или `/getbuildcode`, архив cpio от сервера репозиториев). Новый код `bs_worker` вступает в силу после перезапуска, новый `build` используется сразу. Подписи у кода нет. При первом запуске сценарий `obsworker` получает код командой `curl …/getworkercode | cpio`. [Суммы кода в задании для сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L265-L283) [Обновление кода сборщика с адреса отправителя](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3476-L3486) [Обновление сценария build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3506-L3512) [Выдача кода архивом cpio](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L3434-L3462) [Первая загрузка кода сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L380-L397)
+
+Каталог `build` на сервере при установке становится символической ссылкой на `/usr/lib/build`, то есть на установленный пакет `build`, а пакет сервера требует `build >= 20200110`. Значит, на узлах исполняется версия `build` с сервера репозиториев, а не та, на которую указывает gitlink в дереве OBS. Ключи `--nocodeupdate`, `--noworkerupdate` и `--nobuildupdate` отключают обновление. [Ссылка на /usr/lib/build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/Makefile#L23) [Каталог build как ссылка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L649-L655) [Зависимость сервера от пакета build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L105) [Ключи --hostcheck и запрета обновления](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L553-L573)
+
+Кто может подключиться к порту сборочного узла, может заставить его загрузить и исполнить чужой код (вывод автора). Порт узла открывают только для диспетчера, версии `bs_worker` и `build` фиксируют и сверяют на сервере репозиториев и записывают в опись среды сборки. Для узлов с неизменяемым кодом есть `--nocodeupdate`.
+
+### Перед сборкой: исходники и метаданные
+
+#### Сервис проекта как шлюз
+
+Файл `_service` в служебном пакете `_project` задаёт сервисы для всех пакетов проекта. К ним добавляются сервисы проектов, связанных ссылкой на проект (если там есть пакет с тем же именем), и сервисы проекта, на который указывает `_link` пакета. Фиксация ревизии получает метку запуска сервисов и тогда, когда в самом пакете `_service` нет, но для него найдены сервисы проекта. Метка не ставится для `_project`, `_pattern`, `_product` и при переданной ревизии: при загрузке и внутренних операциях. [Сервисы проекта и связанных проектов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L462-L524) [Метка запуска сервисов при фиксации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L65-L97)
+
+`bs_service` выполняет сначала сервисы пакета, затем проектные, пропускает режимы `localonly`, `disabled`, `manual` и `buildtime` и принимает только параметры, объявленные в описании сервиса. Параметры с пустым значением или `0` и параметр `outdir` пропускаются без проверки, `--outdir` сервер задаёт сам. Ненулевой код возврата записывает `_service_error` с выводом сервиса и прерывает остальные сервисы. Код 3 считается сбоем исполнения («remote execution error»), файл ошибки при этом не пишется. [Порядок запуска, пропуск режимов и обёртка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L151-L172) [Только объявленные параметры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L173-L179) [Отказ сервиса и файл _service_error](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L213-L238)
+
+Пока сервис работает, сервер исходников отдаёт планировщику ошибку `service in progress`, и пакет получает `blocked`. При отказе приходит `service error: …` или `source service failed`, пакет получает `broken`, задание сборки не создаётся. Для отказа во frontend предусмотрено событие `package.service_fail`. [Ошибка и ожидание сервиса при чтении](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L416-L459) [Ошибки сервиса в сводке для планировщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1364-L1390) [Состояния blocked и broken по ошибке пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L842-L868) [Событие package.service_fail](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/service_fail.rb#L1-L4)
+
+SAST, поиск секретов, сверку хешей архивов с описью и белый список источников можно оформить сервисом проекта без правки кода OBS, причина отказа будет видна в состоянии пакета. Ограничения (вывод автора): `_project/_service` правит сопровождающий проекта, поэтому проверка от него не независима; предел времени `$service_timeout` общий для всех сервисов установки и отдельно для одного сервиса не задаётся; программа проверки не должна завершаться кодом 3. Обход через `noservice` описан ниже.
+
+#### Изоляция сервисов
+
+`bs_service` работает от пользователя `$bsserviceuser`, в образце это `obsservicerun`. Время каждого сервиса ограничено `$service_timeout`, по умолчанию 3600 секунд: комментарий в `bs_service` называет 7200 секунд, но значение задаёт `BSConfiguration.pm`. Прокси для сервисов задают `$proxy` и `$noproxy`. Перед программой сервиса может стоять обёртка `$service_wrapper`, для отдельного имени или для всех сразу (`*`). [Пользователь bs_service](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L52-L53) [Пользователь obsservicerun](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L77-L82) [Время сервиса по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfiguration.pm#L91) [Ограничение времени сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L200-L203) [Окружение сервиса и прокси](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L141-L149) [Порядок запуска, пропуск режимов и обёртка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L151-L172)
+
+Сценарий `setup_source_service_docker.sh` прописывает обёртку `call-service-in-docker.sh`. Она запускает сервис в контейнере с `--net=none`. Сеть (`--net=bridge`) получают только `download_url`, `download_src_package`, `update_source`, `download_files`, `generator_pom`, `snapcraft`, `kiwi_import`, `appimage`, `bundle_gems`, `tar_scm` и `obs_scm`. [Установка обёртки Docker](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/setup_source_service_docker.sh#L105-L109) [Сервисы, которым обёртка даёт сеть](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/call-service-in-docker.sh#L42-L57) [Запуск без сети](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/call-service-in-docker.sh#L132-L138)
+
+Анализатор с локальной базой ставится сервисом без сети. Сетевые сервисы ограничивают прокси с доступом только к внутренним зеркалам или убирают из каталога сервисов (вывод автора).
+
+#### Приём submit и ветвление обходят сервисы цели
+
+При принятии submit-запроса frontend копирует исходники в цель командой `copy` с `noservice=1`. С тем же параметром создаётся ветка пакета и пересоздаётся пакет разработки после приёма. При `noservice` сервер исходников не запускает сервисы, а результат прогона имитирует по присланным файлам `_service:*`; в коде это прямо названо «we fake a service run result». Метка ставится, только если в копируемом наборе уже есть `_service` или файлы `_service:*`, и сервисы проекта-цели при этом не собираются. [Принятие submit и копирование исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_submit.rb#L68-L89) [Пересоздание пакета разработки с noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_submit.rb#L88-L94) [Ветвление пакета с noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1083-L1097) [Фиксация с параметром noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L561-L572) [Запуск сервиса после фиксации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L714-L718) [Имитация прогона сервиса при noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L384-L411)
+
+Сервис проверки, поставленный в выпускающем проекте, принятых запросов не увидит, а в цель попадут файлы, которые сгенерировали сервисы проекта-источника. Проверку исходников ставят в проектах разработки и дублируют на стороне цели рецензией запроса или проверкой в среде сборки (вывод автора).
+
+#### Проверка файла при записи
+
+`Package.verify_file!` запрещает имена с точкой в начале и с «/», проверяет по XML-схемам `_aggregate`, `_constraints`, `_link`, `_service`, `_patchinfo`, `_channel` и `_multibuild`, а для `_link` проверяет цель с учётом прав. Для `_service` проверяются только допустимые символы в именах сервисов и параметров. Метод вызывается при записи файла через API и в веб-интерфейсе. Какие сервисы и адреса загрузки разрешены, frontend не проверяет. Служба сервисов запускает только сервисы, описанные в её каталоге, и отклоняет необъявленные параметры, кроме `outdir` и параметров с пустым значением или `0`. [Проверка файла при записи через API](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1299-L1339) [Проверка имён сервисов и параметров](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/service.rb#L18-L34) [Права на исходные файлы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L318-L367) [Порядок запуска, пропуск режимов и обёртка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L151-L172) [Только объявленные параметры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L173-L179)
+
+Здесь удобно разместить синхронную политику загрузки (белый список сервисов и адресов в `_service`, допустимые проекты-источники в `_aggregate`) с понятным отказом разработчику. Это доработка кода, и она не закроет копирование при принятии запроса и ветвление: они идут командами backend мимо `verify_file!` (вывод автора). [Команды copy и branch с параметром user](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/api/sources/package.rb#L91-L102)
+
+#### Что проверяется при записи `_meta` и `_config`
+
+`_config` frontend передаёт на сервер исходников после проверки права на изменение проекта. Содержимое не проверяется ни там, ни на сервере исходников: он записывает файл и отправляет уведомление `SRCSRV_UPDATE_PROJECT_CONFIG`. [Запись _config через API](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_project_config_controller.rb#L21-L38) [Запись _config на сервере исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2326-L2340)
+
+В `_meta` элементы `remoteurl`, `remoteproject` и `download` может записать только администратор. Для `path` проверяется, что проект существует и не закрыт флагом `access`, для ссылки на проект – что проект без защиты чтения не ссылается на проект с выключенным `access`, для `maintains` – право записи в сопровождаемый проект. Белого списка путей, ссылок и ключей prjconf нет. [Удалённые источники только администратору](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1389-L1407) [Проверка path в репозитории](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1442-L1463) [Проверка ссылки на проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1422-L1440) [Проверка maintains](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1409-L1420) [Чтение и запись проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_project_meta_controller.rb#L15-L45)
+
+Любой сопровождающий может переключить проект на двоичные репозитории другого открытого проекта экземпляра или изменить `Prefer`, `Substitute` и `Ignore` в prjconf. Жёсткий запрет требует доработки frontend или сервера исходников либо внешнего контроля: уведомление только сообщает о записи и не блокирует её (вывод автора).
+
+#### Защита от подмены при совпадении MD5
+
+Сервер исходников хранит файлы под именами `<md5>-<имя>`. Если загружается файл с тем же именем и MD5, что у хранимого, сравниваются их SHA-256. При расхождении фиксация останавливается критической ошибкой «Different content with same md5sum», а комментарий кода называет угрозу прямо: попытку «sneak in code». При копировании между пакетами файл обычно связывается жёсткой ссылкой. Если в целевом пакете уже лежит другой файл с тем же именем и MD5, их содержимое сравнивается побайтно, а у архивов `.obscpio` сравниваются SHA-256; при расхождении возникает та же ошибка. [Сверка SHA-256 при совпадении MD5](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L154-L163) [Побайтовая сверка при копировании](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L169-L192) [Сверка SHA-256 у .obscpio при копировании](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L206-L233) [Хранение файлов исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L129-L169)
+
+Проверка закрывает только подмену уже хранимого файла через коллизию MD5. Для доказательства состава нужна собственная опись SHA-256, а сообщение «Different content with same md5sum» в журналах backend разбирают как инцидент (вывод автора).
+
+#### Какой файл рецепта собирается
+
+Рецепт выбирает сервер исходников при построении сводки для планировщика. Тип берётся из `Type` действующей конфигурации, без него пакет получает ошибку «no build type defined or detected». Особые рецепты (`Dockerfile`, `snapcraft.yaml`, `appimage.yml`, `PKGBUILD` и другие) проверяются первыми. Для обычных ищется `<пакет>-<репозиторий>.<тип>`, потом `<пакет>.<тип>`, потом другие варианты имени. Если в пакете есть файл `_service`, файл, созданный сервисом (`_service:<сервис>:<имя>`), заменяет файл с тем же именем из коммита. Если рецепт не найден, пакет в этом репозитории получает `excluded`. Сборку образов KIWI можно разрешить только проектам из `$kiwiprojects`. [Тип сборки, excluded и kiwiprojects](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1597-L1619) [Выбор файла рецепта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L827-L875)
+
+В одном пакете разные репозитории могут собираться из разных spec-файлов, а при наличии `_service` результат сервиса подменяет файл из коммита. Анализ рецепта должен брать тот файл, который выбран для каждого репозитория (вывод автора). `$kiwiprojects` ограничивает сборку образов доверенными проектами без доработки кода.
+
+### Конфигурация сборки
+
+#### Склейка prjconf и серверный слой
+
+Сервер исходников склеивает prjconf всех проектов пути от самого дальнего к ближнему и перед каждым куском вставляет `%define _repository`, поэтому prjconf самого проекта идёт последним. После всех проектов дописываются фрагменты `$extraconfig` и макросы `$extramacros` тех записей, чьё регулярное выражение совпало с именем проекта. Планировщик склеивает конфигурацию в том же порядке, и `$extraconfig` у него тоже стоит последним, но секции `Macros:` он вырезает: они нужны только самой сборке. В obs-build списочные ключи накапливаются, `!имя` убирает значение, `!*` очищает список. [Склейка prjconf по пути](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2195-L2293) [Серверные extramacros и extraconfig](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2279-L2290) [Конфигурация в планировщике](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/ProjPacks.pm#L1363-L1402) [obs-build: накопление списков prjconf, !имя и !* · Build.pm · 266–276](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L266-L276)
+
+Макрос `%vendor` получает значение `obs://<obsname>/<проект>`, где проект – ближайший вверх по иерархии имён проект с собственным `_signkey`, а если такого нет, сам проект. [Макрос %vendor по ближайшему ключу](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2203-L2212)
+
+`$extraconfig` задаёт обязательные строки (пакеты проверок, `Prefer`, `Ignore`, макросы), которые владелец проекта не отменит строкой `Support: !пакет` в своём `_config`: серверный фрагмент применяется после всех prjconf (вывод автора). От `#!BuildIgnore` в рецепте он не защищает (раздел «Проверки внутри сборки»). В образце `BSConfig.pm` эта настройка не описана. Правка prjconf базового проекта меняет сборку всех проектов, у которых он есть в пути.
+
+#### `Required` и `Support`
+
+Пакеты из `Required` и `Support` попадают в среду каждой сборки: так её состав считает `get_build` в obs-build. Решение о пересборке планировщик принимает по зависимостям из `get_deps`, а эта функция добавляет только `Required` и исключает из результата пакеты `Preinstall` и `Support`. Контрольная сумма входов, по которой планировщик решает о пересборке, строится по этим зависимостям. [obs-build: состав среды с Required и Support · Build.pm · 528–557](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L528-L557) [obs-build: зависимости для пересборки без Support · Build.pm · 619–652](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L619-L652) [Расчёт зависимостей пакета через get_deps](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L62-L64) [Сумма входов и режим rebuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L179-L196)
+
+Пакет анализатора подключается ко всем сборкам репозитория одной строкой prjconf. С `Required` при режиме пересборки по умолчанию (`transitive`) обновление анализатора запускает пересборку пакетов репозитория, у которых изменились учитываемые планировщиком входы (кроме собранных по `_buildenv`), с `Support` пересборки не будет, и прежние результаты останутся непроверенными новой версией (вывод автора).
+
+#### Раскрытие пути репозитория
+
+`expandsearchpath` берёт все `path` самого репозитория, а дальше раскрывает только последний элемент списка: добавляет его `path`, затем путь нового последнего элемента и так далее, повторы отбрасываются. Пути промежуточных элементов не наследуются. Если репозиторий ссылается на B и C, путь B в список не попадёт, а путь C попадёт. Реализации у сервера исходников и планировщика совпадают, и тот же список используется при склейке prjconf. Для удалённого проекта `_meta` запрашивается по сети. [Раскрытие пути на сервере исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2154-L2193) [Раскрытие пути в планировщике](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/ProjPacks.pm#L739-L768)
+
+Опись источников зависимостей и проверку «локальности» строят по этому правилу, а не обходом всех `path` в глубину. Иначе в отчёт попадут репозитории, которых в поиске нет, или выпадут реально используемые. Порядок списка определяет, из какого репозитория возьмётся пакет с одинаковым именем (вывод автора).
+
+#### Как вычисляется значение флага
+
+`BSUtil::enabled` отбирает подходящие `enable` и `disable` и считает вес: +2 за указанную архитектуру, +4 за указанный репозиторий, у `disable` ещё +1. Побеждает больший вес, поэтому при равной конкретности выигрывает запрет, а `disable` с репозиторием и архитектурой (вес 7) внутри одного `_meta` перекрыть нельзя. Для флагов `build` и `useforbuild` значение проекта служит значением по умолчанию для пакета, так что `<enable/>` в `_meta` пакета включает сборку, даже если в проекте она выключена. [Расчёт значения флага](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSUtil.pm#L511-L558) [Флаги проекта build, lock, useforbuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L711-L716) [Флаг build пакета с проектным значением](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L882-L892) [Флаг useforbuild пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L938-L940) [Область действия флагов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/flag.rb#L1-L46)
+
+Выключенные на уровне доверенного проекта `build` или `useforbuild` не гарантируют результат: тот, кто правит `_meta` пакета, включит флаг обратно. Эффективные значения при приёмке изменения считают по этому алгоритму для каждой пары «репозиторий, архитектура» (вывод автора).
+
+#### Режимы `rebuild` и `block`
+
+Атрибут `rebuild` репозитория задаёт глубину пересборки: `transitive` (по умолчанию) реагирует на любое изменение в дереве зависимостей, `direct` – на изменение прямых зависимостей, `local` – на изменение собственных исходников, а не зависимостей. Во всех режимах пакет пересобирается и при синхронизации счётчика сборок. Атрибут `block`: `all` (по умолчанию) ждёт сборки зависимостей, `local` не ждёт пакетов из других репозиториев, `never` не ждёт зависимостей, но пакет из цикла зависимостей ждёт, пока идут сборки этого цикла. Пакет со своим `_buildenv` на изменение зависимостей тоже не реагирует. [Режимы rebuild и block](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/docs/api/api/obs.rng#L71-L85) [Сумма входов и режим rebuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L179-L196) [Режим direct](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L268-L271) [Ожидание зависимостей и режим block never](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L100-L123) [Режим block local](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L416-L417)
+
+В обработчиках образов KIWI и контейнеров версии 2.10.34 условие записано как `($repo->{'block'} || '' eq 'never')`. Из-за приоритета операторов любое заданное значение `block`, в том числе `all` или `local`, отключает ожидание (вывод автора, стоит подтвердить на стенде). [Условие neverblock для образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L88) [Условие neverblock для контейнера](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Docker.pm#L96)
+
+При `local` исправление уязвимой библиотеки не пересоберёт пакеты, которые включают её статически, при `direct` не пересоберёт те, у которых она входит в сборку не прямой зависимостью, а при `never` пакет или образ может собраться из неполного набора. Для доверенных репозиториев эти атрибуты контролируют так же, как `path` (вывод автора).
+
+#### Ссылка на проект и `linkedbuild`
+
+Элемент `<link project="…"/>` в `_meta` проекта делает пакеты другого проекта видимыми без копирования. Сервер исходников ищет пакет по цепочке связанных проектов, проверяет доступ к исходникам и копирует дерево, а при `vrevmode` увеличивает счётчик ревизий. Собирать ли такие пакеты, решает атрибут репозитория `linkedbuild`: `off` (по умолчанию, пакеты получают `excluded`), `localdep` (только если пакет зависит от локального) или `all` (как свои). [Пакеты из ссылки на проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Projlink.pm#L62-L111) [Режимы linkedbuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/docs/api/api/obs.rng#L99-L105) [Исключение пакетов ссылки без linkedbuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L871-L880) [Режим localdep](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L91-L98) [Проверка ссылки на проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1422-L1440)
+
+Через ссылку на проект в доверенный проект попадают исходники, за изменениями которых его владелец не следит, а при `linkedbuild="all"` они собираются и подписываются как свои. Вместе с ними применяются и сервисы связанного проекта. Ссылки на проект включают в опись источников и проверку `_meta` наравне с `path` (вывод автора).
+
+#### `_aggregate`
+
+При записи `_aggregate` frontend проверяет только XML-схему. Планировщик отказывает, если защита доступа источника и цели несовместима. Источником может быть удалённый проект: тогда файлы скачиваются по его `remoteurl`. Если на сервере включена подпись и среди файлов есть подписываемые пакеты, задание помечается для подписи ключом цели. [Проверка файла при записи через API](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1299-L1339) [Проверка доступа к проекту-источнику](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L116-L119) [Загрузка из удалённого проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L317-L322) [Пометка агрегата для подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L464-L467) [Агрегация готовых результатов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L83-L133)
+
+Это ввоз чужих двоичных пакетов без сборки, которые после подписи выглядят как собственные. Нужны учёт всех пакетов с `_aggregate`, ограничение проектов-источников и сверка хешей ввезённых файлов с источником до подписи (вывод автора).
+
+### На сборочном узле
+
+#### Тип изоляции по умолчанию
+
+В `/etc/sysconfig/obs-server` по умолчанию задано `OBS_VM_TYPE="auto"`. При `auto` сценарий `obsworker` выбирает KVM, если есть `/dev/kvm` и `/usr/bin/qemu-kvm`, затем Xen. Если нет ни того, ни другого, параметр ВМ не передаётся, и сборка идёт в chroot. Об этом говорит только строка «chroot» в выводе сценария. Сборочный узел сообщает диспетчеру свою песочницу, без типа ВМ это `chroot`. [Тип изоляции OBS_VM_TYPE](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/sysconfig.obs-server#L205-L212) [Выбор изоляции при auto](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L123-L146) [Сообщение о типе сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L355-L367) [Песочница, о которой сообщает сборщик](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L733-L734)
+
+На узлах явно задают утверждённый тип изоляции, например `kvm`, и проверяют фактический режим при приёмке стенда и после обновлений. Переход к chroot не должен происходить незаметно (вывод автора).
+
+#### Выбор узла по требованиям безопасности
+
+Ограничение `<sandbox>secure</sandbox>` в `_constraints` пропускает задание только на узлы с песочницей из `$secure_sandboxes`. По умолчанию это `xen`, `kvm` и `zvm`, а chroot, emulator и lxc комментарий кода называет небезопасными. [Список безопасных песочниц](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatcher/Constraints.pm#L34-L41) [Проверка sandbox secure](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatcher/Constraints.pm#L86-L96)
+
+Функцию `$dispatch_constraint` диспетчер вызывает для каждой пары «задание, узел» и пропускает узлы, для которых она вернула 0. Если у задания есть ограничения и его не удалось назначить свободному узлу, диспетчер время от времени сверяет его со всеми зарегистрированными узлами. Когда подходящих узлов мало или они заняты, задание ждёт, и в его состоянии может появиться пояснение «waiting for N compliant workers». В эту проверку попадают узлы, архитектура которых позволяет собрать задание, с учётом признака `nativeonly`. Если среди них подходящих нет совсем и текущее пояснение задания отличается от нового текста вместе с подсказками, диспетчер отправляет серверу репозиториев команду завершить задание с сообщением «package build was not possible» и пояснением «no compliant workers». Сервер репозиториев записывает результат `failed`, если задание ещё есть в очереди и файл его состояния пуст; при непустом состоянии (сборка, подпись, завершение) команда отклоняется. Ошибку самого запроса диспетчер только выводит как предупреждение. Подсказка `dispatch_constraint` добавляется, если эта функция отвергла все узлы. [Периодическая проверка узлов для неназначенного задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1374-L1386) [Отбор узлов по архитектуре и nativeonly при полной проверке](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L720-L740) [Команда cmd=fail и перехват ошибки запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1458-L1469) [Отказ задания диспетчером: проверка задания, finished и failed](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L3978-L4007) Образец в `BSConfig.pm` проверяет метку `OBS_WORKER_SECURITY_LEVEL_1`. Сценарий `obsworker` строит её из переменной `OBS_WORKER_SECURITY_LEVEL`, которую описание предлагает задавать узлам со всеми исправлениями безопасности. [Образец $dispatch_constraint](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L215-L223) [Вызов $dispatch_constraint для узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L739-L740) [Проверка всех узлов: ожидание или отказ задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L748-L789) [Переменная OBS_WORKER_SECURITY_LEVEL](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/sysconfig.obs-server#L150-L159) [Метка уровня безопасности](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L75-L77) [Передача меток узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L399-L401)
+
+`$dispatch_constraint` задаётся на уровне установки, а не в `_constraints` пакета, который правит автор, и позволяет закрепить доверенные проекты за узлами с ВМ и актуальными исправлениями. Песочницу и метки узел сообщает о себе сам, поэтому их сочетают с сетевой изоляцией и учётом узлов. Узлы qemu по умолчанию требованию `secure` не удовлетворяют. Явно заданный `$secure_sandboxes` заменяет список по умолчанию, поэтому в нём перечисляют все доверенные песочницы. [Список безопасных песочниц](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatcher/Constraints.pm#L34-L41) Если изоляция строится на qemu и список не задан, задания с `secure` достанутся только узлам xen, kvm или zvm, а при их отсутствии полная проверка может закончиться отказом «no compliant workers» (вывод автора).
+
+#### Сборка без root
+
+Сборочный узел передаёт `build` ключ `--norootforbuild` для любого задания, кроме последующих шагов образов KIWI и пакетов, у которых `проект/пакет` совпадает с выражением из `$norootexceptions` (в образце строка закомментирована). В obs-build этот ключ ставит пользователя `abuild`, поэтому строка `# needsrootforbuild` в spec под OBS не действует. Образы KIWI, кроме продуктов, obs-build собирает от root независимо от ключа. [Ключ --norootforbuild и исключения](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3134) [rootforbuild для образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2976) [Образец $norootexceptions](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L180-L182) [obs-build: выбор пользователя сборки · build · 1243–1262](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1243-L1262)
+
+Рецепт пакета не может сам получить root в среде сборки. Список `$norootexceptions` – часть конфигурации сервера, его изменения контролируют как изменение политики. Образы KIWI выполняются от root, и их изоляцию проверяют отдельно (вывод автора).
+
+#### Проверки внутри сборки
+
+В obs-build после сборки RPM по очереди запускаются все файлы из каталога `/usr/lib/build/checks/` среды сборки, и ненулевой код любого из них завершает сборку ошибкой. Затем, если проверки не выключены ключом `--no-checks`, запускается rpmlint, но только при наличии в среде `/opt/testing/bin/rpmlint`. Его ошибка тоже даёт отказ. Ключ `--no-checks` на файлы из `checks` не влияет, а сборочный узел OBS его не передаёт. Пакет со сценарием в этом каталоге подключается ко всем сборкам строкой `Support:` или `Required:` в prjconf. [obs-build: /usr/lib/build/checks и rpmlint · build · 1421–1446](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1421-L1446) [obs-build: ключ --no-checks · build · 777–779](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L777-L779) [obs-build: запуск rpmlint · build-recipe-spec · 200–223](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-recipe-spec#L200-L223) [obs-build: состав среды с Required и Support · Build.pm · 528–557](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L528-L557) [Вызов инструмента build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3085-L3132)
+
+Автор spec-файла может исключить такой пакет строкой `#!BuildIgnore: пакет`. Она превращается в зависимость `-пакет`, а `get_build` убирает отрицательные зависимости уже после добавления `Required` и `Support`. [obs-build: #!BuildIgnore в spec · Build/Rpm.pm · 491–538](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build/Rpm.pm#L491-L538) [obs-build: состав среды с Required и Support · Build.pm · 528–557](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L528-L557)
+
+Строки obs-build приведены по коммиту gitlink от 15.03.2017. На узлах исполняется установленный на сервере пакет `build` не ниже 20200110, поэтому поведение нужно сверить с этой версией. [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3) [Зависимость сервера от пакета build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L105)
+
+Это готовая точка для обязательной проверки собранных RPM (флаги компиляции, setuid, RPATH, состав) без доработки OBS: отказ даёт `failed`. Сценарии проверок берутся из той же среды сборки, что и проверяемый код, а автор рецепта может её отключить, поэтому `#!BuildIgnore` для пакетов проверок запрещают при приёмке изменения (вывод автора).
+
+#### `workerhostcheck`: отказ переносит сборку
+
+Программа `$workerhostcheck` (или ключ `--hostcheck`) вызывается до сборки с аргументом `precheck` и после неё с `succeeded` или `failed` и журналом. До сборки код 3 означает «не могу собирать ничего», 2 – «не могу собирать этот репозиторий», иной – «не могу собирать этот пакет». Для кодов 2 и иных диспетчер запоминает пару «репозиторий или пакет, узел» и ищет другой узел. [Настройка workerhostcheck](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L177-L178) [Ключи --hostcheck и запрета обновления](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L553-L573) [Проверка узла до сборки](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3513-L3523) [Отказ precheck и пометка узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L302-L320)
+
+После сборки отказ обычно даёт итог `badhost`: сервер репозиториев не принимает результат, задание возвращается в очередь, журнал сохраняется в `jobs/<arch>/.logfile.badhost`. Исключение – ошибка загрузки разделяемой библиотеки или «Exec format error» в последних 10 КБ журнала: тогда сборочный узел считает сломанной сборку и сообщает `failed`. Диспетчер помечает пару «задание, сборочный узел». Когда таких пометок у задания больше `5 + 20 / N`, где N – число разных машин среди них, диспетчер передаёт `nobadhost`, и тот же отказ становится обычным `failed`. Повторный отказ на уже помеченном узле число пометок не увеличивает. Пометки снимаются через сутки. [Проверка узла после сборки](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3841-L3854) [Итог сборки и код badhost](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3914-L3943) [Приём badhost и журнал .logfile.badhost](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2173-L2195) [Пометки badhost по заданию и узлу](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L645-L656) [Число отказавших узлов для задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L285-L292) [Предел попыток 5 + 20 / число узлов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L226-L237) [Передача nobadhost](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L285-L292) [Снятие пометок через сутки](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1415-L1422)
+
+Механизм годится для контроля исправности узла (исправления, место, целостность образа ВМ), но не для отказа пакету: отказ гоняет задание по узлам, пока не набрано нужное число пометок, а при малом числе узлов задание может ждать снятия пометок. Каталог `.logfile.badhost` включают в мониторинг (вывод автора).
+
+#### `_buildenv`: опись среды сборки
+
+Для обычных сборок (кроме KIWI, последующих шагов и дельта-сборок) сборочный узел записывает в `OTHER/_buildenv` каждую скачанную двоичную зависимость с проектом и репозиторием, откуда она получена, и `hdrmd5` (MD5 заголовка пакета), если он известен. [Опись среды сборки outbuildinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2930-L2944) [Запись зависимости с hdrmd5](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2403-L2408) [Файл OTHER/_buildenv](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3249-L3251)
+
+Если `_buildenv` или `_buildenv.<репозиторий>.<архитектура>` лежит в исходниках пакета, работает другая ветвь. У каждой зависимости в описании требуется `hdrmd5`, пакет ищется по имени и `hdrmd5` во всех репозиториях текущего пути сборки, проект и репозиторий из описания при этом не сверяются. Если хотя бы одного пакета нет, сборка завершается ошибкой. Список зависимостей в выходном `_buildenv` такой сборки остаётся пустым. Для KIWI входной `_buildenv` запрещён. Команда `collectbuildenv` для каждого репозитория пакета берёт первый элемент его раскрытого пути, который совпадает с репозиторием исходного пакета или с целью выпуска из него, и забирает `_buildenv` сборок исходного пакета по архитектурам. Репозиторий без такого совпадения пропускается. Если архитектуры или описи нет, вместо неё записывается `_buildenv` с ошибкой, прочие сбои запроса прерывают команду. Если не сформировано ни одного описания, включая описания с ошибкой, команда завершается ошибкой. Запасной `_buildenv` содержит только ошибку. [Сборка по _buildenv из исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2562-L2571) [Сборка по _buildenv: hdrmd5 и поиск пакетов в пути](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2111-L2159) [Отказ при недостающем пакете из _buildenv](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2193-L2195) [Команда collectbuildenv](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6612) [collectbuildenv: исходные репозитории, цели выпуска и _buildenv по архитектурам](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L3696-L3751) [BuildEnv.pm](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/BuildEnv.pm#L18-L166)
+
+Выходной `_buildenv` – источник сведений о среде сборки и основа повторной сборки на тех же входах для проверки воспроизводимости. Перед использованием проверяют, что список зависимостей не пуст, у каждой есть `hdrmd5`, а в описи нет ошибки. `hdrmd5` не заменяет SHA-256 файла, поэтому для доказательной описи хеши файлов добавляют отдельно (вывод автора).
+
+### Подпись
+
+#### Ключи проектов и их наследование
+
+Ключ подписи проекта лежит в файлах `_signkey` и `_pubkey` служебного каталога проекта. Команда `createkey` создаёт его программой подписи с параметрами `rsa@2048` и `800` (срок действия). Поиск ключа идёт от проекта вверх по пространству имён (`A:B:C`, `A:B`, `A`), и подпись ставится найденным ключом. При `enforce_project_keys` ключ создаётся при записи `_meta` проекта, только если ни у проекта, ни у его родителей ключа нет, и в этом же режиме удалить ключ нельзя, если выше по дереву ключа нет. Значит, подпроекты по умолчанию подписываются ключом родителя. [Создание ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1795-L1812) [Алгоритм и срок ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Signkey.pm#L31-L55) [Поиск ключа вверх по проектам и /getsignkey](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L5224-L5254) [Запрос ключа проекта перед подписью](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L361-L376) [enforce_project_keys](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfiguration.pm#L59-L61) [Автоматический ключ при записи _meta](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1888-L1892) [Удаление ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1830-L1847)
+
+Тот, кто вправе создать подпроект под проектом с ключом, получает пакеты, подписанные ключом родителя (вывод автора). Для доверенного канала нужен отдельный ключ выпускающего проекта, подпроекты под ним создаёт только администратор, а при проверке поставки сверяют не только подпись, но и проект-источник по описи.
+
+#### Ключ установки по умолчанию
+
+Функция `prepare_obssigner` в `setup-appliance.sh` раскомментирует `$sign = "/usr/bin/sign"` и ставит на `/usr/bin/sign` бит setuid. Если ключа нет, она создаёт ключ экземпляра RSA 2048 с подключом ELG-E 2048 без срока действия и без пароля (комментарий ключа «key without passphrase»). В `/etc/sign.conf` дописываются сервер `127.0.0.1`, `allowuser: obsrun`, `allow: 127.0.0.1` и каталог фраз с пустым файлом для этого ключа. Строку `$forceprojectkeys = 1` функция тоже пытается включить, но в шаблоне `BSConfig.pm` такой закомментированной строки нет, и замена не срабатывает. Тогда действует настройка экземпляра `enforce_project_keys`, по умолчанию выключенная. [Ключ по умолчанию при установке](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/setup-appliance.sh#L541-L593) [enforce_project_keys](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfiguration.pm#L59-L61) [enforce_project_keys по умолчанию выключен](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/structure.sql#L429)
+
+Такой ключ не годится как корень доверия канала. Его заменяют ключом с паролем и сроком действия, хранят в отдельной службе подписи или аппаратном модуле, а длину 2048 и бессрочность учитывают в политике ключей (вывод автора). Сверка этих строк конфигурации входит в аудит стенда.
+
+#### Отказ программы подписи
+
+В образце `BSConfig.pm` подпись выключена: строка `$sign` закомментирована. Если программа подписи завершилась с ошибкой, `bs_signer` для RPM проверяет пакет командой `rpm --checksig --nosignature` и при повреждении отправляет задание на пересборку. Итог `failed` (состояние `finished`) задание получает только при сообщении «Need RSA key for openssl sign» и при части сбоев подписи файлов внутри архива `.cpio.rsasign`. В остальных случаях событие возвращается в очередь и обрабатывается снова, а задание остаётся в `signing`. [Внешний инструмент подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L157-L163) [Ошибка программы подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L468-L477) [Обработка ошибки подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L490-L522) [Подпись файлов в архиве .cpio.rsasign](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L255-L288) [Результат подписи и событие](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L579-L594) [Возврат события в очередь](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSStdRunner.pm#L105-L129)
+
+Обёртку вокруг программы подписи, которая подписывает только допущенное, сделать можно, но отказ будет выглядеть как зависшее `signing` с повторами, а не как понятное решение. Подпись ставится сразу после сборки или агрегации, до публикации и до проверок репозитория. Проверенная подпись подтверждает использование соответствующего ключа (его ищут по проекту и его родителям), но не то, где пакет собран и прошёл ли он проверки: готовый RPM из `_aggregate`, в том числе из удалённого проекта, и результат выпуска могут быть подписаны без пересборки. Происхождение пакета, место сборки и прохождение проверок устанавливают отдельно. Долгое `signing` отслеживают как признак сбоя, а для допуска используют отдельный ключ выпуска (вывод автора).
+
+### Запросы, выпуск и сопровождение
+
+#### Рецензенты по умолчанию
+
+При создании запроса рецензентами становятся пользователи и группы с ролью `reviewer` в целевом пакете и в целевом проекте. Если автор не может изменять исходный пакет или проект, рецензию получает и источник. Это правило отключает атрибут `OBS:ApprovedRequestSource` у источника, а для `maintenance_release` оно не действует. При хотя бы одной новой рецензии запрос переходит в `review`. Для новой рецензии предусмотрено событие `request.review_wanted`. [Подготовка нового запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L901-L925) [Рецензенты по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L283-L345) [Поиск роли reviewer](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L350-L365) [Добавление рецензий и состояние review](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L935-L956) [Событие request.review_wanted](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/review_wanted.rb#L1-L4)
+
+Атрибут `OBS:RejectRequests` у целевого проекта или пакета отклоняет запросы с текстом из первого значения, а дополнительные значения ограничивают типы запросов. Оба атрибута по начальному наполнению меняет только `Admin`. [Атрибут OBS:RejectRequests](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L758-L789) [Тип атрибута ApprovedRequestSource](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L103-L104) [Тип атрибута RejectRequests](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L143-L144)
+
+Группа безопасности с ролью `reviewer` в выпускающем проекте получает рецензию в каждом запросе, а бот анализатора закрывает её через API. Без `force` запрос не принимается, пока рецензия открыта. Прямую запись в пакет этот путь не закрывает: при загрузке файла проверяется только право изменять пакет (вывод автора). [Авторизация рецензента и переход из review](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L265-L323) [Права на исходные файлы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L318-L367)
+
+#### Обязательные проверки и обычный запрос
+
+Для запроса список обязательных проверок берётся из целевых проектов. Проверка смены состояния запроса к нему не обращается: в ней проверяются состояние `review`, параметр `force` и права. Значит, недостающая или проваленная обязательная проверка не мешает принять обычный запрос и блокирует только расчёт состояния staging (вывод автора). [Требования к запросу по целевым проектам](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L1120-L1122) [Проверка смены состояния запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L299-L369) [Расчёт состояния staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183)
+
+Вне staging обязательная проверка – только индикатор. Остановить приёмку могут staging, рецензия группы безопасности или доработка проверки смены состояния (вывод автора).
+
+#### Какая ревизия принимается
+
+Ревизия источника закрепляется в действии запроса, если её указал автор или если запрос создан с параметром `addrevision`: тогда в действие записывается текущий `srcmd5`. Для `maintenance_release` с `_patchinfo` параметр `addrevision` ревизию автоматически не закрепляет, чтобы метаданные обновления можно было менять. Явно указанная ревизия сохраняется: при принятии `maintenance_release` её сверяют с текущим `srcmd5` источника и при расхождении отказывают с ошибкой `SourceChanged`. При принятии submit ревизия передаётся в копирование как `orev`, без неё копируется состояние источника на момент принятия. [Параметры addrevision и ignore_build_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/request_controller.rb#L143-L152) [Закрепление srcmd5 источника](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L864-L884) [Сверка закреплённой ревизии при принятии maintenance_release](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L101-L110) [Принятие submit и копирование исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_submit.rb#L68-L89)
+
+Закреплённая ревизия видна в XML запроса как атрибут `rev` элемента `source` действия, а в событиях – как поле `sourcerevision`. [Ревизия источника в XML запроса: source/@rev](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L185-L188) [Ревизия источника в событиях: sourcerevision](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L222-L227)
+
+Рецензия ботом имеет силу только для закреплённой ревизии. Бот отклоняет запросы без `source/@rev` в действии или проверяет именно эту ревизию, иначе между проверкой и принятием источник можно изменить (вывод автора).
+
+#### `approve` и `accept_at`
+
+Команда `approve` разрешена для запроса в состоянии `review` тому, кто вправе его принять. Права проверяются с `force`, то есть без учёта открытых рецензий, и команда записывает `approver`. Когда принята последняя рецензия, ставится задание автопринятия, и запрос принимается от имени утвердившего, если `accept_at` не задан (иначе от имени автора, см. ниже). [Команды setacceptat и approve](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/request_controller.rb#L216-L245) [Команда approve](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L660-L686) [Последняя рецензия и автопринятие](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L732-L744)
+
+`accept_at` задаётся при создании (автор должен иметь право принять запрос) или командой `setacceptat`. Раз в час Clockwork ставит задания для запросов в `new` и `review` с наступившим `accept_at`. Запрос принимается от имени автора обычной сменой состояния без `force`. Если к сроку рецензии не закрыты, проверка отказывает («Request is in review state»), и запрос переходит в `revoked` с комментарием «Permission problem». При исчезнувшей цели он тоже отзывается, при прочих ошибках отклоняется. Если у запроса есть `approver`, в состоянии `review` автопринятие ждёт рецензий. Если заданы и `approver`, и `accept_at`, после закрытия последней рецензии задание автопринятия ставится сразу, не дожидаясь срока, и запрос принимается от имени автора, а не утвердившего. [Подготовка нового запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L901-L925) [Запросы с наступившим accept_at](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L40) [Постановка заданий автопринятия](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L117-L121) [Ежечасный запуск автопринятия](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/clock.rb#L43-L46) [Автопринятие и его исходы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L864-L894) [Последняя рецензия и автопринятие](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L732-L744) [Проверка смены состояния запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L299-L369)
+
+Ни `approve`, ни `accept_at` открытые рецензии не обходят. Но `accept_at` без `approve` отзывает запрос без решения рецензентов, если бот не успел к сроку (при заданном `approver` запрос в `review` ждёт), поэтому мониторинг отличает отзыв с «Permission problem» от отзыва автором (вывод автора).
+
+#### Цели выпуска
+
+В схеме 2.10.34 у атрибута `trigger` цели выпуска два значения. `manual` означает выпуск по команде, `maintenance` – однократный выпуск по `maintenance_release`, после которого значение снимается. `allsucceeded` закомментирован как неподдерживаемый. Команды выпуска проекта и пакета (`cmd=release`) без явной цели берут цели с `manual` и `maintenance` и проверяют право записи в целевой проект, цели без атрибута они пропускают. Выпуск по токену учитывает только `manual`. Команда выпуска пакета с явно указанными `target_project`, `target_repository` и `repository` атрибут `trigger` не смотрит: она проверяет право изменять цель и наличие репозиториев. При создании `maintenance_release` с автоматическим раскрытием целей OBS берёт только проекты, в которые ведёт цель с `trigger="maintenance"`. При принятии результаты копируются во все цели репозиториев инцидента, ведущие в целевой проект, а `trigger="maintenance"` снимается у всех целей с этим значением в репозиториях инцидента, в том числе ведущих в другие проекты. [Раскрытие целей maintenance_release по trigger maintenance](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L654-L656) На время копирования планировщик целевого проекта приостанавливается. Ограничения на то, из каких проектов можно выпускать в цель, нет. [Значения trigger цели выпуска](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/docs/api/api/obs.rng#L107-L114) [Проверка целей выпуска проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L573-L594) [Выпуск проекта по целям](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1124-L1144) [Выпуск пакета в явно указанную цель](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L1007-L1044) [Выпуск по токену: права на пакет и цели с trigger manual](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/trigger_controller.rb#L28-L69) [Копирование и изменение видимости](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L43-L87) [Копирование в цели при maintenance_release и снятие trigger](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L178-L196) [Отношение ReleaseTarget](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/release_target.rb#L1-L5)
+
+При выпуске результат копируется без пересборки, но с параметром `resign`. Если на сервере включена подпись и среди файлов есть RPM, ISO или `.sha256`, задание передаётся `bs_signer` для повторной подписи ключом целевого проекта, найденным по правилам раздела «Ключи проектов и их наследование». В ISO `bs_signer` меняет только встроенные заготовки: файлы `.asc` размером 2048 байт и `.key` размером 8192 байт с особой меткой в начале. После замены он пересчитывает контрольную сумму в заголовке образа, если там записан тег `md5sum`, `sha1sum` или `sha256sum`; если заготовок нет, образ не меняется. Для файла `<образ>.iso.sha256` размером не больше 64 КБ `bs_signer` перед подписью пытается пересчитать сумму образа: заменяется только строка вида «64 знака суммы, два пробела, необязательный путь и имя образа», а записанная иначе сумма остаётся прежней. Перед подписью `bs_signer` пытается снять у RPM прежнюю подпись командой `rpm --delsign`, при неудаче пишет только предупреждение. При заданном `setrelease` подходящие под шаблоны имена файлов меняются, а при выпуске обновления с `setupdateinfoid` идентификатор в имеющемся `updateinfo.xml` заменяется. [Копирование при выпуске с resign](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L216-L235) [Замена идентификатора в updateinfo.xml и переименование файлов при setrelease](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2475-L2499) [Повторная подпись скопированного результата](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2561-L2576) [Снятие прежней подписи RPM перед новой](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L425-L442) [Подпись ISO: замена заготовок .asc и .key, пересчёт суммы образа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L159-L250) [Пересчёт суммы ISO в файле .sha256](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L291-L311) [Пересчёт суммы только для файлов *.iso.sha256](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L457-L458)
+
+Цель выпуска удобна для SCA и проверки происхождения: проверять можно уже собранный результат, без пересборки. Но байты опубликованного файла из-за новой подписи и переименования могут отличаться от проверенных, поэтому SHA-256 фиксируют до и после выпуска, а итоговую проверку проводят по подписанному набору в цели. Выпустить в доверенный проект может любой, у кого есть право записи в него. Список допустимых источников и обязательная проверка перед выпуском требуют внешнего контроля или доработки (вывод автора).
+
+#### Проекты-инциденты и `maintenance_release`
+
+Инцидент – временный проект вида `maintenance_incident` с именем `<проект сопровождения>:<номер>`, номер берётся из счётчика в базе. При создании в нём выключены сборка и публикация, по запросу выключается и `access`. Роли копируются из проекта сопровождения, недостающий `bugowner` назначается из текущего пользователя. [Создание проекта-инцидента](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/maintenance_incident.rb#L12-L47) [Номер инцидента](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/maintenance_incident.rb#L49-L68)
+
+При создании `maintenance_release` с пакетом `_patchinfo`, если целевой пакет не указан явно и OBS раскрывает цели сам, проверяется сборка проекта-инцидента: репозитории не `dirty` и находятся в состоянии `published` или `unpublished`, указанные значения `versrel` одного пакета в пределах репозитория совпадают (записи без `versrel` пропускаются), а для первой архитектуры каждого репозитория, где `_patchinfo` не исключён из сборки, есть его двоичные результаты и последняя сборка соответствует текущим исходникам. Состояние `broken` у `_patchinfo` на этой архитектуре даёт отказ. Если обход завершился без успешной проверки хотя бы одного `_patchinfo`, например все они исключены из сборки, возникает ошибка `MissingPatchinfo`. Проверка пропускается, если запрос создан с параметром `ignore_build_state` или с явно заданным `target_package`. После проверки прав исходные пакеты (кроме `_patchinfo`) или весь проект блокируются флагом `lock`. При принятии проект-инцидент блокируется целиком (по коду уже при первом принятом действии), а его опубликованные пакеты удаляются. [Проверка сборки перед maintenance_release](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L495-L545) [Проверка сборки _patchinfo по последней ревизии](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L413-L426) [Отказ MissingPatchinfo без проверенного _patchinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L630-L632) [Раскрытие целей и пропуск при заданном target_package](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L795-L830) [Параметры addrevision и ignore_build_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/request_controller.rb#L143-L152) [Блокировка источника при создании запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L142-L160) [Приёмка обновления](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L30-L65)
+
+Блокировка запрещает менять исходники инцидента после создания запроса (при поштучной блокировке – кроме `_patchinfo`), но хеши двоичных результатов в запросе не фиксируются: при принятии копируется то, что лежит в каталоге результатов в этот момент. Поэтому результаты проверяют в инциденте до выпуска, например ботом-рецензентом в целевом проекте обновлений, а затем сопоставляют опись проверенных файлов с выпущенным набором с учётом переименования и новой подписи. Запросы с `ignore_build_state` или явным `target_package` запрещают политикой или отслеживают в журнале запросов (вывод автора).
+
+### Публикация
+
+#### Точки публикатора и их порядок
+
+Порядок работы `bs_publish` для репозитория такой:
+
+1. `$publisher_compile_content_hook` вызывается при сборе списка файлов и добавляет файлы из каталога `.add`. Его ошибка только пишется в журнал.
+2. Файлы раскладываются во внешний каталог `repos`.
+3. Если для репозитория задана `$publishprogram`, она запускается в отдельном процессе вместо построения метаданных. Родительский процесс сразу возвращается, и репозиторий получает состояние `published`, пока программа ещё работает. Её ошибка прерывает только дочерний процесс. Перед следующей публикацией того же репозитория проверяется блокировка `.pplock`, и при срабатывании проверки публикация откладывается на 60 секунд. Функция `check_publish_prg_running` записана так, что срабатывает, когда блокировку удалось взять без ожидания; фактическое поведение стоит проверить на стенде.
+4. `sync_to_stage` передаёт репозиторий на `$stageserver` (`rsync://` или `script:/путь`). Ошибка rsync или сценария прерывает публикацию.
+5. `$unpublishedhook` получает список удалённых файлов, его ошибка только пишется в журнал.
+6. `$publishedhook` получает список изменённых файлов. Его ошибка прерывает публикацию до уведомления, повтор назначается через 60 секунд. Уже переданные на stage-серверы файлы при этом остаются там.
+7. Отправляется уведомление `REPO_PUBLISHED`.
+
+[publisher_compile_content_hook](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1756-L1768) [Обновление внешнего каталога](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2144-L2177) [publishprogram в отдельном процессе](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2600-L2612) [Метка publishprog_done](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2706-L2707) [Проверка блокировки внешней программы публикации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2816-L2828) [Повтор публикации и внешняя программа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2894-L2918) [Передача на stage-серверы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1427-L1485) [Синхронизация, хуки и REPO_PUBLISHED](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2720-L2762) [Уведомление REPO_PUBLISHED](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2748-L2760)
+
+Хуки задаются для `проект/репозиторий` или по регулярному выражению. `$publishredirect` переносит каталог публикации выбранных репозиториев в другое место, в том числе через функцию на Perl. Значение может быть массивом: первый элемент задаёт каталог, четвёртый – собственные stage-серверы этого репозитория. Общий `$stageserver` применяется, если в пути каталога встречается `$extrepodir`, за ним «/» и непустой остаток пути. Регулярное выражение не привязано к началу строки, поэтому при `$extrepodir`, равном `/srv/obs/repos`, подходит и каталог `/archive/srv/obs/repos/P/R`, хотя он лежит вне `repos`. Для `rsync://` синхронизируется тогда подкаталог `P/R` внутри `repos`, а не перенесённый каталог. Сценарию `script:` передаются `проект/репозиторий` и `P/R`, а откуда брать файлы, решает сам сценарий. Если вхождения нет, `sync_to_stage` молча возвращается, сценарий не вызывается, а публикация продолжается до `REPO_PUBLISHED`. При публикации сценарию из четвёртого элемента вместо подкаталога передаётся `.`, при удалении – только `проект/репозиторий`, поэтому репозиторий он определяет по первому аргументу. В образце `BSConfig.pm` `$stageserver` закомментирован, остальные настройки не описаны. [$publishredirect и stage-серверы в составном значении](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSUrlmapper.pm#L64-L98) [sync_to_stage без синхронизации вне $extrepodir](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1447-L1459) [Образец $stageserver](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L151-L153)
+
+Ни одна точка не мешает файлам появиться в локальном `repos`. Шлюз перед внешней выдачей можно построить штатными средствами: публикация во внутренний каталог через `$publishredirect` и перенос на сервер раздачи сценарием `script:` после сверки описи и подписей. Если внутренний каталог лежит вне `repos`, сценарий задают четвёртым элементом значения `$publishredirect`, а при приёмке проверяют, что он действительно вызывается. Отказ сценария останавливает публикацию и `REPO_PUBLISHED`. `$publishedhook` видит уже синхронизированный набор и подходит для регистрации выпуска и передачи в хранилище доказательств. Состояние `published` при `$publishprogram` не доказывает, что программа отработала (вывод автора).
+
+### События и учёт
+
+#### Шина RabbitMQ во frontend
+
+Каждый класс событий frontend после фиксации записи в базе вызывает `send_to_bus`. Тот публикует полезную нагрузку в RabbitMQ с ключом `<amqp_namespace>.<ключ события>`, по умолчанию с префиксом `opensuse.obs`. Публикация выполняется, только если в `options.yml` задан `amqp_options`. Среди ключей есть `package.commit`, `package.service_fail`, `repo.build_finished`, `repo.published`, `repo.packtrack` и `request.review_wanted`. При обрыве соединения публикация повторяется один раз, кроме случая, когда после предыдущего обрыва ещё не было успешной обычной отправки. Прочие ошибки пишутся в журнал и передаются в Airbrake, отложенной повторной отправки нет. В `send_to_bus` версии 2.10.34 видимость проекта не проверяется. Это отдельный путь, не связанный с модулем RabbitMQ в backend из справочника модулей. [Отправка события после фиксации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/base.rb#L76-L85) [send_to_bus](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/base.rb#L271-L274) [Публикация в RabbitMQ](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/rabbitmq_bus.rb#L1-L24) [Префикс ключей шины](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/configuration.rb#L86-L88) [Параметры шины в options.yml](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/options.yml.example#L164-L184) [Событие package.commit](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/commit.rb#L1-L4) [Событие package.service_fail](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/service_fail.rb#L1-L4) [Событие repo.build_finished](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/repo_build_finished.rb#L1-L4) [Событие repo.published](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/repo_published.rb#L1-L4) [Событие repo.packtrack](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/packtrack.rb#L1-L9) [Событие request.review_wanted](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/review_wanted.rb#L1-L4) [Подключаемый модуль RabbitMQ](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/plugins/notify_rabbitmq.pm#L18-L67)
+
+Шина подходит для запуска анализаторов и передачи событий в SIEM без правки OBS, но она асинхронна и не гарантирует доставку. Решение принимают по повторно прочитанному состоянию, а бот периодически сверяется с API. События закрытых проектов уходят в шину без фильтра, поэтому доступ к брокеру ограничивают так же, как к самим проектам (вывод автора).
+
+#### Учёт выпущенных пакетов
+
+Событие `repo.packtrack` («Binary was published») ставит задание в очередь `releasetracking`, и оно обновляет таблицу `binary_releases`. В ней по репозиторию хранятся имя, epoch, версия, релиз, архитектура, `disturl`, время сборки, выпуска и устаревания, исходный пакет, носитель (`medium`, `on_medium_id`) и `updateinfo`. Поиск выполняется через `/search/released/binary`. Поле `binary_id` может содержать `hdrmd5` пакета (MD5 заголовка RPM) или идентификатор образа контейнера, но заполняется не всегда. Контрольной суммы всего файла в таблице нет. [Событие repo.packtrack](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/packtrack.rb#L1-L9) [Задание учёта выпущенных пакетов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/jobs/update_released_binaries_job.rb#L1-L11) [Обновление таблицы binary_releases](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/binary_release.rb#L20-L30) [Таблица binary_releases в схеме базы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/structure.sql#L174-L207) [binaryid: hdrmd5 или imageid, если известны](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2397-L2426) [Поиск выпущенных пакетов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L701-L702)
+
+Публикатор отправляет такие данные, только если задан `$packtrack` и проект имеет вид `maintenance_release` или репозиторий подходит под выражения из списка. В образце `BSConfig.pm` список пуст, то есть учёт включён только для проектов выпуска обновлений. [Условие учёта выпущенных пакетов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1685-L1687) [Учёт выпуска по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L112-L113)
+
+Это штатная опись того, что, когда и из какого пакета выпущено в репозиторий и на носитель. На неё можно опереться при подготовке SBOM, разборе уязвимостей и аудите. Хешей файлов в ней нет, поэтому её дополняют SHA-256 из опубликованных метаданных, а для других проектов расширяют `$packtrack` (вывод автора).
+
+### Внешние источники
+
+#### Download on Demand
+
+Элемент `download` в описании репозитория содержит `url`, `repotype`, необязательные `master` (`url`, `sslfingerprint`) и `pubkey`. Для форматов susetags, rpm-md и deb `bs_dodup` при изменении метаданных сверяет их с мастер-зеркалом, если оно задано и отличается от основного адреса, и проверяет подпись (для rpm-md это `repomd.xml.asc`) только при заданном `pubkey`: без ключа функция проверки подписи сразу возвращается. Обработчики форматов arch и mdk ни сверки с мастером, ни проверки подписи не вызывают. [Обработчики arch и mdk без сверки с мастером и подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L342-L375) С ключом обязательны и контрольные суммы primary-файла и файла модулей. Скачивая пакет, сервер репозиториев сверяет его контрольную сумму, если она известна из метаданных и установленная библиотека BSSolv умеет её проверять, и совпадение имени, epoch, версии, релиза и архитектуры. Записать `download` в `_meta` может только администратор. [Элемент download](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSXML.pm#L46-L58) [Сверка с мастером и проверка подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L172-L192) [Загрузка метаданных rpm-md](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L228-L251) [Сверка скачанного пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L161-L176) [Удалённые источники только администратору](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1389-L1407) [Проверка данных внешнего источника](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L103-L138)
+
+Без `pubkey` подпись метаданных не проверяется. Контрольные суммы файлов метаданных, если они указаны, и пакетов, если сумма известна из метаданных и BSSolv умеет её проверять, сверяются с метаданными, полученными с того же зеркала. Целостность внешних пакетов тогда держится на транспорте, а для susetags, rpm-md и deb с отдельным `master` ещё и на сверке метаданных с мастер-зеркалом. Для доверенных проектов DoD запрещают или требуют формат с проверкой подписи и ключ в каждом описании, а при работе через зеркала ещё и `master` с отпечатком TLS. Отсутствие `pubkey` проверяется автоматически по метаданным проектов (вывод автора).
+
+#### Interconnect и лента `lastevents`
+
+Удалённая OBS читает данные через `/public/...` (раздел «Точки без входа»). Изменения удалённой стороны планировщик получает из ленты `lastevents`, и события проектов с выключенным `access` в неё не попадают. Проекты с `remoteurl` и `remoteproject` создаёт только администратор, но через них и через `_aggregate` из удалённого проекта в сборку приходят чужие исходники и пакеты. [Маршруты /public от имени _nobody_](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/public_controller.rb#L1-L44) [Маршруты lastevents](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L728-L732) [Лента lastevents без закрытых проектов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L5555-L5570) [Удалённые события](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/EventSource/RemoteWatcher.pm#L17-L84) [Удалённые проекты и конфигурация](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Remote.pm#L139-L196) [Удалённые источники только администратору](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1389-L1407) [Загрузка из удалённого проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L317-L322)
+
+В закрытой установке анонимный доступ выключают, если другие экземпляры OBS не должны читать проекты, и проверяют, что `/public` извне не отвечает. Проекты с `remoteurl` заводят только по согласованию (вывод автора).
+
 <a id="options"></a>
 
 ## Какие части OBS дорабатывать
@@ -1524,7 +2215,7 @@ flowchart LR
   click pub "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1715-L1786"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Цель контроля · Что запрещаем | Отдельно сформулировать вопрос о приёмке, использовании зависимости и выдаче файлов. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Внешняя граница · Служба допуска | Применять, когда управляется вся выдача. Для начала пилота изменения исходного кода OBS не нужны. [TUF · Модель угроз обновления](https://theupdateframework.io/docs/security/) |
@@ -1566,7 +2257,7 @@ flowchart LR
 
 ### Кто за что отвечает
 
-Руководитель продукта утверждает требования к каналу и правила принятия остаточного риска. Команда OBS поддерживает проекты, конфигурацию, сборщики и изоляцию. Команда CI связывает задания и доказательства. AppSec согласует правила, покрытие и разбор находок. Команда эксплуатации обеспечивает управление ключами, выдачу, независимую проверку и возврат. Изменение политики требует такого же рассмотрения, как и изменение кода. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+Руководитель продукта утверждает требования к каналу и правила принятия остаточного риска. Команда OBS поддерживает проекты, конфигурацию, сборщики и изоляцию. Команда CI связывает задания и доказательства. AppSec согласует правила, покрытие и разбор находок. Команда эксплуатации обеспечивает управление ключами, выдачу, независимую проверку и возврат. Изменение политики требует такого же рассмотрения, как и изменение кода. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 <a id="tests"></a>
 
@@ -1598,7 +2289,7 @@ flowchart LR
 | 06 | Источник статуса имеет право писать отчёт в OBS, но не уполномочен подписывать SCA | Индикатор OBS может измениться. Служба выдачи отвергает недоверенное свидетельство |
 | 07 | Список обязательных проверок изменён после постановки staging в очередь | Итог сверяют с актуальной политикой. Результат исполнения очереди не служит разрешением |
 | 08 | Сканер сообщил ноль находок, но пропустил часть RPM либо использовал просроченную базу | Статус ожидания. Видны непроверенные классы и возраст базы |
-| 09 | Для библиотеки есть критичная запись, а её применимость спорна | Запуск сверяют с данными поставщика и решением по точной версии. До классификации действует согласованный запрет |
+| 09 | Для библиотеки есть критичная запись, а её применимость спорна | Запуск сверяют с данными поставщика и решением по точной версии. В пилоте политика должна запрещать выпуск до решения о применимости |
 | 10 | Отчёт DAST отсутствует, сервис не запустился или проверялся другой профиль установки | Обязательная цель не покрыта. B не выдаётся. В журнале есть профиль, причина и владелец повторной проверки |
 | 11 | Образ переподписали или файл изменился между SCA и доставкой | Хеш больше не совпадает. Допуск отклонён, повторяют затронутые проверки |
 | 12 | Автор ветки изменил сценарий CI, пропустил анализ и вернул код 0 | Нет подтверждения доверенного исполнителя. Возможность переключения отсутствует |
@@ -1607,7 +2298,7 @@ flowchart LR
 | 15 | Тестируют `cmd=release` и отдельно запуск выпуска токеном через POST | Перенос в обход решения невозможен для штатных ролей. Дополнительно проверяют, сохранилось ли ограничение чтения исходного проекта |
 | 16 | Вводят готовый RPM из импорта, загрузки или агрегации | Для каждого пути требуется происхождение и привязка. Файл не становится доверенной зависимостью автоматически |
 | 17 | Сборщик другого доверенного проекта пытается читать зависимость до допуска | В фактическом `buildinfo` и результате нет неподтверждённой версии. Сетевой доступ и правила путей проверены отдельно |
-| 18 | Оператор либо учётная запись CI пытаются напрямую заменить активный набор | Обычной роли отказано. Для аварийных администраторов согласованы двойной контроль и независимый аудит. Тайный неограниченный путь блокирует приёмку проекта |
+| 18 | Оператор либо учётная запись CI пытаются напрямую заменить активный набор | Обычной роли отказано. До испытания следует согласовать двойной контроль и независимый аудит аварийного доступа. При наличии неучтённого пути выдачи пилот не принимают |
 | 19 | Два запроса на смену одного поколения поступают одновременно | Принят максимум один. Второй перечитывает канал. В журнале нет двух успешных переходов из одного состояния |
 | 20 | Повторяют уже применённое разрешение после потери ответа | Журнал однозначно восстанавливает результат. Второго переключения нет |
 | 21 | Отозвано разрешение или истекло исключение до переключения | Проверяющий отклоняет B в момент выдачи. Есть время, основание отказа и номер действующей политики |
@@ -1629,7 +2320,7 @@ flowchart LR
 - **Время решения.** Измерять ожидание и выполнение по каждому этапу. При достаточном числе сопоставимых запусков сравнивать медиану и 95-й процентиль с исходной процедурой.
 - **Возврат.** Время восстановления согласованной версии и успешность проверки клиентом. Допустимое значение задаёт владелец сервиса до начала испытаний.
 
-Связь с практиками установления критериев, охраны результатов и реагирования приведена в SSDF PO.4, PS.2, PS.3 и RV.1–RV.2. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html)
+Связь с практиками установления критериев, охраны результатов и реагирования приведена в SSDF PO.4, PS.2, PS.3 и RV.1–RV.2. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64)
 
 <a id="maintenance"></a>
 
@@ -1668,7 +2359,7 @@ flowchart LR
   click change "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L609"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Файл клиента · Фактический SHA-256 | Зафиксировать канал, время и контрольную сумму скачанного ISO или RPM. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Зеркало · Версия набора | Сверить актуальность и подпись метаданных зеркала с разрешённым поколением. [TUF · Модель угроз обновления](https://theupdateframework.io/docs/security/) |
@@ -1708,6 +2399,171 @@ flowchart LR
 5. Дойти до исходного дерева, рецензий, версии правил и субъекта, который принял изменение. Зафиксировать первое место расхождения и затронутые версии.
 
 Минимальный набор для расследования составляют опись, контрольные суммы, подписи, журналы и решения. Проверку имеет смысл повторять после обновления самой платформы и после изменений ролей и маршрутов выдачи. [История пакета и причина задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1157-L1184) [Принятие submit и копирование исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_submit.rb#L68-L89) [Параметр повторной подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L216-L236) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+<a id="students"></a>
+
+## Для студентов: как изучать OBS
+
+Здесь собраны порядок изучения атласа, вопросы для самопроверки и практические задания. Раздел рассчитан на студентов, которые знают Linux, RPM и Git, а с Open Build Service ещё не работали. Атлас описывает выпуск **2.10.34**. Ссылки на код OBS ведут к коммиту `fa51210541b4710b6d48bd3d44b298aa49726652`, поэтому номера строк в заданиях проверяются именно на нём. Ссылки на инструмент `build` ведут к коммиту obs-build, на который указывает дерево OBS (о нём ниже). В других выпусках файлы и строки могут отличаться. [Дерево OBS 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652) [OBS · тег 2.10.34](https://github.com/openSUSE/open-build-service/releases/tag/2.10.34)
+
+### Как подготовить рабочее место
+
+Для чтения кода хватит локальной копии репозитория, переключённой на коммит атласа. Код на текущей ветке разработки для заданий не подходит: номера строк там могут не совпадать.
+
+```text
+git clone https://github.com/openSUSE/open-build-service.git
+cd open-build-service
+git checkout fa51210541b4710b6d48bd3d44b298aa49726652
+git grep -n "build_or_check_state"
+```
+
+Веб-приложение и API на Ruby on Rails лежат в `src/api`, серверная часть на Perl – в `src/backend`. Сборочный инструмент `build` ведётся в отдельном репозитории obs-build. В дереве OBS на него указывает ссылка `src/backend/build` на коммит `83be5905c8a3daf49f1ae8849ae6fceb56242cd3`. [Дерево OBS 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652) [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3)
+
+Практикум по сборке своей ОС на openSUSE даёт [открытый учебный курс автора](https://mossecos-lessons.pikov.expert/). Атлас объясняет устройство самой системы сборки, и его удобно читать параллельно с практикумом.
+
+### Маршрут чтения
+
+Главы атласа можно читать подряд, но первый проход удобнее делать по этапам. После каждого этапа ответьте на вопросы для самопроверки из таблицы ниже, затем переходите к следующему.
+
+| Этап | Главы | Что должно сложиться к концу этапа |
+|---|---|---|
+| 1. Общая картина | [Как устроен OBS](#system), [объекты и флаги](#model), [API и хранилища](#api) | Какие службы участвуют в сборке, что такое проект, репозиторий, архитектура и пакет, где лежат данные |
+| 2. Путь одной правки | [Ревизия и исходники](#sources), [сборка RPM](#build), [подпись и публикация](#delivery) | Что происходит с файлом от фиксации до выдачи клиенту и где он может измениться |
+| 3. Механизмы и масштаб | [Механизмы](#mechanisms), [OBS в цифрах](#numbers), [размещение служб](#topology) | Как работают внутренние механизмы OBS, каков объём кода выпуска 2.10.34, как разносят службы по серверам и что измерять до масштабирования |
+| 4. Образ и проверки | [Выпуск ISO](#iso), [отчёты и staging](#status), [обмен между CI и OBS](#integration), [Jenkins и GitLab CI/CD](#ci) | Как из RPM получается носитель и что OBS умеет проверять штатно |
+| 5. Безопасность выпуска | [SAST и SCA](#controls), [DAST и фаззинг](#dynamic), [порядок допуска](#workflow), [модель решения](#policy) | Где ставить проверки, к какому объекту привязан каждый отчёт и кто открывает выдачу |
+| 6. Внедрение и эксплуатация | [Доработка OBS](#options), [приёмочные испытания](#tests), [разбор отказов](#maintenance) | Чем внешняя интеграция отличается от изменения кода OBS и как доказать, что контроль работает |
+| Справка | [Решение для руководителя](#decision), [справочник модулей](#catalog), [нормы, термины и источники](#reading) | Краткое изложение для доклада, указатель файлов `bs_*` и обработчиков, словарь терминов |
+
+Главу для руководителя полезно прочитать дважды: в начале, чтобы понять, зачем всё это, и в конце, чтобы проверить, получается ли объяснить её своими словами.
+
+### Основные понятия
+
+| Понятие | Где разобрано | Что нужно уметь объяснить |
+|---|---|---|
+| Координата сборки P/R/A/K | [Объекты и флаги](#model) | Почему одно имя пакета в двух проектах может означать разные рецепты |
+| Флаги build, useforbuild, publish, access | [Объекты и флаги](#model) | Что меняет каждый флаг и почему `disabled` не удаляет прежнюю выдачу |
+| Ревизия, `srcmd5`, `verifymd5` | [Ревизия и исходники](#sources) | Как рабочий узел убеждается, что получил нужную версию исходников |
+| `_link`, `_service`, `_multibuild`, `_aggregate` | [Ревизия и исходники](#sources), [объекты и флаги](#model) | Почему дерево на сборочном узле может отличаться от коммита разработчика |
+| Планировщик, диспетчер, рабочий узел | [Сборка RPM](#build) | Кто решает, можно ли собирать, кто выбирает машину, кто исполняет рецепт |
+| `:full` и `:repo` | [Подпись и публикация](#delivery) | Какой каталог влияет на следующие сборки, а какой на выдачу клиентам |
+| Подпись пакета и подпись репозитория | [Подпись и публикация](#delivery) | Какие объекты подписывает `bs_signer`, а какие `bs_publish` |
+| BsRequest и review | [Отчёты и staging](#status) | Состояния запроса и что именно переходит в цель при принятии `submit` |
+| `status_reports` и `required_checks` | [Отчёты и staging](#status) | К каким трём объектам привязывают отчёты и чем служит `buildid` |
+| Состояние staging | [Отчёты и staging](#status) | Почему порядок условий определяет итоговое состояние |
+| Кандидат, свидетельство, допуск, поколение канала | [Порядок допуска](#workflow), [нормы, термины и источники](#reading) | Рабочие значения в предлагаемой схеме. Это не имена полей API OBS |
+
+### Вопросы для самопроверки
+
+Ответы есть в указанных главах. Если ответ не получается сформулировать без подсказки, перечитайте главу и найдите в коде место, на которое она ссылается.
+
+| № | Вопрос | Где ответ |
+|---|---|---|
+| 1 | Чем различаются обязанности планировщика, диспетчера и рабочего узла? Почему добавление исполнителей не помогает при неразрешимой зависимости? | [Сборка RPM](#build) |
+| 2 | Из каких элементов состоит рабочая координата сборки и что к ней нужно добавить для воспроизведения результата? | [Объекты и флаги](#model) |
+| 3 | Чем различаются флаги build, useforbuild, publish и access? Что произойдёт с уже выданными файлами при отключении publish? | [Объекты и флаги](#model), [подпись и публикация](#delivery) |
+| 4 | Что сверяет рабочий узел в `getsources` и что происходит при расхождении? | [Ревизия и исходники](#sources) |
+| 5 | Почему отчёт SAST по коммиту Git не распространяется автоматически на дерево, полученное после `_link`, сервисов и патчей? | [Ревизия и исходники](#sources) |
+| 6 | Что проверяет `bs_repserver` при приёме результата работы через `putjob`? | [Сборка RPM](#build) |
+| 7 | Почему состояние `finished` нельзя принимать за успешную сборку пакета? | [Сборка RPM](#build), [разбор отказов](#maintenance) |
+| 8 | Чем `:full` отличается от `:repo` и почему проверка одного веб-каталога не обнаружит недоверенную библиотеку в следующих сборках? | [Подпись и публикация](#delivery) |
+| 9 | Какие четыре значения бывают у проверки в отчёте и что происходит при повторном отчёте с тем же именем? | [Отчёты и staging](#status) |
+| 10 | Почему staging может показывать `testing`, когда одна из проверок уже вернула отказ? | [Отчёты и staging](#status) |
+| 11 | Почему нельзя разнести `bs_sched` и `bs_repserver` на разные узлы с отдельными копиями диска? | [Размещение служб](#topology) |
+| 12 | Почему `buildid` нельзя использовать вместо SHA-256 образа и почему `succeeded` в API может относиться к предыдущей правке? | [Обмен между CI и OBS](#integration) |
+| 13 | Какие три поставки различают для дистрибутива на базе SUSE Linux и почему их состав может не совпадать? | [Выпуск ISO](#iso) |
+| 14 | Почему отказ в CI не закрывает выдачу, если клиент может прочитать файлы закрытой сборки напрямую? | [Решение для руководителя](#decision), [порядок допуска](#workflow) |
+| 15 | Чем неприменимость уязвимости отличается от принятия риска и что нужно для каждого из этих решений? | [SAST и SCA](#controls) |
+
+### Практические задания
+
+Задания расположены по возрастанию сложности. Первые два требуют только чтения кода, третье и четвёртое – анализа и проектирования, пятое и шестое – программирования. Для них нужен учебный экземпляр OBS, задание 5 без экземпляра можно сдать в сокращённом виде, оговорённом в его условиях. Каждая ссылка на код OBS в отчёте должна вести на коммит `fa51210541b4710b6d48bd3d44b298aa49726652` в виде `blob/<коммит>/<путь>#L<начало>-L<конец>`, ссылка на obs-build – на коммит `83be5905c8a3daf49f1ae8849ae6fceb56242cd3`. Ссылка на текущую ветку не принимается.
+
+#### Задание 1. Пройти путь правки по коду
+
+Уровень: начальный. Главы: [ревизия и исходники](#sources), [сборка RPM](#build).
+
+В главах описаны шесть шагов от передачи исходников до их получения рабочим узлом и пять разделов о работе планировщика, диспетчера и исполнителя. Для каждого шага найдите в коде функцию, которая его выполняет. Начните с файлов `src/backend/bs_srcserver`, `src/backend/BSSrcrep.pm`, `src/backend/bs_sched`, `src/backend/bs_dispatch`, `src/backend/bs_worker` и `src/backend/bs_repserver`. [Фиксация списка файлов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L3025-L3097) [Хранение файлов исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L129-L169) [Цикл планировщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_sched#L983-L1015) [Подбор рабочего узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1316-L1359) [Загрузка и сверка исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L998-L1037) [Контроль jobid при приёме](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2137-L2158)
+
+**Что сдать.** Таблицу «шаг – файл – функция – строки – что проверяется на этом шаге» и короткий ответ: по каким идентификаторам можно связать результат работы с ревизией исходников и с конкретным заданием. Для каждого идентификатора укажите строку, где его сверяют.
+
+#### Задание 2. Рассчитать состояние staging
+
+Уровень: начальный. Глава: [отчёты и staging](#status).
+
+Состояние проекта staging вычисляют методы `state` и `build_or_check_state` в файле `src/api/app/models/concerns/staging_project.rb`. Ожидаемое поведение описано в тестах `src/api/spec/models/project/staging_project_spec.rb`. [Расчёт состояния staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183) [Ожидание рецензий и overall_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L79-L111) [Ожидания штатных тестов staging](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/spec/models/project/staging_project_spec.rb#L107-L148)
+
+Составьте не меньше восьми сочетаний признаков: есть ли задача приёмки, есть ли запросы, есть ли среди них неучтённые или устаревшие, строятся ли репозитории или отключена ли в них сборка, есть ли сломанные пакеты, недостающие или ожидающие проверки, отказы, незакрытые рецензии. Для каждого сочетания предскажите состояние по коду, затем сверьте его с интерактивным примером в главе.
+
+**Что сдать.** Таблицу сочетаний с предсказанным состоянием и строкой кода, которая его определяет. Отдельно объясните сочетание «одна проверка ожидает, другая вернула `failure`». Укажите, какие из ваших сочетаний проверяются в файле тестов, а какие нет.
+
+#### Задание 3. Разобрать схему путей одного RPM
+
+Уровень: средний. Главы: [как устроен OBS](#system), [объекты и флаги](#model), [подпись и публикация](#delivery).
+
+Один RPM может лежать в результате сборки `build/P/R/A/K`, в `:full` и в `:repo`, а дальше в каталоге раздачи. Прочитайте код отбора и публикации: `src/backend/BSSched/BuildRepo.pm`, `src/backend/BSSched/Checker.pm`, `src/backend/BSSched/PublishRepo.pm`, а также контроллер файлов результатов сборки `src/api/app/controllers/build/file_controller.rb`. [Содержимое каталога :full](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildRepo.pm#L153-L199) [Условия публикации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L1095-L1149) [Ранее опубликованные файлы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/PublishRepo.pm#L176-L204) [Событие publish](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/PublishRepo.pm#L309-L326) [Получение, загрузка и удаление двоичного файла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/build/file_controller.rb#L1-L40)
+
+Нарисуйте свою схему: где появляется файл, какой процесс его переносит, какой флаг управляет переносом. Рассмотрите четыре сочетания useforbuild и publish (оба включены, оба выключены и два смешанных случая).
+
+**Что сдать.** Схему с исходником в текстовом формате (Mermaid или BPMN), таблицу четырёх сочетаний со ссылками на строки кода и список путей чтения, которые остаются открытыми после отключения publish. Если вывод в таблице не удалось подтвердить строкой кода, пометьте его как гипотезу для проверки на учебном экземпляре.
+
+#### Задание 4. Спроектировать точку встраивания SAST и SCA
+
+Уровень: средний, проектный. Главы: [SAST и SCA](#controls), [отчёты и staging](#status), [обмен между CI и OBS](#integration), [порядок допуска](#workflow).
+
+Условие: один собственный пакет RPM, один образ x86_64, CI на Jenkins или GitLab CI/CD на выбор. Нужно решить, где выполняется SAST, где SCA, к какому объекту OBS привязан каждый отчёт и что блокирует выпуск. Опорные файлы: маршруты `status_reports` в `src/api/config/routes.rb`, запись результата в `src/api/app/controllers/status/checks_controller.rb`, политика `src/api/app/policies/status/report_policy.rb` и выбор отчётов в `src/api/app/models/project.rb`. [Маршруты status_reports](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L849-L894) [Запись результата и замена по имени](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/checks_controller.rb#L11-L62) [Кто может менять отчёт](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/policies/status/report_policy.rb#L1-L24) [Выбор актуальных отчётов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1591-L1613)
+
+**Что сдать.**
+
+1. Схему потока: от правки в Git до переключения канала выдачи.
+2. Таблицу «проверка – объект проверки – объект отчёта в OBS (запрос, сборка архитектуры или опубликованный репозиторий) – идентификатор – учётная запись, которая пишет отчёт – что блокирует отказ».
+3. Описание поведения при `pending`, `error`, `failure` и при отсутствии отчёта.
+4. Не меньше пяти отрицательных сценариев приёмки по образцу главы [приёмочные испытания](#tests): устаревший отчёт, подмена файла после проверки, недоступный анализатор, отчёт от неуполномоченной учётной записи, параллельная публикация.
+5. Короткое обоснование: какие пути выдачи закрывает ваша схема, а какие остаются открытыми и требуют отдельной меры.
+
+Настоящий анализатор подключать не нужно. Оценивается схема и обоснование привязки отчётов.
+
+#### Задание 5. Написать source service
+
+Уровень: продвинутый. Глава: [ревизия и исходники](#sources).
+
+Сервер сервисов `bs_service` запускает программы из каталога сервисов. В шаблоне конфигурации это `/usr/lib/obs/service/`. Программа работает в каталоге с полученными исходниками пакета, переменные окружения `OBS_SERVICE_PROJECT` и `OBS_SERVICE_PACKAGE` сообщают ей проект и пакет. [Каталог программ-сервисов в шаблоне конфигурации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L58-L60) [Обработка исходников в сервисе](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L116-L174)
+
+Порядок вызова такой. Сервисы с режимами `localonly`, `disabled`, `manual` и `buildtime` сервер пропускает. Параметры из `_service` передаются как `--имя значение`, причём каждый должен быть описан в файле `<имя>.service`, иначе запуск завершается ошибкой. Параметр с пустым значением (и со значением `0`) сервер пропускает до проверки описания. Параметр `outdir` из `_service` игнорируется: сервер сам добавляет `--outdir` с отдельным каталогом для результатов, а не с каталогом исходников. [Пропуск режимов и аргументы вызова сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L153-L181) При успехе обычные файлы из этого каталога получают имена вида `_service:<имя>:<файл>`. При ошибке создаётся `_service_error` с выводом программы. Исключение – код завершения 3: тогда сервер прерывает обработку с ошибкой удалённого выполнения. [Имена результатов и файл ошибки сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L213-L231) Структуры `_service` и описания сервиса заданы в `src/backend/BSXML.pm`. [Структуры _service и описания сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSXML.pm#L1418-L1447)
+
+Напишите сервис `inventory`. Он вычисляет SHA-256 каждого файла пакета и записывает опись `inventory.sha256` в каталог `--outdir`. Необязательный параметр `exclude` (допускается несколько раз) задаёт шаблоны исключаемых имён. Формат описи, порядок строк и правила для подкаталогов, ссылок и скрытых файлов выберите сами и опишите в отчёте.
+
+**Что сдать.**
+
+1. Исполняемый файл сервиса и файл `inventory.service` с описанием параметров.
+2. Пример `_service` для пакета.
+3. Журнал запуска на учебном экземпляре OBS и результат с именем `_service:inventory:inventory.sha256`. Если экземпляра нет, приложите журнал локального запуска с тем же набором аргументов, что формирует `bs_service`, и файл `inventory.sha256` из каталога `--outdir`: переименование в `_service:inventory:…` выполняет сервер, при локальном запуске его не будет.
+4. Отрицательный тест: параметр с именем, отличным от `outdir`, и значением, например `1`, не описанный в `inventory.service`, и сообщение об ошибке. Эту проверку делает `bs_service` до запуска программы, поэтому без экземпляра вместо журнала укажите строку `bs_service`, которая отклоняет такой параметр, и текст ошибки из неё.
+5. Ответ на вопрос: в каких режимах сервис не исполняется на сервере и что это значит для отчёта SAST, если он получен по дереву до запуска сервисов.
+
+#### Задание 6. Написать проверку после сборки
+
+Уровень: продвинутый. Главы: [сборка RPM](#build), [SAST и SCA](#controls).
+
+В OBS есть два разных механизма проверки после сборки, и их нельзя путать.
+
+Первый работает внутри сборочной среды. Инструмент `build` из obs-build после сборки, если получены RPM и в сборочной среде есть каталог `/usr/lib/build/checks`, запускает по очереди все скрипты из него. Ненулевой код завершения любого скрипта прерывает сборку. [obs-build · запуск скриптов /usr/lib/build/checks после сборки](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1421-L1435) [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3)
+
+Второй работает на уровне рабочего узла. В `bs_worker` можно задать программу проверки узла через `workerhostcheck` в конфигурации или параметр `--hostcheck`. [Программа проверки узла из конфигурации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L128-L128) [Параметр запуска --hostcheck](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L553-L557) Она вызывается до сборки с аргументом `precheck` и после сборки с `succeeded` или `failed` и путём к журналу. [Проверка узла до сборки](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3513-L3523) [Проверка узла после сборки](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3841-L3854) Если проверка после сборки не прошла и в задании нет признака `nobadhost`, рабочий узел обычно сообщает код `badhost`, то есть считает неисправной машину, а не пакет. Исключение – ошибка загрузки разделяемой библиотеки или «Exec format error» в последних 10 КБ журнала: тогда итог `failed`. [Код результата при сбое проверки узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3914-L3943)
+
+Напишите проверку первого типа. Она завершается с ошибкой, если в собранных RPM есть файлы с битом setuid, которых нет в согласованном списке. По коду `build` выясните, какие переменные окружения получает скрипт и где лежат собранные RPM.
+
+**Что сдать.**
+
+1. Скрипт проверки.
+2. Пакет, который кладёт скрипт в `/usr/lib/build/checks`, и способ подключения этого пакета к сборочной среде проекта.
+3. Журналы двух сборок учебного пакета: без нарушения и с файлом setuid вне списка.
+4. Ссылки на строки `build` в obs-build на коммите `83be5905c8a3daf49f1ae8849ae6fceb56242cd3`, которыми подтверждается порядок запуска. На сборочных узлах исполняется установленный пакет `build`, а не этот коммит, поэтому укажите версию пакета на учебном экземпляре и проверьте порядок запуска в ней. Если он отличается, опишите разницу.
+5. Короткий ответ: почему такая проверка не заменяет SCA итогового образа и почему право на выпуск нельзя хранить в проверке узла второго типа. Для ответа используйте главы [сборка RPM](#build) и [SAST и SCA](#controls).
+
+### Как оценивать работы
+
+Работа принимается, если каждое утверждение о поведении OBS подтверждено ссылкой на строку кода на коммите атласа (для obs-build – на закреплённом коммите obs-build) или на раздел атласа. Утверждение без ссылки помечается как гипотеза и проверяется на учебном экземпляре. Для заданий 5 и 6 обязателен отрицательный тест (в задании 5 без экземпляра его заменяет ссылка на строку, которая отклоняет параметр): проверка, которая ни разу не отказала, не доказывает, что она работает. (вывод автора)
 
 <a id="catalog"></a>
 
@@ -1803,18 +2659,19 @@ flowchart LR
 
 ### Нормативные ориентиры
 
-Сопоставление показывает, где собирать свидетельства. Указаны официальная карточка Росстандарта и открытая копия текста ГОСТ Р 56939-2024 с номерами пунктов. Обязательность требований и достаточность доказательств определяются отдельно для продукта, договора и процесса оценки. **Заключение о соответствии не выдаётся.** [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+Таблица помогает подготовить вопросы для пилота. В карточке Росстандарта подтверждены обозначение и статус ГОСТ Р 56939-2024. Номера пунктов взяты из открытой копии текста. С официальным полным текстом нумерация не сверена. До включения в регламент её нужно проверить по контрольному экземпляру стандарта. Предложенные свидетельства следует оценить с учётом продукта, договора и процедуры оценки. **Заключение о соответствии не выдаётся.** [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [ГОСТ Р 56939-2024 · раздел 5, открытая копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
 
-| Предмет | ГОСТ Р 56939-2024 | NIST SSDF 1.1 | Что запросить у команды |
+| Предмет | Ориентир в открытой копии ГОСТ Р 56939-2024 | NIST SSDF 1.1 | Что запросить у команды |
 |---|---|---|---|
 | Модель системы и изменения | 5.4, 5.5, 5.6 | PO.4, PW.1, PW.2 | Версии архитектуры, границы доверия, история изменений и критерии приёмки |
-| Код и допуск исходников | 5.10, 5.14 | PS.1, PW.7 | Роли, принятая ревизия, протокол рецензии, охват и результат SAST |
-| Сборочная среда | 5.12, 5.14 | PO.5, PW.6 | Настройки изоляции, перечень входов, параметры компиляции, состояние исполнителя |
+| Код и допуск исходников | 5.9, 5.10, 5.14 | PS.1, PW.7 | Роли, принятая ревизия, протокол рецензии, охват и результат SAST |
+| Система сборки, среда и секреты | 5.12, 5.13, 5.15 | PO.5, PW.6 | Настройки изоляции, перечень входов, параметры компиляции, состояние исполнителя, порядок доступа к секретам |
 | Заимствованные компоненты | 5.16 | PW.4, RV.1, RV.2 | SBOM, база на дату проверки, применимость, устранение и повторная оценка |
 | Работа исполняемого кода | 5.11, 5.18, 5.19 | PW.8 | Профиль установленной ОС, цели испытаний, результаты, ограничения и повторяемость |
-| Выпуск, защита и хранение | 5.4, 5.12, 5.14 | PS.2, PS.3 | Опись, подписи, свидетельства происхождения, журнал решения и восстановление |
+| Приёмка выпуска | 5.20 | PS.2, RV.2 | Правила приёмки, оценка оставшихся ошибок, средства проверки целостности поставки |
+| Передача и хранение | 5.21 | PS.2, PS.3 | Версии ISO и документации, сохранённый комплект, способ проверки у получателя |
 
-Подразделы 5.11.2.7 и 5.11.2.8 следует учитывать при планировании фаззинг-тестирования. Проверка веб-интерфейса по OWASP WSTG охватывает веб-приложение. Она не доказывает проверку всего кода ОС. Для происхождения сборки полезна схема SLSA Provenance, для обоснования применимости уязвимости подходит VEX, для анализа устаревших и смешанных обновлений используется модель угроз TUF. Это разные задачи. [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) [TUF · Модель угроз обновления](https://theupdateframework.io/docs/security/)
+Подразделы 5.11.2.7 и 5.11.2.8 следует учитывать при планировании фаззинг-тестирования. Проверка веб-интерфейса по OWASP WSTG охватывает веб-приложение. Она не доказывает проверку всего кода ОС. Для происхождения сборки полезна схема SLSA Provenance, для обоснования применимости уязвимости подходит VEX, для анализа устаревших и смешанных обновлений используется модель угроз TUF. Это разные задачи. [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [OWASP · WSTG](https://owasp.org/www-project-web-security-testing-guide/) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) [TUF · Модель угроз обновления](https://theupdateframework.io/docs/security/)
 
 ### Что дают исследования
 
@@ -1822,11 +2679,11 @@ flowchart LR
 |---|---|---|
 | [［1］ S. Anttila · TUT, 2011](https://trepo.tuni.fi/bitstream/123456789/20821/7/anttila.pdf). Sami Anttila. *Resource Sharing for Open Build Service*. Магистерская работа, Tampere University of Technology, 2011 | Исторический контекст распределения работы между сборочными узлами OBS | Производительность текущей редакции и безопасный размер пула исполнителей |
 | [［7］ S. Torres-Arias и др. · USENIX Security, 2019](https://www.usenix.org/conference/usenixsecurity19/presentation/torres-arias). S. Torres-Arias, H. Afzali, T. K. Kuppusamy, R. Curtmola, J. Cappos. *in-toto. Providing farm-to-table guarantees for bits and bytes*. USENIX Security, 2019 | Подписанные свидетельства об участниках, входах и результатах шагов | Наличие встроенной реализации такого полного протокола в OBS |
-| [［16］ G. Klees и др. · CCS, 2018](https://arxiv.org/abs/1808.09700). G. Klees, A. Ruef, B. Cooper, S. Wei, M. Hicks. *Evaluating Fuzz Testing*. CCS, 2018. [DOI 10.1145/3243734.3243804](https://doi.org/10.1145/3243734.3243804) | Контроль начального корпуса, бюджета, повторных запусков и сравнимости экспериментов | Универсальный порог времени, после которого можно считать программу проверенной |
-| [［20］ S. Yu и др. · DSN, 2024](https://www.cs.ucr.edu/~heng/pubs/sbom-dsn24.pdf). S. Yu, W. Song, X. Hu, H. Yin. *On the Correctness of Metadata-Based SBOM Generation. A Differential Analysis Approach*. DSN, 2024. [DOI 10.1109/DSN58291.2024.00018](https://doi.org/10.1109/DSN58291.2024.00018) | Обнаруженные расхождения между генераторами дают основание сверять состав с файлами и пакетными данными | Доля ошибок для конкретного генератора на RPM или ISO этого проекта |
-| [［21］ W. Charoenwet и др. · ISSTA, 2024](https://arxiv.org/abs/2407.12241). W. Charoenwet, P. Thongtanunam, V.-T. Pham, C. Treude. *An Empirical Study of Static Analysis Tools for Secure Code Review*. ISSTA, 2024. [DOI 10.1145/3650212.3680313](https://doi.org/10.1145/3650212.3680313) | Исследование на изменениях C и C++ показывает ограничения автоматических предупреждений при рецензировании | Измеренное покрытие выбранного локального анализатора и отсутствие ошибок при пустом отчёте |
+| [［16］ G. Klees и др. · CCS, 2018](https://doi.org/10.1145/3243734.3243804). G. Klees, A. Ruef, B. Cooper, S. Wei, M. Hicks. *Evaluating Fuzz Testing*. CCS, 2018. [DOI 10.1145/3243734.3243804](https://doi.org/10.1145/3243734.3243804) | Контроль начального корпуса, бюджета, повторных запусков и сравнимости экспериментов | Универсальный порог времени, после которого можно считать программу проверенной |
+| [［20］ S. Yu и др. · DSN, 2024](https://doi.org/10.1109/DSN58291.2024.00018). S. Yu, W. Song, X. Hu, H. Yin. *On the Correctness of Metadata-Based SBOM Generation. A Differential Analysis Approach*. DSN, 2024. [DOI 10.1109/DSN58291.2024.00018](https://doi.org/10.1109/DSN58291.2024.00018) | Обнаруженные расхождения между генераторами дают основание сверять состав с файлами и пакетными данными | Доля ошибок для конкретного генератора на RPM или ISO этого проекта |
+| [［21］ W. Charoenwet и др. · ISSTA, 2024](https://doi.org/10.1145/3650212.3680313). W. Charoenwet, P. Thongtanunam, V.-T. Pham, C. Treude. *An Empirical Study of Static Analysis Tools for Secure Code Review*. ISSTA, 2024. [DOI 10.1145/3650212.3680313](https://doi.org/10.1145/3650212.3680313) | Исследование на изменениях C и C++ показывает ограничения автоматических предупреждений при рецензировании | Измеренное покрытие выбранного локального анализатора и отсутствие ошибок при пустом отчёте |
 
-Для работ с DOI указаны постоянные идентификаторы. Ссылки на доступные полные тексты или препринты могут вести в авторские архивы. Публикации дают основание выбрать метод проверки. Состояние конкретного модуля OBS устанавливают по исходному коду и результатам испытаний.
+Для работ с DOI приведены постоянные идентификаторы. Для магистерской работы и доклада USENIX указаны адреса университета и организатора конференции. Публикации дают основание выбрать метод проверки. Состояние конкретного модуля OBS устанавливают по исходному коду и результатам испытаний.
 
 ### Что уточнить до оценки трудозатрат
 
@@ -1860,10 +2717,10 @@ flowchart LR
 | Свидетельство | Запись о том, кто, что, когда и по каким правилам проверил и с каким результатом |
 | Допуск | Разрешение применить конкретный набор к определённому каналу при сохранении проверенных условий |
 
-В словаре приведены рабочие значения для предлагаемой схемы. Последние четыре термина не обозначают имена полей API OBS. [OBS User Guide · Architecture](https://openbuildservice.org/help/manuals/obs-user-guide/cha-obs-architecture) [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3) [SUSE · KIWI Image Description](https://documentation.suse.com/appliance/kiwi-9/html/kiwi/image-description.html) [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
+В словаре приведены рабочие значения для предлагаемой схемы. Последние четыре термина не обозначают имена полей API OBS. [OBS User Guide · Architecture](https://openbuildservice.org/help/manuals/obs-user-guide/cha-obs-architecture) [Исходный код obs-build по gitlink](https://github.com/openSUSE/obs-build/tree/83be5905c8a3daf49f1ae8849ae6fceb56242cd3) [SUSE · KIWI Image Description](https://documentation.suse.com/appliance/kiwi-9/html/kiwi/image-description.html) [Росстандарт · ГОСТ Р 56939-2024](https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64) [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 
-### Указатель источников
+### Источники
 
 Ссылки на код ведут к фиксированной версии. Страницы руководств и спецификаций могут обновляться. Для работы без подключения доступны объяснения, схемы и перечень путей. Чтобы открыть оригинальные документы и исходные строки по ссылкам, потребуется подключение к соответствующему сайту.
 
@@ -2085,10 +2942,273 @@ flowchart LR
 - [Channel.pm](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Channel.pm#L18-L356) · src/backend/BSSched/BuildJob/Channel.pm · 18–356
 - [DeltaRpm.pm](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/DeltaRpm.pm#L18-L206) · src/backend/BSSched/BuildJob/DeltaRpm.pm · 18–206
 - [Unknown.pm](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Unknown.pm#L18-L77) · src/backend/BSSched/BuildJob/Unknown.pm · 18–77
+- [Пропуск режимов и аргументы вызова сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L153-L181) · src/backend/bs_service · 153–181
+- [Имена результатов и файл ошибки сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L213-L231) · src/backend/bs_service · 213–231
+- [Структуры _service и описания сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSXML.pm#L1418-L1447) · src/backend/BSXML.pm · 1418–1447
+- [Каталог программ-сервисов в шаблоне конфигурации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L58-L60) · src/backend/BSConfig.pm.template · 58–60
+- [Программа проверки узла из конфигурации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L128-L128) · src/backend/bs_worker · 128–128
+- [Код результата при сбое проверки узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3914-L3943) · src/backend/bs_worker · 3914–3943
+- [Параметр запуска --hostcheck](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L553-L557) · src/backend/bs_worker · 553–557
+- [bs_srcserver целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1-L6820) · src/backend/bs_srcserver · 1–6820
+- [bs_repserver целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1-L4408) · src/backend/bs_repserver · 1–4408
+- [bs_worker целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L1-L4009) · src/backend/bs_worker · 1–4009
+- [bs_publish целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1-L3039) · src/backend/bs_publish · 1–3039
+- [BSXML.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSXML.pm#L1-L1983) · src/backend/BSXML.pm · 1–1983
+- [bs_productconvert целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_productconvert#L1-L1671) · src/backend/bs_productconvert · 1–1671
+- [project.rb целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1-L1639) · src/api/app/models/project.rb · 1–1639
+- [ProjPacks.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/ProjPacks.pm#L1-L1567) · src/backend/BSSched/ProjPacks.pm · 1–1567
+- [package.rb целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1-L1524) · src/api/app/models/package.rb · 1–1524
+- [bs_dispatch целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1-L1469) · src/backend/bs_dispatch · 1–1469
+- [BSSrcdiff.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcdiff.pm#L1-L1319) · src/backend/BSSrcdiff.pm · 1–1319
+- [BuildJob.pm целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L1-L1298) · src/backend/BSSched/BuildJob.pm · 1–1298
+- [Заметки к выпуску 2.10](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/ReleaseNotes-2.10#L1-L147) · ReleaseNotes-2.10 · 1–147
+- [Заметки к выпуску 2.10.8](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/ReleaseNotes-2.10.8#L1-L18) · ReleaseNotes-2.10.8 · 1–18
+- [Заметки к выпуску 2.10.34](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/ReleaseNotes-2.10.34#L1-L23) · ReleaseNotes-2.10.34 · 1–23
+- [Настройка VCR для тестов Rails](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/spec/support/vcr.rb#L1-L31) · src/api/spec/support/vcr.rb · 1–31
+- [Выбор способа входа во frontend](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L39-L56) · src/api/lib/authenticator.rb · 39–56
+- [Вход по заголовку X-Username](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L168-L194) · src/api/lib/authenticator.rb · 168–194
+- [Вход через Kerberos](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L126-L159) · src/api/lib/authenticator.rb · 126–159
+- [Проверка учётной записи и пользователь _nobody_](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L213-L251) · src/api/lib/authenticator.rb · 213–251
+- [Отказ /public без анонимного доступа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/authenticator.rb#L58-L65) · src/api/lib/authenticator.rb · 58–65
+- [Режимы входа в options.yml](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/options.yml.example#L40-L77) · src/api/config/options.yml.example · 40–77
+- [Настройки экземпляра по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/structure.sql#L421-L424) · src/api/db/structure.sql · 421–424
+- [Регистрация и начальное состояние учётной записи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/unregistered_user.rb#L44-L56) · src/api/app/models/unregistered_user.rb · 44–56
+- [Регистрация без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/person_controller.rb#L10-L11) · src/api/app/controllers/person_controller.rb · 10–11
+- [Начальные роли и пользователь Admin](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L44-L64) · src/api/db/seeds.rb · 44–64
+- [Статические разрешения ролей](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L66-L94) · src/api/db/seeds.rb · 66–94
+- [Локальное право с подъёмом к родительскому проекту](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/user.rb#L590-L625) · src/api/app/models/user.rb · 590–625
+- [Родительский проект по имени](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L659-L672) · src/api/app/models/project.rb · 659–672
+- [Право на свой домашний проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/user.rb#L892-L901) · src/api/app/models/user.rb · 892–901
+- [Маршруты /public от имени _nobody_](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/public_controller.rb#L1-L44) · src/api/app/controllers/public_controller.rb · 1–44
+- [Маршруты lastevents](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L728-L732) · src/api/config/routes.rb · 728–732
+- [Команды исходников без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L14-L19) · src/api/app/controllers/source_controller.rb · 14–19
+- [Маршруты /trigger](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L583-L587) · src/api/config/routes.rb · 583–587
+- [Выпуск по токену: права на пакет и цели с trigger manual](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/trigger_controller.rb#L28-L69) · src/api/app/controllers/trigger_controller.rb · 28–69
+- [Извлечение токена из заголовка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/services/trigger_controller_service/token_extractor.rb#L12-L27) · src/api/app/services/trigger_controller_service/token_extractor.rb · 12–27
+- [Модель токена и тип по действию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/token.rb#L1-L35) · src/api/app/models/token.rb · 1–35
+- [Webhook и проверка подписи тела](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/services/webhooks_controller.rb#L1-L48) · src/api/app/controllers/services/webhooks_controller.rb · 1–48
+- [HMAC-SHA1 подписи webhook](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/token/service.rb#L6-L15) · src/api/app/models/token/service.rb · 6–15
+- [Адрес сервера исходников и переадресация](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/options.yml.example#L8-L25) · src/api/config/options.yml.example · 8–25
+- [Передача чтения веб-серверу](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L417-L450) · src/api/app/controllers/application_controller.rb · 417–450
+- [Команды copy и branch с параметром user](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/api/sources/package.rb#L91-L102) · src/api/lib/backend/api/sources/package.rb · 91–102
+- [Автор ревизии из параметра user](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSRevision.pm#L279-L282) · src/backend/BSRevision.pm · 279–282
+- [Проверка адреса клиента по $ipaccess](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSStdServer.pm#L73-L85) · src/backend/BSStdServer.pm · 73–85
+- [Пометка прав в описании маршрута](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatch.pm#L102-L107) · src/backend/BSDispatch.pm · 102–107
+- [Пометка «-» снимает требование прав](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatch.pm#L186-L189) · src/backend/BSDispatch.pm · 186–189
+- [Выбор требования прав при разборе запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatch.pm#L213-L229) · src/backend/BSDispatch.pm · 213–229
+- [Права по умолчанию в маршрутах сервера исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6568-L6573) · src/backend/bs_srcserver · 6568–6573
+- [Маршруты /getsources и /getsignkey](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6657-L6664) · src/backend/bs_srcserver · 6657–6664
+- [Права по умолчанию в маршрутах сервера репозиториев](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L4280-L4284) · src/backend/bs_repserver · 4280–4284
+- [Маршруты с ролью worker](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L4318-L4326) · src/backend/bs_repserver · 4318–4326
+- [Порт 82 с каталогом repos](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-apache24.conf#L29-L38) · dist/obs-apache24.conf · 29–38
+- [Путь /v2 к серверу исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-apache24.conf#L116-L117) · dist/obs-apache24.conf · 116–117
+- [Маршруты реестра контейнеров](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6753-L6759) · src/backend/bs_srcserver · 6753–6759
+- [HTTP-маршруты сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3703-L3720) · src/backend/bs_worker · 3703–3720
+- [Открытие порта на всех интерфейсах](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSServer.pm#L58-L91) · src/backend/BSServer.pm · 58–91
+- [Обновление кода сборщика с адреса отправителя](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3476-L3486) · src/backend/bs_worker · 3476–3486
+- [Обновление сценария build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3506-L3512) · src/backend/bs_worker · 3506–3512
+- [Ключи --hostcheck и запрета обновления](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L553-L573) · src/backend/bs_worker · 553–573
+- [Суммы кода в задании для сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L265-L283) · src/backend/bs_dispatch · 265–283
+- [Выдача кода архивом cpio](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L3434-L3462) · src/backend/bs_repserver · 3434–3462
+- [Первая загрузка кода сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L380-L397) · dist/obsworker · 380–397
+- [Зависимость сервера от пакета build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L105) · dist/obs-server.spec · 105–105
+- [Каталог build как ссылка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L649-L655) · dist/obs-server.spec · 649–655
+- [Ссылка на /usr/lib/build](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/Makefile#L23) · src/backend/Makefile · 23–23
+- [Метка запуска сервисов при фиксации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L65-L97) · src/backend/BSSrcServer/Service.pm · 65–97
+- [Сервисы проекта и связанных проектов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L462-L524) · src/backend/BSSrcServer/Service.pm · 462–524
+- [Ошибка и ожидание сервиса при чтении](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L416-L459) · src/backend/BSSrcServer/Service.pm · 416–459
+- [Окружение сервиса и прокси](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L141-L149) · src/backend/bs_service · 141–149
+- [Порядок запуска, пропуск режимов и обёртка](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L151-L172) · src/backend/bs_service · 151–172
+- [Только объявленные параметры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L173-L179) · src/backend/bs_service · 173–179
+- [Ограничение времени сервиса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L200-L203) · src/backend/bs_service · 200–203
+- [Отказ сервиса и файл _service_error](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L213-L238) · src/backend/bs_service · 213–238
+- [Пользователь bs_service](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_service#L52-L53) · src/backend/bs_service · 52–53
+- [Пользователь obsservicerun](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L77-L82) · src/backend/BSConfig.pm.template · 77–82
+- [Время сервиса по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfiguration.pm#L91) · src/backend/BSConfiguration.pm · 91–91
+- [Установка обёртки Docker](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/setup_source_service_docker.sh#L105-L109) · dist/setup_source_service_docker.sh · 105–109
+- [Сервисы, которым обёртка даёт сеть](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/call-service-in-docker.sh#L42-L57) · src/backend/call-service-in-docker.sh · 42–57
+- [Запуск без сети](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/call-service-in-docker.sh#L132-L138) · src/backend/call-service-in-docker.sh · 132–138
+- [Ошибки сервиса в сводке для планировщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1364-L1390) · src/backend/bs_srcserver · 1364–1390
+- [Состояния blocked и broken по ошибке пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L842-L868) · src/backend/BSSched/Checker.pm · 842–868
+- [Событие package.service_fail](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/service_fail.rb#L1-L4) · src/api/app/models/event/service_fail.rb · 1–4
+- [Фиксация с параметром noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L561-L572) · src/backend/bs_srcserver · 561–572
+- [Запуск сервиса после фиксации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L714-L718) · src/backend/bs_srcserver · 714–718
+- [Имитация прогона сервиса при noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Service.pm#L384-L411) · src/backend/BSSrcServer/Service.pm · 384–411
+- [Ветвление пакета с noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1083-L1097) · src/api/app/models/package.rb · 1083–1097
+- [Пересоздание пакета разработки с noservice](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_submit.rb#L88-L94) · src/api/app/models/bs_request_action_submit.rb · 88–94
+- [Проверка файла при записи через API](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/package.rb#L1299-L1339) · src/api/app/models/package.rb · 1299–1339
+- [Проверка имён сервисов и параметров](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/service.rb#L18-L34) · src/api/app/models/service.rb · 18–34
+- [Удалённые источники только администратору](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1389-L1407) · src/api/app/models/project.rb · 1389–1407
+- [Проверка maintains](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1409-L1420) · src/api/app/models/project.rb · 1409–1420
+- [Проверка ссылки на проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1422-L1440) · src/api/app/models/project.rb · 1422–1440
+- [Проверка path в репозитории](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1442-L1463) · src/api/app/models/project.rb · 1442–1463
+- [Запись _config через API](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_project_config_controller.rb#L21-L38) · src/api/app/controllers/source_project_config_controller.rb · 21–38
+- [Запись _config на сервере исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2326-L2340) · src/backend/bs_srcserver · 2326–2340
+- [Сверка SHA-256 при совпадении MD5](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L154-L163) · src/backend/BSSrcrep.pm · 154–163
+- [Побайтовая сверка при копировании](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L169-L192) · src/backend/BSSrcrep.pm · 169–192
+- [Выбор файла рецепта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L827-L875) · src/backend/bs_srcserver · 827–875
+- [Тип сборки, excluded и kiwiprojects](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1597-L1619) · src/backend/bs_srcserver · 1597–1619
+- [Склейка prjconf по пути](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2195-L2293) · src/backend/bs_srcserver · 2195–2293
+- [Макрос %vendor по ближайшему ключу](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2203-L2212) · src/backend/bs_srcserver · 2203–2212
+- [Серверные extramacros и extraconfig](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2279-L2290) · src/backend/bs_srcserver · 2279–2290
+- [Конфигурация в планировщике](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/ProjPacks.pm#L1363-L1402) · src/backend/BSSched/ProjPacks.pm · 1363–1402
+- [Сумма входов и режим rebuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L179-L196) · src/backend/BSSched/BuildJob/Package.pm · 179–196
+- [Раскрытие пути на сервере исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L2154-L2193) · src/backend/bs_srcserver · 2154–2193
+- [Раскрытие пути в планировщике](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/ProjPacks.pm#L739-L768) · src/backend/BSSched/ProjPacks.pm · 739–768
+- [Расчёт значения флага](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSUtil.pm#L511-L558) · src/backend/BSUtil.pm · 511–558
+- [Флаги проекта build, lock, useforbuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L711-L716) · src/backend/BSSched/Checker.pm · 711–716
+- [Флаг build пакета с проектным значением](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L882-L892) · src/backend/BSSched/Checker.pm · 882–892
+- [Флаг useforbuild пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L938-L940) · src/backend/BSSched/Checker.pm · 938–940
+- [Режимы rebuild и block](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/docs/api/api/obs.rng#L71-L85) · docs/api/api/obs.rng · 71–85
+- [Ожидание зависимостей и режим block never](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L100-L123) · src/backend/BSSched/BuildJob/Package.pm · 100–123
+- [Режим direct](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L268-L271) · src/backend/BSSched/BuildJob/Package.pm · 268–271
+- [Режим block local](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L416-L417) · src/backend/BSSched/Checker.pm · 416–417
+- [Условие neverblock для образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L88) · src/backend/BSSched/BuildJob/KiwiImage.pm · 88–88
+- [Условие neverblock для контейнера](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Docker.pm#L96) · src/backend/BSSched/BuildJob/Docker.pm · 96–96
+- [Режимы linkedbuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/docs/api/api/obs.rng#L99-L105) · docs/api/api/obs.rng · 99–105
+- [Пакеты из ссылки на проект](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Projlink.pm#L62-L111) · src/backend/BSSrcServer/Projlink.pm · 62–111
+- [Исключение пакетов ссылки без linkedbuild](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L871-L880) · src/backend/BSSched/Checker.pm · 871–880
+- [Режим localdep](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L91-L98) · src/backend/BSSched/BuildJob/Package.pm · 91–98
+- [Проверка доступа к проекту-источнику](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L116-L119) · src/backend/BSSched/BuildJob/Aggregate.pm · 116–119
+- [Загрузка из удалённого проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L317-L322) · src/backend/BSSched/BuildJob/Aggregate.pm · 317–322
+- [Пометка агрегата для подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Aggregate.pm#L464-L467) · src/backend/BSSched/BuildJob/Aggregate.pm · 464–467
+- [Тип изоляции OBS_VM_TYPE](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/sysconfig.obs-server#L205-L212) · dist/sysconfig.obs-server · 205–212
+- [Выбор изоляции при auto](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L123-L146) · dist/obsworker · 123–146
+- [Сообщение о типе сборщика](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L355-L367) · dist/obsworker · 355–367
+- [Песочница, о которой сообщает сборщик](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L733-L734) · src/backend/bs_worker · 733–734
+- [Список безопасных песочниц](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatcher/Constraints.pm#L34-L41) · src/backend/BSDispatcher/Constraints.pm · 34–41
+- [Проверка sandbox secure](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSDispatcher/Constraints.pm#L86-L96) · src/backend/BSDispatcher/Constraints.pm · 86–96
+- [Образец $dispatch_constraint](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L215-L223) · src/backend/BSConfig.pm.template · 215–223
+- [Вызов $dispatch_constraint для узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L739-L740) · src/backend/bs_dispatch · 739–740
+- [Проверка всех узлов: ожидание или отказ задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L748-L789) · src/backend/bs_dispatch · 748–789
+- [Переменная OBS_WORKER_SECURITY_LEVEL](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/sysconfig.obs-server#L150-L159) · dist/sysconfig.obs-server · 150–159
+- [Метка уровня безопасности](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L75-L77) · dist/obsworker · 75–77
+- [Передача меток узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obsworker#L399-L401) · dist/obsworker · 399–401
+- [Ключ --norootforbuild и исключения](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3134) · src/backend/bs_worker · 3134–3134
+- [rootforbuild для образа KIWI](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2976) · src/backend/bs_worker · 2976–2976
+- [Образец $norootexceptions](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L180-L182) · src/backend/BSConfig.pm.template · 180–182
+- [Настройка workerhostcheck](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L177-L178) · src/backend/BSConfig.pm.template · 177–178
+- [Итог сборки и код badhost](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3914-L3943) · src/backend/bs_worker · 3914–3943
+- [Предел попыток 5 + 20 / число узлов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L226-L237) · src/backend/bs_dispatch · 226–237
+- [Передача nobadhost](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L285-L292) · src/backend/bs_dispatch · 285–292
+- [Отказ precheck и пометка узла](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L302-L320) · src/backend/bs_dispatch · 302–320
+- [Снятие пометок через сутки](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1415-L1422) · src/backend/bs_dispatch · 1415–1422
+- [Приём badhost и журнал .logfile.badhost](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2173-L2195) · src/backend/bs_repserver · 2173–2195
+- [Опись среды сборки outbuildinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2930-L2944) · src/backend/bs_worker · 2930–2944
+- [Запись зависимости с hdrmd5](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2403-L2408) · src/backend/bs_worker · 2403–2408
+- [Файл OTHER/_buildenv](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3249-L3251) · src/backend/bs_worker · 3249–3251
+- [Сборка по _buildenv из исходников](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2562-L2571) · src/backend/bs_worker · 2562–2571
+- [Сборка по _buildenv: hdrmd5 и поиск пакетов в пути](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2111-L2159) · src/backend/bs_worker · 2111–2159
+- [Команда collectbuildenv](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L6612) · src/backend/bs_srcserver · 6612–6612
+- [Создание ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1795-L1812) · src/backend/bs_srcserver · 1795–1812
+- [Удаление ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1830-L1847) · src/backend/bs_srcserver · 1830–1847
+- [Автоматический ключ при записи _meta](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L1888-L1892) · src/backend/bs_srcserver · 1888–1892
+- [Поиск ключа вверх по проектам и /getsignkey](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L5224-L5254) · src/backend/bs_srcserver · 5224–5254
+- [Алгоритм и срок ключа проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Signkey.pm#L31-L55) · src/backend/BSSrcServer/Signkey.pm · 31–55
+- [enforce_project_keys](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfiguration.pm#L59-L61) · src/backend/BSConfiguration.pm · 59–61
+- [Запрос ключа проекта перед подписью](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L361-L376) · src/backend/bs_signer · 361–376
+- [Ключ по умолчанию при установке](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/setup-appliance.sh#L541-L593) · dist/setup-appliance.sh · 541–593
+- [Ошибка программы подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L468-L477) · src/backend/bs_signer · 468–477
+- [Обработка ошибки подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L490-L522) · src/backend/bs_signer · 490–522
+- [Подпись файлов в архиве .cpio.rsasign](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L255-L288) · src/backend/bs_signer · 255–288
+- [Возврат события в очередь](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSStdRunner.pm#L105-L129) · src/backend/BSStdRunner.pm · 105–129
+- [Рецензенты по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L283-L345) · src/api/app/models/bs_request_action.rb · 283–345
+- [Поиск роли reviewer](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L350-L365) · src/api/app/models/bs_request_action.rb · 350–365
+- [Подготовка нового запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L901-L925) · src/api/app/models/bs_request.rb · 901–925
+- [Добавление рецензий и состояние review](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L935-L956) · src/api/app/models/bs_request.rb · 935–956
+- [Атрибут OBS:RejectRequests](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L758-L789) · src/api/app/models/bs_request_action.rb · 758–789
+- [Тип атрибута ApprovedRequestSource](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L103-L104) · src/api/db/seeds.rb · 103–104
+- [Тип атрибута RejectRequests](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/seeds.rb#L143-L144) · src/api/db/seeds.rb · 143–144
+- [Проверка смены состояния запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L299-L369) · src/api/app/models/bs_request_permission_check.rb · 299–369
+- [Параметры addrevision и ignore_build_state](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/request_controller.rb#L143-L152) · src/api/app/controllers/request_controller.rb · 143–152
+- [Закрепление srcmd5 источника](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L864-L884) · src/api/app/models/bs_request_action.rb · 864–884
+- [Запросы с наступившим accept_at](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L40) · src/api/app/models/bs_request.rb · 40–40
+- [Постановка заданий автопринятия](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L117-L121) · src/api/app/models/bs_request.rb · 117–121
+- [Команда approve](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L660-L686) · src/api/app/models/bs_request.rb · 660–686
+- [Последняя рецензия и автопринятие](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L732-L744) · src/api/app/models/bs_request.rb · 732–744
+- [Автопринятие и его исходы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L864-L894) · src/api/app/models/bs_request.rb · 864–894
+- [Ежечасный запуск автопринятия](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/clock.rb#L43-L46) · src/api/config/clock.rb · 43–46
+- [Команды setacceptat и approve](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/request_controller.rb#L216-L245) · src/api/app/controllers/request_controller.rb · 216–245
+- [Значения trigger цели выпуска](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/docs/api/api/obs.rng#L107-L114) · docs/api/api/obs.rng · 107–114
+- [Проверка целей выпуска проекта](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L573-L594) · src/api/app/controllers/source_controller.rb · 573–594
+- [Выпуск проекта по целям](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L1124-L1144) · src/api/app/models/project.rb · 1124–1144
+- [Копирование в цели при maintenance_release и снятие trigger](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L178-L196) · src/api/app/helpers/maintenance_helper.rb · 178–196
+- [Создание проекта-инцидента](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/maintenance_incident.rb#L12-L47) · src/api/app/models/maintenance_incident.rb · 12–47
+- [Номер инцидента](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/maintenance_incident.rb#L49-L68) · src/api/app/models/maintenance_incident.rb · 49–68
+- [Проверка сборки перед maintenance_release](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L495-L545) · src/api/app/models/bs_request_action.rb · 495–545
+- [Блокировка источника при создании запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action_maintenance_release.rb#L142-L160) · src/api/app/models/bs_request_action_maintenance_release.rb · 142–160
+- [Каталог публикации repos](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L71) · src/backend/bs_publish · 71–71
+- [Обновление внешнего каталога](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2144-L2177) · src/backend/bs_publish · 2144–2177
+- [publishprogram в отдельном процессе](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2600-L2612) · src/backend/bs_publish · 2600–2612
+- [Метка publishprog_done](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2706-L2707) · src/backend/bs_publish · 2706–2707
+- [Синхронизация, хуки и REPO_PUBLISHED](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2720-L2762) · src/backend/bs_publish · 2720–2762
+- [Передача на stage-серверы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1427-L1485) · src/backend/bs_publish · 1427–1485
+- [publisher_compile_content_hook](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1756-L1768) · src/backend/bs_publish · 1756–1768
+- [Повтор публикации и внешняя программа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2894-L2918) · src/backend/bs_publish · 2894–2918
+- [$publishredirect и stage-серверы в составном значении](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSUrlmapper.pm#L64-L98) · src/backend/BSUrlmapper.pm · 64–98
+- [Образец $stageserver](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L151-L153) · src/backend/BSConfig.pm.template · 151–153
+- [Условие учёта выпущенных пакетов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1685-L1687) · src/backend/bs_publish · 1685–1687
+- [Публикация в RabbitMQ](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/rabbitmq_bus.rb#L1-L24) · src/api/lib/rabbitmq_bus.rb · 1–24
+- [Отправка события после фиксации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/base.rb#L76-L85) · src/api/app/models/event/base.rb · 76–85
+- [send_to_bus](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/base.rb#L271-L274) · src/api/app/models/event/base.rb · 271–274
+- [Параметры шины в options.yml](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/options.yml.example#L164-L184) · src/api/config/options.yml.example · 164–184
+- [Префикс ключей шины](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/configuration.rb#L86-L88) · src/api/app/models/configuration.rb · 86–88
+- [Событие package.commit](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/commit.rb#L1-L4) · src/api/app/models/event/commit.rb · 1–4
+- [Событие request.review_wanted](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/review_wanted.rb#L1-L4) · src/api/app/models/event/review_wanted.rb · 1–4
+- [Событие repo.build_finished](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/repo_build_finished.rb#L1-L4) · src/api/app/models/event/repo_build_finished.rb · 1–4
+- [Событие repo.published](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/repo_published.rb#L1-L4) · src/api/app/models/event/repo_published.rb · 1–4
+- [Событие repo.packtrack](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/event/packtrack.rb#L1-L9) · src/api/app/models/event/packtrack.rb · 1–9
+- [Задание учёта выпущенных пакетов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/jobs/update_released_binaries_job.rb#L1-L11) · src/api/app/jobs/update_released_binaries_job.rb · 1–11
+- [Обновление таблицы binary_releases](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/binary_release.rb#L20-L30) · src/api/app/models/binary_release.rb · 20–30
+- [Таблица binary_releases в схеме базы](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/structure.sql#L174-L207) · src/api/db/structure.sql · 174–207
+- [Поиск выпущенных пакетов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L701-L702) · src/api/config/routes.rb · 701–702
+- [Элемент download](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSXML.pm#L46-L58) · src/backend/BSXML.pm · 46–58
+- [Сверка с мастером и проверка подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L172-L192) · src/backend/bs_dodup · 172–192
+- [Загрузка метаданных rpm-md](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L228-L251) · src/backend/bs_dodup · 228–251
+- [Сверка скачанного пакета](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L161-L176) · src/backend/bs_repserver · 161–176
+- [Лента lastevents без закрытых проектов](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L5555-L5570) · src/backend/bs_srcserver · 5555–5570
+- [Учёт выпуска по умолчанию](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSConfig.pm.template#L112-L113) · src/backend/BSConfig.pm.template · 112–113
+- [Пакет obs-signd в рекомендациях](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/dist/obs-server.spec#L133) · dist/obs-server.spec · 133–133
+- [Состояние автоматически созданной учётной записи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/user.rb#L159-L165) · src/api/app/models/user.rb · 159–165
+- [Расчёт зависимостей пакета через get_deps](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L62-L64) · src/backend/BSSched/BuildJob/Package.pm · 62–64
+- [source_controller_test.rb целиком](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/test/functional/source_controller_test.rb#L1-L4253) · src/api/test/functional/source_controller_test.rb · 1–4253
+- [/about без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/about_controller.rb#L3-L4) · src/api/app/controllers/about_controller.rb · 3–4
+- [Статистика сопровождения без входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/statistics/maintenance_statistics_controller.rb#L3) · src/api/app/controllers/statistics/maintenance_statistics_controller.rb · 3–3
+- [Чтение отчёта о проверках без требования входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/reports_controller.rb#L4) · src/api/app/controllers/status/reports_controller.rb · 4–4
+- [Список обязательных проверок без требования входа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/status/required_checks_controller.rb#L12) · src/api/app/controllers/status/required_checks_controller.rb · 12–12
+- [Проверка блокировки внешней программы публикации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2816-L2828) · src/backend/bs_publish · 2816–2828
+- [Периодическая проверка узлов для неназначенного задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1374-L1386) · src/backend/bs_dispatch · 1374–1386
+- [Отказ задания диспетчером: проверка задания, finished и failed](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L3978-L4007) · src/backend/bs_repserver · 3978–4007
+- [Пометки badhost по заданию и узлу](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L645-L656) · src/backend/bs_dispatch · 645–656
+- [Число отказавших узлов для задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L285-L292) · src/backend/bs_dispatch · 285–292
+- [Отказ при недостающем пакете из _buildenv](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L2193-L2195) · src/backend/bs_worker · 2193–2195
+- [collectbuildenv: исходные репозитории, цели выпуска и _buildenv по архитектурам](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L3696-L3751) · src/backend/bs_srcserver · 3696–3751
+- [enforce_project_keys по умолчанию выключен](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/structure.sql#L429) · src/api/db/structure.sql · 429–429
+- [Ревизия источника в XML запроса: source/@rev](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L185-L188) · src/api/app/models/bs_request_action.rb · 185–188
+- [Ревизия источника в событиях: sourcerevision](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L222-L227) · src/api/app/models/bs_request_action.rb · 222–227
+- [Выпуск пакета в явно указанную цель](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L1007-L1044) · src/api/app/controllers/source_controller.rb · 1007–1044
+- [Копирование при выпуске с resign](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/helpers/maintenance_helper.rb#L216-L235) · src/api/app/helpers/maintenance_helper.rb · 216–235
+- [Замена идентификатора в updateinfo.xml и переименование файлов при setrelease](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2475-L2499) · src/backend/bs_repserver · 2475–2499
+- [Повторная подпись скопированного результата](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2561-L2576) · src/backend/bs_repserver · 2561–2576
+- [Снятие прежней подписи RPM перед новой](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L425-L442) · src/backend/bs_signer · 425–442
+- [Раскрытие целей и пропуск при заданном target_package](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L795-L830) · src/api/app/models/bs_request_action.rb · 795–830
+- [sync_to_stage без синхронизации вне $extrepodir](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1447-L1459) · src/backend/bs_publish · 1447–1459
+- [Проверка сборки _patchinfo по последней ревизии](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L413-L426) · src/api/app/models/bs_request_action.rb · 413–426
+- [binaryid: hdrmd5 или imageid, если известны](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2397-L2426) · src/backend/bs_publish · 2397–2426
+- [Раскрытие целей maintenance_release по trigger maintenance](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L654-L656) · src/api/app/models/bs_request_action.rb · 654–656
+- [Обработчики arch и mdk без сверки с мастером и подписи](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dodup#L342-L375) · src/backend/bs_dodup · 342–375
+- [Сверка SHA-256 у .obscpio при копировании](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L206-L233) · src/backend/BSSrcrep.pm · 206–233
+- [Отбор узлов по архитектуре и nativeonly при полной проверке](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L720-L740) · src/backend/bs_dispatch · 720–740
+- [Команда cmd=fail и перехват ошибки запроса](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1458-L1469) · src/backend/bs_dispatch · 1458–1469
+- [Сверка закреплённой ревизии при принятии maintenance_release](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_permission_check.rb#L101-L110) · src/api/app/models/bs_request_permission_check.rb · 101–110
+- [Подпись ISO: замена заготовок .asc и .key, пересчёт суммы образа](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L159-L250) · src/backend/bs_signer · 159–250
+- [Пересчёт суммы ISO в файле .sha256](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L291-L311) · src/backend/bs_signer · 291–311
+- [Пересчёт суммы только для файлов *.iso.sha256](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_signer#L457-L458) · src/backend/bs_signer · 457–458
+- [Отказ MissingPatchinfo без проверенного _patchinfo](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request_action.rb#L630-L632) · src/api/app/models/bs_request_action.rb · 630–632
 
 #### Практики и стандарты
 
-- [ГОСТ Р 56939-2024 · раздел 5, копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) · meganorm.ru
+- [ГОСТ Р 56939-2024 · раздел 5, открытая копия текста](https://meganorm.ru/mega_doc/norm_update_01022025/gost-r_gosudarstvennyj-standart/0/gost_r_56939-2024_natsionalnyy_standart_rossiyskoy.html) · meganorm.ru
 - [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) · csrc.nist.gov
 - [SLSA v1.2 · Build provenance](https://slsa.dev/spec/v1.2/provenance) · slsa.dev
 - [CycloneDX · VEX](https://cyclonedx.org/capabilities/vex/) · cyclonedx.org
@@ -2128,11 +3248,30 @@ flowchart LR
 - [Jenkins · Archive artifacts](https://www.jenkins.io/doc/pipeline/steps/core/) · www.jenkins.io
 - [Jenkins · Using a Jenkinsfile](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/) · www.jenkins.io
 - [OBS · тег 2.10.34](https://github.com/openSUSE/open-build-service/releases/tag/2.10.34) · github.com
+- [obs-build · запуск скриптов /usr/lib/build/checks после сборки](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1421-L1435) · github.com
+- [Каталог src/backend в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend) · github.com
+- [Каталог BSSched/BuildJob в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob) · github.com
+- [Каталог src/api/app в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app) · github.com
+- [Записанные обмены с backend для тестов Rails](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/spec/cassettes) · github.com
+- [HTML-документация Backend::Api](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/doc) · github.com
+- [История коммитов выпуска 2.10.34](https://github.com/openSUSE/open-build-service/commits/fa51210541b4710b6d48bd3d44b298aa49726652) · github.com
+- [Точка ответвления ветки 2.10, 14.06.2019](https://github.com/openSUSE/open-build-service/commit/f11509d6b2c418c59d72a56f2e082550c24f5888) · github.com
+- [Коммиты ветки 2.10 до выпуска 2.10.34](https://github.com/openSUSE/open-build-service/compare/f11509d6b2c418c59d72a56f2e082550c24f5888...fa51210541b4710b6d48bd3d44b298aa49726652) · github.com
+- [Теги выпусков OBS](https://github.com/openSUSE/open-build-service/tags) · github.com
+- [obs-build: накопление списков prjconf, !имя и !* · Build.pm · 266–276](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L266-L276) · github.com
+- [obs-build: состав среды с Required и Support · Build.pm · 528–557](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L528-L557) · github.com
+- [obs-build: зависимости для пересборки без Support · Build.pm · 619–652](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L619-L652) · github.com
+- [obs-build: #!BuildIgnore в spec · Build/Rpm.pm · 491–538](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build/Rpm.pm#L491-L538) · github.com
+- [obs-build: /usr/lib/build/checks и rpmlint · build · 1421–1446](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1421-L1446) · github.com
+- [obs-build: ключ --no-checks · build · 777–779](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L777-L779) · github.com
+- [obs-build: запуск rpmlint · build-recipe-spec · 200–223](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-recipe-spec#L200-L223) · github.com
+- [obs-build: выбор пользователя сборки · build · 1243–1262](https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1243-L1262) · github.com
+- [Каталог миграций src/api/db/migrate в 2.10.34](https://github.com/openSUSE/open-build-service/tree/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/db/migrate) · github.com
 
 #### Исследования
 
 - [［1］ S. Anttila · TUT, 2011](https://trepo.tuni.fi/bitstream/123456789/20821/7/anttila.pdf) · trepo.tuni.fi
 - [［7］ S. Torres-Arias и др. · USENIX Security, 2019](https://www.usenix.org/conference/usenixsecurity19/presentation/torres-arias) · www.usenix.org
-- [［16］ G. Klees и др. · CCS, 2018](https://arxiv.org/abs/1808.09700) · arxiv.org
-- [［20］ S. Yu и др. · DSN, 2024](https://www.cs.ucr.edu/~heng/pubs/sbom-dsn24.pdf) · www.cs.ucr.edu
-- [［21］ W. Charoenwet и др. · ISSTA, 2024](https://arxiv.org/abs/2407.12241) · arxiv.org
+- [［16］ G. Klees и др. · CCS, 2018](https://doi.org/10.1145/3243734.3243804) · doi.org
+- [［20］ S. Yu и др. · DSN, 2024](https://doi.org/10.1109/DSN58291.2024.00018) · doi.org
+- [［21］ W. Charoenwet и др. · ISSTA, 2024](https://doi.org/10.1145/3650212.3680313) · doi.org

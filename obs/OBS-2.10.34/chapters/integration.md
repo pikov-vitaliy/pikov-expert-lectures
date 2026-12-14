@@ -38,7 +38,7 @@ flowchart LR
   click compare "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Запуск CI · Кандидат и цель | Номер процесса, точное дерево и список требуемых выходов. Идентификатор клиента служит для корреляции. [Jenkins · Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/) [GitLab · CI/CD YAML](https://docs.gitlab.com/ci/yaml/) |
 | Исходное состояние · История и поколение | Резервируют уникальную цель, фиксируют предыдущий результат и архитектуру. Старый успех не открывает выдачу. [История пакета и причина задания](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1157-L1184) [Актуальность состояния архитектуры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402) |

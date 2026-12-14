@@ -35,7 +35,7 @@ flowchart LR
   click change "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L609"
 ```
 
-| Элемент | Назначение и опора в коде |
+| Элемент | Назначение и основание |
 |---|---|
 | Файл клиента · Фактический SHA-256 | Зафиксировать канал, время и контрольную сумму скачанного ISO или RPM. [NIST SP 800-218 · SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final) |
 | Зеркало · Версия набора | Сверить актуальность и подпись метаданных зеркала с разрешённым поколением. [TUF · Модель угроз обновления](https://theupdateframework.io/docs/security/) |
