@@ -1,0 +1,25 @@
+flowchart LR
+  target["Цель контроля<br/>Что запрещаем"]
+  ext["Внешняя граница<br/>Служба допуска"]
+  access["Канал и зеркало<br/>Активная версия"]
+  stage["Штатный staging<br/>Проверки и review"]
+  rails["Изменение Rails<br/>Полномочие и проверка"]
+  cmd["Пути выпуска<br/>release и копии"]
+  backend["Изменение backend<br/>Внутренние границы"]
+  sched["Планировщик<br/>Ввод в :full"]
+  pub["Публикатор<br/>Передача набора"]
+  target -->|"раздача"| ext
+  ext -->|"контроль"| access
+  target -->|"приёмка"| stage
+  stage -.->|"мало прав"| rails
+  rails -->|"команды"| cmd
+  stage -.->|"внутри OBS"| backend
+  backend -->|"входы"| sched
+  sched -->|"отбор"| pub
+  click access "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1463-L1498"
+  click stage "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183"
+  click rails "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/policies/status/report_policy.rb#L1-L24"
+  click cmd "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/source_controller.rb#L997-L1045"
+  click backend "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32"
+  click sched "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L484-L525"
+  click pub "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1715-L1786"

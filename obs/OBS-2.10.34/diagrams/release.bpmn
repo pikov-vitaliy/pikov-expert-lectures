@@ -1,0 +1,338 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="ReleaseDesign" targetNamespace="urn:obs:release:design:1">
+  <bpmn:process id="Release" name="Допуск версии дистрибутива" isExecutable="false">
+    <bpmn:documentation>Проект процесса. Шлюзы пропускают только положительно подтверждённое решение. Остановка означает завершение текущей попытки. Повторный запуск требует новой сверки.</bpmn:documentation>
+    <bpmn:startEvent id="Start" name="Запрос">
+      <bpmn:documentation>Автор передаёт неизменяемый идентификатор изменения и список целевых архитектур.</bpmn:documentation>
+      <bpmn:outgoing>Flow_Start_Code</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Code" name="CI. Проверить входы и выполнить SAST">
+      <bpmn:documentation>Доверенный исполнитель фиксирует Git, опись подготовленных исходников и версию правил. Проверка охватывает исходники после раскрытия _link и обработки _service. Изменение дерева требует повторной проверки.</bpmn:documentation>
+      <bpmn:incoming>Flow_Start_Code</bpmn:incoming>
+      <bpmn:outgoing>Flow_Code_Review</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Review" name="Согласовать ревизию">
+      <bpmn:documentation>Назначенный рецензент проверяет область изменения, замечания и решение по проверяемой версии.</bpmn:documentation>
+      <bpmn:incoming>Flow_Code_Review</bpmn:incoming>
+      <bpmn:outgoing>Flow_Review_CodeOK</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="CodeOK" name="Входы приняты?" default="Flow_CodeOK_InputStop">
+      <bpmn:documentation>Должны совпасть неизменяемая ревизия, результаты обязательных проверок и все рецензии.</bpmn:documentation>
+      <bpmn:incoming>Flow_Review_CodeOK</bpmn:incoming>
+      <bpmn:outgoing>Flow_CodeOK_Candidate</bpmn:outgoing>
+      <bpmn:outgoing>Flow_CodeOK_InputStop</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Candidate" name="OBS. Собрать RPM и ISO">
+      <bpmn:documentation>Изолированный проект собирает пакеты и образ. CI фиксирует конкретную попытку, фактические зависимости и полный журнал.</bpmn:documentation>
+      <bpmn:incoming>Flow_CodeOK_Candidate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Candidate_Seal</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Seal" name="Подписать файлы и закрепить состав">
+      <bpmn:documentation>Служба подписи работает в закрытой зоне. После всех изменений загрузчик фиксирует опись с SHA-256, SBOM, подписями и метаданными. Связь со сборкой обязательна.</bpmn:documentation>
+      <bpmn:incoming>Flow_Candidate_Seal</bpmn:incoming>
+      <bpmn:outgoing>Flow_Seal_Replica</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="InputStop" name="Вернуть автору">
+      <bpmn:documentation>Выдача закрыта. Замена входов требует нового анализа.</bpmn:documentation>
+      <bpmn:incoming>Flow_CodeOK_InputStop</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Replica" name="Сверить копии до выдачи">
+      <bpmn:documentation>Проверить закрытые копии по подписанной описи на всех путях выдачи. Недоступные или расходящиеся зеркала не включают в маршрут. Кандидат остаётся закрытым.</bpmn:documentation>
+      <bpmn:incoming>Flow_Seal_Replica</bpmn:incoming>
+      <bpmn:outgoing>Flow_Replica_Sca</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Sca" name="Проверить SBOM и состав пакетов">
+      <bpmn:documentation>Проверяют пакеты и библиотеки в закреплённых файлах. Охват, версия базы и выводы сохраняются раздельно.</bpmn:documentation>
+      <bpmn:incoming>Flow_Replica_Sca</bpmn:incoming>
+      <bpmn:outgoing>Flow_Sca_Run</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Run" name="Установить ISO и проверить службы">
+      <bpmn:documentation>Тестовый стенд разворачивает тот же ISO. Испытатели сверяют состав ОС и результаты обязательных испытаний по профилю. DAST применяют к согласованным целям.</bpmn:documentation>
+      <bpmn:incoming>Flow_Sca_Run</bpmn:incoming>
+      <bpmn:outgoing>Flow_Run_Rule</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Rule" name="Сверить отчёты и политику">
+      <bpmn:documentation>Независимая служба связывает отчёты с входами и описью, проверяет их свежесть, полноту, подписи и применимость исключений. При истечении времени ожидания, ошибке или неполноте возвращает результат без допуска.</bpmn:documentation>
+      <bpmn:incoming>Flow_Run_Rule</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rule_Approved</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Approved" name="Допуск выдан?" default="Flow_Approved_Reject">
+      <bpmn:documentation>Нужно подписанное одноразовое разрешение на хеш описи, канал и предыдущее поколение. Любой иной исход закрывает переход.</bpmn:documentation>
+      <bpmn:incoming>Flow_Rule_Approved</bpmn:incoming>
+      <bpmn:outgoing>Flow_Approved_Reject</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Approved_Swap</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Reject" name="Без допуска">
+      <bpmn:documentation>До получения полного действующего решения активная версия сохраняется, если она ещё разрешена. Открыть разбор результата.</bpmn:documentation>
+      <bpmn:incoming>Flow_Approved_Reject</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Swap" name="Атомарно сменить версию канала">
+      <bpmn:documentation>Служба выдачи повторно проверяет срок, отзыв, хеш, разрешение и ожидаемое поколение в одной операции. Фиксирует результат и расходование разрешения. При сбое сверяет журнал с наблюдаемым состоянием и при неопределённости закрывает выдачу.</bpmn:documentation>
+      <bpmn:incoming>Flow_Approved_Swap</bpmn:incoming>
+      <bpmn:outgoing>Flow_Swap_Swapped</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Swapped" name="Смена подтверждена?" default="Flow_Swapped_CheckLog">
+      <bpmn:documentation>Ожидаемое поколение стало активным, операция присутствует в журнале. При неизвестном результате повторное переключение вслепую запрещено.</bpmn:documentation>
+      <bpmn:incoming>Flow_Swap_Swapped</bpmn:incoming>
+      <bpmn:outgoing>Flow_Swapped_CheckLog</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Swapped_Client</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="CheckLog" name="Смена не подтверждена">
+      <bpmn:documentation>Проверить журнал переходов и состояние канала. При неопределённом состоянии закрыть выдачу до сверки и проверки доступных байтов клиентом.</bpmn:documentation>
+      <bpmn:incoming>Flow_Swapped_CheckLog</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Client" name="Проверить скачанные файлы">
+      <bpmn:documentation>Независимый клиент проверяет фактическую выдачу, подписи, срок, поколение и SHA-256 по каждому зеркалу.</bpmn:documentation>
+      <bpmn:incoming>Flow_Swapped_Client</bpmn:incoming>
+      <bpmn:outgoing>Flow_Client_Same</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Same" name="Выдача совпала?" default="Flow_Same_Stop">
+      <bpmn:documentation>Эталон сравнивают с полученными байтами и политикой для этого клиента. Неизвестный ответ требует приостановки.</bpmn:documentation>
+      <bpmn:incoming>Flow_Client_Same</bpmn:incoming>
+      <bpmn:outgoing>Flow_Same_Done</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Same_Stop</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Stop" name="Закрыть выдачу">
+      <bpmn:documentation>Изолировать точку раздачи, зарегистрировать инцидент, сообщить владельцу и проверить уже скачанные копии. Возврат требует нового решения.</bpmn:documentation>
+      <bpmn:incoming>Flow_Same_Stop</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stop_Incident</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Incident" name="Инцидент зарегистрирован">
+      <bpmn:documentation>Сохранить улики расхождения и подготовить корректирующий выпуск. Автоматический откат здесь не предусмотрен.</bpmn:documentation>
+      <bpmn:incoming>Flow_Stop_Incident</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Done" name="Выпуск подтверждён">
+      <bpmn:documentation>Журнал связывает выданное поколение, хеш описи, разрешение и независимое подтверждение. Последующий отзыв обрабатывается отдельно.</bpmn:documentation>
+      <bpmn:incoming>Flow_Same_Done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Start_Code" sourceRef="Start" targetRef="Code"/>
+    <bpmn:sequenceFlow id="Flow_Code_Review" sourceRef="Code" targetRef="Review"/>
+    <bpmn:sequenceFlow id="Flow_Review_CodeOK" sourceRef="Review" targetRef="CodeOK"/>
+    <bpmn:sequenceFlow id="Flow_CodeOK_Candidate" sourceRef="CodeOK" targetRef="Candidate" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">inputsAccepted</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CodeOK_InputStop" sourceRef="CodeOK" targetRef="InputStop" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Candidate_Seal" sourceRef="Candidate" targetRef="Seal"/>
+    <bpmn:sequenceFlow id="Flow_Seal_Replica" sourceRef="Seal" targetRef="Replica"/>
+    <bpmn:sequenceFlow id="Flow_Replica_Sca" sourceRef="Replica" targetRef="Sca"/>
+    <bpmn:sequenceFlow id="Flow_Sca_Run" sourceRef="Sca" targetRef="Run"/>
+    <bpmn:sequenceFlow id="Flow_Run_Rule" sourceRef="Run" targetRef="Rule"/>
+    <bpmn:sequenceFlow id="Flow_Rule_Approved" sourceRef="Rule" targetRef="Approved"/>
+    <bpmn:sequenceFlow id="Flow_Approved_Reject" sourceRef="Approved" targetRef="Reject" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Approved_Swap" sourceRef="Approved" targetRef="Swap" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">permitValid</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Swap_Swapped" sourceRef="Swap" targetRef="Swapped"/>
+    <bpmn:sequenceFlow id="Flow_Swapped_CheckLog" sourceRef="Swapped" targetRef="CheckLog" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Swapped_Client" sourceRef="Swapped" targetRef="Client" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">switchVerified</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Client_Same" sourceRef="Client" targetRef="Same"/>
+    <bpmn:sequenceFlow id="Flow_Same_Done" sourceRef="Same" targetRef="Done" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">deliveryVerified</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Same_Stop" sourceRef="Same" targetRef="Stop" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Stop_Incident" sourceRef="Stop" targetRef="Incident"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="ReleaseDrawing">
+    <bpmndi:BPMNPlane id="ReleasePlane" bpmnElement="Release">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="46" y="74" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="20" y="119" width="88" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Code_di" bpmnElement="Code">
+        <dc:Bounds x="148" y="54" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Review_di" bpmnElement="Review">
+        <dc:Bounds x="344" y="54" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CodeOK_di" bpmnElement="CodeOK" isMarkerVisible="true">
+        <dc:Bounds x="566" y="68" width="48" height="48"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="505" y="28" width="170" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Candidate_di" bpmnElement="Candidate">
+        <dc:Bounds x="680" y="54" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Seal_di" bpmnElement="Seal">
+        <dc:Bounds x="896" y="54" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="InputStop_di" bpmnElement="InputStop">
+        <dc:Bounds x="572" y="183" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="515" y="229" width="150" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Replica_di" bpmnElement="Replica">
+        <dc:Bounds x="896" y="166" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sca_di" bpmnElement="Sca">
+        <dc:Bounds x="896" y="282" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_di" bpmnElement="Run">
+        <dc:Bounds x="680" y="282" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rule_di" bpmnElement="Rule">
+        <dc:Bounds x="474" y="282" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Approved_di" bpmnElement="Approved" isMarkerVisible="true">
+        <dc:Bounds x="340" y="296" width="48" height="48"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="191" y="256" width="150" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reject_di" bpmnElement="Reject">
+        <dc:Bounds x="346" y="163" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="199" y="172" width="132" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Swap_di" bpmnElement="Swap">
+        <dc:Bounds x="85" y="282" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Swapped_di" bpmnElement="Swapped" isMarkerVisible="true">
+        <dc:Bounds x="133" y="491" width="48" height="48"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="35" y="558" width="244" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CheckLog_di" bpmnElement="CheckLog">
+        <dc:Bounds x="28" y="497" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="-6" y="451" width="112" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Client_di" bpmnElement="Client">
+        <dc:Bounds x="294" y="477" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Same_di" bpmnElement="Same" isMarkerVisible="true">
+        <dc:Bounds x="538" y="491" width="48" height="48"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="470" y="555" width="184" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Stop_di" bpmnElement="Stop">
+        <dc:Bounds x="683" y="477" width="144" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Incident_di" bpmnElement="Incident">
+        <dc:Bounds x="943" y="497" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="862" y="546" width="198" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Done_di" bpmnElement="Done">
+        <dc:Bounds x="544" y="400" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="592" y="407" width="180" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_Code_di" bpmnElement="Flow_Start_Code">
+        <di:waypoint x="82" y="92"/>
+        <di:waypoint x="148" y="92"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Code_Review_di" bpmnElement="Flow_Code_Review">
+        <di:waypoint x="292" y="92"/>
+        <di:waypoint x="344" y="92"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Review_CodeOK_di" bpmnElement="Flow_Review_CodeOK">
+        <di:waypoint x="488" y="92"/>
+        <di:waypoint x="566" y="92"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CodeOK_Candidate_di" bpmnElement="Flow_CodeOK_Candidate">
+        <di:waypoint x="614" y="92"/>
+        <di:waypoint x="680" y="92"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="629" y="67" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CodeOK_InputStop_di" bpmnElement="Flow_CodeOK_InputStop">
+        <di:waypoint x="590" y="116"/>
+        <di:waypoint x="590" y="183"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="601" y="140" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Candidate_Seal_di" bpmnElement="Flow_Candidate_Seal">
+        <di:waypoint x="824" y="92"/>
+        <di:waypoint x="896" y="92"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Seal_Replica_di" bpmnElement="Flow_Seal_Replica">
+        <di:waypoint x="968" y="130"/>
+        <di:waypoint x="968" y="166"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Replica_Sca_di" bpmnElement="Flow_Replica_Sca">
+        <di:waypoint x="968" y="242"/>
+        <di:waypoint x="968" y="282"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Sca_Run_di" bpmnElement="Flow_Sca_Run">
+        <di:waypoint x="896" y="320"/>
+        <di:waypoint x="824" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Run_Rule_di" bpmnElement="Flow_Run_Rule">
+        <di:waypoint x="680" y="320"/>
+        <di:waypoint x="618" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Rule_Approved_di" bpmnElement="Flow_Rule_Approved">
+        <di:waypoint x="474" y="320"/>
+        <di:waypoint x="388" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Approved_Reject_di" bpmnElement="Flow_Approved_Reject">
+        <di:waypoint x="364" y="296"/>
+        <di:waypoint x="364" y="199"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="377" y="232" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Approved_Swap_di" bpmnElement="Flow_Approved_Swap">
+        <di:waypoint x="340" y="320"/>
+        <di:waypoint x="229" y="320"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="263" y="293" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Swap_Swapped_di" bpmnElement="Flow_Swap_Swapped">
+        <di:waypoint x="157" y="358"/>
+        <di:waypoint x="157" y="491"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Swapped_CheckLog_di" bpmnElement="Flow_Swapped_CheckLog">
+        <di:waypoint x="133" y="515"/>
+        <di:waypoint x="64" y="515"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="77" y="488" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Swapped_Client_di" bpmnElement="Flow_Swapped_Client">
+        <di:waypoint x="181" y="515"/>
+        <di:waypoint x="294" y="515"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="217" y="488" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Client_Same_di" bpmnElement="Flow_Client_Same">
+        <di:waypoint x="438" y="515"/>
+        <di:waypoint x="538" y="515"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Same_Done_di" bpmnElement="Flow_Same_Done">
+        <di:waypoint x="562" y="491"/>
+        <di:waypoint x="562" y="436"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="572" y="445" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Same_Stop_di" bpmnElement="Flow_Same_Stop">
+        <di:waypoint x="586" y="515"/>
+        <di:waypoint x="683" y="515"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="612" y="488" width="40" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Stop_Incident_di" bpmnElement="Flow_Stop_Incident">
+        <di:waypoint x="827" y="515"/>
+        <di:waypoint x="943" y="515"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

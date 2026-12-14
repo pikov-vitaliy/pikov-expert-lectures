@@ -1,0 +1,470 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "OBS 2.10.34 · Путь задания до репозитория RPM",
+    "output": "build.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/openSUSE/open-build-service.git",
+      "revision": "fa51210541b4710b6d48bd3d44b298aa49726652"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "sched",
+      "type": "backend",
+      "label": "bs_sched",
+      "sublabel": "Планирование",
+      "explanation": "Планировщик ведёт раздельные очереди по архитектурам. Когда зависимости доступны, он пишет причину сборки, buildinfo и состояние scheduled.",
+      "sources": [
+        {
+          "path": "src/backend/bs_sched",
+          "line": 391,
+          "end_line": 410
+        },
+        {
+          "path": "src/backend/BSSched/BuildJob.pm",
+          "line": 293,
+          "end_line": 318
+        },
+        {
+          "path": "src/backend/bs_sched",
+          "line": 864,
+          "end_line": 880
+        }
+      ],
+      "pos": [
+        40,
+        48
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "database",
+      "label": "jobs / arch",
+      "sublabel": "Задание XML",
+      "explanation": "Описание задания пишется в jobs/<arch>. Когда передана причина запуска, состояние и причина сохраняются в каталоге пакета.",
+      "sources": [
+        {
+          "path": "src/backend/BSSched/BuildJob.pm",
+          "line": 301,
+          "end_line": 318
+        }
+      ],
+      "pos": [
+        305,
+        48
+      ]
+    },
+    {
+      "id": "dispatch",
+      "type": "backend",
+      "label": "bs_dispatch",
+      "sublabel": "Подбор исполнителя",
+      "explanation": "Диспетчер учитывает ограничения и посылает описание работы. Содержимое исходников рабочий узел получает отдельно.",
+      "sources": [
+        {
+          "path": "src/backend/bs_dispatch",
+          "line": 1321,
+          "end_line": 1355
+        },
+        {
+          "path": "src/backend/bs_dispatch",
+          "line": 292,
+          "end_line": 302
+        }
+      ],
+      "pos": [
+        571,
+        48
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "bs_worker",
+      "sublabel": "Сборка пакета",
+      "explanation": "Рабочий узел получает исходники и двоичные зависимости. После запуска build он передаёт результат на сервер репозитория.",
+      "sources": [
+        {
+          "path": "src/backend/bs_worker",
+          "line": 998,
+          "end_line": 1030
+        },
+        {
+          "path": "src/backend/bs_worker",
+          "line": 1396,
+          "end_line": 1416
+        },
+        {
+          "path": "src/backend/bs_worker",
+          "line": 3962,
+          "end_line": 3978
+        }
+      ],
+      "pos": [
+        575,
+        193
+      ]
+    },
+    {
+      "id": "source",
+      "type": "database",
+      "label": "bs_srcserver",
+      "sublabel": "Ревизия пакета",
+      "explanation": "Сервер исходников отдаёт файлы по srcmd5. Рабочий узел сравнивает MD5 отсортированного списка файлов с verifymd5 из buildinfo. Несовпадение прерывает обработку.",
+      "sources": [
+        {
+          "path": "src/backend/bs_srcserver",
+          "line": 2352,
+          "end_line": 2372
+        },
+        {
+          "path": "src/backend/bs_worker",
+          "line": 1001,
+          "end_line": 1029
+        }
+      ],
+      "pos": [
+        870,
+        193
+      ]
+    },
+    {
+      "id": "rep",
+      "type": "backend",
+      "label": "bs_repserver",
+      "sublabel": "Приём результата",
+      "explanation": "Проверяет состояние и jobid, при наличии с обеих сторон сравнивает workerid. Сверка адреса узла зависит от настройки. Сервер выбирает ветвь подписи по конфигурации и набору файлов.",
+      "sources": [
+        {
+          "path": "src/backend/bs_repserver",
+          "line": 2137,
+          "end_line": 2158
+        },
+        {
+          "path": "src/backend/bs_repserver",
+          "line": 2384,
+          "end_line": 2414
+        },
+        {
+          "path": "src/backend/bs_repserver",
+          "line": 433,
+          "end_line": 457
+        }
+      ],
+      "pos": [
+        567,
+        347
+      ]
+    },
+    {
+      "id": "sign",
+      "type": "security",
+      "label": "bs_signer",
+      "sublabel": "Подпись пакетов",
+      "explanation": "В успешной ветви обработки пакетов записывает finished и передаёт событие архитектуре. У копирования свой тип события uploadbuild. Состояние finished говорит о завершении обработки, а исход сборки проверяется отдельно.",
+      "sources": [
+        {
+          "path": "src/backend/bs_signer",
+          "line": 468,
+          "end_line": 478
+        },
+        {
+          "path": "src/backend/bs_signer",
+          "line": 568,
+          "end_line": 594
+        },
+        {
+          "path": "src/backend/bs_signer",
+          "line": 608,
+          "end_line": 611
+        }
+      ],
+      "pos": [
+        345,
+        502
+      ]
+    },
+    {
+      "id": "result",
+      "type": "backend",
+      "label": "bs_sched",
+      "sublabel": "Учёт результата",
+      "explanation": "Это следующий цикл того же планировщика. После проверки finished он учитывает исход задания. Ошибка и неизменившийся результат имеют отдельные ветви. Для новых пакетов учитывается useforbuild.",
+      "sources": [
+        {
+          "path": "src/backend/BSSched/EventHandler.pm",
+          "line": 94,
+          "end_line": 122
+        },
+        {
+          "path": "src/backend/BSSched/BuildJob.pm",
+          "line": 484,
+          "end_line": 521
+        }
+      ],
+      "pos": [
+        877,
+        347
+      ]
+    },
+    {
+      "id": "stage",
+      "type": "database",
+      "label": ":repo",
+      "sublabel": "Набор к публикации",
+      "explanation": "После отбора по правилам публикации планировщик готовит набор данной архитектуры. При его изменении посылает событие публикатору.",
+      "sources": [
+        {
+          "path": "src/backend/BSSched/PublishRepo.pm",
+          "line": 176,
+          "end_line": 195
+        },
+        {
+          "path": "src/backend/BSSched/PublishRepo.pm",
+          "line": 314,
+          "end_line": 325
+        },
+        {
+          "path": "src/backend/BSSched/Checker.pm",
+          "line": 1105,
+          "end_line": 1148
+        }
+      ],
+      "pos": [
+        877,
+        502
+      ]
+    },
+    {
+      "id": "publish",
+      "type": "backend",
+      "label": "bs_publish",
+      "sublabel": "Публикация RPM",
+      "explanation": "Публикатор читает подготовленные наборы архитектур и при включённой подписи вызывает программу sign для repomd.xml.",
+      "sources": [
+        {
+          "path": "src/backend/bs_publish",
+          "line": 2878,
+          "end_line": 2917
+        },
+        {
+          "path": "src/backend/bs_publish",
+          "line": 1739,
+          "end_line": 1778
+        },
+        {
+          "path": "src/backend/bs_publish",
+          "line": 713,
+          "end_line": 734
+        }
+      ],
+      "pos": [
+        877,
+        668
+      ]
+    },
+    {
+      "id": "copy",
+      "type": "backend",
+      "label": "bs_repserver",
+      "sublabel": "Копия при выпуске",
+      "explanation": "Команда copybuild создаёт событие uploadbuild. При включённой подписи, запросе resign и необходимости подписать файлы событие идёт службе подписи. Иначе его сразу получает планировщик архитектуры.",
+      "sources": [
+        {
+          "path": "src/api/app/helpers/maintenance_helper.rb",
+          "line": 216,
+          "end_line": 236
+        },
+        {
+          "path": "src/backend/bs_repserver",
+          "line": 2472,
+          "end_line": 2487
+        },
+        {
+          "path": "src/backend/bs_repserver",
+          "line": 2566,
+          "end_line": 2583
+        }
+      ],
+      "pos": [
+        40,
+        502
+      ]
+    },
+    {
+      "id": "tool",
+      "type": "security",
+      "label": "Программа sign",
+      "sublabel": "Внешняя команда",
+      "explanation": "Путь к программе задаёт BSConfig. В шаблоне настройка закомментирована. Показаны обе ветви обработки пакетов. Подписание метаданных выполняется отдельно, когда оно настроено.",
+      "sources": [
+        {
+          "path": "src/backend/BSConfig.pm.template",
+          "line": 157,
+          "end_line": 163
+        },
+        {
+          "path": "src/backend/bs_publish",
+          "line": 728,
+          "end_line": 734
+        },
+        {
+          "path": "src/backend/bs_signer",
+          "line": 468,
+          "end_line": 478
+        }
+      ],
+      "pos": [
+        335,
+        668
+      ]
+    },
+    {
+      "id": "upload",
+      "type": "backend",
+      "label": "bs_sched",
+      "sublabel": "Учёт копии",
+      "explanation": "Обработчик uploadbuild вызывает Upload::jobfinished. Это иная ветвь планировщика, чем обработка built. Здесь показана граница приёма копии. Дальше состав целевого репозитория рассчитывается отдельно.",
+      "sources": [
+        {
+          "path": "src/backend/BSSched/EventHandler.pm",
+          "line": 108,
+          "end_line": 125
+        },
+        {
+          "path": "src/backend/BSSched/BuildJob/Upload.pm",
+          "line": 37,
+          "end_line": 64
+        }
+      ],
+      "pos": [
+        47,
+        347
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sched-to-queue",
+      "from": "sched",
+      "to": "queue",
+      "label": "запись"
+    },
+    {
+      "id": "queue-to-dispatch",
+      "from": "queue",
+      "to": "dispatch",
+      "label": "задание"
+    },
+    {
+      "id": "dispatch-to-worker",
+      "from": "dispatch",
+      "to": "worker",
+      "label": "PUT /build"
+    },
+    {
+      "id": "worker-to-source",
+      "from": "worker",
+      "to": "source",
+      "label": "/getsources"
+    },
+    {
+      "id": "worker-to-rep",
+      "from": "worker",
+      "to": "rep",
+      "label": "зависимости и /putjob"
+    },
+    {
+      "id": "rep-to-sign",
+      "from": "rep",
+      "to": "sign",
+      "label": "нужна подпись",
+      "variant": "security"
+    },
+    {
+      "id": "rep-to-result",
+      "from": "rep",
+      "to": "result",
+      "label": "без подписи",
+      "variant": "dashed"
+    },
+    {
+      "id": "sign-to-result",
+      "from": "sign",
+      "to": "result",
+      "label": "built",
+      "variant": "dashed"
+    },
+    {
+      "id": "result-to-stage",
+      "from": "result",
+      "to": "stage",
+      "label": "отбор publish"
+    },
+    {
+      "id": "stage-to-publish",
+      "from": "stage",
+      "to": "publish",
+      "label": "при изменении"
+    },
+    {
+      "id": "copy-sign",
+      "from": "copy",
+      "to": "sign",
+      "label": "если нужна переподпись",
+      "variant": "security"
+    },
+    {
+      "id": "rpm-sign",
+      "from": "sign",
+      "to": "tool",
+      "label": "RPM",
+      "variant": "security"
+    },
+    {
+      "id": "meta-sign",
+      "from": "publish",
+      "to": "tool",
+      "label": "если включено, repomd.xml",
+      "variant": "security"
+    },
+    {
+      "id": "copy-upload",
+      "from": "copy",
+      "to": "upload",
+      "label": "без подписи",
+      "variant": "dashed"
+    },
+    {
+      "id": "sign-upload",
+      "from": "sign",
+      "to": "upload",
+      "label": "uploadbuild",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Как читать",
+      "items": [
+        "bs_sched показан в начале и в конце цикла.",
+        "Стрелки показывают запрос или передачу данных."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Рекомендация для выпуска",
+      "items": [
+        "Отделить службу ключей от сборочных узлов.",
+        "Перед выдачей сверить разрешение с хешами готовых файлов."
+      ]
+    }
+  ]
+}

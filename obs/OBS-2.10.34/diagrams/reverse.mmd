@@ -1,0 +1,22 @@
+flowchart LR
+  client["Файл клиента<br/>Фактический SHA-256"]
+  mirror["Зеркало<br/>Версия набора"]
+  audit["Журнал выпуска<br/>Поколение и решение"]
+  report["Проверки<br/>Хеш, охват и профиль"]
+  hist["История OBS<br/>Ревизия и попытка"]
+  recipe["Входы сборки<br/>Пакеты и конфигурация"]
+  rev["Исходники<br/>Раскрытая версия"]
+  change["Принятое изменение<br/>Коммит и рецензия"]
+  remedy["Исправление<br/>Версии под риском"]
+  client -->|"откуда"| mirror
+  mirror -->|"кто открыл"| audit
+  audit -->|"основание"| report
+  report -->|"какая работа"| hist
+  hist -->|"из чего"| recipe
+  recipe -->|"версия"| rev
+  rev -->|"кто принял"| change
+  change -->|"действия"| remedy
+  click hist "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1157-L1184"
+  click recipe "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
+  click rev "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Link.pm#L209-L241"
+  click change "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/bs_request.rb#L579-L609"

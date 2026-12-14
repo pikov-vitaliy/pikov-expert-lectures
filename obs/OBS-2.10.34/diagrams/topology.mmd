@@ -1,0 +1,28 @@
+flowchart LR
+  source["Сервер исходников<br/>Маршрутизация"]
+  one["Секция A<br/>bs_repserver"]
+  two["Секция B<br/>bs_repserver"]
+  local["Планировщики A<br/>Состояние секции A"]
+  other["Планировщики B<br/>Состояние секции B"]
+  work["Распределение<br/>Очереди и ресурсы"]
+  x86["Рабочий узел<br/>Пример x86_64"]
+  pool["Доступный пул<br/>Возможности узлов"]
+  arm["Рабочий узел<br/>Пример aarch64"]
+  source -->|"проекты A"| one
+  source -->|"проекты B"| two
+  one -->|"данные A"| local
+  two -->|"данные B"| other
+  local -->|"задания"| work
+  other -->|"задания"| work
+  work -->|"подбор"| pool
+  pool -.->|"работа"| x86
+  pool -.->|"работа"| arm
+  click source "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32"
+  click one "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Partition.pm#L26-L76"
+  click two "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Partition.pm#L26-L76"
+  click local "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32"
+  click other "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32"
+  click work "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1316-L1359"
+  click x86 "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L284-L302"
+  click pool "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L1626-L1673"
+  click arm "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1316-L1359"

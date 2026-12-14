@@ -1,0 +1,61 @@
+// Демонстрация передачи решения. Доступ к OBS и ключам не требуется.
+pipeline {
+  agent { label 'isolated-linux-demo' }
+  options {
+    disableConcurrentBuilds()
+    timeout(time: 10, unit: 'MINUTES')
+    skipDefaultCheckout(true)
+  }
+  parameters {
+    choice(name: 'SCENARIO', choices: ['incomplete', 'clean', 'sast', 'changed', 'expired', 'waiting', 'race', 'revoked', 'combined', 'old', 'unsafe', 'role', 'cve', 'repacked', 'policy'], description: 'Offline example')
+  }
+  stages {
+    stage('Checkout example') {
+      steps {
+        dir("demo-${env.BUILD_NUMBER}") {
+          checkout scm
+        }
+      }
+    }
+    stage('Исходники и SAST') {
+      steps {
+        dir("demo-${env.BUILD_NUMBER}") {
+          sh 'python3 -B -X utf8 model.py source --candidate "$BUILD_TAG" --example "$SCENARIO"'
+        }
+      }
+    }
+    stage('Сборка RPM и ISO') {
+      steps {
+        dir("demo-${env.BUILD_NUMBER}") {
+          sh 'python3 -B -X utf8 model.py build --candidate "$BUILD_TAG" --example "$SCENARIO"'
+        }
+      }
+    }
+    stage('Состав и SCA') {
+      steps {
+        dir("demo-${env.BUILD_NUMBER}") {
+          sh 'python3 -B -X utf8 model.py composition --candidate "$BUILD_TAG" --example "$SCENARIO"'
+        }
+      }
+    }
+    stage('Установка и DAST') {
+      steps {
+        dir("demo-${env.BUILD_NUMBER}") {
+          sh 'python3 -B -X utf8 model.py runtime --candidate "$BUILD_TAG" --example "$SCENARIO"'
+        }
+      }
+    }
+    stage('Разрешение и канал') {
+      steps {
+        dir("demo-${env.BUILD_NUMBER}") {
+          sh 'python3 -B -X utf8 model.py decision --candidate "$BUILD_TAG" --example "$SCENARIO"'
+        }
+      }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: "demo-${env.BUILD_NUMBER}/evidence/*.json", allowEmptyArchive: false, fingerprint: true
+    }
+  }
+}

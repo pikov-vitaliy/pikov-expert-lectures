@@ -1,0 +1,27 @@
+flowchart LR
+  user["osc или Web UI<br/>Запрос операции"]
+  rails["Rails<br/>Контроллер и политика"]
+  db["SQL<br/>Модели и события"]
+  files["Исходные файлы<br/>sources и trees"]
+  src["Сервер исходников<br/>HTTP и XML"]
+  clock["Clockwork<br/>Получение событий"]
+  jobs["Состояние секции<br/>jobs, events, build"]
+  rep["Сервер репозитория<br/>Состояние результатов"]
+  bg["Delayed Job<br/>Фоновые работы Rails"]
+  user -->|"HTTPS"| rails
+  rails -->|"запись"| db
+  rails -->|"HTTP"| src
+  src -->|"ревизии"| files
+  src -->|"прокси"| rep
+  rep -->|"состояние"| jobs
+  clock -->|"опрос"| src
+  clock -->|"события"| db
+  clock -->|"задачи"| bg
+  click rails "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L6-L51"
+  click db "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/project.rb#L20-L55"
+  click files "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L31-L43"
+  click src "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/lib/backend/connection.rb#L1-L45"
+  click clock "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/clock.rb#L5-L38"
+  click jobs "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L293-L318"
+  click rep "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2137-L2158"
+  click bg "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/jobs/staging_project_accept_job.rb#L1-L23"

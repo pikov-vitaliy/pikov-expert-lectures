@@ -1,0 +1,36 @@
+flowchart LR
+  users["Разработчик<br/>osc и Web UI"]
+  api["Rails API<br/>Права и операции"]
+  sql["База данных<br/>Участники и статусы"]
+  src["bs_srcserver<br/>Версии и маршруты"]
+  service["bs_service<br/>Подготовка исходников"]
+  repo["bs_repserver<br/>Секция репозиториев"]
+  sched["bs_sched<br/>Граф зависимостей"]
+  dispatcher["bs_dispatch<br/>Назначение работ"]
+  worker["bs_worker<br/>Исполнение build"]
+  publish["bs_publish<br/>Репозиторий выдачи"]
+  client["Клиент обновлений<br/>Метаданные и файлы"]
+  signer["Подпись пакетов<br/>bs_signer"]
+  users -->|"команда"| api
+  api -->|"модели"| sql
+  api -->|"HTTP"| src
+  src -.->|"сервис"| service
+  src -->|"запрос"| repo
+  repo -->|"события"| sched
+  sched -->|"очередь"| dispatcher
+  dispatcher -->|"PUT"| worker
+  sched -->|"publish"| publish
+  publish -->|"выдача"| client
+  worker -->|"/putjob"| repo
+  repo -.->|"подпись"| signer
+  click api "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L6-L51"
+  click sql "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/database.yml.example#L9-L13"
+  click src "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32"
+  click service "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_servicedispatch#L96-L163"
+  click repo "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2137-L2158"
+  click sched "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_sched#L864-L884"
+  click dispatcher "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_dispatch#L1316-L1359"
+  click worker "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_worker#L3085-L3132"
+  click publish "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/PublishRepo.pm#L309-L326"
+  click client "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1463-L1498"
+  click signer "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L2384-L2414"

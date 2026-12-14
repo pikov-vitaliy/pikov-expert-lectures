@@ -1,0 +1,20 @@
+flowchart LR
+  git["Git и Pipeline<br/>Дерево разработчика"]
+  sast["SAST<br/>Первое решение"]
+  adapter["Агент OBS<br/>Доверенный сценарий"]
+  iso["Закрытый ISO<br/>OBS и отпечаток"]
+  sca["SCA<br/>SBOM и зависимости"]
+  vm["Виртуальная машина<br/>Установка и DAST"]
+  report["Архив сборки<br/>post / always"]
+  gate["Задание выпуска<br/>Решение по описи"]
+  channel["Канал выпуска<br/>Версия N + 1"]
+  git -->|"проверка"| sast
+  sast -->|"допуск"| adapter
+  adapter -->|"сборка"| iso
+  iso -->|"состав"| sca
+  iso -->|"запуск"| vm
+  sca -->|"отчёт"| report
+  vm -->|"отчёт"| report
+  report -->|"решение"| gate
+  gate -->|"разрешено"| channel
+  click iso "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"
