@@ -135,7 +135,7 @@ SCREEN_TEXT={
  "campus-words": "Диалог Writer сообщает о семи словах, 41 знаке с пробелами и 35 без пробелов.",
  "campus-wire": "В списке Wireshark две строки с обменом DNS для writer.test.",
  "campus-reply": "Второй пакет содержит ответ на первый запрос, адрес 192.0.2.42 и интервал 24 мс.",
- "desktop": "Рабочий стол установленной MosSecOS с панорамой делового центра Москвы.",
+ "desktop": "Рабочий стол MosSecOS 0.1.1. На фоне видны башни и щит с буквой М.",
  "dt-full": "Подробности результата Dependency-Track в Jenkins. У сообщения указаны идентификатор и компонент.",
  "dt-inventory": "Jenkins связывает допуск SAST № 21 и SCA № 8. У Trivy 65 строк, у Dependency-Track 149. Выпуск заблокирован.",
  "dt-issues": "В представлении Dependency-Track открыта строка с идентификатором GHSA-8r27-mm5g-38ww.",
@@ -183,7 +183,7 @@ def index(kit):
  ('11:00','11:10','Перерыв'),
  ('11:10','12:40','Лекция 2','Что проверять после сборки','Испытаем функцию и сопоставим её поведение с результатом в системе. Разберём место DAST и фаззинга в проекте.','lecture-2.html'),
  ('12:40','13:30','Обед'),
- ('13:30','15:00','Практика 1','Почему остановилась сборка','Зададим критерии, изменим подпись, найдём строку в отчёте Semgrep и проверим исправление.','practice.html#work1'),
+ ('13:30','15:00','Практика 1','Почему сборка не началась','Зададим критерии, изменим подпись, найдём строку в отчёте Semgrep и проверим исправление.','practice.html#work1'),
  ('15:00','15:10','Перерыв'),
  ('15:10','16:40','Практика 2','Что именно установлено','Проверим контрольную сумму, объясним числа в описи, сравним работу Writer с требованием.','practice.html#work2'),
  ('16:40','16:50','Перерыв'),
@@ -259,6 +259,52 @@ def render_draft(num):
 
 def timecode(t):
  t=int(t+.5);return f'{t//60}:{t%60:02}'
+def companion(items):
+ assert items
+ tracks=[]
+ for name,movie,s,topic,finish in items:
+  assert re.fullmatch('media/mossecos-[a-z0-9-]+[.]mp4',movie['url'])
+  assert re.fullmatch('[a-f0-9]{64}',movie['sha256']) and movie['sha256'][:12] in movie['url']
+  assert re.fullmatch('assets/[a-z0-9-]+[.]ru[.]vtt',movie['subtitles'])
+  texts=[]
+  for i,r in enumerate(s):
+   starts=movie['phrases'][i]
+   assert len(starts)==len(r['paragraphs'])>0 and starts[0]==movie['times'][i]
+   texts.append([r['title'],r['paragraphs'],starts])
+  tracks.append(dict(label=topic,name=name,film=movie['url'].split('/')[-1],words=texts,seconds=movie['duration'],cc=movie['subtitles'],question=finish))
+ packed=json.dumps(tracks,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
+ choice=''
+ if len(tracks)==2:
+  dur=round(sum(f['seconds'] for f in tracks)/60)
+  choice=f'''<label class="queue-label"><input type="checkbox" class="with-next"> Обе лекции подряд · {dur//60} ч {dur%60} мин без перерыва</label>'''
+ return f'''<div class="projection" hidden>
+ <div class="projection-open"><button type="button" class="project-open">{icon('link')} Открыть видео в отдельном окне</button>{choice}</div>
+ <p class="pop-hint">Перенесите окно на второй монитор. В нём останутся видео и слайды, а здесь можно будет следить за текстом.</p>
+ <p class="pop-help" role="status" hidden></p>
+ <div class="speaker" hidden>
+  <div class="speaker-top"><span class="speech-name"></span><strong class="speaker-state" role="status"></strong></div>
+  <div class="speaker-main">
+   <div class="speaker-console">
+    <canvas class="speaker-view" width="960" height="540" role="img" aria-label="Текущий кадр"></canvas>
+    <div class="speaker-clock"><span class="speaker-at">0:00</span><input type="range" min="0" max="1" value="0" step="0.05" class="speaker-time" aria-label="Позиция видео"><span class="speaker-end"></span></div>
+    <div class="speaker-keys"><button type="button" class="show-prev" aria-label="Предыдущий слайд" title="Предыдущий слайд">{icon('prev')}</button><button type="button" class="show-play">Начать</button><button type="button" class="show-next" aria-label="Следующий слайд" title="Следующий слайд">{icon('next')}</button><button type="button" class="show-focus">К окну</button></div>
+   </div>
+   <div class="speech-note"><div class="speech-pos"></div><h3 class="speech-title"></h3><div class="speech-sentences"></div></div>
+  </div>
+  <div class="speaker-more"><p class="speech-extra"></p><button type="button" class="show-return">Вернуть на страницу</button></div>
+ </div>
+ <script type="application/json" class="speaker-data">{packed}</script>
+ </div>'''
+def show_lecture(num,media):
+ items=[]
+ for k in range(num,3):
+  nm='lecture-'+str(k)
+  if nm not in media:continue
+  label='Лекция '+str(k)+' · '+pages[nm][0]
+  q='Образ собрался. Каких доказательств ещё не хватает для выпуска?' if k==1 else 'Какой тест вы добавите первым и что он позволит проверить?'
+  items.append((nm,media[nm],load(nm+'.json'),label,q))
+ return companion(items)
+
 def lecture(num):
  name='lecture-'+str(num);ss=load(name+'.json')
  t=pages[name][0]
@@ -274,7 +320,7 @@ def lecture(num):
   vid=domain+signal['url'];vtt=signal['subtitles']
   assert re.fullmatch(r'media/mossecos-0[12]-[a-f0-9]{12}\.mp4',signal['url'])
   attrs='data-media="'+signal['url'][6:]+'" data-sha256="'+signal['sha256']+'"'
-  film=f'''<!-- film begin --><div id="movie" class="movie"><video controls preload="metadata" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(t)}. Лекция с голосом Виталия Пикова"><track src="{vtt}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{timecode(signal['duration'])} &nbsp;·&nbsp; Видео 1080p</b><noscript>Адрес видео <code>{vid}</code></noscript><a {attrs} download>{icon("download")} Скачать MP4 · {round(signal['bytes']/1048576)} МиБ</a><a href="{vtt}" download>Субтитры</a><button type="button" class="textlink" id="to-slides">К слайду на этой минуте {icon('next')}</button></div></div><!-- film end -->'''
+  film=f'''<!-- film begin --><div id="movie" class="movie"><video controls preload="metadata" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(t)}. Лекция с голосом Виталия Пикова"><track src="{vtt}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{timecode(signal['duration'])} &nbsp;·&nbsp; Видео 1080p</b><noscript>Адрес видео <code>{vid}</code></noscript><a {attrs} download>{icon("download")} Скачать MP4 · {round(signal['bytes']/1048576)} МиБ</a><a href="{vtt}" download>Субтитры</a><button type="button" class="textlink" id="to-slides">К слайду на этой минуте {icon('next')}</button></div>{show_lecture(num,media)}</div><!-- film end -->'''
  head=intro(f'Лекция 0{num} &nbsp; / &nbsp; {pre} мск',t,opening,'<div class="actions">'+(('<!-- movie-link -->'+a('#movie','Смотреть лекцию','btn','play')+'<!-- /movie-link -->') if film else '')+a('#slides','Показать слайды','btn outline' if film else 'btn','full')+a('#text','Читать конспект','btn outline','book')+'</div>')
  ch=[s for s in ss if s['id']==1 or ss[s['id']-2]['chapter']!=s['chapter']]
  if len(ch)!=7:raise ValueError('chapters')
@@ -312,19 +358,28 @@ def lecture(num):
 <div class="actions">{a(fname,follow,"btn","next")}{a('index.html#day','К расписанию','btn outline','time')}</div></div></section>'''
 
 def stand():
- head=intro('История проекта &nbsp; / &nbsp; Стенд преподавателя','Как устроена MosSecOS','Всё началось с вопроса. Можно ли дома изменить строку в Linux, собрать свою систему и доказать, что в аудитории на экране запустилась именно она?','<div class="actions">'+a('#map','Изучить схему','btn','next')+a('#runs','Проследить сборку','btn outline','go')+'</div>')
- runs=table(['Что запустили','Задание и номер','Результат','Что осталось для проверки'],[
- ['Приняли первую правку','MosSecOS № 19','<b class="fore">Остановлено</b>','Коммит 167375fb, одна находка High.'],
- ['Приняли исправление','MosSecOS № 20 и № 21','<strong>Код прошёл</strong>','Коммит becc783d. На каждом запуске проверен 271 файл, исключено 60.'],
- ['Собрали пакет и ISO','Локальная OBS','<strong>Образ готов</strong>','ISO 0.1.1, подписанная контрольная сумма и опись состава.'],
+ head=intro('История проекта &nbsp; / &nbsp; Домашняя лаборатория','Как устроена MosSecOS','Я собрал дома стенд, чтобы разобраться, как работает Open Build Service (OBS). На примере собственного дистрибутива на базе openSUSE я проследил путь одной правки от Git до рабочего стола и проверил, можно ли собрать образ без интернета.','<div class="actions"><button class="btn" type="button" id="start-tour" aria-haspopup="dialog" title="Около 6 минут. Листайте клавишами влево и вправо" hidden>'+icon('play')+' Показать 6 экранов</button>'+a('#map','Изучить схему','btn outline','next')+a('#runs','Журнал сборок','btn outline','go')+'</div>')
+ runs=table(['Что запустили','Задание и номер','Результат','Как это проверить'],[
+ ['Проверили первую правку','MosSecOS № 19','<b class="fore">Остановлено</b>','Коммит 167375fb, одна находка High.'],
+ ['Приняли исправление','MosSecOS № 20 и № 21','<strong>Проверки пройдены</strong>','Коммит becc783d. На каждом запуске проверен 271 файл, исключено 60.'],
+ ['Собрали пакет и ISO','Локальная OBS','<strong>Образ готов</strong>','ISO 0.1.1, файл с контрольной суммой и подписью, опись состава.'],
  ['Проверили состав','MosSecOS-SCA № 7','<b class="fore">Выпуск закрыт</b>','214 сообщений двух источников. Охват неполный.'],
- ['Повторили из VS Code','MosSecOS № 22, № 23 и MosSecOS-SCA № 8','<b class="fore">Выпуск закрыт</b>','Тот же коммит и образ из допуска № 21. Повторное чтение данных без новой сборки.']
+ ['Повторили из VS Code','MosSecOS № 22, № 23 и MosSecOS-SCA № 8','<b class="fore">Выпуск закрыт</b>','Тот же ISO после проверки кода № 21. Получили прежние 214 сообщений без новой сборки.']
  ],'История изменения пункта Writer. У каждого задания своя нумерация.')
  return head+expand(text('stand.html').replace('{{runs}}',runs))
 
 
 def rubric():
  return table(['Раздел','Баллы','Что проверяет преподаватель'],[(E(t),str(v),E(r)) for t,v,r in load("rubric.json")],'100 баллов за три работы')
+def practice_movie(n):
+ key='practical-'+str(n)
+ films=load('practicals.json')
+ film=films[key]
+ title='Практика '+str(n)+' · '+film['title']
+ attrs=f'data-media="{film["url"][6:]}" data-sha256="{film["sha256"]}"'
+ question=['Что доказывает проверка кода до сборки?','Как связать наблюдение в Writer с конкретным образом?','Какие сведения вы перенесёте в задачу разработчику?'][n-1]
+ console=companion([(key,film,film['slides'],title,question)])
+ return f'''<!-- practice-movie begin --><div class="practice-video"><div class="movie" id="video-{n}"><video controls preload="none" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(title)}"><track src="{film['subtitles']}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{E(film['title'])} · {timecode(film['duration'])}</b><a {attrs} download>{icon("download")} Скачать MP4 · {round(film['bytes']/1048576)} МиБ</a><a href="{film['subtitles']}" download>Субтитры</a></div>{console}</div></div><!-- practice-movie end -->'''
 def practice():
  import base64,hashlib
  p=text('practice.html')
@@ -350,7 +405,7 @@ def practice():
  cases=table(['Строка','Источник','Сообщение','Модуль','Версия','Уровень'],[(str(r['index']),r['tool'],E(r['id']),'<code>'+E(r['name'])+'</code>','<code>'+E(r['version'])+'</code>',r['severity'])for r in records],'Выдержка из объединённого реестра'),
  passport='<dl class="passport">'+''.join('<dt>'+k+'</dt><dd><code>'+E(v)+'</code></dd>'for k,v in [('Коммит',first['commit']),('Исходная ревизия пакета в OBS, srcmd5',runs['rpm_revision']),('Пакет','mossecos-hello-0.1.1-lp161.1.1'),('Исходная ревизия образа в OBS, srcmd5',runs['image_revision']),('SHA-256 внутреннего ISO 0.1.1',runs['iso'])])+'</dl>',
  samplehash=runs['sample_sha256'],sample=base64.b64encode(sample).decode('ascii'),rubric=rubric())
- for n in (1,2,3):vals['video'+str(n)]=''
+ for n in (1,2,3):vals['video'+str(n)]=practice_movie(n)
  for k,v in vals.items():p=p.replace('{{'+k+'}}',v)
  return intro('Три работы &nbsp; / &nbsp; 270 минут','От изменения в Writer до решения о выпуске','Вы измените строку, выясните, почему первая проверка остановила правку до сборки, сверите образ с описью и вернёте результат автору. Для работы достаточно браузера.','<div class="actions">'+a('#work1','К первой работе','btn','next')+a('#report','К своему отчёту','btn outline','download')+'</div>')+expand(p)
 
@@ -364,7 +419,7 @@ def reference():
  tabs='<div class="localnav"><nav class="wrap" aria-label="Справочник">'+''.join(a('#'+k,v) for k,v in [('gloss','Словарь'),('faq','Вопросы'),('sources','Документация'),('papers','Исследования')])+'</nav></div>'
  cards=''.join('<div data-term><dt>'+E(n)+'</dt><dd>'+E(t)+'<div>'+link(u,'К примеру' if not u.startswith('#') else 'Подробнее')+'</div></dd></div>' for n,t,u in terms)
  gloss='<section class="block" id="gloss"><div class="wrap">'+section('Словарь',str(len(terms))+' понятий')+'<div class="ref-search"><label for="term-search">Поиск по названию или смыслу</label><div><input type="search" id="term-search" placeholder="Например, состав или SCA" autocomplete="off"><button type="button" class="btn outline tight" id="clear">Очистить</button></div><p class="fine" id="count" role="status"></p></div><dl class="term-list">'+cards+'</dl></div></section>'
- answer='<section class="paper block" id="faq"><div class="wrap cols"><div>'+section('Семинар','Вопросы слушателей','Почему push принят, а выпуска нет? Что делать, если под рукой только браузер?')+'</div><div class="details">'+''.join('<details><summary>'+E(k)+'</summary><p>'+E(v)+'</p></details>' for k,v in faq)+'</div></div></section>'
+ answer='<section class="paper block" id="faq"><div class="wrap cols"><div>'+section('Семинар','Вопросы об установке и заданиях','Почему push принят, а выпуска нет? Что делать, если под рукой только браузер?')+'</div><div class="details">'+''.join('<details><summary>'+E(k)+'</summary><p>'+E(v)+'</p></details>' for k,v in faq)+'</div></div></section>'
  info='<section class="block" id="sources"><div class="wrap">'+section('Документация','Где проверить утверждение','Смотрите на версию и предмет документа. Номер запуска устанавливается по данным эксперимента. Назначение инструмента и ограничения метода можно проверить независимо.')
  info+='<div class="ref-jump">'+''.join(a('#'+k,'{0:02}'.format(i)+' '+n)for i,(k,n,*_) in enumerate(links,1))+'</div>'
  for i,(k,t,body,*refs) in enumerate(links,1):
@@ -417,7 +472,7 @@ def teachers():
  timetable2='<div class="details up">'+''.join(parts)+'</div>'
  def moment(n,i):
   media=load('media.json')[f'lecture-{n}']
-  secs=int(media['times'][i-1])
+  secs=int(media['times'][i-1]+0.5)
   title=load(f'lecture-{n}.json')[i-1]['title']
   return a(f'lecture-{n}.html#slide-{i}',f'{secs//60:02}:{secs%60:02} · {title}')
  stops=table(['Лекция','Остановка','Вопрос для группы'],[(str(n),moment(n,i),v)for n,i,v in [
@@ -431,13 +486,73 @@ def teachers():
  ('Недоступны браузерные вычисления','Проверьте sample.json в PowerShell или Linux по инструкции работы 2.','Оригинал, изменение и повторная сверка оригинала.'),
  ('Сборка не завершилась','Покажите фактический статус, затем вернитесь к сохранённым данным.','Отличие отсутствия результата от разрешения выпуска.'),
  ('Группа закончила раньше','Попросите сравнить сохранённую опись 0.1.1 и установленную Campus.','Различие между пакетами, ключами и компонентами Go.')])
- return intro('Материалы преподавателя','Как провести занятие','Две лекции, три практические работы и одна история изменения. Сценарий рассчитан на группу с разным опытом работы в Linux.')+expand(text('teachers.html').replace('{{timing}}',timetable2).replace('{{pauses}}',stops).replace('{{rubric}}',rubric()).replace('{{reserve}}',backup))
+ return intro('Материалы преподавателя','Как провести занятие','Две лекции, три практические работы и одна история изменения. Сценарий рассчитан на группу с разным опытом работы в Linux.')+expand(text('teachers.html').replace('{{timing}}',timetable2).replace('{{pauses}}',stops).replace('{{rubric}}',rubric()).replace('{{reserve}}',backup).replace('{{qkeys}}',''.join('<li><p>'+E(question)+'</p><p><strong>'+E(options[index])+'</strong> '+E(note)+'</p></li>' for question,options,index,note in load('questions.json').values())))
 
+def download(f,label,style='btn outline tight'):
+ name,sha=f['name'],f['hash']
+ assert re.fullmatch(r'[0-9a-f]{64}',sha)
+ assert re.fullmatch(r'mossecos-campus-012-[a-z0-9_-]+-'+sha[:12]+r'\.(iso|zip|json|sha256)',name)
+ return f"""<!-- distribution begin --><a class="{style}" data-media="{name}" data-sha256="{sha}" download>{icon('download')}{E(label)}</a><noscript>Адрес файла <code>{domain}media/{name}</code></noscript><!-- distribution end -->"""
 
-def distribution():
- return '<article class="card flow up" id="download"><div class="over">Образ Campus 0.1.2 &nbsp; / &nbsp; x86-64</div><h3>Практика по снимкам доступна сейчас</h3><p>Установочный файл и соответствующие исходники пока не опубликованы. Для занятия используйте пошаговую инструкцию ниже. Если у вас есть копия этой сборки от преподавателя, переименуйте её в <code>mossecos-campus-0.1.2-x86_64.iso</code> и сверьте параметры.</p><div class="vmhash"><strong>Размер</strong><span>1 406 965 760 байт</span><strong>SHA-256</strong><code>1d125118c9a4f91da38df114d8ae79b4a10553814c4f4c8051e5173363368704</code></div></article>'
+def distribution(d):
+ f=d['iso']
+ gib=f"{f['bytes']/2**30:.2f}".replace('.',',')
+ amount=f"{f['bytes']:,}".replace(',',' ')
+ return f"""<article class="card flow up iso-card" id="download"><div class="over">Образ Campus 0.1.2 &nbsp; / &nbsp; x86-64</div>
+ <h3>Выберите пустой диск новой виртуальной машины</h3>
+ <p>Установщик сотрёт все данные на выбранном диске.</p>
+ <div class="actions">{download(f,'Скачать ISO · '+gib+' ГиБ','btn')}{download(d['sums'],'Контрольные суммы','btn outline')}{a('#sources','Найти исходники','textlink','go')}</div>
+ <!-- campus-site -->
+ <div class="vmhash"><strong>Файл</strong><code>{f['name']}</code><strong>Размер</strong><span>{amount} байт</span><strong>SHA-256</strong><code id="iso-digest">{f['hash']}</code></div>
+ <button type="button" class="btn outline tight" data-copy="iso-digest">Скопировать SHA-256</button>
+ </article>"""
+
+def sources(d):
+ rows=d['rows']
+ ups=d['upstream']
+ assert len(rows)==len({r[0] for r in rows})==981 and sum(t['count'] for t in ups)==614
+ assert len(ups)==10 and {r[4] for r in rows}==set(range(10))
+ titles=['Проект MosSecOS','Ядро Linux','LibreOffice']+['Система · '+str(i).zfill(2) for i in range(1,8)]+['Среда сборки']
+ meta=json.dumps(dict(rows=rows,labels=titles),ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+ def size(f):return f"ZIP · {f['bytes']/1000000:.1f} МБ".replace('.',',')
+ refs=[]
+ for i,f in enumerate(ups,1):
+  names=E(f['first']) if f['first']==f['last'] else E(f['first'])+' … '+E(f['last'])
+  refs.append(f"""<div class="src-volume" id="src-{i}"><div><strong>{titles[i]}</strong><small>{names} · {f['count']} шт.</small></div>{download(f,titles[i]+' · '+size(f))}</div>""")
+ volumes=''.join(refs)
+ return f"""<section class="block" id="sources"><div class="wrap">
+ <div class="eyebrow">Исходники &nbsp; / &nbsp; Campus 0.1.2</div>
+ <h2>Из какого пакета эта программа?</h2>
+ <p class="lead">Для первого опыта достаточно архива проекта. В нём есть исходники оформления, браузера и расширения Writer, а также рецепт сборки ISO. Для установки в виртуальной машине достаточно самого <a href="#download">образа</a>.</p>
+ <div class="src-box up">
+ <article class="card flow" id="src-0"><div class="over">Проект MosSecOS &nbsp; / &nbsp; {E(d['revision'][:7])}</div>
+ <h3>Найдите свою строку в Writer</h3>
+ {download(d['project'],'Проект · '+size(d['project']),'btn')}
+ <p>Откройте в редакторе <code>src/Packages/mossecos-hello/UI.po</code>. Найдите «Статистика группы МосСек…». Проверьте в <code>WriterCommands.xcu</code>, какую команду вызывает этот пункт. Как убедиться, что после переименования он по-прежнему считает слова?</p>
+ <details><summary>Какие версии стоит сравнить</summary><p>В Campus установлен Writer 26.8.1.1. Для расширения использованы <code>UI.po</code> и <code>WriterCommands.xcu</code> из версии 26.8.3.1. Их происхождение указано в <code>writer-source.txt</code>. Проверить результат можно на <a href="#writer">строке из задания</a>.</p></details>
+ </article>
+ <div class="card flow src-search"><div class="over">Установленные пакеты &nbsp; / &nbsp; 981</div>
+ <h3><label for="package-name">Где лежат исходники</label></h3>
+ <p id="package-info">Введите имя из <code>rpm -qa --qf '%{{NAME}}\\n'</code> или выберите пример. Поиск работает без сети.</p>
+ <input type="search" id="package-name" value="kernel-default" aria-describedby="package-info" autocomplete="off" spellcheck="false">
+ <div class="src-examples"><button type="button" data-pkg="kernel-default">Ядро</button><button type="button" data-pkg="libreoffice-writer">Writer</button><button type="button" data-pkg="mossecos-hello">Меню</button><button type="button" data-pkg="mossecos-campus">Браузер</button></div>
+ <div id="package-results" aria-live="polite" aria-atomic="true"></div>
+ <noscript>Для поиска включите JavaScript или найдите пакет в файле catalog.json внутри архива проекта.</noscript>
+ </div></div>
+ <script type="application/json" id="source-table">{meta}</script>
+ <div class="src-index card up"><h3>Архивы исходных RPM</h3>
+ <p>В каталоге для каждого из 981 пакета указаны исходники и файл спецификации. 11 пакетов собраны в домашней OBS. Остальные 970 взяты из openSUSE. Один исходный пакет может дать несколько программ.</p>
+ <p>В десяти архивах собраны 614 исходных RPM. Для ядра понадобятся оба файла из первого архива. В одном находится рецепт, в другом исходный код и патчи. Последний архив содержит 51 пакет, нужный только для сборки. Условия распространения указаны в самих пакетах и в README проекта.</p>
+ {download(d['catalog'],'Каталог · JSON')}
+ <details class="src-list"><summary>Все 10 архивов · 4,80 ГБ</summary>{volumes}</details>
+ <p class="src-tail">Чтобы прочитать исходники, доступ к домашнему стенду не нужен. Для собственной сборки потребуется настроить OBS с репозиториями и исполнителем. В комплекте нет готовой копии сервера.</p>
+ </div></div></section>"""
+
 def campus():
- return intro('Установка &nbsp; / &nbsp; Приложение к практикуму','MosSecOS Campus','Как развернуть учебную систему на пустом диске, войти в GNOME и проверить три задания. Снимки сделаны в процессе установки и работы с этим образом.','<div class="actions">'+a('#get','Проверить образ','btn','disc')+a('#try','Посмотреть задания','btn outline','book')+'</div>')+expand(text('campus.html').replace('{{distribution}}',distribution()))
+ d=load('downloads.json')
+ hero=intro('Установка &nbsp; / &nbsp; Приложение к практикуму','MosSecOS Campus','Установите учебную систему в новую виртуальную машину. Откройте браузер, найдите изменённый пункт в Writer и разберите два пакета в Wireshark. На снимках показана установка и проверка Campus 0.1.2.','<div class="actions">'+a('#download','Скачать ISO','btn','disc')+a('#sources','Исходники','btn outline','go')+a('#try','Посмотреть задания','btn outline','book')+'</div>')
+ body=text('campus.html').replace('{{distribution}}',distribution(d)).replace('{{isofile}}',d['iso']['name']).replace('{{sources}}',sources(d))
+ return hero+expand(body)
 
 if __name__=='__main__':
  out('index.html',page('index',index(kitbutton())))

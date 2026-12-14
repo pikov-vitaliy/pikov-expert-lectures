@@ -30,6 +30,7 @@ def offline(text):
         text = re.sub('<!-- '+tag+' -->.*?<!-- /'+tag+' -->', '', text, flags=re.S)
     text = re.sub('<!-- kit begin -->.*?<!-- kit end -->',
                   '<a class="btn" href="practice.html">Открыть задания</a>', text, flags=re.S)
+    text = text.replace('<!-- campus-site -->', '<p>Скачайте ISO и исходники на <a href="https://mossecos-lessons.pikov.expert/campus.html#download">странице Campus</a>. Поиск по пакетам ниже работает и в этой копии.</p>').replace('>Скачать ISO<', '>Проверить ISO<')
     assert not re.search(r'(?:mc\.yandex|<video|<track|data-at=|href="#movie"|(?:href|src)="(?:[^"]*/)?media/|\.mp4|/metrika/)', text), 'Online element'
     return text.encode()
 

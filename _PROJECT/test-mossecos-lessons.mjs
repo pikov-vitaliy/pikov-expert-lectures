@@ -71,3 +71,42 @@ test('Versioned media references exactly match the two lecture files and the off
     if(blob.subtitles)assert.ok(entry.publicFiles.includes(blob.subtitles));
   }
 });
+
+test('The three worked examples provide their own movie, captions and presenter notes',()=>{
+  const videos=JSON.parse(read(folder+'/_src/practicals.json'));
+  const page=read(folder+'/practice.html');
+  for(const n of [1,2,3]){
+    const movie=videos['practical-'+n];
+    const file='mossecos-practice-'+n+'-'+movie.sha256.slice(0,12)+'.mp4';
+    assert.equal(movie.url,'media/'+file);
+    assert.equal(page.split('data-media="'+file+'" data-sha256="'+movie.sha256+'"').length,3);
+    assert.ok(entry.publicFiles.includes(movie.subtitles));
+    assert.equal(movie.slides.length,movie.phrases.length);
+    assert.ok(page.includes('id="video-'+n+'"'));
+  }
+  assert.equal(page.split('class="project-open"').length,4);
+  assert.match(read(folder+'/lecture-1.html'), /class="with-next"/);
+  assert.match(read(folder+'/stand.html'), /Показать 6 экранов/);
+});
+
+test('Campus links to the exact image and sources and embeds the offline index',()=>{
+  const d=JSON.parse(read(folder+'/_src/downloads.json'));
+  const page=read(folder+'/campus.html');
+  assert.equal(d.upstream.reduce((n,f)=>n+f.count,0),614);
+  const links=[d.iso,d.project,d.sums,d.catalog,...d.upstream];
+  for(const item of links){
+    assert.match(item.hash,/^[a-f0-9]{64}$/);
+    assert.ok(item.name.includes('-'+item.hash.slice(0,12)+'.'));
+    assert.equal(page.split('data-media="'+item.name+'" data-sha256="'+item.hash+'"').length,2);
+  }
+  assert.equal(page.split('data-media=').length,links.length+1);
+  assert.equal(new Set(d.rows.map(row=>row[0])).size,981);
+  assert.equal(d.rows.filter(row=>row[4]===0).length,11);
+  const table=JSON.parse(page.match(/id="source-table">([^<]+)<\/script>/)[1]);
+  assert.deepEqual(table.rows,d.rows);
+  for(const [, , , ,id] of table.rows)assert.ok(page.includes('id="src-'+id+'"'));
+  const kernel=table.rows.find(row=>row[0]==='kernel-default');
+  assert.match(kernel[3],/kernel-default-.*\.nosrc\.rpm$/);
+  assert.match(kernel[5],/kernel-source-.*\.src\.rpm$/);
+  assert.ok(page.includes('sha256sum '+d.iso.name));
+});
