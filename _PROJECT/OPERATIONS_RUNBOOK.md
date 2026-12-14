@@ -85,7 +85,8 @@ secure-sql и запрет устаревших чисел в текстах к�
 Архив `isprasopen-2026-day-01/files/isprasopen-2026-day-01.zip` в git не хранится. Перед
 `build-release.ps1` он собирается командой
 `python .\isprasopen-2026-day-01\_build\build.py --zip`; страницы этого сайта правятся
-только в `_build` и пересобираются тем же сценарием без ключей.
+только в `_build` и пересобираются тем же сценарием без ключей. Так же устроен второй
+день: `isprasopen-2026-day-02/_build/build.py` и архив `files/isprasopen-2026-day-02.zip`.
 
 Сборка без `-AcceptedSourceCommit` всегда создаёт candidate release. Даже из
 чистого дерева он имеет `policyDecision=deny-deploy` и `deployable=false` и

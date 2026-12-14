@@ -272,7 +272,7 @@ def render_index():
     gl = ''.join(f'<div><dt>{esc(g["t"])}</dt><dd>{chk(g["d"])}</dd></div>' for g in sorted(SITE['glossary'], key=lambda g: g['t'].lower()))
     links = ''.join(f'<section><h3>{esc(g["group"])}</h3><ul>{"".join(f"<li>{chk(x)}</li>" for x in g["items"])}</ul></section>' for g in SITE['links'])
     files = ''.join(f'<li><a href="{f["href"]}"{" download" if not f.get("name") else f" download={chr(34)}{esc(f[chr(110)+chr(97)+chr(109)+chr(101)])}{chr(34)}"}><b>{esc(f["t"])}</b><span>{esc(f["d"])}</span></a></li>' for f in SITE['files'])
-    body = f'''<div class="hero"><div><p class="eyebrow">{esc(SITE["where"])}</p><h1>{esc(SITE["title"])}</h1><p class="lead">{inline(SITE["lead"])}</p>
+    body = f'''<div class="hero"><div><p class="eyebrow">{esc(SITE["where"])}</p><h1>{esc(SITE["title"])}</h1><p class="lead">{inline(SITE["lead"])}</p>{f'<p class="other">{inline(SITE["other_day"])}</p>' if SITE.get('other_day') else ''}
 <form class="find" role="search" onsubmit="return false"><label for="q">Поиск по слайдам и речи</label><input id="q" type="search" autocomplete="off" placeholder="Например: SBOM, подпись дистрибутивов, Svace 6.1"><div id="hits" aria-live="polite"></div></form></div></div>
 <main id="main" class="home">
 <section id="programma"><h2>Программа дня</h2><div class="cards">{cards}</div></section>

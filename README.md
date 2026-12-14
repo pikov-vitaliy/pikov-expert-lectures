@@ -86,7 +86,7 @@
 | 47 | Процесс безопасной разработки ПО: схема BPMN | [rbpo-bpmn.pikov.expert](https://rbpo-bpmn.pikov.expert/) | РБПО | `ready-local` |
 | 48 | Взаимодействие с испытательными лабораториями | [seclab.pikov.expert](https://seclab.pikov.expert/) | РБПО | `ready-local` |
 | 49 | Открытая конференция ИСП РАН 2026: секция по безопасной разработке, день первый | [isprasopen-2026-day-01.pikov.expert](https://isprasopen-2026-day-01.pikov.expert/) | РБПО | `ready-local` |
-| 50 | Открытая конференция ИСП РАН 2026: День безопасной разработки ПО (второй день, по прямой ссылке) | [isprasopen-2026-day-02.pikov.expert](https://isprasopen-2026-day-02.pikov.expert/) | РБПО | `ready-local` |
+| 50 | Открытая конференция ИСП РАН 2026: День безопасной разработки, день второй | [isprasopen-2026-day-02.pikov.expert](https://isprasopen-2026-day-02.pikov.expert/) | РБПО | `ready-local` |
 | 51 | MosSecOS. Как собрать Linux и проверить его безопасность | [mossecos-lessons.pikov.expert](https://mossecos-lessons.pikov.expert/) | РБПО | `ready-local` |
 | 52 | Local Triage. Триаж находок SAST и SCA | [local-triage.pikov.expert](https://local-triage.pikov.expert/) | РБПО | `ready-local` |
 
