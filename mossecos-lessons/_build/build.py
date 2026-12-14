@@ -197,7 +197,7 @@ def index(kit):
   agenda+=f'<article data-start="{start}" data-end="{end}" class="{tag}"><div class="time">{start}–{end}'+('' if rest else '<small>90 минут</small>')+'</div>'+more+'</article>\n'
  outcomes=table(['Что сможете сделать','Что проверить','Что сохранить','Признак верного решения','Основание'],[
  ['Объяснить остановку SAST','Два изменения в Git','Замечание к коду','Названы файл, строка и причина',a('reference.html#cwe','CWE-532')],
- ['Подтвердить происхождение ISO','Сопоставить результаты сборки','Коммит и два хеша','Подмена обнаружена, исходная копия проверена',a('reference.html#ssdf','SSDF PS.3')],
+ ['Связать ISO с коммитом по отчёту','Сопоставить результаты сборки и проверить sample.json','Коммит и контрольные суммы','Изменение sample.json обнаружено. После восстановления хеш совпал',a('reference.html#ssdf','SSDF PS.3')],
  ['Проверить требование','Сверить текст и итог в Writer','Вход и результат','Проверены подпись, действие и подсчёт',a('reference.html#writer','Writer')],
  ['Обосновать решение','Разобрать семь строк SCA в трёх группах','Заключение для команды','Указаны применимость, пробелы, владелец и повторная проверка',a('reference.html#sca','CycloneDX, Dependency-Track')]],'Проверяемые результаты')
  return text('index.html').replace('{{agenda}}',agenda).replace('{{outcomes}}',outcomes).replace('{{kit}}',kit).replace('{{topzip}}',kitbutton(True))
@@ -523,7 +523,7 @@ def sources(d):
  return f"""<section class="block" id="sources"><div class="wrap">
  <div class="eyebrow">Исходники &nbsp; / &nbsp; Campus 0.1.2</div>
  <h2>Из какого пакета эта программа?</h2>
- <p class="lead">Для первого опыта достаточно архива проекта. В нём есть исходники оформления, браузера и расширения Writer, а также рецепт сборки ISO. Для установки в виртуальной машине достаточно самого <a href="#download">образа</a>.</p>
+ <p class="lead">Для трёх работ достаточно <a href="index.html#start">комплекта слушателя</a>. Этот раздел пригодится, если захотите посмотреть исходники. Для задания с меню Writer скачайте только архив проекта. Для установки в виртуальной машине достаточно самого <a href="#download">образа</a>.</p>
  <div class="src-box up">
  <article class="card flow" id="src-0"><div class="over">Проект MosSecOS &nbsp; / &nbsp; {E(d['revision'][:7])}</div>
  <h3>Найдите свою строку в Writer</h3>
