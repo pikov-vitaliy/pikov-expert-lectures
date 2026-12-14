@@ -133,13 +133,13 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '0c1491b6114fa6401650808ca03be478fbc7b22ba1bb26d587440b655008759f', # isprasopen-2026-day-01: files/standarty-rbpo-2026.pdf speaker deck as distributed by the conference
   '36c365d0f265f63c5cddb6dd79388fdd4352354d1ff2caf0eee90fcd1cca6a57', # isprasopen-2026-day-02: files/appsec-solution-2026.pdf speaker deck as distributed to participants
   'ec4b50f7b5cd775ed44f4920f6f2d74a30de29b74e87d58620db9410adef431a', # isprasopen-2026-day-02: files/axiom-jdk-2026.pdf speaker deck as distributed to participants
-  '9ffefa877aa0fa69a5e19f7c665ee3f662026f9b23f6a18711a1c0674de63137', # isprasopen-2026-day-02: files/bft-2026.pdf speaker deck with third-party personal metadata removed
+  'c6cb0798fbfe14d27dc8ffb4491b25180c35395231696b39f029f24bd111a8ec', # isprasopen-2026-day-02: files/bft-2026.pdf speaker deck as distributed to participants
   '9c43266c9d9ad42b028c369add2b157acadc95a92d90f17107c5c478b9594507', # isprasopen-2026-day-02: files/codescoring-2026.pdf speaker deck as distributed to participants
-  '53d5f55365d60395cbb8141169c9112889731727d95993a90f14670d19a0ee2b', # isprasopen-2026-day-02: files/diasoft-2026.pdf speaker deck with third-party personal metadata removed
+  '2f6d868a45cce4853ec25b62337928442d1c7ef1a46e4e2f21685bdecb2589ee', # isprasopen-2026-day-02: files/diasoft-2026.pdf speaker deck as distributed to participants
   'be360960561fbda04b88dc172dc65e71cf02ec1cbadceb32cdf4c04978b0232d', # isprasopen-2026-day-02: files/digital-design-2026.pdf speaker deck as distributed to participants
-  '2766ced972b9d37483597ad1464820ffd3dfcff5251aabf7ee5ff4ad554bc3bd', # isprasopen-2026-day-02: files/infowatch-2026.pdf speaker deck with third-party personal metadata removed
+  '6382592a799f794a12a92e66e9c06c58b3892436f7575c1f8bc69e9830c42c35', # isprasopen-2026-day-02: files/infowatch-2026.pdf speaker deck as distributed to participants
   'ab1c7622ffdaaae2d9f5f6b08e3705fd2ab2647d775a7eff3b56a02236ecf723', # isprasopen-2026-day-02: files/kaspersky-2026.pdf speaker deck as distributed to participants
-  'a9a841eecad787330ae14b1a0deacb3b05231fee8e0bef94ba9f5972c49b4e86', # isprasopen-2026-day-02: files/ksb-2026.pdf speaker deck with third-party personal metadata removed
+  'ddd10d15e54d07916315fe311b35ad80f8ed109c2ce7777e248ae4da7fdd8523', # isprasopen-2026-day-02: files/ksb-2026.pdf speaker deck as distributed to participants
   '4baab9a84b7c3d7c193d5e421759a7fedb4f86ebe7c92f6d4d3ec23010a3e7ca', # seclab: materials/security-functions.pdf reviewed student reference on security functions
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
