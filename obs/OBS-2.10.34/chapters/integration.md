@@ -6,7 +6,7 @@ CI отвечает за конкретное изменение и компле
 
 ### Как связать запуск CI с нужной попыткой OBS
 
-Проект решения. До приёмки фиксируются ожидаемые входы. После сборки файла повторно проверяются история и идентификатор результата. Совпадение позволяет сохранить снимок кандидата.
+Предлагаемое решение. До приёмки фиксируются ожидаемые входы. После сборки файла повторно проверяются история и идентификатор результата. Совпадение позволяет сохранить снимок кандидата.
 
 [Исходная схема Mermaid](../diagrams/integration.mmd)
 
@@ -86,7 +86,7 @@ flowchart LR
 
 **Во время получения.** Отклонить `dirty`, временное значение с суффиксом `-inprogress`, незавершённое состояние и отсутствующий обязательный идентификатор. Скачать строго ожидаемый комплект, вычислить хеши, сверить подписи, повторно прочитать состояние и историю. Расхождение требует нового цикла. Две одинаковые выборки не заменяют защиту от параллельной записи. Работать далее следует только с зафиксированной копией. [Актуальность состояния архитектуры](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L389-L402) [Идентификатор публикации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_repserver#L3751-L3764) [Счётчик публикации](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2311-L2326) [Расчёт идентификатора состояния](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/Checker.pm#L96-L116)
 
-**Где ждать.** Рекомендуется краткий опрос с увеличением интервала и конечным сроком либо приём события с последующей сверкой. При большом числе образов ожидание лучше вынести из дорогих сборочных исполнителей. Сетевой сбой означает неизвестный результат, поэтому перед повтором запроса на изменение нужно найти предыдущую операцию по идентификатору кандидата. [Чтение уведомлений и позиция потребителя](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/update_notification_events.rb#L8-L64) [Уведомление REPO_PUBLISHED](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2748-L2760) [Jenkins · Basic Steps](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/) [GitLab · CI/CD YAML](https://docs.gitlab.com/ci/yaml/)
+**Где ждать.** Состояние лучше запрашивать с растущим интервалом и заранее заданным пределом ожидания либо дождаться события и затем сверить состояние. При большом числе образов ожидание лучше вынести из дорогих сборочных исполнителей. Сетевой сбой означает неизвестный результат, поэтому перед повтором запроса на изменение нужно найти предыдущую операцию по идентификатору кандидата. [Чтение уведомлений и позиция потребителя](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/update_notification_events.rb#L8-L64) [Уведомление REPO_PUBLISHED](https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L2748-L2760) [Jenkins · Basic Steps](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/) [GitLab · CI/CD YAML](https://docs.gitlab.com/ci/yaml/)
 
 ### Пример гонки
 
