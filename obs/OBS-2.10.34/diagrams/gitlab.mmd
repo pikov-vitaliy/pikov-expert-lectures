@@ -1,20 +1,20 @@
 flowchart LR
-  git["Merge request<br/>Дерево разработчика"]
-  sast["SAST<br/>Первое решение"]
-  adapter["Задание OBS<br/>Доверенный сценарий"]
-  iso["Закрытый ISO<br/>OBS и отпечаток"]
+  git["Merge request<br/>Коммит разработчика"]
+  sast["SAST<br/>Первая проверка"]
+  adapter["Задание интеграции<br/>Доверенный сценарий"]
+  iso["Закрытый ISO<br/>OBS и buildid"]
   sca["SCA<br/>SBOM и зависимости"]
-  vm["Виртуальная машина<br/>Установка и DAST"]
+  vm["Тестовая ВМ<br/>Установка и DAST"]
   report["Артефакты<br/>needs / artifacts"]
-  gate["Защищённая среда<br/>Решение по описи"]
-  channel["Канал выпуска<br/>Версия N + 1"]
+  gate["Защищённая среда<br/>Запрос разрешения"]
+  channel["Репозиторий выпуска<br/>Версия N + 1"]
   git -->|"проверка"| sast
-  sast -->|"допуск"| adapter
+  sast -->|"передача"| adapter
   adapter -->|"сборка"| iso
   iso -->|"состав"| sca
-  iso -->|"запуск"| vm
+  iso -->|"установка"| vm
   sca -->|"отчёт"| report
   vm -->|"отчёт"| report
-  report -->|"решение"| gate
+  report -->|"запрос"| gate
   gate -->|"разрешено"| channel
   click iso "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/KiwiImage.pm#L76-L130"

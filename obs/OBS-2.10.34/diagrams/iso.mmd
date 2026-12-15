@@ -1,19 +1,19 @@
 flowchart LR
-  base["Снимок SUSE<br/>База и обновления"]
-  rpm["Собственные RPM<br/>Патчи и рецепты"]
-  set["Готовые пакеты<br/>Зафиксированный набор"]
-  profile["Описание продукта<br/>KIWI и профиль"]
-  iso["Установочный ISO<br/>Носитель и подпись"]
+  base["Срез SUSE<br/>База и обновления"]
+  rpm["Собственные RPM<br/>Патчи и spec-файлы"]
+  set["Готовые пакеты<br/>Срез репозитория"]
+  profile["Описание образа<br/>KIWI и профиль"]
+  iso["Образ ISO<br/>Носитель и подпись"]
   os["Установленная ОС<br/>Выбранный профиль"]
-  updated["Обновлённая ОС<br/>После перехода"]
-  updates["Обновления<br/>Канал репозитория"]
+  updated["Обновлённая ОС<br/>После обновления"]
+  updates["Обновления<br/>Репозиторий обновлений"]
   serv["Сопровождение<br/>Выпуск исправления"]
-  base -->|"входы"| rpm
-  rpm -->|"готово"| set
+  base -->|"основа"| rpm
+  rpm -->|"сборка"| set
   set -->|"репозитории"| profile
   profile -->|"сборка"| iso
   iso -->|"установка"| os
-  os -->|"обновить"| updated
+  os -->|"обновление"| updated
   serv -->|"решение"| updates
   updates -->|"пакеты"| updated
   click rpm "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L73-L168"

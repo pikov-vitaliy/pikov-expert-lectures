@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "OBS 2.10.34 · Кто принимает staging-проект",
+    "title": "OBS 2.10.34 · Кто принимает группу запросов в staging",
     "output": "staging.html",
     "quality_profile": "showcase",
     "repository": {
@@ -19,7 +19,7 @@
       "type": "frontend",
       "label": "Маршруты Rails",
       "sublabel": "POST отчёта",
-      "explanation": "Маршруты Rails принимают POST отчётов для built, published и requests. На схеме подробно показана ветвь репозиториев и архитектур.",
+      "explanation": "Маршруты Rails принимают POST с отчётами для built, published и requests. Подробно показана ветвь для репозиториев и архитектур.",
       "sources": [
         {
           "path": "src/api/config/routes.rb",
@@ -33,7 +33,7 @@
       "type": "backend",
       "label": "ChecksController",
       "sublabel": "Запись статуса",
-      "explanation": "Получателем служит submit request, репозиторий или репозиторий с архитектурой. Для двух последних отчёт выбирается по UUID. Повторный результат с тем же именем обновляет запись.",
+      "explanation": "Отчёт относится к submit request, к репозиторию или к репозиторию с архитектурой. Для двух последних отчёт выбирается по UUID. Повторный результат с тем же именем обновляет запись.",
       "sources": [
         {
           "path": "src/api/app/controllers/status/concerns/set_checkable.rb",
@@ -75,8 +75,8 @@
       "id": "store",
       "type": "database",
       "label": "Status::Report",
-      "sublabel": "Именованные проверки",
-      "explanation": "Состояния pending, error, failure и success. Недостающие имена вычисляются отдельно.",
+      "sublabel": "Проверки по именам",
+      "explanation": "Состояния pending, error, failure и success. Каких проверок не хватает, вычисляется отдельно.",
       "sources": [
         {
           "path": "src/api/app/models/status/report.rb",
@@ -95,7 +95,7 @@
       "type": "backend",
       "label": "Project",
       "sublabel": "Сборка и архитектура",
-      "explanation": "В расчёт входят объекты с непустыми required_checks. OBS выбирает отчёты по набору build_id. Для отсутствующего отчёта создаёт объект, чтобы найти недостающие имена.",
+      "explanation": "В расчёт входят объекты с непустым required_checks. OBS выбирает отчёты по набору build_id. Для отсутствующего отчёта создаёт объект, чтобы найти недостающие проверки.",
       "sources": [
         {
           "path": "src/api/app/models/project.rb",
@@ -114,7 +114,7 @@
       "type": "backend",
       "label": "StagingProject",
       "sublabel": "Расчёт состояния",
-      "explanation": "Сначала проверяются accepting, empty и unacceptable. Затем незавершённая или отключённая сборка даёт building, поломка даёт failed. Пропущенная проверка или pending дают testing, error или failure дают failed. Затем учитываются review и acceptable.",
+      "explanation": "Сначала проверяются accepting, empty и unacceptable. Незавершённая или отключённая сборка даёт building, ошибка сборки – failed. Пропущенная проверка или pending дают testing, error или failure – failed. Затем учитываются review и acceptable.",
       "sources": [
         {
           "path": "src/api/app/models/concerns/staging_project.rb",
@@ -131,9 +131,9 @@
     {
       "id": "accept",
       "type": "security",
-      "label": "Приёмка staging",
+      "label": "Принятие staging",
       "sublabel": "POST accept",
-      "explanation": "Отдельное действие пользователя с правом update?. Контроллер ставит задачу в очередь только при acceptable. В остальных состояниях запрос отклоняется.",
+      "explanation": "Отдельное действие пользователя с правом update?. Контроллер ставит задачу в очередь только в состоянии acceptable. В остальных состояниях запрос отклоняется.",
       "sources": [
         {
           "path": "src/api/config/routes.rb",
@@ -152,7 +152,7 @@
       "type": "messagebus",
       "label": "Фоновая задача",
       "sublabel": "Очередь staging",
-      "explanation": "Задача продолжает работу при accepting или acceptable. Она обрабатывает запросы и убирает принятые пакеты из staging. Процедура меняет запросы на исходники.",
+      "explanation": "Задача продолжает работу в состоянии accepting или acceptable. Она принимает запросы и убирает принятые пакеты из staging. При этом меняются запросы на изменение исходного кода.",
       "sources": [
         {
           "path": "src/api/app/jobs/staging_project_accept_job.rb",
@@ -165,8 +165,8 @@
       "id": "requests",
       "type": "backend",
       "label": "BsRequest",
-      "sublabel": "Приёмка запросов",
-      "explanation": "Задача подтверждает рецензию своего staging, если она есть, затем запрашивает accepted без force. Оставшийся review может помешать приёмке. Успешный HTTP-ответ на постановку в очередь требует последующей проверки каждого запроса.",
+      "sublabel": "Принятие запросов",
+      "explanation": "Задача подтверждает рецензию своего staging, если она есть, затем переводит запрос в accepted без force. Незакрытая рецензия может помешать принятию. Успешный HTTP-ответ на постановку в очередь не означает, что запросы приняты: каждый проверяют отдельно.",
       "sources": [
         {
           "path": "src/api/app/models/bs_request.rb",
@@ -199,7 +199,7 @@
       "id": "save-to-store",
       "from": "save",
       "to": "store",
-      "label": "запись при допуске"
+      "label": "если разрешено"
     },
     {
       "id": "project-to-store",
@@ -230,7 +230,7 @@
       "id": "job-to-requests",
       "from": "job",
       "to": "requests",
-      "label": "приёмка"
+      "label": "принятие"
     }
   ],
   "cards": [
@@ -246,7 +246,7 @@
       "dot": "rose",
       "title": "Вывод автора",
       "items": [
-        "Результат проверки сам не запускает приёмку.",
+        "Результат проверки сам не запускает принятие запросов.",
         "Эта ветка не управляет публикацией ISO."
       ]
     }

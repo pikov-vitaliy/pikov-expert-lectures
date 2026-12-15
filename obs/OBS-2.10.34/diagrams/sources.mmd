@@ -1,21 +1,21 @@
 flowchart LR
-  input["Рецепт и архив<br/>Файлы пакета"]
-  commit["Фиксация<br/>Сервер исходников"]
-  rev["Дерево версии<br/>Файлы и srcmd5"]
-  link["Раскрытие _link<br/>Основа и патч"]
+  input["spec-файл и архив<br/>Файлы пакета"]
+  commit["Фиксация ревизии<br/>bs_srcserver"]
+  rev["Ревизия пакета<br/>Файлы и srcmd5"]
+  link["Раскрытие _link<br/>Базовый пакет и патч"]
   service["Режим _service<br/>Сервис или команда"]
-  output["Подготовка<br/>bs_service"]
-  job["Описание задания<br/>Исходная версия"]
-  worker["Рабочий узел<br/>Проверка verifymd5"]
-  prep["Подготовленный код<br/>Распаковка и патчи"]
+  output["Работа сервиса<br/>bs_service"]
+  job["Описание задания<br/>Ревизия и зависимости"]
+  worker["Сборочный узел<br/>Проверка verifymd5"]
+  prep["Развёрнутый код<br/>Распаковка и патчи"]
   input -->|"фиксация"| commit
   commit -->|"запись"| rev
   rev -.->|"если задано"| link
-  link -.->|"подготовка"| service
-  service -.->|"сервер"| output
+  link -.->|"обработка"| service
+  service -.->|"на сервере"| output
   output -->|"через ревизию"| job
   job -->|"назначение"| worker
-  worker -->|"рецепт"| prep
+  worker -->|"spec-файл"| prep
   click input "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/config/routes.rb#L805-L846"
   click commit "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_srcserver#L3025-L3097"
   click rev "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcrep.pm#L314-L356"

@@ -1,20 +1,20 @@
 flowchart LR
-  target["Цель контроля<br/>Что запрещаем"]
-  ext["Внешняя граница<br/>Служба допуска"]
-  access["Канал и зеркало<br/>Активная версия"]
+  target["Что под контролем<br/>Что запрещаем"]
+  ext["Служба вне OBS<br/>Решение о выпуске"]
+  access["Репозиторий и зеркала<br/>Текущая версия"]
   stage["Штатный staging<br/>Проверки и review"]
-  rails["Изменение Rails<br/>Полномочие и проверка"]
+  rails["Изменение Rails<br/>Права и проверка"]
   cmd["Пути выпуска<br/>release и копии"]
-  backend["Изменение backend<br/>Внутренние границы"]
-  sched["Планировщик<br/>Ввод в :full"]
-  pub["Публикатор<br/>Передача набора"]
-  target -->|"раздача"| ext
+  backend["Изменение backend<br/>Внутренние ограничения"]
+  sched["Планировщик<br/>Попадание в :full"]
+  pub["Публикатор<br/>Передача файлов"]
+  target -->|"выпуск"| ext
   ext -->|"контроль"| access
-  target -->|"приёмка"| stage
+  target -->|"принятие"| stage
   stage -.->|"мало прав"| rails
   rails -->|"команды"| cmd
   stage -.->|"внутри OBS"| backend
-  backend -->|"входы"| sched
+  backend -->|"зависимости"| sched
   sched -->|"отбор"| pub
   click access "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/bs_publish#L1463-L1498"
   click stage "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/models/concerns/staging_project.rb#L165-L183"
