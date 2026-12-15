@@ -1,20 +1,20 @@
 flowchart LR
-  pkg["Результат сборки<br/>Пакет учтён"]
-  full["Набор :full<br/>Вход для сборок"]
+  pkg["Собранный пакет<br/>Учтён планировщиком"]
+  full["Пакеты :full<br/>Зависимости для сборок"]
   next["Следующая сборка<br/>Пакет или образ"]
-  repo["Набор :repo<br/>Файлы для выдачи"]
-  publisher["bs_publish<br/>Сведение архитектур"]
+  repo["Пакеты :repo<br/>Файлы к публикации"]
+  publisher["bs_publish<br/>Объединение архитектур"]
   mirror["Репозиторий<br/>Сервер или зеркало"]
-  direct["Прямое чтение<br/>API результата"]
-  client["Получатель<br/>Загрузка файла"]
+  direct["Прямое чтение<br/>API сборки"]
+  client["Пользователь<br/>Скачивание файла"]
   pkg -->|"useforbuild"| full
   full -->|"зависимость"| next
   pkg -->|"publish"| repo
   repo -->|"событие"| publisher
-  publisher -->|"выдача"| mirror
-  mirror -->|"загрузка"| client
+  publisher -->|"синхронизация"| mirror
+  mirror -->|"скачивание"| client
   pkg -.->|"GET /build"| direct
-  direct -.->|"иное право"| client
+  direct -.->|"свои права"| client
   click pkg "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob.pm#L484-L525"
   click full "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildRepo.pm#L153-L199"
   click next "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSched/BuildJob/Package.pm#L73-L168"

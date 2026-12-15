@@ -1,108 +1,108 @@
 <?xml version='1.0' encoding='utf-8'?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="ReleaseDesign" targetNamespace="urn:obs:release:design:1">
-  <bpmn:process id="Release" name="Допуск версии дистрибутива" isExecutable="false">
-    <bpmn:documentation>Проект процесса. Шлюзы пропускают только положительно подтверждённое решение. Остановка означает завершение текущей попытки. Повторный запуск требует новой сверки.</bpmn:documentation>
+  <bpmn:process id="Release" name="Выпуск версии дистрибутива" isExecutable="false">
+    <bpmn:documentation>Проект процесса. Шлюзы пропускают дальше только подтверждённое положительное решение. Остановка завершает текущую попытку. Для повторного запуска нужна новая сверка.</bpmn:documentation>
     <bpmn:startEvent id="Start" name="Запрос">
-      <bpmn:documentation>Автор передаёт неизменяемый идентификатор изменения и список целевых архитектур.</bpmn:documentation>
+      <bpmn:documentation>Автор передаёт неизменяемый идентификатор изменения, например хеш коммита, и список целевых архитектур.</bpmn:documentation>
       <bpmn:outgoing>Flow_Start_Code</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:serviceTask id="Code" name="CI. Проверить входы и выполнить SAST">
-      <bpmn:documentation>Доверенный исполнитель фиксирует Git, опись подготовленных исходников и версию правил. Проверка охватывает исходники после раскрытия _link и обработки _service. Изменение дерева требует повторной проверки.</bpmn:documentation>
+    <bpmn:serviceTask id="Code" name="CI. Проверить код и выполнить SAST">
+      <bpmn:documentation>Доверенный агент CI записывает коммит Git, файл контрольных сумм развёрнутых исходных файлов и версию правил. Анализ покрывает исходный код после раскрытия _link и работы _service. Если исходный код изменился, проверку повторяют.</bpmn:documentation>
       <bpmn:incoming>Flow_Start_Code</bpmn:incoming>
       <bpmn:outgoing>Flow_Code_Review</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:userTask id="Review" name="Согласовать ревизию">
-      <bpmn:documentation>Назначенный рецензент проверяет область изменения, замечания и решение по проверяемой версии.</bpmn:documentation>
+      <bpmn:documentation>Назначенный рецензент проверяет, что затрагивает изменение, разбирает замечания и принимает решение по этой ревизии.</bpmn:documentation>
       <bpmn:incoming>Flow_Code_Review</bpmn:incoming>
       <bpmn:outgoing>Flow_Review_CodeOK</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="CodeOK" name="Входы приняты?" default="Flow_CodeOK_InputStop">
-      <bpmn:documentation>Должны совпасть неизменяемая ревизия, результаты обязательных проверок и все рецензии.</bpmn:documentation>
+    <bpmn:exclusiveGateway id="CodeOK" name="Код принят?" default="Flow_CodeOK_InputStop">
+      <bpmn:documentation>Обязательные проверки и все рецензии должны относиться к одной и той же неизменяемой ревизии.</bpmn:documentation>
       <bpmn:incoming>Flow_Review_CodeOK</bpmn:incoming>
       <bpmn:outgoing>Flow_CodeOK_Candidate</bpmn:outgoing>
       <bpmn:outgoing>Flow_CodeOK_InputStop</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="Candidate" name="OBS. Собрать RPM и ISO">
-      <bpmn:documentation>Изолированный проект собирает пакеты и образ. CI фиксирует конкретную попытку, фактические зависимости и полный журнал.</bpmn:documentation>
+      <bpmn:documentation>Закрытый проект OBS собирает пакеты и образ. CI записывает конкретное задание сборки, использованные сборочные зависимости и полный журнал сборки.</bpmn:documentation>
       <bpmn:incoming>Flow_CodeOK_Candidate</bpmn:incoming>
       <bpmn:outgoing>Flow_Candidate_Seal</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Seal" name="Подписать файлы и закрепить состав">
-      <bpmn:documentation>Служба подписи работает в закрытой зоне. После всех изменений загрузчик фиксирует опись с SHA-256, SBOM, подписями и метаданными. Связь со сборкой обязательна.</bpmn:documentation>
+    <bpmn:serviceTask id="Seal" name="Подписать файлы и записать состав">
+      <bpmn:documentation>Служба подписи работает внутри закрытого проекта. Когда файлы больше не меняются, загрузчик сохраняет файл контрольных сумм с SHA-256, SBOM, подписи и метаданные. Связь со сборкой записывается обязательно.</bpmn:documentation>
       <bpmn:incoming>Flow_Candidate_Seal</bpmn:incoming>
       <bpmn:outgoing>Flow_Seal_Replica</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:endEvent id="InputStop" name="Вернуть автору">
-      <bpmn:documentation>Выдача закрыта. Замена входов требует нового анализа.</bpmn:documentation>
+      <bpmn:documentation>Выпуска нет. Если изменить исходный код или зависимости, нужен новый анализ.</bpmn:documentation>
       <bpmn:incoming>Flow_CodeOK_InputStop</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="Replica" name="Сверить копии до выдачи">
-      <bpmn:documentation>Проверить закрытые копии по подписанной описи на всех путях выдачи. Недоступные или расходящиеся зеркала не включают в маршрут. Кандидат остаётся закрытым.</bpmn:documentation>
+    <bpmn:serviceTask id="Replica" name="Сверить зеркала до выпуска">
+      <bpmn:documentation>Закрытые копии на всех зеркалах сверяют с подписанным файлом контрольных сумм. Недоступные или расходящиеся зеркала пользователям не указывают. Кандидат в выпуск остаётся закрытым.</bpmn:documentation>
       <bpmn:incoming>Flow_Seal_Replica</bpmn:incoming>
       <bpmn:outgoing>Flow_Replica_Sca</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Sca" name="Проверить SBOM и состав пакетов">
-      <bpmn:documentation>Проверяют пакеты и библиотеки в закреплённых файлах. Охват, версия базы и выводы сохраняются раздельно.</bpmn:documentation>
+      <bpmn:documentation>Композиционный анализ проверяет пакеты и библиотеки в сохранённых файлах на известные уязвимости. Покрытие, версию базы уязвимостей и выводы сохраняют раздельно.</bpmn:documentation>
       <bpmn:incoming>Flow_Replica_Sca</bpmn:incoming>
       <bpmn:outgoing>Flow_Sca_Run</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Run" name="Установить ISO и проверить службы">
-      <bpmn:documentation>Тестовый стенд разворачивает тот же ISO. Испытатели сверяют состав ОС и результаты обязательных испытаний по профилю. DAST применяют к согласованным целям.</bpmn:documentation>
+      <bpmn:documentation>На тестовом стенде устанавливают тот же образ ISO. Испытатели сверяют состав ОС и результаты обязательных испытаний по профилю. DAST применяют к согласованным целям.</bpmn:documentation>
       <bpmn:incoming>Flow_Sca_Run</bpmn:incoming>
       <bpmn:outgoing>Flow_Run_Rule</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Rule" name="Сверить отчёты и политику">
-      <bpmn:documentation>Независимая служба связывает отчёты с входами и описью, проверяет их свежесть, полноту, подписи и применимость исключений. При истечении времени ожидания, ошибке или неполноте возвращает результат без допуска.</bpmn:documentation>
+    <bpmn:serviceTask id="Rule" name="Проверить отчёты и правила">
+      <bpmn:documentation>Служба решения о выпуске связывает отчёты с исходным кодом и файлом контрольных сумм, проверяет их свежесть, полноту, подписи и обоснованность исключений. Если время ожидания истекло, произошла ошибка или отчётов не хватает, она отказывает в выпуске.</bpmn:documentation>
       <bpmn:incoming>Flow_Run_Rule</bpmn:incoming>
       <bpmn:outgoing>Flow_Rule_Approved</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="Approved" name="Допуск выдан?" default="Flow_Approved_Reject">
-      <bpmn:documentation>Нужно подписанное одноразовое разрешение на хеш описи, канал и предыдущее поколение. Любой иной исход закрывает переход.</bpmn:documentation>
+    <bpmn:exclusiveGateway id="Approved" name="Выпуск разрешён?" default="Flow_Approved_Reject">
+      <bpmn:documentation>Нужно подписанное одноразовое разрешение на выпуск. В нём указаны хеш файла контрольных сумм, репозиторий выпуска и предыдущий номер версии. При любом другом исходе выпуска нет.</bpmn:documentation>
       <bpmn:incoming>Flow_Rule_Approved</bpmn:incoming>
       <bpmn:outgoing>Flow_Approved_Reject</bpmn:outgoing>
       <bpmn:outgoing>Flow_Approved_Swap</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:endEvent id="Reject" name="Без допуска">
-      <bpmn:documentation>До получения полного действующего решения активная версия сохраняется, если она ещё разрешена. Открыть разбор результата.</bpmn:documentation>
+    <bpmn:endEvent id="Reject" name="Отказ в выпуске">
+      <bpmn:documentation>Пока нет полного действующего решения, пользователи получают текущую версию, если разрешение на неё ещё действует. Начинают разбор результата.</bpmn:documentation>
       <bpmn:incoming>Flow_Approved_Reject</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="Swap" name="Атомарно сменить версию канала">
-      <bpmn:documentation>Служба выдачи повторно проверяет срок, отзыв, хеш, разрешение и ожидаемое поколение в одной операции. Фиксирует результат и расходование разрешения. При сбое сверяет журнал с наблюдаемым состоянием и при неопределённости закрывает выдачу.</bpmn:documentation>
+    <bpmn:serviceTask id="Swap" name="Атомарно выпустить новую версию">
+      <bpmn:documentation>Служба выпуска одной операцией ещё раз проверяет срок, отзыв, хеш, разрешение и ожидаемый номер версии. Она записывает результат и то, что разрешение использовано. При сбое служба сверяет журнал с фактическим состоянием, а если оно неясно, перестаёт отдавать файлы.</bpmn:documentation>
       <bpmn:incoming>Flow_Approved_Swap</bpmn:incoming>
       <bpmn:outgoing>Flow_Swap_Swapped</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Swapped" name="Смена подтверждена?" default="Flow_Swapped_CheckLog">
-      <bpmn:documentation>Ожидаемое поколение стало активным, операция присутствует в журнале. При неизвестном результате повторное переключение вслепую запрещено.</bpmn:documentation>
+      <bpmn:documentation>Ожидаемый номер версии стал текущим, операция есть в журнале. Если результат неизвестен, повторять смену версии вслепую нельзя.</bpmn:documentation>
       <bpmn:incoming>Flow_Swap_Swapped</bpmn:incoming>
       <bpmn:outgoing>Flow_Swapped_CheckLog</bpmn:outgoing>
       <bpmn:outgoing>Flow_Swapped_Client</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="CheckLog" name="Смена не подтверждена">
-      <bpmn:documentation>Проверить журнал переходов и состояние канала. При неопределённом состоянии закрыть выдачу до сверки и проверки доступных байтов клиентом.</bpmn:documentation>
+      <bpmn:documentation>Проверяют журнал смены версий и состояние репозитория выпуска. Если состояние неясно, файлы перестают отдавать, пока не пройдёт сверка и контрольный клиент не проверит доступные файлы.</bpmn:documentation>
       <bpmn:incoming>Flow_Swapped_CheckLog</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:serviceTask id="Client" name="Проверить скачанные файлы">
-      <bpmn:documentation>Независимый клиент проверяет фактическую выдачу, подписи, срок, поколение и SHA-256 по каждому зеркалу.</bpmn:documentation>
+      <bpmn:documentation>Независимый контрольный клиент скачивает файлы с каждого зеркала и проверяет подписи, срок, номер версии и SHA-256.</bpmn:documentation>
       <bpmn:incoming>Flow_Swapped_Client</bpmn:incoming>
       <bpmn:outgoing>Flow_Client_Same</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="Same" name="Выдача совпала?" default="Flow_Same_Stop">
-      <bpmn:documentation>Эталон сравнивают с полученными байтами и политикой для этого клиента. Неизвестный ответ требует приостановки.</bpmn:documentation>
+    <bpmn:exclusiveGateway id="Same" name="Файлы совпали?" default="Flow_Same_Stop">
+      <bpmn:documentation>Скачанные файлы сравнивают с эталоном и правилами для этого клиента. Если ответ неизвестен, выпуск приостанавливают.</bpmn:documentation>
       <bpmn:incoming>Flow_Client_Same</bpmn:incoming>
       <bpmn:outgoing>Flow_Same_Done</bpmn:outgoing>
       <bpmn:outgoing>Flow_Same_Stop</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Stop" name="Закрыть выдачу">
-      <bpmn:documentation>Изолировать точку раздачи, зарегистрировать инцидент, сообщить владельцу и проверить уже скачанные копии. Возврат требует нового решения.</bpmn:documentation>
+    <bpmn:serviceTask id="Stop" name="Закрыть доступ к файлам">
+      <bpmn:documentation>Отключают сервер или зеркало, с которого пользователи получали файлы, регистрируют инцидент, сообщают владельцу и проверяют уже скачанные копии. Чтобы вернуть версию, нужно новое решение о выпуске.</bpmn:documentation>
       <bpmn:incoming>Flow_Same_Stop</bpmn:incoming>
       <bpmn:outgoing>Flow_Stop_Incident</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:endEvent id="Incident" name="Инцидент зарегистрирован">
-      <bpmn:documentation>Сохранить улики расхождения и подготовить корректирующий выпуск. Автоматический откат здесь не предусмотрен.</bpmn:documentation>
+      <bpmn:documentation>Сохраняют доказательства расхождения и готовят исправляющий выпуск. Автоматический откат здесь не предусмотрен.</bpmn:documentation>
       <bpmn:incoming>Flow_Stop_Incident</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:endEvent id="Done" name="Выпуск подтверждён">
-      <bpmn:documentation>Журнал связывает выданное поколение, хеш описи, разрешение и независимое подтверждение. Последующий отзыв обрабатывается отдельно.</bpmn:documentation>
+      <bpmn:documentation>Журнал связывает выпущенную версию, хеш файла контрольных сумм, разрешение и независимое подтверждение. Отзыв версии, если он понадобится, обрабатывают отдельно.</bpmn:documentation>
       <bpmn:incoming>Flow_Same_Done</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_Start_Code" sourceRef="Start" targetRef="Code"/>

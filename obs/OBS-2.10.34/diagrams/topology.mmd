@@ -1,13 +1,13 @@
 flowchart LR
-  source["Сервер исходников<br/>Маршрутизация"]
+  source["bs_srcserver<br/>Маршрутизация"]
   one["Секция A<br/>bs_repserver"]
   two["Секция B<br/>bs_repserver"]
   local["Планировщики A<br/>Состояние секции A"]
   other["Планировщики B<br/>Состояние секции B"]
-  work["Распределение<br/>Очереди и ресурсы"]
-  x86["Рабочий узел<br/>Пример x86_64"]
-  pool["Доступный пул<br/>Возможности узлов"]
-  arm["Рабочий узел<br/>Пример aarch64"]
+  work["Диспетчер<br/>Очереди и ресурсы"]
+  x86["Сборочный узел<br/>Пример x86_64"]
+  pool["Свободные узлы<br/>Возможности узлов"]
+  arm["Сборочный узел<br/>Пример aarch64"]
   source -->|"проекты A"| one
   source -->|"проекты B"| two
   one -->|"данные A"| local
@@ -15,8 +15,8 @@ flowchart LR
   local -->|"задания"| work
   other -->|"задания"| work
   work -->|"подбор"| pool
-  pool -.->|"работа"| x86
-  pool -.->|"работа"| arm
+  pool -.->|"задание"| x86
+  pool -.->|"задание"| arm
   click source "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/DESIGN#L1-L32"
   click one "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Partition.pm#L26-L76"
   click two "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/backend/BSSrcServer/Partition.pm#L26-L76"

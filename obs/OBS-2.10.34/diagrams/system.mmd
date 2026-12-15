@@ -1,14 +1,14 @@
 flowchart LR
-  users["Разработчик<br/>osc и Web UI"]
+  users["Разработчик<br/>osc и веб-интерфейс"]
   api["Rails API<br/>Права и операции"]
   sql["База данных<br/>Участники и статусы"]
-  src["bs_srcserver<br/>Версии и маршруты"]
-  service["bs_service<br/>Подготовка исходников"]
-  repo["bs_repserver<br/>Секция репозиториев"]
+  src["bs_srcserver<br/>Ревизии и маршруты"]
+  service["bs_service<br/>Работа _service"]
+  repo["bs_repserver<br/>Сервер репозиториев"]
   sched["bs_sched<br/>Граф зависимостей"]
-  dispatcher["bs_dispatch<br/>Назначение работ"]
-  worker["bs_worker<br/>Исполнение build"]
-  publish["bs_publish<br/>Репозиторий выдачи"]
+  dispatcher["bs_dispatch<br/>Выбор сборочного узла"]
+  worker["bs_worker<br/>Сборочный узел"]
+  publish["bs_publish<br/>Публикатор"]
   client["Клиент обновлений<br/>Метаданные и файлы"]
   signer["Подпись пакетов<br/>bs_signer"]
   users -->|"команда"| api
@@ -20,7 +20,7 @@ flowchart LR
   sched -->|"очередь"| dispatcher
   dispatcher -->|"PUT"| worker
   sched -->|"publish"| publish
-  publish -->|"выдача"| client
+  publish -->|"загрузка"| client
   worker -->|"/putjob"| repo
   repo -.->|"подпись"| signer
   click api "https://github.com/openSUSE/open-build-service/blob/fa51210541b4710b6d48bd3d44b298aa49726652/src/api/app/controllers/application_controller.rb#L6-L51"
