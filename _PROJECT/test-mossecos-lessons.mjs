@@ -25,7 +25,7 @@ test('MosSecOS is visible in both catalogues and in the map', () => {
 
 test('MosSecOS has install notes, two decks, a browser lab and a teacher route', () => {
   const files = new Set(entry?.publicFiles || []);
-  for (const name of ['index.html','lecture-1.html','lecture-2.html','practice.html','stand.html','campus.html','reference.html','teachers.html','robots.txt','sitemap.xml','.htaccess']) {
+  for (const name of ['index.html','lecture-1.html','lecture-2.html','practice.html','guide.html','stand.html','campus.html','reference.html','teachers.html','robots.txt','sitemap.xml','.htaccess']) {
     assert.ok(files.has(name), name);
     const page = read(folder + '/' + name);
     if (!name.endsWith('.html')) continue;
@@ -85,7 +85,23 @@ test('The three worked examples provide their own movie, captions and presenter 
     assert.ok(page.includes('id="video-'+n+'"'));
   }
   assert.equal(page.split('class="project-open"').length,4);
-  assert.match(read(folder+'/lecture-1.html'), /class="with-next"/);
+  const first=read(folder+'/lecture-1.html');
+  const programme=JSON.parse(read(folder+'/_src/programme.json'));
+  const solo=JSON.parse(read(folder+'/_src/media.json'))['lecture-1'];
+  const choices=[...first.matchAll(/<a [^>]*data-play="([^"]+)"[^>]*>/g)];
+  assert.deepEqual(choices.map(m=>m[1]),['day','talks','solo']);
+  for(const [tag,mode] of choices){
+    const movie=mode==='solo'?solo:programme[mode];
+    const count={day:5,talks:2,solo:1}[mode];
+    const query=mode==='day'?'':'?play='+mode;
+    assert.ok(tag.includes('href="lecture-1.html'+query+'#movie"'),mode);
+    assert.ok(tag.includes('data-count="'+count+'"'),mode);
+    assert.ok(tag.includes('data-file="'+movie.url.split('/').pop()+'"'),mode);
+    assert.ok(tag.includes('data-digest="'+movie.sha256+'"'),mode);
+    assert.ok(tag.includes('data-bytes="'+movie.bytes+'"'),mode);
+    assert.ok(tag.includes('data-sub="'+movie.subtitles+'?v='),mode);
+    assert.ok(entry.publicFiles.includes(movie.subtitles),mode);
+  }
   assert.match(read(folder+'/stand.html'), /Показать 6 экранов/);
 });
 
@@ -109,4 +125,26 @@ test('Campus links to the exact image and sources and embeds the offline index',
   assert.match(kernel[3],/kernel-default-.*\.nosrc\.rpm$/);
   assert.match(kernel[5],/kernel-source-.*\.src\.rpm$/);
   assert.ok(page.includes('sha256sum '+d.iso.name));
+});
+
+test('Students can start with the Git question, review their progress and keep one report', () => {
+  const guide=read(folder+'/guide.html');
+  for(const name of ['index','practice','teachers']){
+    assert.ok(read(folder+'/'+name+'.html').includes('href="guide.html"'),name);
+  }
+  for(const id of ['warm','work1','work2','work3','grade','report']){
+    assert.ok(guide.includes('href="practice.html#'+id+'"'),id);
+  }
+  const lab=read(folder+'/practice.html');
+  assert.match(lab, /href="#warm"[^>]*>Начать с первого вопроса/);
+  assert.match(lab, /id="quiz-in"/);
+  assert.match(lab, /id="revisit"/);
+  assert.match(lab, /href="teachers.html#self-check"/);
+  assert.match(read(folder+'/teachers.html'), /<section [^>]*id="self-check">[^]*?<details><summary>Проверить ответы/);
+  assert.equal((lab.match(/<textarea /g)||[]).length,12);
+  assert.equal((lab.match(/data-check>/g)||[]).length,17);
+  const kit=JSON.parse(read(folder+'/_src/kit.json'));
+  assert.ok(guide.includes('data-media="'+kit.name+'" data-sha256="'+kit.hash+'"'));
+  assert.ok(entry.publicFiles.includes('assets/guide.css'));
+  assert.ok(read(folder+'/sitemap.xml').includes(url+'guide.html'));
 });

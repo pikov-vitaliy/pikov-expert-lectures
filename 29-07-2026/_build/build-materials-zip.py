@@ -148,7 +148,7 @@ def build() -> None:
             info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3
             info.external_attr = (stat.S_IFREG | 0o644) << 16
-            info.flag_bits |= 0x800
+            # Let zipfile flag non-ASCII names. Recent Python versions keep an explicit flag even for ASCII.
             archive.writestr(info, data, compresslevel=9)
 
     with zipfile.ZipFile(temporary, mode="r") as archive:

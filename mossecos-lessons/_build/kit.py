@@ -10,10 +10,17 @@ readme = """MosSecOS. Как собрать Linux и проверить его �
 Распакуйте архив целиком. Откройте index.html в Firefox или Microsoft Edge.
 Сохраните папки assets и notes рядом со страницами. Для заданий включите JavaScript.
 
+Для практикума откройте памятку guide.html или notes/12-guide.md.
+Начните с раздела «Перед началом» на странице practice.html и вопроса о Git.
+Если занимаетесь сами, ждать времени из расписания не нужно.
+Ответы с сайта не переносятся в распакованную копию. Работайте в одном месте.
+
 Для чтения в редакторе откройте README.md. Отдельный бланк отчёта лежит в notes/06-report.md.
 
 В лекциях выберите «Показать слайды» или «Читать конспект».
-На странице практикума сохраните ответы в файл перед закрытием браузера.
+После каждой работы сохраняйте копию отчёта. Если в имени файла есть draft,
+остались пропуски. Сдаётся один итоговый файл .md с тремя работами и расчётами
+хеша. Передайте его преподавателю согласованным способом.
 Не пишите в отчёте персональные данные, пароли и адреса рабочих систем.
 
 Задания можно выполнить без сети, без установки Linux и без доступа к серверам.
@@ -43,7 +50,7 @@ def offline(text):
 from html.parser import HTMLParser
 import base64
 
-# Only the fixed, generated HTML of these eight pages is parsed.
+# Only the fixed, generated HTML of the course pages is parsed.
 # Native Markdown generation keeps the archive reproducible with Python alone.
 class Part:
     def __init__(self,tag,attrs):
@@ -172,7 +179,7 @@ def lessons(files):
     def write(path,s):
         assert path not in files
         files[path]=clean(s).encode('utf-8')
-    pages={key:CoursePage(files[key+'.html'])for key in ('practice','stand','campus','reference','index','teachers')}
+    pages={key:CoursePage(files[key+'.html'])for key in ('practice','stand','campus','reference','index','teachers','guide')}
     plan=[
         ('00-plan','Расписание и порядок работы','index.html'),
         ('01-lecture','От требования до ISO','lecture-1.html'),
@@ -213,7 +220,8 @@ def lessons(files):
     put_asset('lesson.pcap',pc)
 
     plan.append(('11-demonstrations','Текст трёх разборов практических работ','practice.html'))
-    note(0,'''Все часы указаны по Москве. Распакуйте каталог целиком. Для трёх работ достаточно [тренажёра](../practice.html) и вложенных данных. Ответы можно записывать в [копию бланка](06-report.md) вместо браузера.
+    plan.append(('12-guide','Памятка слушателя. Три работы, один отчёт','guide.html'))
+    note(0,'''Если вы работаете самостоятельно, переходите к [заданиям](../practice.html#warm) в удобное время. См. [памятку слушателя](12-guide.md). Все часы указаны по Москве. Распакуйте каталог целиком. Для трёх работ достаточно [тренажёра](../practice.html) и вложенных данных. Ответы можно записывать в [копию бланка](06-report.md) вместо браузера.
 
 | Начало | Конец | Что делаем |
 |---|---|---|
@@ -330,13 +338,16 @@ def lessons(files):
         for t,line in zip(p['times'],p['slides']):
             demos.append('### '+stamp(t)+' · '+line['title']+'\n\n'+' '.join(line['paragraphs']))
     note(11,'\n\n'.join(demos))
+    note(12,sections('guide',['start','tasks','finish']))
 
     entries='\n'.join('- ['+title+'](notes/'+name+'.md) · [в браузере]('+page+')'for name,title,page in plan)
     write('README.md','''# MosSecOS. Комплект слушателя
 
 Виталий Пиков · Учебный день по безопасной разработке
 
-Откройте [index.html](index.html) в Edge или Firefox из распакованной папки. Утром следите за слайдами, после обеда откройте [практикум](practice.html). Работа идёт с сохранёнными данными. Обе лекции и все три упражнения доступны без сети.
+Откройте [index.html](index.html) в Edge или Firefox из распакованной папки. Обе лекции доступны без сети в виде слайдов и конспектов. Три работы можно выполнить по сохранённым данным.
+
+Для практикума откройте [памятку слушателя](guide.html) или её [текст](notes/12-guide.md). Начните с [вопроса о Git](practice.html#warm). Если работаете самостоятельно, ждать времени из расписания не нужно. Сайт и распакованная копия хранят ответы отдельно. После каждой работы сохраняйте копию отчёта.
 
 Если удобнее читать в редакторе, откройте [расписание](notes/00-plan.md), затем сохраните отдельную копию [бланка отчёта](notes/06-report.md) рядом с ним. В тренажёре можно получить отчёт по введённым ответам автоматически. Выберите один способ. Проверьте содержимое своего файла перед отправкой.
 
@@ -367,7 +378,7 @@ def lessons(files):
     intro=('<section id="files" class="block paper"><div class="wrap">'
            '<div class="eyebrow">Материалы без интернета</div><h2>Комплект слушателя</h2>'
            '<p class="lead">Откройте <a href="practice.html">практикум</a> в браузере или работайте с файлами Markdown в папке <code>notes</code>. '
-           'Список примеров и краткая инструкция есть в <a href="README.md">README.md</a>.</p>'
+           'Начните с <a href="guide.html">памятки слушателя</a>. Список примеров есть в <a href="README.md">README.md</a>.</p>'
            '<div class="grid2 up"><div class="card flow"><h3>Тексты и бланк</h3><ol>'+links+
            '</ol></div><div class="card flow"><h3>Исходные данные</h3><ul>'
            '<li><a href="assets/lab/label.txt">Фрагмент перевода Writer</a></li>'
@@ -395,7 +406,7 @@ def build():
         f = base / path
         assert base in f.resolve().parents and f.resolve()==f and f.is_file()
         files[name] = offline(f.read_text('utf-8')) if path.suffix=='.html' else f.read_bytes()
-    assert sum(x.endswith('.html') for x in files)==8
+    assert sum(x.endswith('.html') for x in files)==9
     lessons(files)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w') as z:

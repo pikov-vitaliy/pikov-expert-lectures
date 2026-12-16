@@ -1,4 +1,4 @@
-"""Generate the eight public pages from the selected course materials."""
+"""Generate the public pages from the selected course materials."""
 import json,re,html,sys,hashlib
 from pathlib import Path
 from urllib.parse import urlparse
@@ -40,6 +40,7 @@ pages={
  'stand':('Как устроена MosSecOS','От VS Code и Git до RPM, ISO и виртуальной машины. Конфигурация учебного стенда, реальные измерения и назначение каждой проверки.'),
  'lecture-1':('От требования до ISO','Первая лекция. Как провести правку через Git, Jenkins и локальную Open Build Service. Проверки Semgrep, Trivy и Dependency-Track на примере MosSecOS.'),
  'lecture-2':('Что проверять после сборки','Вторая лекция. Модульные, интеграционные и функциональные проверки, установка с ISO. Где в конвейере могут пригодиться DAST и фаззинг.'),
+ 'guide':('Три работы, один отчёт','Памятка слушателя. Где открыть задания, как проверить правку в Writer, сверить образ и сдать один отчёт по трём работам.'),
  'practice':('Практикум по безопасной разработке','Три занятия в браузере. Правка в Writer, проверка состава и обоснованное решение о выпуске по сохранённым данным MosSecOS.'),
  'campus':('Установка MosSecOS Campus','Учебная сборка MosSecOS для самостоятельной работы. Подготовка виртуальной машины, проверка образа, установка и упражнения без сети.'),
  'reference':('Словарь и источники','Термины сборки Linux и безопасной разработки, версии инструментов, материалы к занятиям и ответы на вопросы.'),
@@ -59,7 +60,7 @@ def page(name,body):
  schema={'@context':'https://schema.org','@type':'Course' if name=='index' else 'LearningResource','name':title,'url':canonical,'description':desc,'inLanguage':'ru','image':domain+'assets/cover.webp','author':{'@type':'Person','name':'Виталий Александрович Пиков','url':'https://pikov.expert/'},'provider':{'@type':'Person','name':'Пиков Виталий Александрович','url':'https://pikov.expert/'}}
  if name=='index':schema['timeRequired']='PT7H30M'
  if name.startswith('lecture'):schema['learningResourceType']='Лекция'
- css=''.join(f'<link rel="stylesheet" href="{versioned("assets/"+s+".css")}">' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else []))
+ css=''.join(f'<link rel="stylesheet" href="{versioned("assets/"+s+".css")}">' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else [])+(['guide'] if name=='guide' else []))
  scripts=''.join(f'<script defer src="{versioned("assets/"+s+".js")}"></script>' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else []))
  def installicons(doc):return re.sub(r'\{\{icon:([a-z]+)\}\}',lambda m:icon(m[1]),doc)
  body=installicons(body)
@@ -446,7 +447,7 @@ def practice():
  samplehash=runs['sample_sha256'],sample=base64.b64encode(sample).decode('ascii'),rubric=rubric())
  for n in (1,2,3):vals['video'+str(n)]=practice_movie(n)
  for k,v in vals.items():p=p.replace('{{'+k+'}}',v)
- return intro('Три работы &nbsp; / &nbsp; 270 минут','От изменения в Writer до решения о выпуске','Вы измените строку, выясните, почему первая проверка остановила правку до сборки, сверите образ с описью и вернёте результат автору. Для работы достаточно браузера.','<div class="actions">'+a('#work1','К первой работе','btn','next')+a('#report','К своему отчёту','btn outline','download')+'</div>')+expand(p)
+ return intro('Три работы &nbsp; / &nbsp; 270 минут','От изменения в Writer до решения о выпуске','Вы измените строку, выясните, почему первая проверка остановила правку до сборки, сверите образ с описью и вернёте результат автору. Для работы достаточно браузера.','<div class="actions">'+a('#warm','Начать с первого вопроса','btn','next')+a('guide.html','Памятка слушателя','btn outline','book')+a('#report','К своему отчёту','btn outline','download')+'</div>')+expand(p)
 
 
 def reference():
@@ -597,6 +598,7 @@ if __name__=='__main__':
  out('index.html',page('index',index(kitbutton())))
  for n in (1,2):out(f'lecture-{n}.html',page(f'lecture-{n}',lecture(n)))
  out('stand.html',page('stand',stand()))
+ out('guide.html',page('guide',text('guide.html').replace('{{topzip}}',kitbutton(True))))
  out('practice.html',page('practice',practice()))
  out('reference.html',page('reference',reference()))
  out('teachers.html',page('teachers',teachers()))
