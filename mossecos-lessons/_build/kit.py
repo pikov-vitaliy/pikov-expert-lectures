@@ -26,6 +26,9 @@ https://mossecos-lessons.pikov.expert/
 """
 
 def offline(text):
+    text = re.sub(r'(assets/[a-z]+\.(?:css|js))\?v=[0-9a-f]{12}',r'\1',text)
+    text = text.replace('lecture-1.html?play=solo#movie','lecture-1.html').replace('lecture-1.html#movie','lecture-1.html')
+    text = text.replace('Смотреть все 5 подряд','Открыть первую лекцию')
     for tag in ('analytics', 'film', 'practice-movie', 'distribution', 'download'):
         text = re.sub('<!-- '+tag+' begin -->.*?<!-- '+tag+' end -->', '', text, flags=re.S)
     for tag in ('movie-link', 'film-link'):

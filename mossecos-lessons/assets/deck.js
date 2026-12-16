@@ -61,5 +61,8 @@ if(v){
 function fromLink(){
  let n=location.hash.match(/^#slide-(\d+)$/);if(n)go(+n[1]-1);
 }
-go(0);fromLink();window.addEventListener('hashchange',fromLink);
+const firstSlide=Number(new URLSearchParams(location.search).get('slide'));
+const fromFilm=location.hash==='#slides'&&Number.isInteger(firstSlide)&&firstSlide>=1&&firstSlide<=slides.length;
+go(fromFilm?firstSlide-1:0,fromFilm);
+fromLink();window.addEventListener('hashchange',fromLink);
 })();
