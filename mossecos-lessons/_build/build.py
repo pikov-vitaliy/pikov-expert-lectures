@@ -1,5 +1,5 @@
 """Generate the eight public pages from the selected course materials."""
-import json,re,html,sys
+import json,re,html,sys,hashlib
 from pathlib import Path
 from urllib.parse import urlparse
 from html import escape as E
@@ -48,6 +48,9 @@ nav=[('index.html#day','Программа'),('stand.html','Стенд'),('index
 brand='<a class="brand" href="index.html" aria-label="MosSecOS. К началу"><img src="assets/mark.svg" width="43" height="43" alt=""><b>MosSecOS</b></a>'
 def a(h,t,cl='',end=''):return f'<a href="{E(h)}" class="{cl}">{t}{icon(end) if end else ""}</a>'
 def link(h,t):return a(h,E(t),'textlink','link' if h.startswith('https') else 'next')
+def versioned(path):
+ return path+'?v='+hashlib.sha256((ROOT/path).read_text('utf-8').encode()).hexdigest()[:12]
+
 def page(name,body):
  title,desc=pages[name]
  t=E(title)+' · MosSecOS · Виталий Пиков'
@@ -56,8 +59,8 @@ def page(name,body):
  schema={'@context':'https://schema.org','@type':'Course' if name=='index' else 'LearningResource','name':title,'url':canonical,'description':desc,'inLanguage':'ru','image':domain+'assets/cover.webp','author':{'@type':'Person','name':'Виталий Александрович Пиков','url':'https://pikov.expert/'},'provider':{'@type':'Person','name':'Пиков Виталий Александрович','url':'https://pikov.expert/'}}
  if name=='index':schema['timeRequired']='PT7H30M'
  if name.startswith('lecture'):schema['learningResourceType']='Лекция'
- css=''.join(f'<link rel="stylesheet" href="assets/{s}.css">' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else []))
- scripts=''.join(f'<script defer src="assets/{s}.js"></script>' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else []))
+ css=''.join(f'<link rel="stylesheet" href="{versioned("assets/"+s+".css")}">' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else []))
+ scripts=''.join(f'<script defer src="{versioned("assets/"+s+".js")}"></script>' for s in ['site']+(['deck'] if name.startswith('lecture') else [])+(['lab'] if name=='practice' else []))
  def installicons(doc):return re.sub(r'\{\{icon:([a-z]+)\}\}',lambda m:icon(m[1]),doc)
  body=installicons(body)
  if re.search(r'\{\{[a-z]',body):raise ValueError(re.findall(r'\{\{[^}]*\}\}',body)[:5])
@@ -258,7 +261,44 @@ def render_draft(num):
  return '<!doctype html><html lang="ru"><meta charset="utf-8"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/deck.css"><style>body{width:1280px;height:720px;overflow:hidden}.canvas:not(.active){display:none}</style><title>MosSecOS</title><body>'+deck_html(num)+'</body></html>'
 
 def timecode(t):
- t=int(t+.5);return f'{t//60}:{t%60:02}'
+ t=int(t+.5);return f'{t//3600}:{t//60%60:02}:{t%60:02}' if t>=3600 else f'{t//60}:{t%60:02}'
+def practice_track(n,film):
+ key='practical-'+str(n)
+ title='Практика '+str(n)+' · '+film['title']
+ question=['Что доказывает проверка кода до сборки?','Как связать наблюдение в Writer с конкретным образом?','Какие сведения вы перенесёте в задачу разработчику?'][n-1]
+ return (key,film,film['slides'],title,question)
+
+def direct_address(label,movie):
+ return f'<p><b>{E(label)}</b><br><code>{domain}{E(movie["url"])}</code></p>'
+
+def no_script(num,media):
+ direct=[]
+ if num==1:
+  combined=load('programme.json')
+  direct.extend([direct_address('Все 5 подряд',combined['day']),direct_address('Обе лекции',combined['talks'])])
+  direct.extend(direct_address(f'Лекция {n}',media['lecture-'+str(n)]) for n in (1,2))
+  direct.extend(direct_address(f'Практика {n}',m) for n,m in enumerate(load('practicals.json').values(),1))
+ else:direct.append(direct_address('Лекция 2',media['lecture-2']))
+ return '<noscript><div class="direct-video">Чтобы смотреть без JavaScript, скопируйте адрес нужного видео в строку браузера.'+''.join(direct)+'</div></noscript>'
+
+def programme(media,practice):
+ combined=load('programme.json')
+ singles=[media['lecture-1'],media['lecture-2']]+[practice['practical-'+str(i)] for i in range(1,4)]
+ label=['Лекция 1','Лекция 2','Практика 1','Практика 2','Практика 3']
+ nav=[];jump=[]
+ for key,length,name,suffix in [('day',5,'Все 5 подряд',''),('talks',2,'Обе лекции','?play=talks'),('solo',1,'Только лекция 1','?play=solo')]:
+  f=combined[key] if length>1 else singles[0]
+  assert re.fullmatch(r'media/mossecos-[a-z0-9-]+[.]mp4',f['url'])
+  assert re.fullmatch('[a-f0-9]{64}',f['sha256']) and f['sha256'][:12] in f['url']
+  assert re.fullmatch('assets/[a-z0-9-]+[.]ru[.]vtt',f['subtitles'])
+  assert abs(sum(m['duration'] for m in singles[:length])-f['duration'])<.0001
+  nav.append(f'''<a href="lecture-1.html{suffix}#movie" data-play="{key}" data-count="{length}" data-file="{f['url'][6:]}" data-bytes="{f['bytes']}" data-digest="{f['sha256']}" data-sub="{versioned(f['subtitles'])}"><b>{name}</b><span>{timecode(f['duration'])}</span></a>''')
+ for i,part in enumerate(label):
+  start=sum(round(x['duration']*1000) for x in singles[:i])/1000
+  jump.append(f'''<button type="button" data-chapter="{i}"><span>{timecode(start)}</span> {part}</button>''')
+ return (f'''<nav class="play-choices" aria-label="Что воспроизвести">{''.join(nav)}</nav>''',
+ f'''<div class="play-jumps" role="group" aria-label="Перейти к разделу видео">{''.join(jump)}</div>''')
+
 def companion(items):
  assert items
  tracks=[]
@@ -271,14 +311,10 @@ def companion(items):
    starts=movie['phrases'][i]
    assert len(starts)==len(r['paragraphs'])>0 and starts[0]==movie['times'][i]
    texts.append([r['title'],r['paragraphs'],starts])
-  tracks.append(dict(label=topic,name=name,film=movie['url'].split('/')[-1],words=texts,seconds=movie['duration'],cc=movie['subtitles'],question=finish))
+  tracks.append(dict(label=topic,name=name,film=movie['url'].split('/')[-1],words=texts,seconds=movie['duration'],cc=versioned(movie['subtitles']),question=finish))
  packed=json.dumps(tracks,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
- choice=''
- if len(tracks)==2:
-  dur=round(sum(f['seconds'] for f in tracks)/60)
-  choice=f'''<label class="queue-label"><input type="checkbox" class="with-next"> Обе лекции подряд · {dur//60} ч {dur%60} мин без перерыва</label>'''
  return f'''<div class="projection" hidden>
- <div class="projection-open"><button type="button" class="project-open">{icon('link')} Открыть видео в отдельном окне</button>{choice}</div>
+ <div class="projection-open"><button type="button" class="project-open">{icon('link')} Открыть видео в отдельном окне</button></div>
  <p class="pop-hint">Перенесите окно на второй монитор. В нём останутся видео и слайды, а здесь можно будет следить за текстом.</p>
  <p class="pop-help" role="status" hidden></p>
  <div class="speaker" hidden>
@@ -303,6 +339,8 @@ def show_lecture(num,media):
   label='Лекция '+str(k)+' · '+pages[nm][0]
   q='Образ собрался. Каких доказательств ещё не хватает для выпуска?' if k==1 else 'Какой тест вы добавите первым и что он позволит проверить?'
   items.append((nm,media[nm],load(nm+'.json'),label,q))
+ if num==1:
+  for i,film in enumerate(load('practicals.json').values(),1):items.append(practice_track(i,film))
  return companion(items)
 
 def lecture(num):
@@ -311,17 +349,18 @@ def lecture(num):
  media=load('media.json') if (SRC/'media.json').is_file() else {}
  signal=media.get(name)
  count=len(ss)
- pre,opening,follow,fname=('09:30–11:00','Возьмите надпись из меню «Сервис». Где искать доказательство, что её получил каждый новый пользователь? Начнём с экрана Writer, вернёмся к требованию и пройдём через Git, Jenkins и OBS.','Перейти ко второй лекции','lecture-2.html') if num==1 else ('11:10–12:40','Вчера тест прошёл, сегодня пользователь открыл старое меню. Разберём, какие наблюдения связывают функцию, пакет и запущенную машину. Обсудим, где в этой цепочке нужны DAST и фаззинг.','Перейти к практикуму','practice.html')
+ pre,opening,follow,fname=('09:30–11:00','Возьмите надпись из меню «Сервис». Где искать доказательство, что её получил каждый новый пользователь? Начнём с экрана Writer, вернёмся к требованию и пройдём через Git, Jenkins и OBS.','Проверки после сборки','lecture-2.html') if num==1 else ('11:10–12:40','Вчера тест прошёл, сегодня пользователь открыл старое меню. Разберём, какие наблюдения связывают функцию, пакет и запущенную машину. Обсудим, где в этой цепочке нужны DAST и фаззинг.','Перейти к практикуму','practice.html')
  deck=deck_html(num)
  cues=signal['times'] if signal else None
  if cues:assert len(cues)==len(ss) and cues[0]==0 and all(x<y for x,y in zip(cues,cues[1:]))
  film=''
  if signal:
-  vid=domain+signal['url'];vtt=signal['subtitles']
+  options,jumps=programme(media,load('practicals.json')) if num==1 else ('','')
+  vtt=signal['subtitles']
   assert re.fullmatch(r'media/mossecos-0[12]-[a-f0-9]{12}\.mp4',signal['url'])
   attrs='data-media="'+signal['url'][6:]+'" data-sha256="'+signal['sha256']+'"'
-  film=f'''<!-- film begin --><div id="movie" class="movie"><video controls preload="metadata" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(t)}. Лекция с голосом Виталия Пикова"><track src="{vtt}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{timecode(signal['duration'])} &nbsp;·&nbsp; Видео 1080p</b><noscript>Адрес видео <code>{vid}</code></noscript><a {attrs} download>{icon("download")} Скачать MP4 · {round(signal['bytes']/1048576)} МиБ</a><a href="{vtt}" download>Субтитры</a><button type="button" class="textlink" id="to-slides">К слайду на этой минуте {icon('next')}</button></div>{show_lecture(num,media)}</div><!-- film end -->'''
- head=intro(f'Лекция 0{num} &nbsp; / &nbsp; {pre} мск',t,opening,'<div class="actions">'+(('<!-- movie-link -->'+a('#movie','Смотреть лекцию','btn','play')+'<!-- /movie-link -->') if film else '')+a('#slides','Показать слайды','btn outline' if film else 'btn','full')+a('#text','Читать конспект','btn outline','book')+'</div>')
+  film=f'''<!-- film begin --><div id="movie" class="movie">{options}<video controls preload="metadata" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(t)}. Лекция с голосом Виталия Пикова"><track src="{versioned(vtt)}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{timecode(signal['duration'])} &nbsp;·&nbsp; Видео 1080p</b>{no_script(num,media)}<a {attrs} download>{icon("download")} Скачать MP4 · {round(signal['bytes']/1048576)} МиБ</a><a href="{versioned(vtt)}" download>Субтитры</a><button type="button" class="textlink" id="to-slides">К слайду на этой минуте {icon('next')}</button></div>{show_lecture(num,media)}{jumps}</div><!-- film end -->'''
+ head=intro(f'Лекция 0{num} &nbsp; / &nbsp; {pre} мск',t,opening,'<div class="actions">'+(('<!-- movie-link -->'+a('#movie','Выбрать видео' if num==1 else 'Смотреть лекцию','btn','play')+'<!-- /movie-link -->') if film else '')+a('#slides','Показать слайды','btn outline' if film else 'btn','full')+a('#text','Читать конспект','btn outline','book')+'</div>')
  ch=[s for s in ss if s['id']==1 or ss[s['id']-2]['chapter']!=s['chapter']]
  if len(ch)!=7:raise ValueError('chapters')
  jumps='';options='';notes='';links=''
@@ -375,11 +414,11 @@ def practice_movie(n):
  key='practical-'+str(n)
  films=load('practicals.json')
  film=films[key]
- title='Практика '+str(n)+' · '+film['title']
+ row=practice_track(n,film)
+ title=row[3]
  attrs=f'data-media="{film["url"][6:]}" data-sha256="{film["sha256"]}"'
- question=['Что доказывает проверка кода до сборки?','Как связать наблюдение в Writer с конкретным образом?','Какие сведения вы перенесёте в задачу разработчику?'][n-1]
- console=companion([(key,film,film['slides'],title,question)])
- return f'''<!-- practice-movie begin --><div class="practice-video"><div class="movie" id="video-{n}"><video controls preload="none" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(title)}"><track src="{film['subtitles']}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{E(film['title'])} · {timecode(film['duration'])}</b><a {attrs} download>{icon("download")} Скачать MP4 · {round(film['bytes']/1048576)} МиБ</a><a href="{film['subtitles']}" download>Субтитры</a></div>{console}</div></div><!-- practice-movie end -->'''
+ console=companion([row])
+ return f'''<!-- practice-movie begin --><div class="practice-video"><div class="movie" id="video-{n}"><video controls preload="none" playsinline poster="assets/cover.webp" {attrs} aria-label="{E(title)}"><track src="{versioned(film['subtitles'])}" kind="subtitles" label="Русский" srclang="ru"></video><div class="movie-info"><b>{E(film['title'])} · {timecode(film['duration'])}</b><a {attrs} download>{icon("download")} Скачать MP4 · {round(film['bytes']/1048576)} МиБ</a><a href="{versioned(film['subtitles'])}" download>Субтитры</a><noscript><div class="direct-video">Скопируйте адрес в строку браузера.{direct_address(title,film)}</div></noscript></div>{console}</div></div><!-- practice-movie end -->'''
 def practice():
  import base64,hashlib
  p=text('practice.html')

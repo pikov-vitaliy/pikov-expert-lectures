@@ -2,14 +2,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const root=document.documentElement;
-// Media objects are versioned separately from the deployable course pages.
-for(const node of $$('video[data-media],a[data-media]')){
- const name=node.dataset.media, hash=node.dataset.sha256;
- if(!/^[a-f0-9]{64}$/.test(hash)||!/^mossecos-[a-z0-9._-]+\.(mp4|zip|iso|json|txt|sha256)$/.test(name))continue;
- const url=new URL('/media/'+name,'https://mossecos-lessons.pikov.expert/');
- if(node.tagName==='VIDEO')node.src=url.href;
- else node.href=url.href;
-}
 const theme=$('#mode'), burger=$('#burger'), nav=$('#links');
 function label(){
  const next=root.dataset.mode==='dark'?'светлую':'тёмную';
@@ -196,10 +188,88 @@ addEventListener('hashchange',chooseHash);chooseHash();
 })();
 (()=>{
 'use strict';
+const $$=s=>[...document.querySelectorAll(s)];
+// Set the media once before assigning src. One timeline keeps fullscreen and audio across all chapters.
+const programmes=new WeakMap();
+function prepareProgramme(film){
+ const choices=[...film.querySelectorAll('.play-choices a')];
+ const wanted=new URLSearchParams(location.search).get('play');
+ const selected=choices.find(a=>a.dataset.play===wanted)||choices[0];
+ const {file,digest,sub,bytes,count}=selected.dataset;
+ const tracks=JSON.parse(film.querySelector('.speaker-data').textContent).slice(0,Number(count));
+ const main=film.querySelector('video'), info=film.querySelector('.movie-info');
+ const download=info.querySelector('a[data-media]'), text=info.querySelector('a[href*=".vtt"]');
+ const label=selected.querySelector('b').textContent, duration=selected.querySelector('span').textContent;
+ selected.setAttribute('aria-current','true');
+ for(const item of [main,download]){
+  item.dataset.media=file;
+  item.dataset.sha256=digest;
+ }
+ main.setAttribute('aria-label','MosSecOS. '+label+' · '+duration);
+ main.querySelector('track').src=text.href=sub;
+ info.querySelector('b').textContent=duration+' · Видео 1080p';
+ download.lastChild.textContent=' Скачать MP4 · '+Math.round(+bytes/1048576)+' МиБ';
+ const times=[],words=[];
+ let millis=0;
+ for(const [index,track] of tracks.entries()){
+  const start=millis/1000;
+  times.push(start);
+  for(const [i,[heading,lines,starts]] of track.words.entries()){
+   words.push([heading,lines,starts.map(t=>start+t),index,i]);
+  }
+  millis+=Math.round(track.seconds*1000);
+ }
+ programmes.set(main,{tracks,part:{label,words,seconds:millis/1000,film:file,cc:sub,question:tracks.at(-1).question}});
+ const jumps=film.querySelector('.play-jumps'),buttons=[...jumps.querySelectorAll('button')];
+ const slideLink=film.querySelector('#to-slides'),caption=slideLink.firstChild.nodeValue;
+ const sectionAt=t=>indexAt(times,t,x=>x);
+ jumps.hidden=tracks.length===1;
+ for(const [i,button] of buttons.entries()){
+  if(i>=times.length){button.hidden=true;continue}
+  button.addEventListener('click',()=>{
+   const at=times[i]+.025;
+   if(!main.dispatchEvent(new CustomEvent('mos-seek',{detail:at,cancelable:true})))return;
+   main.currentTime=at;
+   main.scrollIntoView({block:'center',behavior:'instant'});
+   main.play().catch(()=>main.focus({preventScroll:true}));
+  });
+ }
+ let active=-1;
+ function mark(t){
+  const at=sectionAt(t);
+  if(active===at)return;
+  if(active>=0)buttons[active].removeAttribute('aria-current');
+  buttons[at].setAttribute('aria-current','true');active=at;
+  slideLink.firstChild.nodeValue=at>=2?'К заданию '+(at-1)+' ':caption;
+ }
+ main.addEventListener('timeupdate',()=>mark(main.currentTime));
+ main.addEventListener('mos-time',ev=>mark(ev.detail));
+ mark(0);
+ // Slides on this page refer only to lecture 1. Follow the selected chapter when leaving the player.
+ slideLink.addEventListener('click',ev=>{
+  const t=main.currentTime, at=sectionAt(t);
+  if(at===0)return;
+  ev.stopImmediatePropagation();main.pause();
+  const id=indexAt(tracks[at].words,t-times[at],x=>x[2][0]);
+  location.assign(at===1?'lecture-2.html?slide='+(id+1)+'#slides':'practice.html#work'+(at-1));
+ },true);
+}
+for(const film of $$('.movie'))if(film.querySelector('.play-choices'))prepareProgramme(film);
+
+// Media objects are versioned separately from the deployable course pages.
+for(const node of $$('video[data-media],a[data-media]')){
+ const name=node.dataset.media, hash=node.dataset.sha256;
+ if(!/^[a-f0-9]{64}$/.test(hash)||!/^mossecos-[a-z0-9._-]+\.(mp4|zip|iso|json|txt|sha256)$/.test(name))continue;
+ const url=new URL('/media/'+name,'https://mossecos-lessons.pikov.expert/');
+ if(node.tagName==='VIDEO')node.src=url.href;
+ else node.href=url.href;
+}
 let live=null;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function clock(t){
- const s=Math.max(0,Math.floor(t||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const s=Math.max(0,Math.floor(t||0));
+ const mins=Math.floor(s/60), secs=String(s%60).padStart(2,'0');
+ return mins<60?mins+':'+secs:Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0')+':'+secs;
 }
 function indexAt(list,t,at){
  let lo=0,hi=list.length;
@@ -221,8 +291,8 @@ for(const film of document.querySelectorAll('.movie')){
  if(!main||!wrap||!main.src)continue;
  const q=sel=>wrap.querySelector(sel);
  const card=q('.speaker'),launch=q('.projection-open'),hint=q('.pop-hint'),warn=q('.pop-help'),info=film.querySelector('.movie-info');
- const both=q('.with-next'),opener=q('.project-open');
- const tracks=JSON.parse(q('.speaker-data').textContent);
+ const opener=q('.project-open'), programme=programmes.get(main);
+ const tracks=programme?.tracks||JSON.parse(q('.speaker-data').textContent);
  const canvas=q('.speaker-view'),drawing=canvas.getContext('2d',{alpha:false});
  const seek=q('.speaker-time'),elapsed=q('.speaker-at'),play=q('.show-play'),prev=q('.show-prev'),next=q('.show-next');
  const pos=q('.speech-pos'),title=q('.speech-title'),paras=q('.speech-sentences'),extra=q('.speech-extra'),state=q('.speaker-state');
@@ -237,7 +307,7 @@ for(const film of document.querySelectorAll('.movie')){
   if(!child||child.closed){showMsg('Браузер заблокировал второе окно. Разрешите всплывающие окна для этой страницы или продолжайте смотреть здесь.');return}
   let doc;
   try{doc=child.document;child.opener=null}catch{try{child.close()}catch{}showMsg('Не удалось подготовить второе окно. Продолжайте смотреть здесь.');return}
-  const queue=both?.checked?tracks:tracks.slice(0,1);
+  const part=programme?.part||tracks[0];
   const oldTime=main.ended?0:main.currentTime,wasPlaying=!main.paused&&!main.ended;
   let playingRate=main.playbackRate,volume=main.volume,muted=main.muted,cc=main.textTracks[0]?.mode==='showing';
   const make=(tag,cn,parent=doc.body,t='')=>{const el=doc.createElement(tag);el.className=cn;el.textContent=t;parent.appendChild(el);return el};
@@ -251,7 +321,7 @@ for(const film of document.querySelectorAll('.movie')){
   const logo=make('img','',finish);logo.src=new URL('assets/mark.svg',document.baseURI).href;logo.alt='MosSecOS';
   make('div','only-word',finish,'Вопрос для обсуждения');const question=make('h1','',finish);
   const notice=make('div','only-notice',stage);notice.setAttribute('role','status');notice.hidden=true;
-  let current=0,slide=-1,sentence=-1,time=oldTime,part=queue[0],running=true,done=false,closing=false,failed=false,expected=0,drag=false,waiting=false,rev=0;
+  let slide=-1,sentence=-1,time=oldTime,running=true,done=false,closing=false,failed=false,expected=0,drag=false,waiting=false,rev=0;
   let dispose=()=>{},timer=0,hideTimer=0,stallTimer=0;
   const focus=()=>{try{if(!child.closed)child.focus()}catch{}};
   const rendering=()=>{if(video.readyState>=2&&drawing){try{drawing.drawImage(video,0,0,canvas.width,canvas.height)}catch{}}};
@@ -291,13 +361,15 @@ for(const film of document.querySelectorAll('.movie')){
    const word=part.words[id],j=indexAt(word[2],sec,z=>z);
    if(id!==slide||force){
     slide=id;
-    title.textContent=word[0];pos.textContent='Слайд '+(id+1)+' из '+part.words.length;
-    canvas.setAttribute('aria-label','Слайд '+(id+1)+'. '+word[0]);
+    const chapter=word[3]??0, section=tracks[chapter], number=(word[4]??id)+1;
+    q('.speech-name').textContent=section.label;
+    title.textContent=word[0];pos.textContent='Слайд '+number+' из '+section.words.length;
+    canvas.setAttribute('aria-label','Слайд '+number+'. '+word[0]);
     paras.replaceChildren(...word[1].map((s,k)=>{const a=document.createElement('span');a.textContent=s+(k<word[1].length-1?' ':'');return a}));
-    prev.disabled=current===0&&id===0;next.disabled=current===queue.length-1&&id===part.words.length-1;
-    q('.show-return').textContent=current?'Перейти ко второй лекции':'Вернуть на страницу';
-    extra.textContent=done?part.question:id+1<part.words.length?'Далее · '+part.words[id+1][0]:current+1<queue.length?'Следом · '+queue[current+1].label:'Для обсуждения · '+part.question;
-    if(film.id==='movie'&&current===0)main.dispatchEvent(new CustomEvent('mos-slide',{detail:id}));
+    prev.disabled=id===0;next.disabled=id===part.words.length-1;
+    extra.textContent=done?part.question:id+1<part.words.length?'Далее · '+part.words[id+1][0]:'Для обсуждения · '+part.question;
+    if(film.id==='movie'&&chapter===0)main.dispatchEvent(new CustomEvent('mos-slide',{detail:id}));
+    if(programme)main.dispatchEvent(new CustomEvent('mos-time',{detail:sec}));
     sentence=-1;
    }
    if(sentence!==j){
@@ -326,8 +398,8 @@ for(const film of document.querySelectorAll('.movie')){
     else fail()
    }});
   }
-  function load(index,start,autoplay){
-   dispose();rev++;stopBuffer();current=index;part=queue[current];
+  function load(start,autoplay){
+   dispose();rev++;stopBuffer();
    done=false;failed=false;slide=-1;sentence=-1;time=start;expected=start;drag=false;
    const handlers=[];
    const on=(key,fn)=>{video.addEventListener(key,fn);handlers.push([key,fn])};
@@ -335,8 +407,7 @@ for(const film of document.querySelectorAll('.movie')){
    video.pause();
    doc.title='MosSecOS · '+part.label;
    video.setAttribute('aria-label',part.label);
-   q('.speech-name').textContent=part.label+(queue.length===2?' · '+(current+1)+' из 2':'');
-   seek.max=String(part.seconds);q('.speaker-end').textContent=clock(part.seconds);
+   seek.max=String(part.seconds);q('.speaker-end').textContent=clock(Math.round(part.seconds));
    const vol=video.volume,rate=playingRate;
    video.replaceChildren();
    const sub=make('track','',video);sub.kind='subtitles';sub.label='Русский';sub.srclang='ru';sub.src=new URL(part.cc,document.baseURI).href;
@@ -366,7 +437,6 @@ for(const film of document.querySelectorAll('.movie')){
     if(!running||!video.ended)return;
     cc=video.textTracks[0]?.mode==='showing';playingRate=video.playbackRate;
     volume=video.volume;muted=video.muted;
-    if(current+1<queue.length){load(current+1,0,true);return}
     stopBuffer();done=true;render(true);reveal();
    });
    render(true);reveal();
@@ -374,20 +444,18 @@ for(const film of document.querySelectorAll('.movie')){
   }
   function seekTo(t,playNow){
    time=expected=clamp(t,0,Math.max(0,part.seconds-.01));
-   if(failed){load(current,time,playNow);return}
+   if(failed){load(time,playNow);return}
    const wasDone=done;done=false;
    try{if(video.readyState)video.currentTime=time}catch{fail();return}
    render(wasDone);if(playNow&&video.paused)resume();
   }
   function step(shift){
    const want=slide+shift,auto=!video.paused;
-   if(want<0&&current)load(current-1,queue[current-1].words.at(-1)[2][0]+.025,auto);
-   else if(want>=part.words.length&&current+1<queue.length)load(current+1,0,auto);
-   else if(want>=0&&want<part.words.length)seekTo(part.words[want][2][0]+.025,auto);
+   if(want>=0&&want<part.words.length)seekTo(part.words[want][2][0]+.025,auto);
   }
   function toggle(){
-   if(done){load(0,0,true);return}
-   if(failed){load(current,time,true);return}
+   if(done){load(0,true);return}
+   if(failed){load(time,true);return}
    if(video.paused){resume();reveal()}else video.pause();
   }
   function shutdown(byUser=false){
@@ -406,23 +474,16 @@ for(const film of document.querySelectorAll('.movie')){
     if(main.textTracks[0])main.textTracks[0].mode=cc?'showing':'disabled';
    }catch{}
    film.classList.remove('showing');
-   if(current===0){
-    restore(main,time);showMsg(done?'Показ завершён. '+part.question:'Показ на паузе. Продолжайте с '+clock(time)+' на этой странице.');
-   }else{
-    const to='lecture-2.html#watch-'+Math.floor(time*1000);
-    showMsg(done?'Показ завершён. '+part.question+' ':'Второе окно закрыто. ');
-    const a=document.createElement('a');a.textContent='Открыть вторую лекцию с '+clock(time);a.href=to;warn.appendChild(a);
-    if(byUser)location.assign(to);
-   }
+   restore(main,time);showMsg(done?'Показ завершён. '+part.question:'Показ на паузе. Продолжайте с '+clock(time)+' на этой странице.');
    if(byUser)try{child.close()}catch{}
-   if(byUser&&current===0){film.scrollIntoView({block:'center',behavior:'instant'});main.focus({preventScroll:true})}
+   if(byUser){film.scrollIntoView({block:'center',behavior:'instant'});main.focus({preventScroll:true})}
    window.removeEventListener('pagehide',leave);
    main.removeEventListener('mos-seek',jumpRequest);main.removeEventListener('play',pauseMain);
   }
   function jumpRequest(ev){
    ev.preventDefault();const p=Number(ev.detail);
-   if(!Number.isFinite(p)||p<0||p>=queue[0].seconds)return;
-   if(current)load(0,p,true);else seekTo(p,true);
+   if(!Number.isFinite(p)||p<0||p>=part.seconds)return;
+   seekTo(p,true);
    card.scrollIntoView({block:'center',behavior:'instant'});
   }
   function leave(){try{child.close()}catch{}shutdown(false)}
@@ -453,7 +514,7 @@ for(const film of document.querySelectorAll('.movie')){
   document.querySelectorAll('video').forEach(v=>v.pause());
   main.hidden=true;if(info)info.hidden=true;film.classList.add('showing');
   card.hidden=false;launch.hidden=true;hint.hidden=true;showMsg('');
-  load(0,oldTime,wasPlaying);
+  load(oldTime,wasPlaying);
   card.scrollIntoView({block:'center',behavior:'instant'});
   focus();
  });
