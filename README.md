@@ -8,16 +8,16 @@
 
 ## Состояние репозитория
 
-Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **14 декабря 2026 года**:
+Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **17 декабря 2026 года**:
 
 | Показатель | Значение |
 |---|---:|
-| Записей в каталоге | 53 |
-| Канонических папок материалов | 49 |
+| Записей в каталоге | 54 |
+| Канонических папок материалов | 50 |
 | Тематических разделов на главной | 5 |
-| `ready-local` | 33 |
+| `ready-local` | 34 |
 | `published-snapshot` | 20 |
-| Уникальных URL в `sitemap.xml` вместе с корнем | 55 |
+| Уникальных URL в `sitemap.xml` вместе с корнем | 56 |
 
 Несколько записей могут вести в одну папку: например, базовый пентест, углублённый пентест, статический анализ и фаззинг представлены страницами или якорями домена `new-courses.pikov.expert`.
 
@@ -90,6 +90,7 @@
 | 51 | MosSecOS. Как собрать Linux и проверить его безопасность | [mossecos-lessons.pikov.expert](https://mossecos-lessons.pikov.expert/) | РБПО | `ready-local` |
 | 52 | Local Triage. Триаж находок SAST и SCA | [local-triage.pikov.expert](https://local-triage.pikov.expert/) | РБПО | `ready-local` |
 | 53 | Архитектура Open Build Service | [obs.pikov.expert](https://obs.pikov.expert/) | РБПО | `ready-local` |
+| 54 | Вебинары по ГОСТ Р 56939-2024: разработка безопасного ПО | [gost56939-webinars.pikov.expert](https://gost56939-webinars.pikov.expert/) | РБПО | `ready-local` |
 
 ## Структура
 
