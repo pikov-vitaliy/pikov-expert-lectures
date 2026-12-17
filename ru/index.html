@@ -751,6 +751,31 @@ h1, h2, h3{ font-weight: 750; letter-spacing: -0.015em; }
 .card h4{ font-weight: 650; font-size: 17px; letter-spacing: -0.005em; }
 .cat-head .num{ font-weight: 600; }
 
+/* Серия вебинаров – главный материал раздела РБПО: плашка во всю ширину сетки, зелёная гамма сайта.
+   Цвета – только токенами темы (--accent, --accent-soft, --chip-on-*), чтобы работали обе темы. */
+.cards > li.cards-wide{ grid-column: 1 / -1; }
+.card--spotlight{
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; align-content: start;
+  background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent);
+  padding: 22px 26px 18px 28px;
+}
+.card--spotlight > :not(.spot-stat){ grid-column: 1; }
+.card--spotlight h4{ color: var(--accent); font-size: 23px; }
+.card--spotlight .tag{ color: var(--chip-on-ink); background: var(--chip-on-bg); }
+.card--spotlight .desc{ color: var(--ink); max-width: 72ch; }
+.card--spotlight .foot{ border-top-color: var(--line); }
+.card--spotlight:hover{ border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent), var(--shadow); }
+.spot-stat{
+  grid-column: 2; grid-row: 1 / span 4; align-self: center;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right;
+}
+.spot-stat b{ font-family: Georgia, serif; font-weight: 500; font-size: 64px; line-height: .9; color: var(--accent); font-variant-numeric: lining-nums; }
+.spot-stat span{ font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+@media (max-width: 640px){
+  .card--spotlight{ grid-template-columns: 1fr; padding: 18px 18px 16px 22px; }
+  .spot-stat{ grid-column: 1; grid-row: auto; flex-direction: row; align-items: baseline; gap: 10px; text-align: left; }
+  .spot-stat b{ font-size: 40px; }
+}
 /* ===== Вид каталога «строки» (data-view="rows" на <html>, переключатель в шапке) ===== */
 :root[data-view="rows"] .cards{ grid-template-columns: 1fr; gap: 1px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--line-soft); }
 :root[data-view="rows"] .cards > li{ background: var(--surface); }
@@ -761,6 +786,12 @@ h1, h2, h3{ font-weight: 750; letter-spacing: -0.015em; }
 :root[data-view="rows"] .card .desc{ grid-column: 2; grid-row: 2; }
 :root[data-view="rows"] .card .foot{ grid-column: 3; grid-row: 1 / span 2; margin: 0; padding: 2px 0 0; border: 0; justify-content: flex-end; }
 :root[data-view="rows"] .card:hover{ transform: none; box-shadow: none; background: var(--accent-soft); }
+:root[data-view="rows"] .cards > li.cards-wide{ background: var(--accent-soft); }
+:root[data-view="rows"] .card--spotlight{ background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); padding: 22px 20px 20px 24px; }
+:root[data-view="rows"] .card--spotlight .tag{ color: var(--chip-on-ink); background: var(--chip-on-bg); padding: 3px 8px; }
+:root[data-view="rows"] .card--spotlight .spot-stat{ display: none; }
+:root[data-view="rows"] .card--spotlight h4{ font-size: 21px; }
+:root[data-view="rows"] .card--spotlight:hover{ box-shadow: inset 4px 0 0 var(--accent); }
 @media (max-width: 880px){
   :root[data-view="rows"] .card{ grid-template-columns: 110px minmax(0, 1fr); }
   :root[data-view="rows"] .card h4, :root[data-view="rows"] .card .desc{ grid-column: 2; }
@@ -1190,7 +1221,7 @@ const LECTURES = [
     description: "Учебная серия из шести слайдов: уязвимости и РБПО, 25 процессов безопасной разработки ПО, требования ГОСТ Р 56939-2024, сертификация процессов по приказу ФСТЭК России № 240 и практическое внедрение. Дополнительно — 10 отдельных карт и схем процессов.",
     formatEn: "Lecture series", titleEn: "Secure software development: the fundamentals",
     descriptionEn: "A six-part teaching series: vulnerabilities and secure development, the 25 secure development processes, the requirements of GOST R 56939-2024, process certification under FSTEC Order No. 240, and practical adoption, with ten additional process maps and diagrams." },
-  { category: "rbpo", kind: "lecture", format: "Вебинары · две серии", title: "Вебинары по ГОСТ Р 56939-2024: разработка безопасного ПО", url: "https://gost56939-webinars.pikov.expert/",
+  { category: "rbpo", kind: "lecture", format: "Вебинары · две серии", title: "Вебинары по ГОСТ Р 56939-2024: разработка безопасного ПО", url: "https://gost56939-webinars.pikov.expert/", spotlight: true, stat: "41", statLabel: "вебинар · две серии", statLabelEn: "webinars · two series",
     description: "Архив двух серий открытых вебинаров: «Давайте разбираться вместе!» (2024, 11 вебинаров) и «Вокруг РБПО за 25 вебинаров» вместе с PVS-Studio (2025–2026, 30 вебинаров) – по вебинару на каждый из 25 процессов ГОСТ Р 56939-2024. Материалы каждого вебинара можно свободно скачать с Яндекс Диска.",
     formatEn: "Webinars · two series", titleEn: "Webinars on GOST R 56939-2024: secure software development",
     descriptionEn: "An archive of two series of open webinars: Let's figure it out together (2024, 11 webinars) and Around secure development in 25 webinars, run with PVS-Studio (2025–2026, 30 webinars), with one webinar for each of the 25 processes of GOST R 56939-2024. The materials of every webinar can be downloaded freely from Yandex Disk. In Russian." },
@@ -1433,7 +1464,9 @@ function plural(n, forms){ // forms: ["материал","материала","�
   const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const domain = u => u.replace(/^https?:\/\//,"").replace(/#.*$/,"").replace(/\/$/,"");
   const pad = n => String(n).padStart(2,"0");
-  const byCat = id => LECTURES.filter(l => l.category === id);
+  /* Внутри раздела: серия вебинаров (spotlight), затем главная лекция (featured), дальше – порядок списка. */
+  const rank = l => (l.spotlight ? 0 : l.featured ? 1 : 2);
+  const byCat = id => LECTURES.filter(l => l.category === id).sort((a, b) => rank(a) - rank(b));
   const arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>';
 
   const lang = () => (root.dataset.lang === "ru" ? "ru" : "en");
@@ -1638,10 +1671,11 @@ function plural(n, forms){ // forms: ["материал","материала","�
           '<span class="count">' + items.length + ' ' + strings.materials(items.length) + '</span>' +
         '</div>' +
         '<ul class="cards">' + items.map(l =>
-          '<li><a class="card' + (l.featured ? ' card--flagship' : '') + '" href="' + esc(l.url) + '">' +
+          '<li' + (l.spotlight ? ' class="cards-wide"' : '') + '><a class="card' + (l.featured ? ' card--flagship' : '') + (l.spotlight ? ' card--spotlight' : '') + '" href="' + esc(l.url) + '">' +
             '<span class="tag">' + esc(lecFormat(l)) + '</span>' +
             '<h4>' + esc(lecTitle(l)) + '</h4>' +
             '<span class="desc">' + esc(lecDesc(l)) + '</span>' +
+            (l.stat ? '<span class="spot-stat"><b>' + esc(l.stat) + '</b><span>' + esc(lang() === "en" && l.statLabelEn ? l.statLabelEn : l.statLabel) + '</span></span>' : '') +
             '<span class="foot"><span class="domain" title="' + esc(domain(l.url)) + '">' + esc(domain(l.url)) + '</span><span class="go">' + arrow + '</span></span>' +
           '</a></li>'
         ).join("") + '</ul>' +
