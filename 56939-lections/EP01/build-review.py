@@ -237,16 +237,6 @@ def shell(title: str, description: str, body: str, date_label: str, *, reader: b
 <script>{JS}</script></body></html>'''
 
 
-def source_file_cards() -> str:
-    candidates = sorted(ROOT.glob("*.txt"))
-    cards = []
-    for path in candidates:
-        label = "Полная транскрипция" if "Транскрипция" in path.name else "Краткий пересказ"
-        detail = "Основа подробной тематической лекции; сверка рассказа и вопросов участников." if "Транскрипция" in path.name else "Вспомогательная навигация по темам; не заменяет полный текст."
-        cards.append(f'<article class="source-card"><span class="tag">{esc(label)}</span><h3>{esc(path.name)}</h3><p>{detail}</p><a href="{esc(path.name)}">Открыть исходный текст</a><code class="path">{esc(path.name)}</code></article>')
-    return "".join(cards)
-
-
 def speech_block(data: dict) -> str:
     entries = []
     cursor = 0
@@ -358,8 +348,7 @@ def build_review(data: dict, paths: list[Path], qa_text: str, date_label: str) -
 <section id="transcript"><span class="section-label">Учебные материалы / составитель Виталий Пиков</span><h2>История стандартов и организация безопасной разработки</h2>
 <p class="section-intro">В учебном материале сохранены два основных блока: исторический доклад и совместный практический разбор. Введение, практикум, вопросы и библиография помогают изучить материал последовательно и применить его в работе команды.</p>
 <div class="hero-links"><a class="button" href="PVS-2025-07-02-lecture.html">Открыть отдельную лекцию</a><a class="button secondary" href="{esc(LECTURE_MD.name)}">Markdown лекции</a><a class="button secondary" href="#archive-01">Читать здесь без сети</a></div>
-<nav class="contents" aria-label="Темы учебной лекции"><h3 style="margin-top:0">Содержание лекции</h3><ol class="toc-parts">{lecture_topics}</ol></nav>
-<details class="raw-source" id="history-source-files"><summary>Первичные материалы для работы автора</summary><div class="source-grid">{source_file_cards()}</div></details></section>
+<nav class="contents" aria-label="Темы учебной лекции"><h3 style="margin-top:0">Содержание лекции</h3><ol class="toc-parts">{lecture_topics}</ol></nav></section>
 <section id="cover"><span class="section-label">Серия / единый визуальный стиль</span><h2 lang="en">{esc(data['title'])}</h2><p class="section-intro" lang="en">{esc(data['subtitle'])}</p><img class="cover" src="data:image/png;base64,{cover}" alt="Обложка EP01 с портретом Vitaliy Pikov"><p class="caption">Бренд серии сохранён. Содержание слайдов и речь обновляются из Markdown-источника.</p></section>
 <section id="schedule"><span class="section-label">Обновлённый сценарий</span><h2>План выпуска · {duration(total_seconds)}</h2>
 <p class="section-intro">Интервалы ниже — план для репетиции. Фактическая длительность зависит от темпа речи, пауз и монтажа. При 120 словах в минуту чтение текста займёт около {duration(round(total_words / 120 * 60))}; при 125 — около {duration(round(total_words / 125 * 60))}.</p>
