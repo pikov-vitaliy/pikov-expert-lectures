@@ -118,7 +118,7 @@ def card_s1(w):
     search = ' '.join([f'вебинар {w["n"]}', w['date']] + w['topics'] + w['speakers']).lower()
     body = (f'<ul class="topics">{topics}</ul>' if topics else
             '<p class="muted">Темы этого вебинара в опубликованном расписании не указаны.</p>')
-    sp = f'<p class="speakers"><span>Докладчики:</span> {speakers}</p>' if speakers else ''
+    sp = f'<p class="speakers"><span>Докладчики:</span> {speakers}.</p>' if speakers else ''
     badge = '<span class="tag">итоговый</span>' if w.get('note') == 'итоговый' else ''
     label = f'Серия 1, вебинар {w["n"]}'
     return (f'<article class="card" id="s1-w{w["n"]:02d}" data-series="1" data-number="{w["n"]}" data-date="{w["date"]}" data-search="{e(search)}">'
