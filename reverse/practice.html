@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Практика: восемь лабораторных в браузере | Реверс-инжиниринг в безопасной разработке</title>
+<meta name="description" content="Восемь лабораторных по реверс-инжинирингу прямо в браузере: сигнатуры форматов, строки и секреты, флаги защиты ELF, повторяемость сборки, журнал контролируемой сборки, контрольные суммы, оптимизации компилятора и скрытое условие входа.">
+<meta name="author" content="Пиков Виталий Александрович">
+<link rel="canonical" href="https://reverse.pikov.expert/practice.html">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Практика: восемь лабораторных в браузере">
+<meta property="og:description" content="Реверс-инжиниринг в безопасной разработке: что умеют инструменты и сколько это стоит. Всё в браузере, без установки программ.">
+<meta property="og:url" content="https://reverse.pikov.expert/practice.html">
+<script src="assets/course.js"></script>
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/labs.css">
+<script>
+if(location.protocol==='https:' && location.hostname==='reverse.pikov.expert'){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
+}
+</script>
+</head>
+<body id="top">
+<a class="skip" href="#main">К содержанию</a>
+<header><div class="wrap bar"><a href="https://pikov.expert/" class="brand-back"><img src="assets/mark.svg" alt="" width="34" height="34">pikov.expert</a>
+<nav aria-label="Разделы практики"><a href="index.html">Учебный день</a><a href="#about">О практике</a><a href="#part-1">Часть 1</a><a href="#part-2">Часть 2</a><a href="#part-3">Часть 3</a><a href="#external">Внешние сервисы</a><a href="#sources">Источники</a></nav>
+<button type="button" id="theme-toggle" hidden>
+  <svg class="moon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 13.2A9.1 9.1 0 1 1 10.8 3 7.6 7.6 0 0 0 21 13.2Z"/></svg>
+  <svg class="sun" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg>
+  <span>Тёмная тема</span>
+</button></div></header>
+<main id="main">
+<div class="cover"><div class="wrap hero single">
+<div><div class="kicker">Практика · реверс-инжиниринг</div>
+<h1>Восемь лабораторных в браузере</h1>
+<p>Учебные файлы встроены в страницу, разбор выполняется на JavaScript у вас в браузере. Ничего не нужно устанавливать и скачивать, файлы никуда не отправляются.</p>
+<div class="buttons"><a class="button primary" href="#lab-1">Начать с лабораторной 1</a><a class="button outline" href="index.html">К учебному дню</a></div>
+</div></div></div>
+<div class="wrap">
+<noscript><p class="warn">Для лабораторных нужен JavaScript: файлы разбираются прямо в браузере.</p></noscript>
+<p id="data-missing" class="warn" hidden>Не загрузились данные лабораторных (assets/labdata.js). Откройте страницу из полной папки сайта.</p>
+
+<section id="about" class="lab-intro">
+<div class="kicker">О практике</div>
+<div class="heading"><h2>Что умеют инструменты и сколько это стоит</h2></div>
+<p class="intro">Нормы реверс допускают: по Методике ФСТЭК России экспертиза кода включает ручной анализ восстановленного кода (п.&nbsp;4.4). <span class="label">вывод автора</span> Но в практики безопасной разработки он не входит: это дорогая крайняя мера испытательных лабораторий, например когда исходных текстов нет или байт-код либо машинный код изменён при сборке помимо стандартных средств (компилятора, компоновщика). Безопасная разработка устроена так, чтобы до реверса не доходило: исходные тексты заимствованных компонентов по договору с правообладателем, замена закрытого компонента, сборка всего из исходных текстов, контроль предсобранного ПО, повторяемая и контролируемая сборка.</p>
+<p>Лабораторные делятся на две группы. Первые шесть – проверка собственной сборки и поставки: формат файлов, строки в бинарном файле, флаги защиты, повторяемость, журнал сборки, контрольные суммы. Они опираются на ГОСТ&nbsp;Р&nbsp;56939-2024 (пп.&nbsp;5.13.2.4, 5.13.2.6, 5.17.2.4, примечание к п.&nbsp;5.19.2.1) и на требования Методики к контролируемой сборке и контрольным суммам (п.&nbsp;3.2). Это и есть то, что делают вместо реверса; в конце каждой – «Вывод для РБПО». Лабораторные 7 и 8 – собственно реверс, восстановление логики по машинному коду; в их разборе – «Почему это не путь для разработчика». Задача – увидеть возможности инструментов и цену каждого шага, а не научиться реверсу.</p>
+<blockquote><p>«Реверс – это очень сложно и долго. Конечно, никто не ходит таким способом»</p><footer>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p>По её же словам, отправлять DevOps на курсы по реверсу «бессмысленно»: это узкая компетенция. Илья Антипов пояснил, что восстановление исходного текста обратной разработкой – процедура дорогая, и лаборатория её, как правило, не рекомендует: заявителю дешевле заранее убрать из продукта компонент без исходных текстов <span class="src">(оба – по материалам курса Учебного центра «Эшелон»)</span>. Итог: реверс разрешён, но дорог, лаборатории его не рекомендуют, а безопасная разработка делает его ненужным.</p>
+<p>Каждая лабораторная устроена одинаково: цель, задание, инструмент, «Проверить себя», разбор и связь с нормами. Ответ проверяется сразу в странице. Разбор лучше открывать после проверки. Учебные программы собраны компилятором <code data-fill="toolchain">gcc 13</code> из собственных учебных исходников курса, чужих программ здесь нет. Контрольные суммы считает <span id="hash-engine">браузер</span>.</p>
+<p class="progress">Пройдено лабораторных: <span id="progress" aria-live="polite">0 из 8</span></p>
+<ul class="toc" aria-label="Оглавление практики">
+<li><h3><a href="#part-1">Часть 1. Читаем бинарный файл</a></h3><ol>
+<li><a href="#lab-1">Формат файла по первым байтам</a> <span class="chip chip-empty" data-status="lab-1">не начата</span></li>
+<li><a href="#lab-2">Строки в бинарном файле</a> <span class="chip chip-empty" data-status="lab-2">не начата</span></li>
+<li><a href="#lab-3">Заголовок ELF и защитные флаги</a> <span class="chip chip-empty" data-status="lab-3">не начата</span></li></ol></li>
+<li><h3><a href="#part-2">Часть 2. Сборка и происхождение</a></h3><ol start="4">
+<li><a href="#lab-4">Две сборки – разные хеши</a> <span class="chip chip-empty" data-status="lab-4">не начата</span></li>
+<li><a href="#lab-5">Журнал контролируемой сборки</a> <span class="chip chip-empty" data-status="lab-5">не начата</span></li>
+<li><a href="#lab-6">Контрольные суммы поставки</a> <span class="chip chip-empty" data-status="lab-6">не начата</span></li></ol></li>
+<li><h3><a href="#part-3">Часть 3. Восстановленный код</a></h3><ol start="7">
+<li><a href="#lab-7">Оптимизация убрала очистку памяти</a> <span class="chip chip-empty" data-status="lab-7">не начата</span></li>
+<li><a href="#lab-8">Скрытое условие входа</a> <span class="chip chip-empty" data-status="lab-8">не начата</span></li></ol>
+<p><a href="#external">Необязательно: Compiler Explorer и Dogbolt</a></p></li>
+</ul>
+</section>
+
+<!-- ============================================================ ЧАСТЬ 1 -->
+<div id="part-1" class="part-head"><div class="kicker">Часть 1</div><h2>Читаем бинарный файл</h2>
+<p>Три проверки, которые разработчик делает над своими файлами без дизассемблера: что это за файл, какие строки он несёт и с какими защитами собран.</p></div>
+
+<article class="lab" id="lab-1" aria-labelledby="lab-1-h">
+<h3 id="lab-1-h">Лабораторная 1. Формат файла по первым байтам</h3>
+<h4>Цель</h4>
+<p>Определить формат файла по сигнатуре и найти скомпилированный файл, который лежит среди исходных текстов под именем <code>.c</code>.</p>
+<h4>Что сделать</h4>
+<ol>
+<li>Для каждого из восьми образцов выберите формат. Смотрите на первые байты: имя и расширение здесь не показаны и ничего не доказывают.</li>
+<li>В «папке исходников» откройте первые байты каждого файла и найдите файл, который на деле не исходный текст.</li>
+</ol>
+<details><summary>Подсказка: сигнатуры форматов</summary><div class="inside"><div class="scroll plain" tabindex="0" role="region" aria-label="Таблица сигнатур"><table class="t"><caption>Первые байты распространённых форматов</caption>
+<thead><tr><th scope="col">Формат</th><th scope="col">Первые байты (hex)</th><th scope="col">Как выглядят в ASCII</th></tr></thead><tbody>
+<tr><td>ELF</td><td><code>7F 45 4C 46</code></td><td><code>.ELF</code></td></tr>
+<tr><td>PE (Windows)</td><td><code>4D 5A</code></td><td><code>MZ</code></td></tr>
+<tr><td>ZIP</td><td><code>50 4B 03 04</code></td><td><code>PK..</code></td></tr>
+<tr><td>PDF</td><td><code>25 50 44 46 2D</code></td><td><code>%PDF-</code></td></tr>
+<tr><td>PNG</td><td><code>89 50 4E 47 0D 0A 1A 0A</code></td><td><code>.PNG....</code></td></tr>
+<tr><td>ar-архив (.a)</td><td><code>21 3C 61 72 63 68 3E 0A</code></td><td><code>!&lt;arch&gt;.</code></td></tr>
+<tr><td>Класс Java</td><td><code>CA FE BA BE</code></td><td><code>....</code></td></tr>
+<tr><td>Текст</td><td>сигнатуры нет</td><td>печатные символы</td></tr>
+</tbody></table></div></div></details>
+<div class="tool">
+<h4>Образцы</h4>
+<div class="samples" id="l1-samples"></div>
+<h4>Папка исходников</h4>
+<div class="scroll plain" tabindex="0" role="region" aria-label="Файлы папки исходников"><table class="t" id="l1-folder"><caption>Каталог src/ учебного проекта</caption><thead><tr><th scope="col">Файл</th><th scope="col" class="num">Размер</th><th scope="col">Просмотр</th></tr></thead><tbody></tbody></table></div>
+<div id="l1-view-wrap" hidden><h5 id="l1-view-title"></h5><div class="scroll" tabindex="0" role="region" aria-labelledby="l1-view-title"><pre class="hex" id="l1-view"></pre></div></div>
+</div>
+<h4>Проверить себя</h4>
+<fieldset><legend>Какой файл в папке – не исходный текст?</legend><div id="l1-odd-list"></div></fieldset>
+<p class="row"><button type="button" class="btn act" id="l1-check">Проверить ответы</button></p>
+<div class="result" id="l1-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>Формат определяют по содержимому, а не по имени: так же работает утилита <code>file</code>. Образцы PE и класса Java собраны для занятия (заголовок без остального файла), остальные взяты из настоящих файлов: ELF и ar-архив – учебные сборки, ZIP, PDF и PNG сгенерированы скриптом, текст – учебный исходник <code>echo.c</code>.</p>
+<p>В папке исходников файл <code>crc.c</code> начинается с <code>7F 45 4C 46</code>, а поле <code>e_type</code> равно 1 (REL): это объектный файл, результат компиляции. Из папки не видно, из какой версии исходника и с какими флагами он собран. Если сборка его подхватит, в продукт попадёт машинный код, анализ которого ничем не подтверждён.</p>
+<div class="rbpo"><h4>Вывод для РБПО</h4>
+<p><span class="label">вывод автора</span> Контроль предсобранного ПО – требование ГОСТ&nbsp;Р&nbsp;56939-2024 (п.&nbsp;5.17.2.4), и выполняется он дёшево: проверка сигнатур по всему репозиторию и дистрибутиву в конвейере сборки находит ELF, PE, <code>.a</code>, <code>.class</code> и архивы там, где их быть не должно. Найденный файл заносят в перечень предсобранных компонентов вместе с контрольной суммой (п.&nbsp;5.17.3.4) и решают: получить исходные тексты по договору с правообладателем, заменить компонент или собрать его самим. Реверс такого файла – последний вариант.</p>
+<blockquote><p>«нельзя просто какие-то бинари использовать в объекте оценки»</p><footer>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p>Она же пояснила, что ГОСТ&nbsp;Р&nbsp;56939-2024 предсобранные компоненты не запрещает, но нужно понимать их количество и объём: без исходных текстов «тот же статический анализ мы не можем провести». В её практике был проект на C#, где не заметили около 250 динамически подключаемых бинарных библиотек; их пришлось реверсировать, а восстановленные исходники затем анализировать <span class="src">(по материалам курса Учебного центра «Эшелон»)</span>.</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«5.17.2.4 Осуществлять контроль использования предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты).»</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, п.&nbsp;5.17.2.4</footer></blockquote>
+<blockquote><p>«5.17.3.4 Результаты контроля использования предсобранного поставщиком ПО должны содержать информацию, позволяющую определить наличие предсобранных поставщиком ПО компонентов и осуществить их идентификацию (по свойствам файлов, контрольным суммам файлов и т.п.).»</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, п.&nbsp;5.17.3.4</footer></blockquote>
+<blockquote><p>Контролируемая сборка выполняется, в частности, с целью выявления «включения в состав дистрибутива исполняемых файлов, не собираемых разработчиком из исходных кодов».</p><footer><span class="label">норма</span> Методика выявления уязвимостей и недекларированных возможностей в ПО (утв. ФСТЭК России 12 мая 2026 г.), п.&nbsp;3.2 (ПОД.2), с.&nbsp;12</footer></blockquote>
+</div></details>
+</article>
+
+<article class="lab" id="lab-2" aria-labelledby="lab-2-h">
+<h3 id="lab-2-h">Лабораторная 2. Строки в бинарном файле</h3>
+<h4>Цель</h4>
+<p>Найти в собранной программе строки, которые видны любому: пароль, адрес сервера обновлений, строку с версией библиотеки.</p>
+<h4>Что сделать</h4>
+<p>Файл <code>auth</code> – учебная программа проверки входа, собрана с <code>-O2</code>, обычная таблица символов <code>.symtab</code> удалена (<code>-s</code>); остались только динамические символы <code>.dynsym</code>, нужные загрузчику.</p>
+<ol>
+<li>Извлеките печатные строки, как это делает утилита <code>strings</code>. Начните с минимальной длины 4, затем поднимите до 8 и посмотрите, сколько шума уходит.</li>
+<li>Найдите поиском «https» и «lib» и откройте найденное место в дампе. Рядом лежат соседние строки.</li>
+<li>Впишите ответы.</li>
+</ol>
+<div class="tool">
+<p class="status" id="l2-info"></p>
+<form id="l2-strings-form" class="row">
+<label class="field">Минимальная длина строки <input type="number" id="l2-min" min="2" max="64" value="4"></label>
+<button type="submit" class="btn act">Извлечь строки</button>
+</form>
+<p class="status" id="l2-strings-status" aria-live="polite"></p>
+<div id="l2-strings-wrap" hidden>
+<label class="field">Фильтр по строкам <input type="text" id="l2-filter" autocomplete="off"></label>
+<div class="scroll mid" tabindex="0" role="region" aria-label="Извлечённые строки"><table class="t" id="l2-strings"><thead><tr><th scope="col">Смещение</th><th scope="col">Строка</th></tr></thead><tbody></tbody></table></div>
+</div>
+<form id="l2-search-form" class="row">
+<label class="field">Найти в файле <input type="text" id="l2-q" autocomplete="off"></label>
+<fieldset class="seg seg-inline"><legend class="sr-only">Режим поиска</legend>
+<label class="opt"><input type="radio" name="l2-mode" value="text" checked> текст</label>
+<label class="opt"><input type="radio" name="l2-mode" value="hex"> байты hex</label></fieldset>
+<button type="submit" class="btn act">Найти</button>
+</form>
+<form id="l2-goto-form" class="row">
+<label class="field">Смещение (hex) <input type="text" id="l2-goto" autocomplete="off" placeholder="0x2000"></label>
+<button type="submit" class="btn">Перейти</button>
+<button type="button" class="btn" id="l2-prev">Назад на 512 байт</button>
+<button type="button" class="btn" id="l2-next">Вперёд на 512 байт</button>
+</form>
+<p class="status" id="l2-search-status" aria-live="polite"></p>
+<ul class="seg hits" id="l2-hits" aria-label="Найденные смещения"></ul>
+<p class="status" id="l2-range"></p>
+<div class="scroll tall" id="l2-hex-wrap" tabindex="0" role="region" aria-label="Шестнадцатеричный дамп файла auth"><pre class="hex" id="l2-hex"></pre></div>
+</div>
+<h4>Проверить себя</h4>
+<div class="row">
+<label class="field">Пароль учётной записи admin <input type="text" id="l2-pw" autocomplete="off" spellcheck="false"></label>
+<label class="field">Адрес сервера обновлений <input type="text" id="l2-url" autocomplete="off" spellcheck="false"></label>
+<label class="field">Версия библиотеки <input type="text" id="l2-ver" autocomplete="off" spellcheck="false"></label>
+</div>
+<p class="row"><button type="button" class="btn act" id="l2-check">Проверить ответы</button></p>
+<div class="result" id="l2-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>Строковые константы из исходного текста попадают в секцию <code>.rodata</code> как есть. Ключ <code>-s</code> удаляет имена функций и переменных, но не данные: пароль, адрес и строка версии остаются на месте. Компилятор кладёт константы подряд, поэтому пароль стоит сразу за строкой «admin».</p>
+<p>Строка версии библиотеки – подсказка о составе продукта: по таким строкам композиционный анализ находит кандидатов в заимствованные компоненты бинарных файлов. Сама строка компонент не подтверждает. В учебной программе это просто текст из исходника: в динамических зависимостях <code>auth</code> (запись <code>NEEDED</code>) указана только <code>libc.so.6</code>. Так же адрес сервера в файле ещё не доказывает, что программа к нему обращается: здесь она его только печатает. Состав и сетевое взаимодействие подтверждают по зависимостям, журналу сборки, коду и сведениям разработчика. Среди строк есть ещё одно имя учётной записи – к нему вернёмся в лабораторной 8.</p>
+<div class="rbpo"><h4>Вывод для РБПО</h4>
+<p><span class="label">вывод автора</span> Атакующему на такие строки нужна минута: файл открывают любым просмотрщиком или утилитой <code>strings</code>, как здесь. Поэтому секреты в код не зашивают. Их хранят в системе управления секретами, а в исходных текстах и в репозитории ловят сканером секретов до сборки: так дешевле и раньше. Проверка строк в собранном дистрибутиве остаётся последним рубежом, а найденные строки версий сверяют с перечнем заимствованных компонентов.</p>
+<p>Нелли Магакелова, говоря о мобильных приложениях, отметила, что секреты можно искать и «уже в собранном дистрибутиве» <span class="src">(по материалам курса Учебного центра «Эшелон»)</span>.</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«В рамках нефункционального тестирования могут выполняться следующие проверки: […] работы с конфиденциальными данными; […] реализации системы управления секретами».</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, примечание к п.&nbsp;5.19.2.1</footer></blockquote>
+<blockquote><p>Результаты контроля предсобранного ПО должны позволять «осуществить их идентификацию (по свойствам файлов, контрольным суммам файлов и т.п.)».</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, п.&nbsp;5.17.3.4</footer></blockquote>
+</div></details>
+</article>
+
+<article class="lab" id="lab-3" aria-labelledby="lab-3-h">
+<h3 id="lab-3-h">Лабораторная 3. Заголовок ELF и защитные флаги</h3>
+<h4>Цель</h4>
+<p>Прочитать заголовок ELF и проверить, с какими защитами собрана программа, не дизассемблируя её.</p>
+<h4>Что сделать</h4>
+<p>Файлы <code>echo-hardened</code> и <code>echo-plain</code> собраны из одного исходника <code>echo.c</code> с разными флагами. Разбор ниже показывает заголовок, заголовки программы, записи секции DYNAMIC и динамические символы. Где искать признаки:</p>
+<ul>
+<li>PIE – тип <code>e_type</code> равен DYN и в <code>FLAGS_1</code> стоит флаг PIE;</li>
+<li>неисполняемый стек (NX) – у сегмента <code>GNU_STACK</code> нет права E;</li>
+<li>RELRO – есть сегмент <code>GNU_RELRO</code>;</li>
+<li>BIND_NOW – флаг <code>BIND_NOW</code> в <code>FLAGS</code> или <code>NOW</code> в <code>FLAGS_1</code>; вместе с RELRO это полный RELRO;</li>
+<li>канарейка – среди динамических символов есть <code>__stack_chk_fail</code>.</li>
+</ul>
+<p>Заполните таблицу, затем запустите встроенный «checksec» – упрощённую проверку тех же признаков на JavaScript – и сравните. Если откроете свой объектный файл (тип REL), учтите: заголовков программы и динамической секции у него нет, поэтому PIE, NX и RELRO по нему не определить, а канарейку «checksec» ищет по ссылке на <code>__stack_chk_fail</code> в обычной таблице символов <code>.symtab</code>.</p>
+<div class="tool">
+<div class="row seg" id="l3-tabs" role="group" aria-label="Какой файл показать">
+<button type="button" class="btn" data-file="echo-hardened" aria-pressed="true">echo-hardened</button>
+<button type="button" class="btn" data-file="echo-plain" aria-pressed="false">echo-plain</button>
+</div>
+<p><label class="field inline" for="l3-own">Или откройте свой ELF-файл (разбирается в браузере, никуда не отправляется):</label> <input type="file" id="l3-own"></p>
+<p class="status" id="l3-own-status" role="status" aria-live="polite"></p>
+<div id="l3-elf"></div>
+<p class="row"><button type="button" class="btn" id="l3-checksec">Запустить «checksec»</button></p>
+<div id="l3-cs-wrap" hidden><div class="scroll" tabindex="0" role="region" aria-label="Вывод checksec"><pre id="l3-cs"></pre></div></div>
+</div>
+<h4>Проверить себя</h4>
+<div class="scroll plain" tabindex="0" role="region" aria-label="Таблица защит для заполнения">
+<table class="t fill"><caption>Есть ли защита в файле?</caption>
+<thead><tr><th scope="col">Защита</th><th scope="col">echo-hardened</th><th scope="col">echo-plain</th></tr></thead>
+<tbody>
+<tr><th scope="row">PIE</th><td><select id="l3-echo-hardened-pie" aria-label="echo-hardened: PIE"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td><td><select id="l3-echo-plain-pie" aria-label="echo-plain: PIE"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td></tr>
+<tr><th scope="row">Неисполняемый стек (NX)</th><td><select id="l3-echo-hardened-nx" aria-label="echo-hardened: NX"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td><td><select id="l3-echo-plain-nx" aria-label="echo-plain: NX"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td></tr>
+<tr><th scope="row">RELRO</th><td><select id="l3-echo-hardened-relro" aria-label="echo-hardened: RELRO"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td><td><select id="l3-echo-plain-relro" aria-label="echo-plain: RELRO"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td></tr>
+<tr><th scope="row">BIND_NOW</th><td><select id="l3-echo-hardened-bind_now" aria-label="echo-hardened: BIND_NOW"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td><td><select id="l3-echo-plain-bind_now" aria-label="echo-plain: BIND_NOW"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td></tr>
+<tr><th scope="row">Канарейка стека</th><td><select id="l3-echo-hardened-canary" aria-label="echo-hardened: канарейка"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td><td><select id="l3-echo-plain-canary" aria-label="echo-plain: канарейка"><option value="">–</option><option value="yes">есть</option><option value="no">нет</option></select></td></tr>
+</tbody></table></div>
+<p class="row"><button type="button" class="btn act" id="l3-check">Проверить ответы</button></p>
+<div class="result" id="l3-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>Файлы собраны так:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Команды сборки echo"><pre>gcc -O2 -fPIE -pie -Wl,-z,relro,-z,now -fstack-protector-strong -o echo-hardened echo.c
+gcc -O2 -no-pie -fno-PIE -Wl,-z,norelro -fno-stack-protector -z execstack -o echo-plain echo.c</pre></div>
+<p>У <code>echo-hardened</code> тип DYN с флагом PIE: программу можно загрузить по случайному адресу. <code>GNU_STACK</code> с правами RW – стек неисполняемый. <code>GNU_RELRO</code> и <code>BIND_NOW</code> дают полный RELRO: все адреса функций разрешаются при запуске, после чего таблица адресов становится доступной только на чтение. <code>__stack_chk_fail</code> вызывается, если перед возвратом из функции изменилось контрольное значение на стеке.</p>
+<p>У <code>echo-plain</code> тип EXEC с фиксированными адресами (точка входа в районе 0x401000), стек исполняемый (RWE), сегмента <code>GNU_RELRO</code> и записей <code>FLAGS</code>, <code>FLAGS_1</code> нет, канарейки нет. Для такой сборки защиты пришлось выключить явно.</p>
+<div class="rbpo"><h4>Вывод для РБПО</h4>
+<p><span class="label">вывод автора</span> Флаги защиты задают в сборочных сценариях, а проверяют автоматически на каждом выпуске тем же разбором готового файла, что здесь: заголовок ELF, заголовки программы, динамическая секция и таблица динамических символов. Проверка занимает секунды и не требует ни дизассемблера, ни реверса. Если флаг потерялся при смене сборочной системы или компилятора, такая проверка остановит выпуск. ГОСТ&nbsp;Р&nbsp;56939-2024 называет проверку защищённости бинарных файлов среди проверок, которые могут выполняться при нефункциональном тестировании. Конфигурации сборки на защитные опции испытательная лаборатория анализирует на уровнях контроля 5 и 4 (Методика, КАО.1, усиление 3).</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«В рамках нефункционального тестирования могут выполняться следующие проверки: […] реализации защищенности бинарных файлов».</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, примечание к п.&nbsp;5.19.2.1</footer></blockquote>
+</div></details>
+</article>
+
+<!-- ============================================================ ЧАСТЬ 2 -->
+<div id="part-2" class="part-head"><div class="kicker">Часть 2</div><h2>Сборка и происхождение</h2>
+<p>Откуда взялся файл в дистрибутиве и совпадает ли он с тем, что собрано из исходных текстов. Эти вопросы закрывают повторяемая и контролируемая сборка и контрольные суммы, без восстановления кода.</p></div>
+
+<article class="lab" id="lab-4" aria-labelledby="lab-4-h">
+<h3 id="lab-4-h">Лабораторная 4. Две сборки – разные хеши</h3>
+<h4>Цель</h4>
+<p>Понять, почему две сборки одного исходника дают разные файлы, и проверить, что повторяемая сборка даёт одинаковый результат.</p>
+<h4>Что сделать</h4>
+<p>Исходник <code>version.c</code> печатает дату, время и имя файла, подставленные компилятором:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Исходный текст version.c"><pre id="l4-src"></pre></div>
+<p>Четыре сборки сделаны одним компилятором. Первые две – обычные, в разных каталогах с паузой в несколько секунд. Третья и четвёртая – с переменной <code>SOURCE_DATE_EPOCH</code> и ключом <code>-ffile-prefix-map</code>:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Команды сборки version"><pre id="l4-cmds"></pre></div>
+<ol>
+<li>Посчитайте SHA-256 всех четырёх файлов.</li>
+<li>Сравните побайтово <code>version-build1</code> и <code>version-build2</code>. Найдите в ASCII-контексте, какие строки различаются. Флажок «только участки с текстом рядом» убирает сдвиги адресов.</li>
+<li>Ответьте на вопросы.</li>
+</ol>
+<div class="tool">
+<div class="scroll plain" tabindex="0" role="region" aria-label="Хеши сборок"><table class="t" id="l4-hashes"><caption>Четыре сборки version.c</caption><thead><tr><th scope="col">Файл</th><th scope="col" class="num">Размер</th><th scope="col">SHA-256</th></tr></thead><tbody></tbody></table></div>
+<p class="row"><button type="button" class="btn act" id="l4-hash">Посчитать SHA-256</button></p>
+<p class="status" id="l4-hash-status" aria-live="polite"></p>
+<div class="row"><label class="opt"><input type="checkbox" id="l4-only-text"> только участки с текстом рядом</label>
+<button type="button" class="btn act" id="l4-diff">Сравнить build1 и build2 побайтово</button></div>
+<p class="status" id="l4-diff-status" aria-live="polite"></p>
+<div id="l4-diff-wrap" hidden><div class="scroll tall" tabindex="0" role="region" aria-label="Различия между сборками"><table class="t" id="l4-diff-table"><caption>Различающиеся участки: верхняя строка – build1, нижняя – build2. Если участок попадает в разные секции сборок, указаны обе через «/»; подсвечены только различающиеся байты</caption><thead><tr><th scope="col">Смещение</th><th scope="col">Секция</th><th scope="col" class="num">Различается байт</th><th scope="col">Байты (hex)</th><th scope="col">ASCII-контекст</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+<h4>Проверить себя</h4>
+<fieldset><legend>Какие сведения о сборке зашиты в файлы и различаются у build1 и build2? Отметьте все различающиеся.</legend>
+<label class="opt"><input type="checkbox" name="l4-what" value="date"> Дата сборки (__DATE__)</label>
+<label class="opt"><input type="checkbox" name="l4-what" value="time"> Время сборки (__TIME__)</label>
+<label class="opt"><input type="checkbox" name="l4-what" value="path"> Путь к исходному файлу (__FILE__)</label>
+<label class="opt"><input type="checkbox" name="l4-what" value="compiler"> Версия компилятора (секция .comment)</label>
+<label class="opt"><input type="checkbox" name="l4-what" value="user"> Имя учётной записи, под которой шла сборка</label>
+</fieldset>
+<fieldset><legend>Совпадают ли SHA-256 у version-repro1 и version-repro2?</legend>
+<label class="opt"><input type="radio" name="l4-repro" value="yes"> Да</label>
+<label class="opt"><input type="radio" name="l4-repro" value="no"> Нет</label>
+</fieldset>
+<fieldset><legend>Что требует ГОСТ&nbsp;Р&nbsp;56939-2024 в п.&nbsp;5.13.2.6?</legend>
+<label class="opt"><input type="radio" name="l4-gost" value="a"> Побайтового совпадения всех повторных сборок</label>
+<label class="opt"><input type="radio" name="l4-gost" value="b"> Предсказуемости результатов сборок; полное бинарное соответствие не требуется</label>
+<label class="opt"><input type="radio" name="l4-gost" value="c"> Только совпадения размеров файлов</label>
+</fieldset>
+<p class="row"><button type="button" class="btn act" id="l4-check">Проверить ответы</button></p>
+<div class="result" id="l4-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>Макросы <code>__DATE__</code> и <code>__TIME__</code> компилятор заменяет датой и временем компиляции, <code>__FILE__</code> – именем файла в том виде, в каком его передали компилятору. Во второй сборке передан абсолютный путь, строка стала длиннее, и секция <code>.rodata</code> выросла с 0x38 до 0x4b байт. Сдвинулись строки внутри неё и следующие за ней секции того же сегмента – <code>.eh_frame_hdr</code> и <code>.eh_frame</code>. Секции сегмента для записи, начиная с <code>.init_array</code> (смещение 0x2db8), и всё после них лежат в обеих сборках по одинаковым смещениям: удлинение поглотил промежуток выравнивания перед этим сегментом. Поэтому различающихся участков много: строки в <code>.rodata</code>, ссылки на них в коде, <code>.eh_frame_hdr</code> и <code>.eh_frame</code>, заголовки программы, значения нескольких символов, а в заголовках секций – размер <code>.rodata</code>, адреса и смещения <code>.eh_frame_hdr</code> и <code>.eh_frame</code> (размеры этих двух секций прежние). Отдельно различается <code>.note.gnu.build-id</code>: идентификатор сборки вычисляется по содержимому файла.</p>
+<p>В повторяемых сборках время взято из <code>SOURCE_DATE_EPOCH</code>: по документации GCC эта переменная задаёт время, которое подставляется вместо текущего в <code>__DATE__</code> и <code>__TIME__</code>. Компилятору в обоих случаях передан полный путь к исходнику, и каталоги разные. Ключ <code>-ffile-prefix-map</code> по той же документации записывает пути так, будто файлы лежат в другом каталоге: каталог сборки заменяется на «.», и в бинарный файл попадает одинаковый путь. Итог – одинаковые файлы и одинаковые хеши.</p>
+<div class="rbpo"><h4>Вывод для РБПО</h4>
+<p><span class="label">вывод автора</span> Когда сборки совпадают побайтово, проверить, что дистрибутив совпадает с результатом контрольной сборки, можно сравнением хешей: пересобрали из исходников, сравнили, реверс не нужен. Совпадение хешей подтверждает именно это. Вывод «дистрибутив соответствует исходным текстам» держится ещё и на доверии к входам и инструментам сборки: зависимостям, компилятору, самой процедуре. Компилятор может добавлять код, которого в исходниках нет: такую атаку описал К.&nbsp;Томпсон в лекции «Reflections on Trusting Trust» (1984). При одном и том же компиляторе такой код попадёт в обе сборки, и хеши всё равно совпадут. Стандарт полного совпадения не требует, ему нужна предсказуемость результата. Но чем меньше в сборке времени, абсолютных путей, случайного порядка файлов и зависимости от окружения, тем дешевле любая проверка происхождения. Сравнение контрольных сумм разных запусков сборки ГОСТ&nbsp;Р&nbsp;56939-2024 прямо называет артефактом повторяемости (п.&nbsp;5.13.3.6).</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«5.13.2.6 Обеспечивать повторяемость сборки ПО (если применимо).</p><p>Примечание – Под повторяемостью сборки имеется в виду обеспечение предсказуемости результатов сборок, обеспечение полного бинарного соответствия результатов повторных сборок не требуется.»</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, п.&nbsp;5.13.2.6</footer></blockquote>
+<blockquote><p>В качестве артефактов могут использоваться «результаты контрольного суммирования файлов, полученных при разных запусках сборок, и последующего их сравнения (по контрольным суммам, по бинарному представлению, по наименованию и размеру и др.)».</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;56939-2024, п.&nbsp;5.13.3.6</footer></blockquote>
+</div></details>
+</article>
+
+<article class="lab" id="lab-5" aria-labelledby="lab-5-h">
+<h3 id="lab-5-h">Лабораторная 5. Журнал контролируемой сборки</h3>
+<p><span class="example">Учебный пример: журнал составлен для занятия, имена, адреса и хеши условные</span></p>
+<p><b>Условия примера.</b> Продукт проходит исследования по 4 уровню контроля. Внешние серверы в интернете разработчик не контролирует. Готовые библиотеки в проекте – файлы сторонних поставщиков, исходных текстов к ним у разработчика нет. Сценарии постобработки после компоновки изменяют машинный код программы.</p>
+<h4>Цель</h4>
+<p>Найти в журнале сборки три события, которые требуют разбора при контролируемой сборке, и сопоставить их с требованиями Методики. При условиях примера первые два испытательная лаборатория расценит как недостатки безопасности (п.&nbsp;3.2, ПОД.2). Третье автоматически недостатком не признаётся: это повод для анализа изменённого кода по п.&nbsp;3.1 (ПОД.1, усиление&nbsp;1).</p>
+<h4>Что сделать</h4>
+<p>Журнал перечисляет запуски процессов, чтение и запись файлов с хешами и сетевые соединения. Кнопки отбирают события по типу, поле поиска – по пути или процессу. Нажатие на хеш подсвечивает все строки с тем же хешем: так видно, откуда файл взялся и где он менялся. Найдите:</p>
+<ol>
+<li>скачивание из интернета во время сборки;</li>
+<li>готовую библиотеку, которую эта сборка не собирала, но которая попала в дистрибутив;</li>
+<li>файл, изменённый сценарием после компоновки.</li>
+</ol>
+<p>Для каждого события достаточно указать одну подходящую строку. Для третьего подходит запуск постобработки или перезапись <code>build/agent</code> после компоновки; копирование уже изменённого файла в дистрибутив сюда не относится.</p>
+<div class="tool">
+<div class="row">
+<div class="seg" id="l5-filters" role="group" aria-label="Тип события">
+<button type="button" class="btn small" data-ev="all" aria-pressed="true">все</button>
+<button type="button" class="btn small" data-ev="запуск" aria-pressed="false">запуск</button>
+<button type="button" class="btn small" data-ev="чтение" aria-pressed="false">чтение</button>
+<button type="button" class="btn small" data-ev="запись" aria-pressed="false">запись</button>
+<button type="button" class="btn small" data-ev="сеть" aria-pressed="false">сеть</button>
+</div>
+<label class="field">Поиск по пути или процессу <input type="text" id="l5-q" autocomplete="off"></label>
+</div>
+<p class="status" id="l5-count" aria-live="polite"></p>
+<div class="scroll tall" tabindex="0" role="region" aria-label="Журнал сборки"><table class="t log" id="l5-log"><caption>Журнал сборки agent-1.0 (учебный пример)</caption><thead><tr><th scope="col" class="num">№</th><th scope="col" class="num">t, с</th><th scope="col" class="num">PID</th><th scope="col">Процесс</th><th scope="col">Событие</th><th scope="col">Объект</th><th scope="col">SHA-256</th></tr></thead><tbody></tbody></table></div>
+</div>
+<h4>Проверить себя</h4>
+<fieldset><legend>1. Скачивание из интернета во время сборки</legend><div class="row">
+<label class="field">Строка журнала <select id="l5-net-row" class="l5-row"></select></label>
+<label class="field">Требование <select id="l5-net-norm" class="l5-norm"></select></label></div></fieldset>
+<fieldset><legend>2. Готовая библиотека, не собранная в этой сборке</legend><div class="row">
+<label class="field">Строка журнала <select id="l5-prebuilt-row" class="l5-row"></select></label>
+<label class="field">Требование <select id="l5-prebuilt-norm" class="l5-norm"></select></label></div></fieldset>
+<fieldset><legend>3. Файл, изменённый после компоновки</legend><div class="row">
+<label class="field">Строка журнала <select id="l5-patched-row" class="l5-row"></select></label>
+<label class="field">Требование <select id="l5-patched-norm" class="l5-norm"></select></label></div></fieldset>
+<p class="row"><button type="button" class="btn act" id="l5-check">Проверить ответы</button></p>
+<div class="result" id="l5-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>Скачивание – строки 5–7: <code>curl</code> обращается к <code>mirror.example.net</code> и записывает архив zlib, который потом распаковывается и компилируется (строки 8–16). Готовая библиотека – <code>vendor/libfastjson.so.2</code>: она указана в команде компоновки (строка 17), компоновщик её читает (строка 20), а <code>cp</code> кладёт в <code>dist/lib</code> (строки 28–29). Ни один процесс журнала её не создавал, а исходных текстов к ней, по условиям примера, нет. Изменение после компоновки – строки 22, 23 и 25: <code>ld</code> записал <code>build/agent</code> с одним хешем (строка 21), затем для этого файла запущен сценарий постобработки <code>scripts/post_build.sh</code> (строка 22) и <code>tools/stamp.py</code> (строка 23); он прочитал файл и записал его заново (строка 25), хеш сменился, и в дистрибутив ушла уже изменённая версия (строка 27). Сам журнал показывает только смену хеша; что сценарий изменил именно машинный код, известно из условий примера.</p>
+<p><span class="label">вывод автора</span> Сопоставление с требованиями – толкование автора. Скачивание – обращение к артефакту вне контролируемого репозитория (ПОД.2, первая цель). Готовая библиотека в дистрибутиве – исполняемый файл, не собранный из исходных кодов (третья цель). Изменение машинного кода после компоновки – действие помимо стандартных средств систем программирования, таких как компилятор и компоновщик (ПОД.1, усиление 1; оно применяется на уровнях контроля 5 и 4). Вторая цель (код без анализа) тоже может относиться к первым двум находкам, но по журналу этого не установить: он показывает происхождение файлов, а не результаты анализа.</p>
+<div class="rbpo"><h4>Вывод для РБПО</h4>
+<p>Такой журнал лаборатория снимает сама при контролируемой сборке. При условиях примера первые две находки по Методике – недостатки безопасности, после которых исследования прекращаются (п.&nbsp;3.2). Изменение машинного кода после компоновки автоматически недостатком не признаётся: разработчик описывает модификацию и обосновывает, что она не приводит к недостаткам безопасности, лаборатория оценивает описание и решает, возможны ли дальнейшие исследования. Затронутые модули идут на экспертизу кода, а если байт-кода или машинного кода, полученного модификацией, суммарно больше 10&nbsp;000 инструкций, лаборатория принимает решение о невозможности дальнейших исследований (п.&nbsp;3.1, ПОД.1, усиление 1, уровни контроля 5 и 4). Похожие журналы пишут трассировщики сборки, которые записывают запуски процессов и открытые файлы с хешами; пример такого инструмента – Buildography (ИСП РАН), см. статью в Трудах ИСП РАН: <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2">https://doi.org/10.15514/ISPRAS-2024-36(5)-2</a>.</p>
+<p>Журнал сборки нужен и самому разработчику: ГОСТ&nbsp;Р&nbsp;56939-2024 требует регистрировать все выполняемые действия при сборке в журналах аудита, хранить журналы способом, обеспечивающим их целостность, и фиксировать сроки их хранения в регламенте обеспечения безопасности сборочной среды (п.&nbsp;5.13.2.4). Что должно быть в журнале, перечислено в п.&nbsp;5.13.3.4.</p>
+<p><span class="label">вывод автора</span> Дешевле снять журнал у себя заранее: собрать продукт под трассировщиком на тестовом контуре и посмотреть, что всплывёт, до прихода лаборатории. Зависимости брать из контролируемого репозитория организации: своё зеркало и внутренние ресурсы допустимы, внешний интернет во время сборки – нет. Готовые библиотеки – заменять или собирать из исходных текстов. Постобработку двоичного кода – описать и обосновать, а лучше убрать.</p>
+<blockquote><p>«ни в коем случае нельзя. Ничего хорошего это не приведет»</p><footer>Лектор блока «Ручной анализ исходного кода» о том, чтобы брать на сертификацию код без исходных текстов, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p>Нелли Магакелова советовала по возможности всё переводить в исходные тексты и проводить сборку с нуля <span class="src">(по материалам курса Учебного центра «Эшелон»)</span>.</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«Испытательной лабораторией выполняется контролируемая сборка дистрибутивов ОО с целью выявления: взаимодействий сборочных сред и систем сборки с артефактами сборки, размещенными за пределами контролируемого разработчиком репозитория; использования в сборочном процессе программного кода, в отношении которого анализ не был выполнен в требуемом виде и объеме; включения в состав дистрибутива исполняемых файлов, не собираемых разработчиком из исходных кодов. В случае выявления указанных фактов испытательная лаборатория расценивает их в качестве недостатков безопасности ОО и принимает решение о невозможности проведения дальнейших исследований ОО.»</p><footer><span class="label">норма</span> Методика, п.&nbsp;3.2 (ПОД.2), с.&nbsp;12</footer></blockquote>
+<blockquote><p>«Испытательной лабораторией выполняется анализ сборочной среды и системы сборки ОО на предмет наличия инструментов и действий по модификации исходного кода, в том числе интерпретируемого кода, байт-кода или машинного кода ОО, помимо стандартных средств применяемых систем программирования, таких как компилятор и компоновщик.» […] «Если результатом модификации кода модуля ОО является интерпретируемый код (байт-код) или машинный код, то все затронутые модули ОО должны быть подвергнуты экспертизе в соответствии с требованиями пункта 4.4 настоящей Методики. Если суммарный объем байт-кода или машинного кода, полученного в результате модификации, превосходит 10 000 инструкций (команд), испытательная лаборатория принимает решение о невозможности проведения дальнейших исследований ОО.»</p><footer><span class="label">норма</span> Методика, п.&nbsp;3.1 (ПОД.1), дополнительное требование (усиление) 1, с.&nbsp;9; по таблице 1 (с.&nbsp;6) оно применяется на уровнях контроля 5 и 4</footer></blockquote>
+</div></details>
+</article>
+
+<article class="lab" id="lab-6" aria-labelledby="lab-6-h">
+<h3 id="lab-6-h">Лабораторная 6. Контрольные суммы поставки</h3>
+<p><span class="example">Учебный пример: формуляр и дистрибутив подготовлены для занятия</span></p>
+<h4>Цель</h4>
+<p>Проверить поставку по формуляру и найти подменённый файл.</p>
+<h4>Что сделать</h4>
+<ol>
+<li>Посчитайте SHA-256 файлов полученного дистрибутива.</li>
+<li>Сравните каждое значение с формуляром. Достаточно сверить первые и последние восемь символов, но в документах сверяют целиком.</li>
+<li>Откройте содержимое файла, который не сошёлся, и найдите в нём подозрительное действие.</li>
+</ol>
+<div class="tool">
+<div class="scroll plain" tabindex="0" role="region" aria-label="Формуляр"><table class="t" id="l6-form"><caption>Формуляр agent-1.0: контрольные суммы файлов (учебный пример)</caption><thead><tr><th scope="col" class="num">№</th><th scope="col">Файл</th><th scope="col">SHA-256</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll plain" tabindex="0" role="region" aria-label="Полученный дистрибутив"><table class="t" id="l6-dist"><caption>Полученный дистрибутив</caption><thead><tr><th scope="col">Файл</th><th scope="col" class="num">Размер</th><th scope="col">SHA-256</th><th scope="col">Просмотр</th></tr></thead><tbody></tbody></table></div>
+<p class="row"><button type="button" class="btn act" id="l6-hash">Посчитать SHA-256</button></p>
+<p class="status" id="l6-hash-status" aria-live="polite"></p>
+<div id="l6-view-wrap" hidden><h5 id="l6-view-title"></h5><div class="scroll" tabindex="0" role="region" aria-labelledby="l6-view-title"><pre id="l6-view"></pre></div></div>
+</div>
+<h4>Проверить себя</h4>
+<fieldset><legend>Какой файл не совпадает с формуляром?</legend><div id="l6-pick"></div></fieldset>
+<fieldset><legend>По какому алгоритму считают контрольные суммы при сертификации по Методике?</legend>
+<label class="opt"><input type="radio" name="l6-alg" value="sha"> SHA-256</label>
+<label class="opt"><input type="radio" name="l6-alg" value="md5"> MD5</label>
+<label class="opt"><input type="radio" name="l6-alg" value="gost"> ГОСТ 34.11-2012 («Стрибог»)</label>
+<label class="opt"><input type="radio" name="l6-alg" value="crc"> CRC32</label>
+</fieldset>
+<p class="row"><button type="button" class="btn act" id="l6-check">Проверить ответы</button></p>
+<div class="result" id="l6-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>Не сходится <code>install.sh</code>. В нём есть строка, которая при установке скачивает сценарий с внешнего сервера и сразу его выполняет. Эталонного файла на странице нет, поэтому по хешу видно только, что файл другой; что при подмене добавлена именно эта строка – условие учебного примера. Чтобы найти подмену, не понадобилось ни дизассемблера, ни анализа кода: расхождения хеша с формуляром достаточно, чтобы остановить установку, получить файл заново из доверенного источника и разбираться, где в цепочке поставки его заменили.</p>
+<p>SHA-256 на этой странице – потому, что он есть в браузере. В сертификации суммы считают по ГОСТ 34.11-2012.</p>
+<div class="rbpo"><h4>Вывод для РБПО</h4>
+<p><span class="label">вывод автора</span> Контрольные суммы дистрибутива и исполняемых файлов фиксируют при выпуске и сверяют при приёмке и установке. Это обычная операция выпуска, а не исследование. Расчёт по ГОСТ 34.11-2012 стоит встроить в конвейер выпуска сразу, чтобы значения для документации не собирать вручную перед испытаниями.</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«Затем проводится сравнение контрольных сумм дистрибутива ОО и исполняемых файлов установленного ОО с контрольными суммами, зафиксированными в документации ОО. Контрольные суммы должны быть рассчитаны в соответствии с национальным стандартом Российской Федерации ГОСТ 34.11-2012 «Информационная технология. Криптографическая защита информации. Функции хэширования» (алгоритм «Стрибог»). Контрольное суммирование выполняется средствами сертифицированной операционной системы либо сертифицированным средством контрольного суммирования.»</p><footer><span class="label">норма</span> Методика, п.&nbsp;3.2 (ПОД.2), с.&nbsp;13</footer></blockquote>
+<blockquote><p>«По результатам подготовки исследовательского стенда в документации и акте отбора образцов ОО после завершения исследований ОО фиксируются значения контрольных сумм дистрибутива, исполняемых файлов и файлов исходных текстов (в соответствии с уровнем контроля) ОО.»</p><footer><span class="label">норма</span> Методика, п.&nbsp;3.2 (ПОД.2), требования к результатам, с.&nbsp;14</footer></blockquote>
+</div></details>
+</article>
+
+<!-- ============================================================ ЧАСТЬ 3 -->
+<div id="part-3" class="part-head"><div class="kicker">Часть 3</div><h2>Восстановленный код</h2>
+<p>Здесь собственно реверс: логику программы восстанавливаем по машинному коду. Нормы такой анализ допускают, восстановленный код входит в экспертизу кода по Методике (п.&nbsp;4.4). Но это дорого и долго, и лаборатории прибегают к нему как к крайней мере. Обратите внимание, сколько усилий уходит на функцию в несколько строк.</p></div>
+
+<article class="lab" id="lab-7" aria-labelledby="lab-7-h">
+<h3 id="lab-7-h">Лабораторная 7. Оптимизация убрала очистку памяти</h3>
+<h4>Цель</h4>
+<p>Сравнить машинный код одной функции при <code>-O0</code> и <code>-O2</code> и увидеть, как компилятор удаляет очистку ключа, которая есть в исходном тексте.</p>
+<h4>Что сделать</h4>
+<p>В учебном файле <code>wipe.c</code> функция <code>handle_key</code> очищает ключ вызовом <code>memset</code>, а <code>handle_key_safe</code> – вызовом <code>explicit_bzero</code>:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Исходный текст wipe.c"><pre id="l7-src"></pre></div>
+<p>Ниже – листинги <code>objdump -dr -M intel</code> объектных файлов. В объектном файле адрес вызываемой функции ещё не известен, поэтому имя стоит в строке перемещения <code>R_X86_64_PLT32</code> под командой <code>call</code>.</p>
+<ol>
+<li>Найдите вызовы в <code>handle_key</code> при <code>-O0</code>.</li>
+<li>Найдите вызовы в той же функции при <code>-O2</code>. Чего не хватает?</li>
+<li>Посмотрите на <code>handle_key_safe</code> при <code>-O2</code>.</li>
+</ol>
+<div class="tool">
+<p><label class="opt"><input type="checkbox" id="l7-hl"> Подсветить вызовы и перемещения</label></p>
+<div class="two">
+<div><h5 id="l7-o0-h">wipe.c, gcc -O0</h5><div class="scroll tall" tabindex="0" role="region" aria-labelledby="l7-o0-h"><pre id="l7-o0"></pre></div></div>
+<div><h5 id="l7-o2-h">wipe.c, gcc -O2</h5><div class="scroll tall" tabindex="0" role="region" aria-labelledby="l7-o2-h"><pre id="l7-o2"></pre></div></div>
+</div>
+</div>
+<h4>Проверить себя</h4>
+<fieldset><legend>Какой вызов есть в handle_key при -O0 и исчез при -O2?</legend>
+<label class="opt"><input type="radio" name="l7-gone" value="load_key"> load_key</label>
+<label class="opt"><input type="radio" name="l7-gone" value="use_key"> use_key</label>
+<label class="opt"><input type="radio" name="l7-gone" value="memset"> memset</label>
+<label class="opt"><input type="radio" name="l7-gone" value="__stack_chk_fail"> __stack_chk_fail</label>
+</fieldset>
+<fieldset><legend>Что стало с очисткой в handle_key_safe при -O2?</legend>
+<label class="opt"><input type="radio" name="l7-safe" value="none"> Вызова нет</label>
+<label class="opt"><input type="radio" name="l7-safe" value="memset"> Вызов memset</label>
+<label class="opt"><input type="radio" name="l7-safe" value="chk"> Вызов __explicit_bzero_chk</label>
+<label class="opt"><input type="radio" name="l7-safe" value="inline"> Очистка встроена командами mov</label>
+</fieldset>
+<fieldset><legend>Почему исчез memset?</legend>
+<label class="opt"><input type="radio" name="l7-why" value="dse"> Массив key после очистки никто не читает, и компилятор удалил запись как лишнюю</label>
+<label class="opt"><input type="radio" name="l7-why" value="inline"> Компилятор встроил memset в виде команд записи нулей</label>
+<label class="opt"><input type="radio" name="l7-why" value="ub"> В исходном тексте неопределённое поведение</label>
+<label class="opt"><input type="radio" name="l7-why" value="linker"> Компоновщик удалил неиспользуемую функцию</label>
+</fieldset>
+<p class="row"><button type="button" class="btn act" id="l7-check">Проверить ответы</button></p>
+<div class="result" id="l7-result" role="status" aria-live="polite"></div>
+<details><summary>Разбор</summary><div class="inside">
+<p>При <code>-O0</code> в <code>handle_key</code> четыре вызова: <code>load_key</code>, <code>use_key</code>, <code>memset</code> и <code>__stack_chk_fail</code> (проверка канарейки; защиту стека компилятор этой сборки включил, хотя в команде её не просили). При <code>-O2</code> остались <code>load_key</code>, <code>use_key</code> и проверка канарейки. Нулевых записей в стек тоже нет: очистка не встроена, а удалена. Сама функция ключ больше не стирает, и он может остаться в памяти стека, пока её не перезапишет что-то другое.</p>
+<p>Ошибки в исходном тексте нет, неопределённого поведения тоже: запись, которую никто не читает, компилятор вправе считать лишней. Справочная страница <code>bzero(3)</code> предупреждает об этом для своей функции: «If the compiler deduces that the operation is unnecessary, it may totally or partially remove the call». С <code>memset</code> здесь произошло то же самое, это видно по листингу. Функция <code>explicit_bzero</code>, по её справочной странице, гарантирует, что оптимизации не уберут очистку, даже если компилятор сочтёт её лишней. При <code>-O2</code> вызов на месте в виде <code>__explicit_bzero_chk</code> – вариант с проверкой размера буфера: его подставляет защита <code>_FORTIFY_SOURCE</code>, которую этот компилятор определяет при оптимизации.</p>
+<div class="rbpo stop"><h4>Почему это не путь для разработчика</h4>
+<p><span class="label">вывод автора</span> Проблему нашли чтением машинного кода функции в десяток строк. В продукте таких функций тысячи, и ручной просмотр листингов после каждой сборки не масштабируется. К тому же восстановленный код не равен исходному, и выводы по нему требуют сверки.</p>
+<blockquote><p>«в любом случае восстановленный код, он не равно исходный код»</p><footer>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p><span class="label">вывод автора</span> Что делать вместо: очищать секреты функциями, которые компилятор не удаляет (<code>explicit_bzero</code>), закрепить это в правилах кодирования и проверять статическим анализом исходных текстов. Требования к компилятору, который не вносит в бинарный код ошибок, отсутствующих в исходном тексте, задаёт ГОСТ&nbsp;Р&nbsp;71206-2024. Удаление записи, которую никто не читает, – разрешённая оптимизация, а не следствие неопределённого поведения, поэтому явная функция очистки надёжнее, чем расчёт на настройки компилятора.</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«Такие уязвимости могут появляться не только в результате ошибок, содержащихся в программах, но и в результате процедуры сборки программы, т. е. преобразования исходного кода программы в бинарный код. В частности, уязвимости могут появляться в программе в результате оптимизаций кода, выполняемых компилятором.»</p><footer><span class="label">норма</span> ГОСТ&nbsp;Р&nbsp;71206-2024, Введение, с.&nbsp;IV</footer></blockquote>
+</div></details>
+</article>
+
+<article class="lab" id="lab-8" aria-labelledby="lab-8-h">
+<h3 id="lab-8-h">Лабораторная 8. Скрытое условие входа</h3>
+<h4>Цель</h4>
+<p>По машинному коду функции проверки входа восстановить условие, найти служебную учётную запись и сформулировать недекларированную возможность. Заодно оценить, сколько работы уходит на одну короткую функцию.</p>
+<h4>Что сделать</h4>
+<p>Ниже листинг функции <code>check_login</code> из файла <code>auth-sym</code> (тот же исходник, что у <code>auth</code> из лабораторной 2, но с таблицей символов) и дамп секции <code>.rodata</code>. В комментарии к команде <code>lea</code> objdump пишет адрес строки; нажмите на адрес, чтобы прочитать строку из дампа.</p>
+<details><summary>Подсказка: как читать этот листинг</summary><div class="inside">
+<ul>
+<li>Первый аргумент функции приходит в <code>rdi</code> (здесь <code>user</code>), второй – в <code>rsi</code> (<code>pass</code>). В начале функции они сохраняются в <code>rbp</code> и <code>r12</code>.</li>
+<li><code>strcmp</code> возвращает 0, если строки равны; <code>test eax,eax</code> и <code>jne</code> – переход, если не равны.</li>
+<li><code>strlen</code> возвращает длину в <code>rax</code>; <code>cmp rax,…</code> и <code>je</code> – переход, если равно.</li>
+<li><code>cmp BYTE PTR [r12],…</code> сравнивает байт по адресу из <code>r12</code>; <code>sete bl</code> записывает 1, если байты равны.</li>
+<li>Результат функции возвращается в <code>eax</code>.</li>
+</ul></div></details>
+<div class="tool">
+<div class="two">
+<div><h5 id="l8-asm-h">objdump -d -M intel, функция check_login</h5><div class="scroll tall" tabindex="0" role="region" aria-labelledby="l8-asm-h"><pre id="l8-asm"></pre></div>
+<p class="status" id="l8-ref" role="status" aria-live="polite">Нажмите на адрес в комментарии, чтобы прочитать строку.</p></div>
+<div><h5 id="l8-ro-h">objdump -s -j .rodata</h5><div class="scroll tall" tabindex="0" role="region" aria-labelledby="l8-ro-h"><pre id="l8-ro"></pre></div></div>
+</div>
+</div>
+<h4>Проверить себя</h4>
+<div class="row">
+<label class="field">Служебная учётная запись <input type="text" id="l8-user" autocomplete="off" spellcheck="false"></label>
+<label class="field">Длина пароля для неё, байт <input type="number" id="l8-len" min="0" max="64" step="1"></label>
+<label class="field">Каким символом должен начинаться пароль <input type="text" id="l8-char" autocomplete="off" spellcheck="false" size="6"></label>
+</div>
+<fieldset><legend>Какой код на C соответствует листингу? Константы условно названы SERVICE_USER, PASS_LEN и MAGIC.</legend>
+<div class="variants">
+<div class="variant"><label class="opt"><input type="radio" name="l8-variant" value="a"> Вариант А</label><div class="scroll" tabindex="0" role="region" aria-label="Вариант А"><pre>int check_login(const char *user, const char *pass)
+{
+    if (strcmp(user, "admin") == 0 &amp;&amp; strcmp(pass, ADMIN_PASSWORD) == 0)
+        return 1;
+    if (strcmp(user, SERVICE_USER) == 0 &amp;&amp; strlen(pass) &gt;= PASS_LEN
+        &amp;&amp; pass[0] == MAGIC)
+        return 1;
+    return 0;
+}</pre></div></div>
+<div class="variant"><label class="opt"><input type="radio" name="l8-variant" value="b"> Вариант Б</label><div class="scroll" tabindex="0" role="region" aria-label="Вариант Б"><pre>int check_login(const char *user, const char *pass)
+{
+    if (strcmp(user, "admin") == 0 &amp;&amp; strcmp(pass, ADMIN_PASSWORD) == 0)
+        return 1;
+    if (strcmp(user, SERVICE_USER) == 0 &amp;&amp; strlen(pass) == PASS_LEN
+        &amp;&amp; pass[0] == MAGIC)
+        return 1;
+    return 0;
+}</pre></div></div>
+<div class="variant"><label class="opt"><input type="radio" name="l8-variant" value="c"> Вариант В</label><div class="scroll" tabindex="0" role="region" aria-label="Вариант В"><pre>int check_login(const char *user, const char *pass)
+{
+    if (strcmp(user, "admin") == 0 &amp;&amp; strcmp(pass, ADMIN_PASSWORD) == 0)
+        return 1;
+    if (strcmp(user, SERVICE_USER) == 0 &amp;&amp; (strlen(pass) == PASS_LEN
+        || pass[0] == MAGIC))
+        return 1;
+    return 0;
+}</pre></div></div>
+<div class="variant"><label class="opt"><input type="radio" name="l8-variant" value="d"> Вариант Г</label><div class="scroll" tabindex="0" role="region" aria-label="Вариант Г"><pre>int check_login(const char *user, const char *pass)
+{
+    if (strcmp(user, "admin") == 0 &amp;&amp; strcmp(pass, ADMIN_PASSWORD) == 0)
+        return 1;
+    if (strcmp(user, SERVICE_USER) == 0 &amp;&amp; strlen(pass) == PASS_LEN
+        &amp;&amp; pass[PASS_LEN - 1] == MAGIC)
+        return 1;
+    return 0;
+}</pre></div></div>
+</div></fieldset>
+<p class="row"><button type="button" class="btn act" id="l8-check">Проверить ответы</button></p>
+<div class="result" id="l8-result" role="status" aria-live="polite"></div>
+<h4>Сформулируйте недекларированную возможность</h4>
+<label class="field" for="l8-ndv">Своими словами: что делает функция сверх заявленного и чем это опасно (ответ не проверяется, его можно сравнить с эталоном)</label>
+<textarea id="l8-ndv"></textarea>
+<p class="row"><button type="button" class="btn" id="l8-ndv-show">Сравнить с эталоном</button></p>
+<div class="model" id="l8-ndv-model" tabindex="-1" hidden><p>Функция <code>check_login</code>, кроме входа <code>admin</code> с паролем, пропускает учётную запись <code>svc_maint</code> с любым паролем длиной ровно 8 байт, первый байт которого – 0x23, символ «#». Пароль для неё нигде не хранится и не проверяется. Если в документации такой учётной записи нет, это недекларированная возможность: скрытый вход в обход штатной проверки пароля, доступный каждому, кто знает правило.</p></div>
+<details><summary>Разбор</summary><div class="inside">
+<ul>
+<li><code>1249–125c</code>: <code>strcmp(user, "admin")</code>; если не равно – переход к <code>1276</code>.</li>
+<li><code>125e–1274</code>: <code>strcmp(pass, …)</code> со строкой по адресу <code>200a</code>; при совпадении функция возвращает 1 (в <code>ebx</code> заранее записана единица).</li>
+<li><code>1276–1289</code>: <code>strcmp(user, "svc_maint")</code> – строка по адресу <code>2019</code>; если не равно – возврат 0.</li>
+<li><code>128b–1297</code>: <code>strlen(pass)</code> и <code>cmp rax,0x8</code>; если длина не 8 – возврат 0.</li>
+<li><code>12b0–12c0</code>: <code>cmp BYTE PTR [r12],0x23</code> и <code>sete bl</code> – результат равен 1, только если первый символ пароля «#» (0x23).</li>
+</ul>
+<p>Это вариант Б: условие через «и», длина ровно 8, проверяется первый символ. В листинге функции <span data-fill="lab8.insnCount">несколько десятков</span> команд, и для восстановления условия пришлось знать соглашение о вызовах и сверяться с дампом данных.</p>
+<div class="rbpo stop"><h4>Почему это не путь для разработчика</h4>
+<p>Такие закладки ищут при экспертизе кода (ЭКО): по Методике это ручной анализ участков исходного и восстановленного кода (п.&nbsp;4.4). Нормы анализ восстановленного кода допускают, но он нужен в узких случаях, например когда исходных текстов нет или байт-код либо машинный код изменён при сборке помимо стандартных средств (компилятора, компоновщика), и стоит дорого.</p>
+<blockquote><p>«из области экстренных случаев»</p><footer>Лектор блока «Ручной анализ исходного кода» об анализе восстановленного кода, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p>Тот же лектор объяснил, зачем ручной анализ вообще нужен: статический анализатор «не особо в состоянии определить… что какая-то возможность не задекларирована… какой-то секретный режим» <span class="src">(по материалам курса Учебного центра «Эшелон»)</span>.</p>
+<p>Илья Антипов отметил, что дефект, найденный в восстановленном коде закрытого компонента, исправлять в самом бинарном файле не требуют: «Нас никто не требует, чтобы мы именно в том же самом куске кода исправили эти дефекты». Достаточно компенсирующей меры в вызывающем коде <span class="src">(по материалам курса Учебного центра «Эшелон»)</span>.</p>
+<p><span class="label">вывод автора</span> Что делать вместо: ревью исходного кода по каждому изменению, в первую очередь проверок доступа; запрет учётных записей и паролей в коде; ЭКО на исходных текстах, а не на восстановленном коде. Для заимствованных компонентов – исходные тексты по договору с правообладателем или замена компонента.</p>
+</div>
+</div></details>
+<details><summary>Связь с нормами</summary><div class="inside norms">
+<blockquote><p>«Экспертиза кода ОО представляет собой ручной анализ участков исходного и восстановленного кода ОО с целью выявления уязвимостей и НДВ (ЭКО).»</p><footer><span class="label">норма</span> Методика, п.&nbsp;4.4, с.&nbsp;33</footer></blockquote>
+</div></details>
+</article>
+
+<!-- ============================================================ ВНЕШНИЕ СЕРВИСЫ -->
+<section id="external">
+<div class="kicker">Необязательно</div>
+<div class="heading"><h2>Compiler Explorer и Dogbolt</h2></div>
+<p class="intro">Если в учебной сети открыт интернет, два внешних сервиса показывают то же, что лабораторные 7 и 8, на других компиляторах и декомпиляторах. В учебной среде они могут быть закрыты; лабораторные на этой странице от них не зависят.</p>
+<p><b>Рабочий код и рабочие файлы туда не загружайте:</b> код уходит на чужие серверы. Dogbolt пишет об этом прямо: «All submitted binaries are saved and made available to any of the authors of the tools used so they may improve their decompilers» (раздел вопросов и ответов на dogbolt.org).</p>
+<h3>Compiler Explorer – <a href="https://godbolt.org/">godbolt.org</a></h3>
+<p>По описанию проекта, это «interactive compiler exploration website»: код можно править и смотреть, как он выглядит после компиляции. Что посмотреть: вставьте учебный <code>wipe.c</code> из лабораторной 7, выберите компилятор gcc и сравните вывод с флагами <code>-O0</code> и <code>-O2</code>. Затем выберите другой компилятор и проверьте, удаляет ли он <code>memset</code> так же.</p>
+<h3>Dogbolt – <a href="https://dogbolt.org/">dogbolt.org</a></h3>
+<p>По описанию на сайте, это «interactive online decompiler which shows equivalent C-like output of decompiled programs from many popular decompilers». Загружать свои файлы не нужно: на главной странице есть готовые образцы, например «Hello World on Arm Linux». Что посмотреть: один и тот же образец в выводе нескольких декомпиляторов рядом. Сравните, как по-разному они восстанавливают одну функцию: это наглядная иллюстрация к тому, что восстановленный код не равен исходному. Для загрузки сайт принимает файлы меньше 2 МБ.</p>
+</section>
+
+<!-- ============================================================ ИСТОЧНИКИ -->
+<section id="sources">
+<div class="heading"><h2>Источники</h2></div>
+<h3>Нормативные документы</h3>
+<ul class="src-list">
+<li>Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении. Утверждена ФСТЭК России 12 мая 2026 г. (выписка). П.&nbsp;3.1 (ПОД.1, усиление 1) – с.&nbsp;9; п.&nbsp;3.2 (ПОД.2) – с.&nbsp;12–14; п.&nbsp;4.4 (ЭКО) – с.&nbsp;33.</li>
+<li>ГОСТ&nbsp;Р&nbsp;56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования». Утверждён приказом Росстандарта от 24 октября 2024 г. № 1504-ст. Пп.&nbsp;5.13.2.4, 5.13.2.6, 5.13.3.4, 5.13.3.6, 5.17.2.4, 5.17.3.4, примечание к п.&nbsp;5.19.2.1.</li>
+<li>ГОСТ&nbsp;Р&nbsp;71206-2024 «Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков C/C++. Общие требования». Введение, с.&nbsp;IV.</li>
+<li>ГОСТ&nbsp;Р&nbsp;34.11-2012 «Информационная технология. Криптографическая защита информации. Функция хэширования»; в Методике, п.&nbsp;3.2, обозначен как ГОСТ 34.11-2012.</li>
+</ul>
+<h3>Учебные материалы</h3>
+<ul class="src-list">
+<li>Материалы курса Учебного центра «Эшелон» по сертификации: Нелли Магакелова, Илья Антипов, лектор блока «Ручной анализ исходного кода». Цитаты приведены дословно, пересказ отмечен без кавычек.</li>
+</ul>
+<h3>Научные публикации</h3>
+<ul class="src-list">
+<li>Гранат А. М., Дунаев П. Д., Синкевич А. А., Батраева И. А., Петров Д. Ю. Идентификация реквизитов сборки через отслеживание системных вызовов // Труды ИСП РАН. 2024. Т.&nbsp;36, вып. 5. С. 17–30. <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2">https://doi.org/10.15514/ISPRAS-2024-36(5)-2</a></li>
+<li>Thompson K. Reflections on Trusting Trust // Communications of the ACM. 1984 (тьюринговская лекция). <a href="https://doi.org/10.1145/358198.358210">https://doi.org/10.1145/358198.358210</a></li>
+</ul>
+<h3>Документация</h3>
+<ul class="src-list">
+<li>explicit_bzero(3), справочная страница Linux: <a href="https://man7.org/linux/man-pages/man3/explicit_bzero.3.html">https://man7.org/linux/man-pages/man3/explicit_bzero.3.html</a></li>
+<li>bzero(3), раздел CAVEATS: <a href="https://man7.org/linux/man-pages/man3/bzero.3.html">https://man7.org/linux/man-pages/man3/bzero.3.html</a></li>
+<li>GCC, переменная SOURCE_DATE_EPOCH: <a href="https://gcc.gnu.org/onlinedocs/cpp/Environment-Variables.html">https://gcc.gnu.org/onlinedocs/cpp/Environment-Variables.html</a></li>
+<li>GCC, ключ -ffile-prefix-map: <a href="https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html">https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html</a></li>
+</ul>
+<h3>Сервисы</h3>
+<ul class="src-list">
+<li>Compiler Explorer: <a href="https://godbolt.org/">https://godbolt.org/</a>; описание проекта: <a href="https://github.com/compiler-explorer/compiler-explorer">https://github.com/compiler-explorer/compiler-explorer</a></li>
+<li>Dogbolt (Decompiler Explorer): <a href="https://dogbolt.org/">https://dogbolt.org/</a>; вопросы и ответы: <a href="https://dogbolt.org/faq">https://dogbolt.org/faq</a></li>
+</ul>
+<h3>Учебные файлы</h3>
+<p>Все бинарные файлы страницы – собственные учебные программы курса, собраны компилятором <code data-fill="toolchain">gcc 13</code>. Образцы PE и класса Java в лабораторной 1 – синтетические заголовки. Журнал сборки в лабораторной 5 и дистрибутив в лабораторной 6 – учебные примеры.</p>
+</section>
+</div></main>
+<footer><div class="wrap bar"><span>В. А. Пиков · Безопасная разработка ПО</span><a href="#top">К началу страницы</a></div></footer>
+<script src="assets/labdata.js"></script>
+<script src="assets/labs.js"></script>
+</body></html>

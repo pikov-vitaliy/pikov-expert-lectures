@@ -50,8 +50,11 @@ test('control queries give the same result on both languages', () => {
   assert.deepEqual(found('ии для инженеров'), ['kamaz-ai']);
   for (const q of ['Рубин', 'rubin']) assert.deepEqual(found(q), ['rubin'], q);
   const fstec = found('ФСТЭК');
-  assert.equal(fstec.length, 14);
-  for (const q of ['seclab', 'испытательными лабораториями', 'testing laboratories']) assert.deepEqual(found(q, 'practice'), ['seclab'], q);
+  assert.equal(fstec.length, 15);
+  for (const q of ['декомпиляция', 'decompilation']) assert.deepEqual(found(q), ['reverse'], q);
+  for (const q of ['reverse', 'реверс']) assert.ok(found(q).includes('reverse'), q);
+  assert.deepEqual(found('seclab', 'practice'), ['seclab']);
+  for (const q of ['испытательными лабораториями', 'testing laboratories']) assert.deepEqual(found(q, 'practice'), ['reverse', 'seclab'], q);
   for (const q of ['FSTEC', 'ФСТЭК России', 'FSTEC of Russia']) assert.deepEqual(found(q), fstec, q);
   const astra = found('astra');
   assert.equal(astra.length, 5);

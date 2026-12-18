@@ -50,12 +50,14 @@ const KIND_BY_URL = new Map([
   ['https://isprasopen-2026-day-01.pikov.expert/', 'reference'],
   ['https://isprasopen-2026-day-02.pikov.expert/', 'reference'],
   ['https://gost56939-webinars.pikov.expert/', 'lecture'],
+  ['https://reverse.pikov.expert/', 'practice'],
 ]);
 
 // Подпись карточки, когда тип для фильтра и видимое название расходятся.
 const DISPLAY_BY_URL = new Map([
   ['https://rubin.pikov.expert/', { kind: 'Семинар', kindEn: 'Seminar', open: 'Открыть семинар', openEn: 'Open the seminar' }],
   ['https://gost56939-webinars.pikov.expert/', { kind: 'Вебинары', kindEn: 'Webinars', open: 'Открыть вебинары', openEn: 'Open the webinars' }],
+  ['https://reverse.pikov.expert/', { kind: 'Учебный день', kindEn: 'Training day', open: 'Открыть учебный день', openEn: 'Open the training day' }],
 ]);
 
 export function classifyMaterial(item) {

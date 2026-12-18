@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Декомпиляция и реверс-инжиниринг в безопасной разработке | Виталий Пиков</title>
+<meta name="description" content="Учебный день по безопасной разработке ПО: что нормы говорят о декомпиляции и реверсе, почему это не путь разработчика и что делать вместо. Две лекции, три практики в браузере, тест.">
+<meta name="author" content="Пиков Виталий Александрович">
+<link rel="canonical" href="https://reverse.pikov.expert/">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Декомпиляция и реверс-инжиниринг в безопасной разработке">
+<meta property="og:description" content="Учебный день по безопасной разработке ПО: что нормы говорят о декомпиляции и реверсе, почему это не путь разработчика и что делать вместо. Две лекции, три практики в браузере, тест.">
+<meta property="og:url" content="https://reverse.pikov.expert/">
+<meta property="og:image" content="https://pikov.expert/photo.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Декомпиляция и реверс-инжиниринг в безопасной разработке","description":"Учебный день по безопасной разработке ПО: что нормы говорят о декомпиляции и реверсе, почему это не путь разработчика и что делать вместо. Две лекции, три практики в браузере, тест.","inLanguage":"ru","url":"https://reverse.pikov.expert/","provider":{"@type":"Person","name":"Пиков Виталий Александрович","url":"https://pikov.expert/"},"author":{"@type":"Person","name":"Пиков Виталий Александрович"}}</script>
+<script src="assets/course.js"></script>
+<link rel="stylesheet" href="assets/course.css">
+<style>
+body{--card:#ffffff;--card-line:#ced9d1;--quote-ink:#153632;--rule:#086053;
+  --chip-norm-bg:#e2ecf7;--chip-norm-ink:#1d426e;
+  --chip-lect-bg:#fff0db;--chip-lect-ink:#7a3d06;
+  --chip-sci-bg:#e2f2eb;--chip-sci-ink:#105642;
+  --chip-auth-bg:#efe7f6;--chip-auth-ink:#4f2d6b;
+  --step-bg:#c2efcf;--step-ink:#123a32;--cover-soft:#dbece4;--cover-line:#3d6d64}
+@media screen{[data-theme="dark"] body{--card:#1b2f33;--card-line:#415859;--quote-ink:#f0f7f2;--rule:#98e4c8;
+  --chip-norm-bg:#233f5b;--chip-norm-ink:#c0e0ff;
+  --chip-lect-bg:#50351e;--chip-lect-ink:#ffd6a0;
+  --chip-sci-bg:#16463c;--chip-sci-ink:#a6f0d5;
+  --chip-auth-bg:#3b2a4d;--chip-auth-ink:#e6d1ff;
+  --step-bg:#b0ebcb;--step-ink:#0f302a;--cover-soft:#d3e6df;--cover-line:#4d7a72}}
+.hero{padding:30px 0 34px;grid-template-columns:1.3fr 1fr;gap:40px}
+.hero h1{font-size:clamp(40px,4.2vw,60px);margin:12px 0 16px}
+.hero .lead{margin-bottom:22px}
+#why{padding-top:26px}
+#why .heading{margin-bottom:8px}
+#why .why-intro{margin:0}
+.hero .lead{font-size:clamp(19px,1.55vw,22px);color:#fffef5;max-width:620px}
+.formula{list-style:none;margin:0;padding:14px 22px;border:1px solid var(--cover-line);border-radius:12px;counter-reset:f}
+.formula .ftitle{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b1e6c5;margin:0 0 10px}
+.formula li{counter-increment:f;display:grid;grid-template-columns:34px 1fr;gap:0 12px;padding:8px 0;border-top:1px solid var(--cover-line)}
+.formula li:first-of-type{border-top:0}
+.formula li:before{content:counter(f);grid-row:span 2;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--step-bg);color:var(--step-ink);font-weight:700;font-size:15px}
+.formula b{color:#fffef5;font-size:19px;font-weight:650}
+.formula small{color:var(--cover-soft);font-size:14px;line-height:1.4}
+.formula a{color:#ffe3a8}
+.label{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.02em;line-height:1.3;padding:3px 9px;border-radius:5px;margin:0 0 10px}
+.l-norm{background:var(--chip-norm-bg);color:var(--chip-norm-ink)}
+.l-lect{background:var(--chip-lect-bg);color:var(--chip-lect-ink)}
+.l-sci{background:var(--chip-sci-bg);color:var(--chip-sci-ink)}
+.l-auth{background:var(--chip-auth-bg);color:var(--chip-auth-ink)}
+.qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0 0}
+.q{margin:0;background:var(--card);border:1px solid var(--card-line);border-radius:12px;padding:20px;display:flex;flex-direction:column}
+.q .label{align-self:flex-start}
+.q blockquote{margin:0 0 12px;font:400 19px/1.45 Georgia,"Times New Roman",serif;color:var(--quote-ink);flex:1}
+.q blockquote[lang="en"]{font-size:17px}
+.q .lead-in{font-size:15px;color:var(--muted);margin:0 0 8px;max-width:none}
+.q .tr{font-size:15px;color:var(--muted);margin:0 0 10px;max-width:none}
+.q figcaption{font-size:14.5px;color:var(--muted);line-height:1.45}
+.q figcaption b{color:var(--ink);font-weight:650}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}
+.fstep{background:var(--card);border:1px solid var(--card-line);border-radius:12px;padding:20px;border-top:4px solid var(--rule)}
+.fstep .num{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}
+.fstep h3{margin:6px 0 8px}
+.fstep>p{font-size:15.5px;margin:0 0 12px;max-width:none}
+.fstep ul{list-style:none;margin:0;padding:0}
+.fstep li{border-top:1px solid var(--card-line);padding:12px 0 4px}
+.fstep li p{font-size:15px;margin:0 0 6px;max-width:none;color:var(--ink)}
+.fstep li q,.fstep li .qt{font-family:Georgia,"Times New Roman",serif;font-size:16px}
+.fstep li small{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
+q{quotes:"«" "»" "„" "“"}
+.igrid{list-style:none;counter-reset:i;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.igrid li{counter-increment:i;background:var(--card);border:1px solid var(--card-line);border-radius:12px;padding:20px}
+.igrid h3{font-size:20px;display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.igrid h3:before{content:counter(i);flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--step-bg);color:var(--step-ink);font:700 14px/1 "Segoe UI",Arial,sans-serif}
+.igrid p{font-size:15.5px;margin:0 0 8px;max-width:none}
+.igrid .norms{font-size:14px;color:var(--muted);border-top:1px solid var(--card-line);padding-top:8px;margin-top:10px}
+.mgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:22px 0 0}
+.mgrid>div{background:var(--card);border:1px solid var(--card-line);border-radius:12px;padding:22px}
+.mgrid h3{margin-bottom:10px}
+.mgrid .buttons{gap:10px;margin-top:12px}
+.mgrid .button{min-height:44px}
+.slot .time{font-size:19px}
+.slot .time span{display:block;font-size:16px}
+.topic h3{overflow-wrap:break-word}
+.why-intro,.instead-intro{font-size:18px;max-width:none}
+a[href^="https://doi.org/"]{overflow-wrap:anywhere}
+@media(max-width:1180px){.qgrid,.fgrid{grid-template-columns:repeat(2,1fr)}.igrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:980px){.hero{grid-template-columns:1fr;gap:26px}}
+@media(max-width:760px){.hero .formula{display:none}.qgrid,.fgrid,.igrid,.mgrid{grid-template-columns:1fr}.slot .time span{display:inline;margin-left:8px}.q blockquote{font-size:18px}}
+@media print{.formula{border-color:#999}.formula b,.formula small,.hero .lead{color:#111}.q,.fstep,.igrid li,.mgrid>div{break-inside:avoid;border-color:#999}.qgrid,.fgrid{grid-template-columns:1fr 1fr}.igrid{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+if(location.protocol==='https:' && location.hostname==='reverse.pikov.expert'){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
+}
+</script>
+</head>
+<body id="top">
+<a class="skip" href="#main">К содержанию</a>
+<header><div class="wrap bar"><a href="https://pikov.expert/" class="brand-back"><img src="assets/mark.svg" alt="" width="34" height="34">pikov.expert</a>
+<nav aria-label="Разделы учебного дня"><a href="#why">Почему не путь</a><a href="#schedule">Программа</a><a href="#formula">Формула дня</a><a href="#instead">Что делать вместо</a><a href="#materials">Материалы</a><a href="sources/index.html">Источники</a></nav>
+<button type="button" id="theme-toggle" hidden aria-label="Переключить тему">
+  <svg class="moon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 13.2A9.1 9.1 0 1 1 10.8 3 7.6 7.6 0 0 0 21 13.2Z"/></svg>
+  <svg class="sun" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg>
+  <span>Тёмная тема</span>
+</button></div></header>
+<main id="main">
+<div class="cover"><div class="wrap hero">
+<div><div class="kicker">Разработка безопасного ПО · учебный день</div>
+<h1>Декомпиляция <br>и реверс-инжиниринг</h1>
+<p class="lead">Реверс-инжиниринг нормы допускают, но для разработчика это не путь: он дорог, испытательные лаборатории его не рекомендуют, а безопасная разработка делает его ненужным.</p>
+<div class="buttons"><a class="button primary" href="materials/slides.html">Открыть слайды</a><a class="button outline" href="practice.html">Практика в браузере</a></div>
+</div>
+<ol class="formula" aria-label="Формула дня">
+<li><b>Разрешено</b><small>Приказ ФСТЭК России № 76, п. 12.2, с. 7–8; Методика, п. 4.4, с. 33</small></li>
+<li><b>Дорого</b><small>Пороги Методики: 10 000 строк (с. 25) и 10 000 инструкций (с. 9)</small></li>
+<li><b>Лаборатории не рекомендуют</b><small>По опыту лекторов курса Учебного центра «Эшелон»</small></li>
+<li><b>РБПО делает ненужным</b><small>ГОСТ Р 56939-2024, п. 5.17.2.4; Методика, ПОД.2, с. 12 · <a href="#formula">доводы</a></small></li>
+</ol>
+</div></div>
+<div class="wrap">
+<section id="why">
+<div class="kicker">Главная мысль дня</div>
+<div class="heading"><h2>Почему реверс – не путь разработчика</h2><a href="sources/index.html">Все источники</a></div>
+<p class="intro why-intro">Четыре довода. У каждого указан источник: норма, лектор курса Учебного центра «Эшелон» или научная работа.</p>
+<div class="qgrid">
+<figure class="q">
+<span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>
+<blockquote>«Реверс – это очень сложно и долго. Конечно, никто не ходит таким способом»</blockquote>
+<figcaption><b>Нелли Магакелова</b>, по материалам курса Учебного центра «Эшелон» по сертификации · <a href="sources/index.html#echelon">источник</a></figcaption>
+</figure>
+<figure class="q">
+<span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>
+<p class="lead-in">О проекте на C#, где около 250 бинарных библиотек пришлось реверсировать, а восстановленный код анализировать:</p>
+<blockquote>«в любом случае восстановленный код, он не равно исходный код»</blockquote>
+<figcaption><b>Нелли Магакелова</b>, по материалам курса Учебного центра «Эшелон» · <a href="sources/index.html#echelon">источник</a></figcaption>
+</figure>
+<figure class="q">
+<span class="label l-norm">норма</span>
+<p class="lead-in">При контролируемой сборке лаборатория ищет, среди прочего, исполняемые файлы, не собираемые разработчиком из исходных кодов (ОО – объект оценки):</p>
+<blockquote>«В случае выявления указанных фактов испытательная лаборатория расценивает их в качестве недостатков безопасности ОО и принимает решение о невозможности проведения дальнейших исследований ОО.»</blockquote>
+<figcaption><b>Методика</b> выявления уязвимостей и НДВ в ПО (ФСТЭК России), п. 3.2 (ПОД.2), с. 12 · <a href="sources/index.html#norms">источник</a></figcaption>
+</figure>
+<figure class="q">
+<span class="label l-sci">научная работа</span>
+<p class="lead-in">Сравнение четырёх декомпиляторов:</p>
+<blockquote lang="en">“Hex-Rays performs the best, recovering 70-80% of the semantics, while the least effective, RetDec, manages only 20-30%”</blockquote>
+<p class="tr">Лучший из четырёх восстановил 70–80 % семантики программы, худший – 20–30 %.</p>
+<figcaption><b>Y. Cao et al.</b>, Evaluating the Effectiveness of Decompilers, ISSTA 2024 · <a href="https://doi.org/10.1145/3650212.3652144">https://doi.org/10.1145/3650212.3652144</a></figcaption>
+</figure>
+</div>
+</section>
+
+<div class="dateline"><div>Пять пар по 90 минут</div><div>Автор и преподаватель <span>·</span> Виталий Пиков</div></div>
+<section id="schedule">
+<div class="heading"><h2>Программа дня</h2><div class="links"><a href="materials/slides.html">Слайды обеих лекций</a><a href="practice.html">Практика</a><a href="test.html">Тест</a></div></div>
+<p class="intro">Слушатель уходит с тремя умениями: знает, какие есть инструменты и что они умеют; может доказательно объяснить руководству и заказчику, почему не строить процесс на реверсе; знает, что делать вместо. Подача – со стороны безопасной разработки: что требуют нормы и как обойтись без восстановления чужого кода.</p>
+<article class="slot" id="lecture-1">
+  <div class="time">Пара 1<span>90 минут</span><small>Лекция 1</small></div>
+  <div class="topic"><h3><a href="materials/slides.html">Декомпиляция программного кода в рамках БРПО</a></h3><p>Термины и цепочка сборки. Что о восстановленном коде говорят Методика ФСТЭК России, приказ № 76, ГОСТ Р 56939-2016 и ГОСТ Р 56939-2024, где проходит правовая граница по ГК РФ. Отдельный блок – почему реверс не путь разработчика.</p></div>
+  <div class="actions"><a class="button" href="materials/slides.html">Слайды</a><a href="materials/lecture-notes.html">Конспект лекций</a></div>
+</article>
+<article class="slot" id="lecture-2">
+  <div class="time">Пара 2<span>90 минут</span><small>Лекция 2</small></div>
+  <div class="topic"><h3><a href="materials/slides.html#24">Реверс-инжиниринг и его применение при безопасной разработке программного обеспечения</a></h3><p>Классы инструментов – обзорно, форматы ELF и PE. Контролируемая и повторяемая сборка, контрольные суммы, защитные флаги, цепочка поставок. Чек-лист разработчика «чтобы реверс не понадобился».</p></div>
+  <div class="actions"><a class="button" href="materials/slides.html#24">Слайды</a><a href="materials/lecture-notes.html#lecture-2">Конспект лекций</a></div>
+</article>
+<article class="slot" id="practice-1">
+  <div class="time">Пара 3<span>90 минут</span><small>Практика 1</small></div>
+  <div class="topic"><h3><a href="practice.html#part-1">Практика применения инструментов реверс-инжиниринга в безопасной разработке ПО – часть 1 «Читаем бинарный файл»</a></h3><p>Лабораторные 1–3: сигнатуры форматов и бинарный файл среди исходных текстов, строки в бинарном файле, заголовок ELF и защитные флаги двух сборок одной программы.</p></div>
+  <div class="actions"><a class="button" href="practice.html#part-1">Открыть практику</a><a href="materials/handout.html">Раздатка</a></div>
+</article>
+<article class="slot" id="practice-2">
+  <div class="time">Пара 4<span>90 минут</span><small>Практика 2</small></div>
+  <div class="topic"><h3><a href="practice.html#part-2">Практика применения инструментов реверс-инжиниринга в безопасной разработке ПО – часть 2 «Сборка и происхождение»</a></h3><p>Лабораторные 4–6: две сборки одного исходного текста с разными хешами и способ это исправить, журнал контролируемой сборки, контрольные суммы поставки.</p></div>
+  <div class="actions"><a class="button" href="practice.html#part-2">Открыть практику</a><a href="materials/handout.html">Раздатка</a></div>
+</article>
+<article class="slot" id="practice-3">
+  <div class="time">Пара 5<span>90 минут</span><small>Практика 3</small></div>
+  <div class="topic"><h3><a href="practice.html#part-3">Практика применения инструментов реверс-инжиниринга в безопасной разработке ПО – часть 3 «Восстановленный код»</a></h3><p>Лабораторные 7–8: оптимизация убрала очистку памяти, скрытое условие в функции проверки входа. В конце – контрольный тест.</p></div>
+  <div class="actions"><a class="button" href="practice.html#part-3">Открыть практику</a><a href="test.html">Контрольный тест</a></div>
+</article>
+<p class="note">Практика идёт в браузере: программы устанавливать и файлы скачивать не нужно. Учебные бинарные файлы собраны автором из собственных учебных исходных текстов и встроены в страницу. Задача практики – увидеть, что умеют инструменты и сколько стоит такой анализ. Лабораторные 1–6 заканчиваются выводом для РБПО, лабораторные 7–8 – разбором, почему это не путь для разработчика.</p>
+</section>
+
+<section id="formula">
+<div class="kicker">Формула дня</div>
+<div class="heading"><h2>Разрешено – дорого – лаборатории не рекомендуют – РБПО делает ненужным</h2></div>
+<p class="intro">Нормы допускают реверс в узких случаях. Испытательные лаборатории, по опыту лекторов курса Учебного центра «Эшелон», считают его крайней мерой. Процессы ГОСТ Р 56939-2024 позволяют обойтись без него.</p>
+<div class="fgrid">
+<article class="fstep">
+<div class="num">1 · Разрешено</div>
+<h3>Нормы допускают</h3>
+<p>Приказ № 76 называет обратную разработку способом добрать сведения о заимствованных компонентах. Основное требование при этом – исходные тексты с контрольными суммами, начиная с уровня доверия 5.</p>
+<ul>
+<li><span class="label l-norm">норма</span><p><q>Отсутствующие сведения о заимствованных компонентах средства могут быть получены путем использования методов обратной разработки (реверс-инжиниринга).</q></p><small>Приказ ФСТЭК России от 02.06.2020 № 76, п. 12.2, с. 7–8</small></li>
+<li><span class="label l-norm">норма</span><p>Экспертиза кода – <q>ручной анализ участков исходного и восстановленного кода ОО</q>. Минимальный перечень («как минимум») случаев для ручного направленного анализа Методика даёт на с. 34. Кроме того, экспертизе подлежат модули, байт-код или машинный код которых при сборке изменён помимо стандартных средств систем программирования, а если исходного кода, по которому не выполнены требования к статическому анализу, не больше 10 000 строк, экспертиза может заменить статический анализ. Что это узкие случаи – вывод автора.</p><small>Методика, п. 4.4, с. 33–34; п. 3.1 (ПОД.1), усиление 1, с. 9, уровни контроля 5 и 4; п. 4.2, с. 23</small></li>
+<li><span class="label l-norm">норма</span><p>Правомерный владелец экземпляра чужой программы может декомпилировать её без согласия правообладателя, если это необходимо <q>для достижения способности к взаимодействию независимо разработанной этим лицом программы для ЭВМ с другими программами, которые могут взаимодействовать с декомпилируемой программой</q>, и только при трёх условиях.</p><small>ГК РФ, ст. 1280, п. 3</small></li>
+</ul>
+</article>
+<article class="fstep">
+<div class="num">2 · Дорого</div>
+<h3>Долго, с порогами и ручной проверкой</h3>
+<p>Методика ставит две стоп-линии, за которыми исследования прекращаются. Первая – больше 10 000 строк исходных текстов в сумме у механизмов, препятствующих динамическому анализу, и защищённых ими модулей. Вторая – больше 10 000 инструкций байт-кода или машинного кода, полученного при сборке модификацией помимо стандартных средств систем программирования, таких как компилятор и компоновщик (уровни контроля 5 и 4).</p>
+<ul>
+<li><span class="label l-norm">норма</span><p><q>Если суммарный объем байт-кода или машинного кода, полученного в результате модификации, превосходит 10 000 инструкций (команд), испытательная лаборатория принимает решение о невозможности проведения дальнейших исследований ОО.</q></p><small>Методика, п. 3.1 (ПОД.1), усиление 1, с. 9; порог 10 000 строк – п. 4.3.1, с. 25</small></li>
+<li><span class="label l-sci">научная работа</span><p>Четыре популярных декомпилятора C ошибались на 1 423 входных программах, в двух открытых авторы нашли 13 ошибок. Вывод типов и оптимизации мешают получать качественный результат: <span class="qt" lang="en">“type inference and optimization, still impede C decompilers from generating quality outputs”</span>.</p><small>Z. Liu, S. Wang, ISSTA 2020 · <a href="https://doi.org/10.1145/3395363.3397370">https://doi.org/10.1145/3395363.3397370</a></small></li>
+<li><span class="label l-auth">вывод автора</span><p>Вывод декомпилятора приходится перепроверять вручную, поэтому каждый восстановленный модуль добавляет ручную экспертизу.</p></li>
+</ul>
+</article>
+<article class="fstep">
+<div class="num">3 · Лаборатории не рекомендуют</div>
+<h3>Крайняя мера</h3>
+<p>Если закрытый компонент не общедоступен, лаборатория восстанавливает исходный текст обратной разработкой и работает с ним как с обычным исходным текстом. По словам лекторов, это исключение.</p>
+<ul>
+<li><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span><p>Процедура дорогая, и лаборатория её, как правило, не рекомендует: заявителю дешевле заранее убрать «чёрный ящик» из продукта.</p><small>Илья Антипов</small></li>
+<li><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span><p>О проекте, где незамеченные бинарные библиотеки пришлось реверсировать: <q>Это плохой очень кейс, поскольку сертификация происходит по методу белого ящика, то есть у нас должны быть исходные тексты на это всё</q></p><small>Нелли Магакелова</small></li>
+<li><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span><p>Анализ восстановленного кода – скорее мера <q>из области экстренных случаев</q>, чем повседневная практика.</p><small>Лектор блока «Ручной анализ исходного кода»</small></li>
+<li><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span><p>Об «усиленном тестировании» вместо исходных текстов: <q>это не работает</q>.</p><small>Илья Антипов</small></li>
+</ul>
+</article>
+<article class="fstep">
+<div class="num">4 · РБПО делает ненужным</div>
+<h3>Из рекомендации – в контроль</h3>
+<p>ГОСТ Р 56939-2016 советовал разработчику по возможности декомпилировать заимствованные компоненты без исходного кода. В ГОСТ Р 56939-2024, введённом взамен, слова «декомпиляция» нет, вместо него – контроль предсобранного ПО (сравнение редакций – вывод автора).</p>
+<ul>
+<li><span class="label l-norm">норма, отменённая редакция</span><p>Разработчику <q>следует (если это возможно) выполнить декомпиляцию указанных компонентов с целью получения исходного кода программы и проведения статического анализа исходного кода программы</q>.</p><small>ГОСТ Р 56939-2016, примечание к п. 5.3.3.4, с. 9</small></li>
+<li><span class="label l-norm">норма</span><p><q>Осуществлять контроль использования предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты).</q></p><small>ГОСТ Р 56939-2024, п. 5.17.2.4, с. 29</small></li>
+<li><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span><p>Реверс – узкая компетенция, отправлять DevOps на курсы по реверсу <q>бессмысленно</q>. Совет – по возможности переводить всё в исходные тексты и собирать с нуля.</p><small>Нелли Магакелова</small></li>
+</ul>
+</article>
+</div>
+</section>
+
+<section id="instead">
+<div class="kicker">Вместо восстановления чужого кода</div>
+<div class="heading"><h2>Что делать вместо реверса</h2></div>
+<p class="intro instead-intro">Шесть мер, чтобы реверс не понадобился. Подборка мер – вывод автора; под каждой указаны нормы, на которые она опирается.</p>
+<ol class="igrid">
+<li><h3>Исходные тексты по договору</h3><p>Получить исходные тексты закрытого компонента у правообладателя по договору. Для сертификации с уровня доверия 5 заявитель передаёт исходные тексты с контрольными суммами; исключение – заимствованное ПО, не реализующее функции безопасности и не влияющее на них.</p><p class="norms">Приказ ФСТЭК России № 76, п. 12.2, с. 7–8. Правомерный владелец экземпляра может декомпилировать чужую программу без согласия правообладателя только ради взаимодействия независимо разработанной им программы с другими программами, которые могут взаимодействовать с декомпилируемой, и при трёх условиях: ГК РФ, ст. 1280, п. 3; общий предел – п. 4. Договор с правообладателем как способ получить исходные тексты – вывод автора.</p></li>
+<li><h3>Замена или исключение компонента</h3><p>Убрать «чёрный ящик» из продукта: заменить закрытый компонент или написать функцию самим. По опыту испытательных лабораторий и по материалам курса Учебного центра «Эшелон», это обычно дешевле реверса.</p><p class="norms">Методика, п. 3.2 (ПОД.2), с. 12: исполняемые файлы, не собираемые разработчиком из исходных кодов, – недостаток безопасности. Прямой нормы о замене компонента нет.</p></li>
+<li><h3>Сборка всего с нуля из исходных текстов</h3><p>Собирать продукт и заимствованные компоненты из исходных текстов, которые хранятся под контролем организации. Лаборатория проверит это контролируемой сборкой: обращения к артефактам вне контролируемого репозитория, непроанализированный код, несобранные исполняемые файлы.</p><p class="norms">Методика, п. 3.2 (ПОД.2), с. 12.</p></li>
+<li><h3>Контроль предсобранного ПО</h3><p>Выявлять компоненты, для которых нет исходных текстов, и идентифицировать их по свойствам файлов и контрольным суммам. Код из цепочки поставок проверять на внедрение вредоносного ПО, как минимум отчётами антивирусного сканирования.</p><p class="norms">ГОСТ Р 56939-2024, п. 5.17.2.4, 5.17.3.4, с. 29; п. 5.17.3.5, с. 30.</p></li>
+<li><h3>Повторяемая и контролируемая сборка</h3><p>Добиваться предсказуемого результата сборок и сравнивать их по контрольным суммам или бинарному представлению; полного бинарного совпадения стандарт не требует. Фиксировать сведения о системе сборки и сборочной среде. Регистрировать все действия при сборке в журналах аудита, хранить журналы с обеспечением целостности и в сроки, записанные в регламенте сборочной среды. Контрольные суммы дистрибутива и исполняемых файлов считать по ГОСТ 34.11-2012 и записывать в формуляр.</p><p class="norms">ГОСТ Р 56939-2024, п. 5.12.2.2, с. 22; п. 5.13.2.4, с. 23, и п. 5.13.3.4, с. 24 – журналы аудита сборки и их содержание; п. 5.13.2.6, с. 23, и п. 5.13.3.6, с. 24; Методика, п. 3.2 (ПОД.2), с. 13; приказ № 76, п. 16.1, с. 11. Снимать журнал трассировщиком сборки, с запусками процессов и файлами с хешами, – вывод автора; журналирование соответствия исходного и бинарного кода требуется от безопасного компилятора (ГОСТ Р 71206-2024, п. 4.1, с. 3).</p></li>
+<li><h3>Композиционный анализ и проверка своих бинарных файлов</h3><p>Анализировать заимствованный код, чтобы не унаследовать уязвимости и НДВ. Проверять защищённость своих бинарных файлов и опции компиляции и компоновки, повышающие безопасность исполняемого кода.</p><p class="norms">ГОСТ Р 56939-2024, п. 5.16.1.1, с. 26, и примечание к п. 5.19.2.1, с. 32; Методика, п. 4.1.2 (КАО.1), усиление 3, с. 19 (уровни контроля 5 и 4).</p></li>
+</ol>
+<p class="note"><span class="label l-auth">вывод автора</span><br>Проверка собственной сборки и поставки – хеши, защитные флаги, повторяемость, журнал сборки – относится к контролю сборки. Восстанавливать логику программы по машинному коду для неё не нужно. Реверс на практике встречается у испытательных лабораторий в крайних случаях, при расследовании инцидентов и анализе вредоносного ПО. Это не задачи разработчика.</p>
+<p class="note">Страницы Методики и приказа № 76 указаны по выпискам (выписка приказа № 76 – до изменений приказом ФСТЭК России № 205, которые цитируемых абзацев не касаются), ГОСТ Р 56939-2024 – по электронной копии стандарта из справочной системы, ГОСТ Р 56939-2016 – по изданию стандарта. Реквизиты документов – на странице <a href="sources/index.html#norms">источников</a>.</p>
+</section>
+
+<section id="materials">
+<div class="heading"><h2>Материалы дня</h2><a class="button solid" href="sources/index.html">Источники</a></div>
+<div class="mgrid">
+<div><h3>Слушателю</h3><p>Слайды обеих лекций, практика в браузере, контрольный тест и раздатка с выписками норм, чек-листом разработчика и шпаргалкой по форматам и флагам.</p>
+<div class="buttons"><a class="button solid" href="materials/slides.html">Слайды</a><a class="button" href="practice.html">Практика</a><a class="button" href="test.html">Тест</a><a class="button" href="materials/handout.html">Раздатка</a><a class="button" href="materials/handout.pdf">Раздатка PDF</a></div></div>
+<div><h3>Преподавателю</h3><p>Открыто для всех. Слушателям лучше сначала пройти тест и лабораторные самостоятельно.</p>
+<div class="buttons"><a class="button" href="materials/lecture-notes.html">Конспект лекций</a><a class="button" href="materials/teacher-guide.html">Методичка</a><a class="button" href="materials/test-key.html">Ключ к тесту</a></div></div>
+</div>
+</section>
+</div></main><footer><div class="wrap bar"><span>В. А. Пиков · Безопасная разработка ПО</span><a href="#top">К началу страницы</a></div></footer>
+</body></html>
