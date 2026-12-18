@@ -27,6 +27,6 @@ cd "$OUT"
 objdump -dr -M intel --no-show-raw-insn wipe-O0.o > wipe-O0.asm
 objdump -dr -M intel --no-show-raw-insn wipe-O2.o > wipe-O2.asm
 objdump -d -M intel --no-show-raw-insn --disassemble=check_login auth-sym > auth-check_login.asm
-objdump -s -j .rodata auth-sym > auth-rodata.txt
+objdump -s -j .rodata auth-sym | sed 's/[ \t]*$//' > auth-rodata.txt
 gcc --version | head -1 > TOOLCHAIN.txt
 sha256sum version-* >> TOOLCHAIN.txt
