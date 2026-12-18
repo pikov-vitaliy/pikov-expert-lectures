@@ -635,6 +635,7 @@ def head_meta(title, description, path, json_name):
                      'provider': {'@type': 'Person', 'name': 'Виталий Пиков', 'url': 'https://pikov.expert/'}},
     }
     return ('<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>%s</title>\n'
+            '<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">\n'
             '<meta name="description" content="%s">\n<link rel="canonical" href="%s">\n'
             '<meta property="og:type" content="article"><meta property="og:locale" content="ru_RU">\n'
             '<meta property="og:title" content="%s"><meta property="og:description" content="%s">\n'
