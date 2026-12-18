@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Раздаточный материал | Декомпиляция и реверс-инжиниринг | Виталий Пиков</title>
+<meta name="description" content="Почему реверс – не путь разработчика: нормы дословно, слова лекторов курса Учебного центра «Эшелон», выводы исследований о декомпиляторах; чек-лист «чтобы реверс не понадобился», глоссарий, шпаргалка по форматам и флагам, условия лабораторных.">
+<link rel="canonical" href="https://reverse.pikov.expert/materials/handout.html">
+<meta property="og:type" content="article"><meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Раздаточный материал | Декомпиляция и реверс-инжиниринг | Виталий Пиков"><meta property="og:description" content="Почему реверс – не путь разработчика: нормы дословно, слова лекторов курса Учебного центра «Эшелон», выводы исследований о декомпиляторах; чек-лист «чтобы реверс не понадобился», глоссарий, шпаргалка по форматам и флагам, условия лабораторных.">
+<meta property="og:site_name" content="Виталий Пиков"><meta property="og:url" content="https://reverse.pikov.expert/materials/handout.html">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Раздаточный материал | Декомпиляция и реверс-инжиниринг | Виталий Пиков", "description": "Почему реверс – не путь разработчика: нормы дословно, слова лекторов курса Учебного центра «Эшелон», выводы исследований о декомпиляторах; чек-лист «чтобы реверс не понадобился», глоссарий, шпаргалка по форматам и флагам, условия лабораторных.", "inLanguage": "ru", "url": "https://reverse.pikov.expert/materials/handout.html", "author": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "Course", "name": "Декомпиляция и реверс-инжиниринг в безопасной разработке", "url": "https://reverse.pikov.expert/", "provider": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}}}</script>
+<script>
+(function () {
+  const root = document.documentElement;
+  const key = 'report-theme-choice';
+  // Ночь (20:00-07:00 по часам компьютера) – тёмная тема по умолчанию; ручной выбор действует до ближайшей смены.
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+  let manualChoice = null, boundaryTimer, unsaved = false;
+  function restore() {
+    if (unsaved && themeValid(manualChoice)) return;
+    unsaved = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (themeValid(saved)) manualChoice = saved;
+      else if (!themeValid(manualChoice)) manualChoice = null;
+    } catch (_) { /* хранилище недоступно: выбор живёт только в этой вкладке */ }
+  }
+  function paint() {
+    const theme = themeValid(manualChoice) ? manualChoice.theme : (themeNight() ? 'dark' : 'light');
+    const dark = theme === 'dark';
+    root.dataset.theme = theme;
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    const label = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.querySelector('.ico').textContent = dark ? '\u2600' : '\u263E';
+    button.querySelector('.lbl').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
+  }
+  function refresh() {
+    restore();
+    paint();
+    clearTimeout(boundaryTimer);
+    boundaryTimer = setTimeout(refresh, Math.max(0, themeUntil() - Date.now()));
+  }
+  refresh();
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.querySelector('nav.doc-route');
+    const measure = () => root.style.setProperty('--route-height', bar.offsetHeight + 'px');
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+    paint();
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      manualChoice = {v: 2, theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil()};
+      paint();
+      try { localStorage.setItem(key, JSON.stringify(manualChoice)); unsaved = false; } catch (_) { unsaved = true; }
+    });
+  });
+  window.addEventListener('storage', e => { if (e.key === key || e.key === null) refresh(); });
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  // Свёрнутые блоки печатаются раскрытыми.
+  let closed = [];
+  window.addEventListener('beforeprint', () => { closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); });
+  window.addEventListener('afterprint', () => { closed.forEach(d => { d.open = false; }); closed = []; });
+})();
+</script>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
+  --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --link: #0b5cad;
+  --norm-bg: #e3eefb; --norm-ink: #0d3b6e; --norm-line: #2f6db3;
+  --ech-bg: #fdf0dc; --ech-ink: #6b3a00; --ech-line: #c27a12;
+  --sci-bg: #e6f4ec; --sci-ink: #134d2e; --sci-line: #2e8a57;
+  --auth-bg: #eeeaf8; --auth-ink: #3d2d73; --auth-line: #6b56b8;
+  --lead-bg: #fff6f7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
+    --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --link: #7db7ff;
+    --norm-bg: #1c2f47; --norm-ink: #cfe3ff; --norm-line: #6ea8ec;
+    --ech-bg: #3a2a12; --ech-ink: #ffdcaa; --ech-line: #e0a347;
+    --sci-bg: #17331f; --sci-ink: #c8f0d6; --sci-line: #5fc28a;
+    --auth-bg: #2a2342; --auth-ink: #ddd3ff; --auth-line: #a593f0;
+    --lead-bg: #241a1d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
+  --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --link: #7db7ff;
+  --norm-bg: #1c2f47; --norm-ink: #cfe3ff; --norm-line: #6ea8ec;
+  --ech-bg: #3a2a12; --ech-ink: #ffdcaa; --ech-line: #e0a347;
+  --sci-bg: #17331f; --sci-ink: #c8f0d6; --sci-line: #5fc28a;
+  --auth-bg: #2a2342; --auth-ink: #ddd3ff; --auth-line: #a593f0;
+  --lead-bg: #241a1d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 26px 16px 64px; }
+h1 { font-size: 1.85rem; line-height: 1.25; margin: 0 0 .25rem; }
+h1 + p { color: var(--muted); margin-top: .25rem; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 .8rem; padding-top: .4rem; border-top: 3px solid var(--accent); }
+h3 { font-size: 1.08rem; margin: 1.6rem 0 .5rem; }
+h4 { font-size: 1rem; margin: 1.1rem 0 .35rem; }
+p, li { max-width: 80ch; }
+h1, h2, h3, h4, p, li, a, blockquote { overflow-wrap: anywhere; }
+td, th, td code, td a { overflow-wrap: break-word; }
+table.gloss td:first-child { width: 22%; font-weight: 600; }
+table.plan td:first-child { width: 2.5em; } table.plan td:nth-child(2) { width: 8.5em; } table.plan td:nth-child(3) { width: 34%; }
+li { margin: .35rem 0; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+code, pre, .mono { font-family: Consolas, "Cascadia Mono", monospace; }
+code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; font-size: .92em; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: .88rem; line-height: 1.45; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 1rem 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.hash { font-family: Consolas, "Cascadia Mono", monospace; font-size: .86em; word-break: break-all; overflow-wrap: anywhere; }
+details { margin: .8rem 0; } summary { cursor: pointer; font-weight: 600; } summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+dl.faq dt { font-weight: 650; margin-top: .9rem; } dl.faq dd { margin: .2rem 0 .4rem 0; }
+td.hex, td .hex { font-family: Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
+ul, ol { padding-left: 1.3rem; }
+.lead { background: var(--lead-bg); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; }
+.lead p { max-width: none; }
+.formula { font-size: 1.12rem; font-weight: 650; color: var(--ink); }
+.note { color: var(--muted); font-size: .94rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 1rem 0; }
+.box > :first-child { margin-top: 0; } .box > :last-child { margin-bottom: 0; }
+/* Метки источников: цвет текста только парным токеном к фону */
+.tag { display: inline-block; font-size: .78rem; font-weight: 650; line-height: 1.3; padding: 2px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+.t-norm { background: var(--norm-bg); color: var(--norm-ink); }
+.t-ech { background: var(--ech-bg); color: var(--ech-ink); white-space: normal; }
+.t-sci { background: var(--sci-bg); color: var(--sci-ink); }
+.t-auth { background: var(--auth-bg); color: var(--auth-ink); }
+.t-doc { background: var(--code-bg); color: var(--ink); }
+blockquote.doc { border-left-color: var(--muted); }
+blockquote.q { margin: .9rem 0; padding: 10px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--norm-line); border-radius: 8px; }
+blockquote.q p { margin: .35rem 0; max-width: none; }
+blockquote.q footer { font-size: .9rem; color: var(--muted); margin-top: .4rem; }
+blockquote.norm { border-left-color: var(--norm-line); }
+blockquote.ech { border-left-color: var(--ech-line); }
+blockquote.sci { border-left-color: var(--sci-line); }
+blockquote.auth { border-left-color: var(--auth-line); }
+.arg { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px 10px; margin: 1rem 0 1.2rem; background: var(--panel); }
+.arg > h3 { margin-top: .8rem; }
+.check { list-style: none; padding-left: 0; }
+.check > li { position: relative; padding-left: 2rem; margin: .7rem 0; max-width: none; }
+.check > li::before { content: ""; position: absolute; left: 0; top: .25rem; width: 1.1rem; height: 1.1rem; border: 2px solid var(--muted); border-radius: 3px; }
+.lab { border: 1px solid var(--line); border-radius: 10px; padding: 2px 16px 10px; margin: 1rem 0; background: var(--panel); }
+.lab h3 { margin-top: .9rem; }
+.lab dl { margin: .4rem 0; }
+.lab dt { font-weight: 650; margin-top: .5rem; }
+.lab dd { margin: .1rem 0 .2rem 0; }
+.ans { background: var(--code-bg); border-radius: 8px; padding: 8px 12px; }
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 1.4rem 0; font-size: .95rem; }
+.toc-title { font-weight: 600; margin-bottom: .4rem; }
+.toc ol { margin: 0; padding-left: 0; list-style: none; }
+.toc ol ol { padding-left: 1rem; }
+.toc li { margin: .2rem 0; max-width: none; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.to-toc { position: fixed; right: 16px; bottom: 16px; padding: 8px 12px; border-radius: 18px; font-size: .85rem; background: var(--panel); color: var(--link); border: 1px solid var(--line); text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.to-toc:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h2[id], h3[id], h4[id] { scroll-margin-top: var(--route-height, 66px); }
+.doc-route { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 20px; padding: 10px 16px; min-height: 58px; max-width: 920px; margin: 0 auto; font: 500 15px/1.3 "Segoe UI", system-ui, sans-serif; color: var(--ink); border-bottom: 1px solid var(--line); }
+.doc-route a { display: inline-flex; align-items: center; min-height: 36px; color: var(--link); text-decoration-thickness: 1px; }
+.doc-route .brand-back { font-weight: 700; color: var(--ink); text-decoration: none; }
+.doc-route a:hover { text-decoration: underline; }
+.doc-route a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media screen {
+  :root[data-theme="dark"] { color-scheme: dark; --line: #495361; --muted: #bdc7d6; }
+  :root[data-theme="light"] { color-scheme: light; --line: #c5ccd6; --muted: #4e5969; }
+  html { scroll-padding-top: var(--route-height, 66px); }
+  nav.doc-route { position: sticky; z-index: 5; top: 0; background: var(--bg); }
+  .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-left: auto; padding: 8px 14px; white-space: nowrap; cursor: pointer; border-radius: 24px; border: 1px solid var(--muted); background: var(--panel); color: var(--ink); font: 600 15px/1.3 "Segoe UI", system-ui, sans-serif; }
+  .theme-toggle:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .theme-toggle .ico { font-size: 1.15rem; line-height: 1; }
+  @media (max-width: 460px) { nav.doc-route { font-size: 14px; gap: 2px 12px; padding: 6px 10px; } .theme-toggle { gap: 5px; padding: 6px 10px; font-size: 14px; } }
+  @media (min-width: 1560px) {
+    main, .doc-route { width: min(100% - 398px, 1080px); max-width: none; margin-left: max(318px, 50% - 540px); margin-right: auto; }
+    .toc { position: fixed; left: 16px; top: 16px; width: 280px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; }
+    .to-toc { display: none; }
+  }
+}
+.theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { h1 { font-size: 1.45rem; } th, td { padding: 8px 9px; } td a { overflow-wrap: anywhere; } }
+@media screen and (max-width: 600px) {
+  table.gloss, table.gloss tbody, table.gloss tr, table.gloss td { display: block; width: auto !important; }
+  table.gloss thead { display: none; }
+  table.gloss tr { border-bottom: 1px solid var(--line); }
+  table.gloss td { border-bottom: 0; }
+  table.gloss td:first-child { background: var(--accent-soft); }
+}
+@media print {
+  @page { size: A4; margin: 14mm 13mm 16mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="light"] {
+    --bg: #ffffff; --panel: #ffffff; --ink: #102934; --muted: #465864; --line: #bfccce;
+    --accent: #00655b; --accent-soft: #e6f3f1; --code-bg: #eef1f5; --link: #004d6e;
+    --norm-bg: #e3eefb; --norm-ink: #0d3b6e; --norm-line: #2f6db3;
+    --ech-bg: #fdf0dc; --ech-ink: #6b3a00; --ech-line: #c27a12;
+    --sci-bg: #e6f4ec; --sci-ink: #134d2e; --sci-line: #2e8a57;
+    --auth-bg: #eeeaf8; --auth-ink: #3d2d73; --auth-line: #6b56b8;
+    --lead-bg: #f3faf9; color-scheme: light;
+  }
+  html, body { background: #fff !important; font: 10.2pt/1.38 "Segoe UI", Arial, sans-serif; }
+  main { max-width: none; padding: 0; }
+  p, li { max-width: none; }
+  .doc-route, .theme-toggle, .toc, .to-toc { display: none !important; }
+  h1 { font-size: 17pt; } h2 { font-size: 14pt; margin-top: 6mm; } h3 { font-size: 11.5pt; margin: 4mm 0 2mm; } h4 { font-size: 10.5pt; }
+  h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+  h2::after, h3::after, h4::after { content: ""; display: block; height: 110px; margin-bottom: -110px; }
+  li, tr, blockquote, .lab dt, pre, .tag { break-inside: avoid; page-break-inside: avoid; }
+  .lab dt { break-after: avoid; page-break-after: avoid; }
+  .lab dt::after { content: ""; display: block; height: 60px; margin-bottom: -60px; }
+  .lab dd { orphans: 3; widows: 3; }
+  .arg, .lab, .box, .lead { break-inside: auto; }
+  thead { display: table-header-group; }
+  .table-wrap { overflow: visible; border-radius: 0; }
+  th, td { padding: 1.4mm 1.8mm; }
+  pre { white-space: pre-wrap; font-size: 8.6pt; }
+  a { color: var(--link); }
+  .print-url::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--muted); }
+}
+</style>
+<script>
+if(location.protocol==='https:' && location.hostname==='reverse.pikov.expert'){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
+}
+</script>
+</head>
+<body><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a><a href="../practice.html">Практика</a><a href="../test.html">Тест</a><a href="handout.pdf">PDF</a><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Включить тёмную тему"><span class="ico" aria-hidden="true">&#9790;</span><span class="lbl">Тёмная тема</span></button></nav>
+<main>
+<h1>Раздаточный материал: декомпиляция и реверс-инжиниринг в безопасной разработке</h1>
+<p>Курс повышения квалификации по безопасной разработке программного обеспечения · преподаватель В.&nbsp;А.&nbsp;Пиков</p>
+
+<div class="lead">
+<p class="formula">Разрешено – дорого – лаборатории не рекомендуют – РБПО делает ненужным.</p>
+<p>Реверс-инжиниринг не входит в практики безопасной разработки, и строить на нём процесс не нужно. Нормы его допускают и местами предусматривают: Методика выявления уязвимостей и НДВ включает в экспертизу кода ручной анализ восстановленного кода (п. 4.4), приказ ФСТЭК России № 76 разрешает добирать обратной разработкой недостающие сведения о заимствованных компонентах (п. 12.2). Но это крайняя и дорогая мера испытательных лабораторий. Безопасная разработка устроена так, чтобы до реверса не доходило.</p>
+<p>После занятия слушатель знает, какие бывают инструменты и что они умеют (обзорно, руками в браузере); может доказательно объяснить руководству и заказчику, почему процесс не строят на реверсе; знает, что делать вместо.</p>
+<p>В материале различаются две вещи. Проверка собственной сборки и поставки – сигнатуры файлов, флаги защиты, хеши, повторяемость, журнал сборки – это контроль сборки. Прямо нормы требуют не всего из этого перечня: журналы аудита сборки и её повторяемость, если применимо (ГОСТ Р 56939-2024, пп. 5.13.2.4 и 5.13.2.6), контроль предсобранного ПО (п. 5.17.2.4), контрольные суммы в формуляре (приказ № 76, п. 16.1). Несобранные исполняемые файлы в дистрибутиве испытательная лаборатория выявляет контролируемой сборкой (Методика, ПОД.2, уровни контроля 6, 5 и 4), а защитные опции сборки анализирует на уровнях 5 и 4 (КАО.1, усиление 3). <span class="tag t-auth">Вывод автора</span>Делать все эти проверки самому на каждой сборке – вывод автора. Восстановление логики чужой программы по машинному коду – это реверс, и он не путь разработчика.</p>
+</div>
+
+<div class="box">
+<p><strong>Как читать материал.</strong> У каждой цитаты и каждого вывода есть метка источника:</p>
+<ul>
+<li><span class="tag t-norm">Норма</span> – дословная выписка из нормативного документа с пунктом и страницей;</li>
+<li><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span> – слова лекторов курса Учебного центра «Эшелон» по сертификации: в кавычках – дословно, без кавычек – пересказ;</li>
+<li><span class="tag t-sci">Научная работа</span> – вывод опубликованного исследования, ссылка на doi.org; цитата дана на языке оригинала;</li>
+<li><span class="tag t-auth">Вывод автора</span> – оценка или толкование автора курса.</li>
+</ul>
+<p>Методика – Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждённая ФСТЭК России 12.05.2026 (выписка). Приказ № 76 – Требования по безопасности информации, устанавливающие уровни доверия, утверждённые приказом ФСТЭК России от 02.06.2020 № 76. Положение № 55 – Положение о системе сертификации средств защиты информации, утверждённое приказом ФСТЭК России от 03.04.2018 № 55. Страницы ГОСТ Р 56939-2024 указаны по электронной копии стандарта, а не по официальному изданию.</p>
+<p>Версия для печати: <a href="handout.pdf">handout.pdf</a>.</p>
+</div>
+<nav aria-label="Оглавление" class="toc" id="toc"><div class="toc-title">Оглавление</div><ol><li><a href="#plan">1. План дня</a></li><li><a href="#why">2. Почему реверс – не путь разработчика</a><ol><li><a href="#why-1">2.1. Нормы реверс допускают, но как добор сведений и для узкого круга случаев</a></li><li><a href="#why-2">2.2. Это дорого и долго</a></li><li><a href="#why-3">2.3. Восстановленный код не равен исходному</a></li><li><a href="#why-4">2.4. Лаборатории ждут исходные тексты</a></li><li><a href="#why-5">2.5. Найденное в чужом бинарном файле закрывают в своём коде</a></li><li><a href="#why-6">2.6. Новая редакция ГОСТ Р 56939 сменила акцент</a></li><li><a href="#why-7">2.7. Право: декомпиляция чужой программы – только в узких рамках</a></li><li><a href="#why-8">2.8. Узкая компетенция, а не навык каждого разработчика</a></li><li><a href="#instead">2.9. Что делать вместо</a></li></ol></li><li><a href="#checklist">3. Чек-лист разработчика «чтобы реверс не понадобился»</a></li><li><a href="#glossary">4. Глоссарий</a></li><li><a href="#norms">5. Выписки норм</a><ol><li><a href="#n-metodika">5.1. Методика выявления уязвимостей и НДВ (12.05.2026)</a></li><li><a href="#n-2016">5.2. ГОСТ Р 56939-2016 (заменён)</a></li><li><a href="#n-2024">5.3. ГОСТ Р 56939-2024</a></li><li><a href="#n-71206">5.4. ГОСТ Р 71206-2024 (безопасный компилятор)</a></li><li><a href="#n-71207">5.5. ГОСТ Р 71207-2024 (статический анализ)</a></li><li><a href="#n-15408">5.6. ГОСТ Р ИСО/МЭК 15408-1-2012</a></li><li><a href="#n-76">5.7. Приказ ФСТЭК России № 76 (уровни доверия)</a></li><li><a href="#n-55">5.8. Положение № 55 (акт отбора образцов)</a></li><li><a href="#n-gk">5.9. Гражданский кодекс РФ, часть четвёртая</a></li></ol></li><li><a href="#cheat">6. Шпаргалка: форматы и защитные флаги</a><ol><li><a href="#cheat-magic">6.1. Сигнатуры форматов</a></li><li><a href="#cheat-flags">6.2. Защитные механизмы и как их увидеть в готовом ELF</a></li><li><a href="#cheat-cmd">6.3. Команды для своей машины (Linux, binutils)</a></li></ol></li><li><a href="#labs">7. Практика: условия восьми лабораторных</a><ol><li><a href="#part1">Часть 1. «Читаем бинарный файл»</a></li><li><a href="#lab1">Лабораторная 1. Сигнатуры форматов</a></li><li><a href="#lab2">Лабораторная 2. Строки в бинарном файле</a></li><li><a href="#lab3">Лабораторная 3. Заголовок ELF и защитные флаги</a></li><li><a href="#part2">Часть 2. «Сборка и происхождение»</a></li><li><a href="#lab4">Лабораторная 4. Две сборки – разные хеши</a></li><li><a href="#lab5">Лабораторная 5. Журнал контролируемой сборки</a></li><li><a href="#lab6">Лабораторная 6. Контрольные суммы поставки</a></li><li><a href="#part3">Часть 3. «Восстановленный код»</a></li><li><a href="#lab7">Лабораторная 7. Оптимизация убрала очистку памяти</a></li><li><a href="#lab8">Лабораторная 8. Скрытое условие входа</a></li></ol></li><li><a href="#sources">8. Источники</a><ol><li><a href="#src-norm">Нормативные документы</a></li><li><a href="#src-ech">Материалы курса Учебного центра «Эшелон»</a></li><li><a href="#src-sci">Научные публикации</a></li><li><a href="#src-tools">Документация, инструменты и учебные данные</a></li></ol></li></ol></nav>
+
+<h2 id="plan">1. План дня</h2>
+<p>Пять занятий по 90 минут, порядок такой:</p>
+<div class="table-wrap"><table class="plan">
+<thead><tr><th>№</th><th>Занятие</th><th>Тема</th><th>Что разбираем</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Лекция, 90 минут</td><td>Декомпиляция программного кода в рамках БРПО</td><td>Термины, путь от исходного текста к исполняемому файлу, позиция ГОСТ Р 56939-2016 и ГОСТ Р 56939-2024, Методика (экспертиза кода, требования к дизассемблеру, пороги), приказ № 76, правовая рамка. Почему реверс – не путь разработчика</td></tr>
+<tr><td>2</td><td>Лекция, 90 минут</td><td>Реверс-инжиниринг и его применение при безопасной разработке программного обеспечения</td><td>Классы инструментов, форматы ELF и PE, контролируемая и повторяемая сборка, контрольные суммы, предсобранное ПО, защищённость бинарных файлов, компилятор как источник уязвимостей. Чек-лист разработчика</td></tr>
+<tr><td>3</td><td>Практика, 90 минут</td><td>Практика применения инструментов реверс-инжиниринга в безопасной разработке ПО, часть 1 «Читаем бинарный файл»</td><td>Лабораторные 1–3</td></tr>
+<tr><td>4</td><td>Практика, 90 минут</td><td>То же, часть 2 «Сборка и происхождение»</td><td>Лабораторные 4–6</td></tr>
+<tr><td>5</td><td>Практика, 90 минут</td><td>То же, часть 3 «Восстановленный код» и контрольный тест</td><td>Лабораторные 7–8, тест</td></tr>
+</tbody></table></div>
+<p>Практика идёт в браузере: ничего не нужно устанавливать и скачивать, учебные файлы встроены в страницу. Все бинарные файлы – учебные программы автора, собранные для занятия компилятором gcc 13.3 в Ubuntu 24.04. Задача практики – посмотреть, что умеют инструменты и сколько стоит такая работа, а не научиться реверсу.</p>
+
+<h2 id="why">2. Почему реверс – не путь разработчика</h2>
+<p>Ниже собраны доводы, которые можно привести руководству или заказчику, если предлагают «просто декомпилировать» закрытый компонент. Каждый довод опирается на норму, на опыт испытательных лабораторий, которым делились лекторы курса Учебного центра «Эшелон», или на опубликованное исследование.</p>
+
+<div class="arg">
+<h3 id="why-1">2.1. Нормы реверс допускают, но как добор сведений и для узкого круга случаев</h3>
+<p>Приказ № 76 называет обратную разработку прямо, но как способ получить недостающие сведения о заимствованных компонентах. Основное требование с уровня доверия 5 – исходные тексты.</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Отсутствующие сведения о заимствованных компонентах средства могут быть получены путем использования методов обратной разработки (реверс-инжиниринга).</span>»</p><footer><span class="tag t-norm">Норма</span>Приказ № 76, п. 12.2, с. 8. Полная выписка – в разделе 5.7</footer></blockquote>
+<p>Методика включает восстановленный код в экспертизу кода (ЭКО) и даёт минимальный перечень участков, где ручной направленный анализ нужен «как минимум»: модули, исполняемый код которых инструментировали или иначе изменили так, что это может исказить результаты статического анализа исходных кодов; код, не задействованный в динамическом анализе из-за встроенных механизмов, препятствующих ему; код в контексте браузера; код на языках, которые не поддерживает анализатор; ассемблер (п. 4.4, с. 34; выписка – в разделе 5.1). Кроме того, ПОД.1 отправляет на экспертизу все модули, затронутые модификацией, если её результат – байт-код или машинный код, а модифицировали их помимо стандартных средств систем программирования, таких как компилятор и компоновщик (п. 3.1, усиление 1, с. 9; уровни контроля 5 и 4). Ещё одно основание – п. 4.2, с. 23: если кода, по которому не выполнены требования к статическому анализу, в сумме не больше 10 000 строк, вместо статического анализа допускается экспертиза участков исходного кода. ЭКО обязательна на уровнях контроля 5 и 4 (таблица 5, с. 33).</p>
+<p><span class="tag t-auth">Вывод автора</span>Восстановленный код в Методике относится к перечисленным частным случаям, а не ко всему объекту оценки.</p>
+<blockquote class="q ech"><p>Экспертиза кода – «<span class="v" data-src="ech">ручной направленный анализ участков исходного или восстановленного кода… начиная с пятого уровня</span>»; по сути это обычный код-ревью.</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Илья Антипов, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Анализ восстановленного кода – скорее мера «<span class="v" data-src="ech">из области экстренных случаев</span>», чем повседневная практика.</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>лектор блока «Ручной анализ исходного кода», по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+</div>
+
+<div class="arg">
+<h3 id="why-2">2.2. Это дорого и долго</h3>
+<blockquote class="q ech"><p>«<span class="v" data-src="ech">Реверс – это очень сложно и долго. Конечно, никто не ходит таким способом</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Если закрытый компонент не общедоступен, лаборатория восстанавливает исходный текст обратной разработкой и дальше работает с ним как с обычным исходным текстом. Процедура дорогая, и лаборатория её, как правило, не рекомендует: заявителю дешевле заранее убрать такой компонент из продукта (пересказ).</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Илья Антипов, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>В проекте на C# не заметили динамически подключаемые бинарные библиотеки, около 250 штук. Их пришлось реверсировать, а восстановленные исходники затем анализировать (пересказ). «<span class="v" data-src="ech">Это плохой очень кейс, поскольку сертификация происходит по методу белого ящика, то есть у нас должны быть исходные тексты на это всё</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p>У объёма ручной работы есть стоп-линии. Если суммарный объём исходных кодов механизмов, препятствующих динамическому анализу, и защищённых ими модулей больше 10 000 строк, делается вывод о невозможности дальнейших исследований:</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Если суммарный объем исходных кодов данных механизмов и защищенных модулей (участков кода) превосходит 10 000 строк, делается вывод о невозможности проведения дальнейших исследований.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.3.1, с. 25</footer></blockquote>
+<p>Для байт-кода или машинного кода, полученного при сборке модификацией помимо стандартных средств систем программирования (компилятора, компоновщика), порог – 10 000 инструкций (ПОД.1, усиление 1, уровни контроля 5 и 4):</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Если суммарный объем байт-кода или машинного кода, полученного в результате модификации, превосходит 10 000 инструкций (команд), испытательная лаборатория принимает решение о невозможности проведения дальнейших исследований ОО.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 3.1 (ПОД.1), усиление 1, с. 9</footer></blockquote>
+<p><span class="tag t-auth">Вывод автора</span>Учебная функция проверки входа из лабораторной 8 – 46 команд, и на её разбор по готовому листингу на практике отведено 20–25 минут. В продукте с тысячами функций такой ручной разбор стоит очень дорого.</p>
+</div>
+
+<div class="arg">
+<h3 id="why-3">2.3. Восстановленный код не равен исходному</h3>
+<blockquote class="q ech"><p>«<span class="v" data-src="ech">в любом случае восстановленный код, он не равно исходный код</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q sci"><p>Оценены четыре декомпилятора: Binary Ninja, Ghidra, Hex-Rays и RetDec. Код от Hex-Rays удаётся скомпилировать в 30–50 % случаев, от остальных – менее чем в 6 %. Hex-Rays восстанавливает 70–80 % смысла программы, RetDec – 20–30 %. Основная причина смысловых ошибок: «<span class="v" data-src="sci">semantic inaccuracies are primarily caused by compiler backend optimizations</span>».</p><footer><span class="tag t-sci">Научная работа</span>Cao Y. et al., ISSTA 2024, <a href="https://doi.org/10.1145/3650212.3652144" rel="noreferrer noopener" target="_blank">doi.org/10.1145/3650212.3652144</a></footer></blockquote>
+<blockquote class="q sci"><p>Найдено 1 423 входные программы, на которых четыре популярных декомпилятора ошибаются; в двух открытых декомпиляторах выявлено 13 ошибок. Вывод типов и оптимизации по-прежнему мешают получать качественный результат: «<span class="v" data-src="sci">type inference and optimization, still impede C decompilers from generating quality outputs</span>».</p><footer><span class="tag t-sci">Научная работа</span>Liu Z., Wang S., ISSTA 2020, <a href="https://doi.org/10.1145/3395363.3397370" rel="noreferrer noopener" target="_blank">doi.org/10.1145/3395363.3397370</a></footer></blockquote>
+<p><span class="tag t-auth">Вывод автора</span>Псевдокод декомпилятора – гипотеза о том, как работает программа. Её проверяет человек, и чем сильнее оптимизирован код, тем дольше. Лабораторная 7 показывает, как оптимизация меняет код так, что по исходному тексту этого не видно.</p>
+</div>
+
+<div class="arg">
+<h3 id="why-4">2.4. Лаборатории ждут исходные тексты</h3>
+<p>Методика при контролируемой сборке ищет исполняемые файлы, не собранные разработчиком из исходных кодов, и считает их недостатком безопасности (п. 3.2, ПОД.2, с. 12; выписка – в разделе 5.1). ГОСТ Р ИСО/МЭК 15408-1-2012 приводит исходный текст как пример представления реализации, которое получает оценщик (п. 3.4.18, раздел 5.6).</p>
+<blockquote class="q ech"><p>«<span class="v" data-src="ech">нельзя просто какие-то бинари использовать в объекте оценки</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>О том, чтобы брать на сертификацию код без исходных текстов: «<span class="v" data-src="ech">для сертификации ни в коем случае нельзя. Ничего хорошего это не приведет</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>лектор блока «Ручной анализ исходного кода», по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Об «усиленном тестировании» вместо исходных текстов: «<span class="v" data-src="ech">это не работает</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Илья Антипов, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Без исходных текстов «<span class="v" data-src="ech">тот же статический анализ мы не можем провести</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Инструменты для фаззинга бинарных файлов без исходных текстов (radare2, DynamoRIO) – «<span class="v" data-src="ech">очень большое допущение</span>»: это не готовые фаззеры, фаззинг с ними возможен «<span class="v" data-src="ech">чисто в теории</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>лектор модуля по анализу кода, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p>По опыту испытательных лабораторий, которым делились лекторы курса Учебного центра «Эшелон», к восстановленному коду при сертификации относятся настороженно (пересказ).</p>
+</div>
+
+<div class="arg">
+<h3 id="why-5">2.5. Найденное в чужом бинарном файле закрывают в своём коде</h3>
+<blockquote class="q ech"><p>Дефект, найденный в восстановленном коде, исправлять в самом бинарном файле не требуют: «<span class="v" data-src="ech">Нас никто не требует, чтобы мы именно в том же самом куске кода исправили эти дефекты</span>»; достаточно компенсирующей меры в вызывающем коде (пересказ).</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Илья Антипов, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">В случае отсутствия сведений о заимствованных компонентах средства должны быть спроектированы, реализованы и описаны в документации на средство меры защиты информации, направленные на блокирование эксплуатации возможных уязвимостей и реализуемых заимствованными элементами (компонентами) потенциально опасных возможностей.</span>»</p><footer><span class="tag t-norm">Норма</span>Приказ № 76, п. 12.2, с. 7–8</footer></blockquote>
+<p><span class="tag t-auth">Вывод автора</span>После дорогого реверса команда всё равно пишет защитные меры в своём коде. Эти меры можно спроектировать и без реверса, если компонент заменить или получить его исходные тексты.</p>
+</div>
+
+<div class="arg">
+<h3 id="why-6">2.6. Новая редакция ГОСТ Р 56939 сменила акцент</h3>
+<p>ГОСТ Р 56939-2016 рекомендовал разработчику декомпилировать заимствованные компоненты без исходного кода – с оговоркой «если это возможно»:</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">В случае отсутствия исходного кода программы для компонентов, заимствованных у сторонних разработчиков ПО, разработчику следует (если это возможно) выполнить декомпиляцию указанных компонентов с целью получения исходного кода программы и проведения статического анализа исходного кода программы.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2016, примечание к п. 5.3.3.4, с. 9; то же для экспертизы – примечание к п. 5.3.3.5, с. 10</footer></blockquote>
+<p>ГОСТ Р 56939-2024 введён взамен ГОСТ Р 56939-2016. Слов «декомпиляция», «дизассемблирование», «реверс» и «обратная разработка» в нём нет (проверено поиском по тексту стандарта). Вместо рекомендации декомпилировать – контроль предсобранного ПО:</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">5.17.2.4 Осуществлять контроль использования предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты).</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, п. 5.17.2.4, с. 29</footer></blockquote>
+<p><span class="tag t-auth">Вывод автора</span>Редакция 2016 года предлагала разработчику декомпилировать, редакция 2024 года требует знать, где в продукте код без исходных текстов, и контролировать его.</p>
+</div>
+
+<div class="arg">
+<h3 id="why-7">2.7. Право: декомпиляция чужой программы – только в узких рамках</h3>
+<p>Объектный код охраняется так же, как исходный текст (ГК РФ, ст. 1261). Правомерный владелец экземпляра может изучать, исследовать и испытывать работу программы в целях определения идей и принципов, лежащих в основе её элементов, и только действиями, предусмотренными подп. 1 п. 1 ст. 1280 (п. 2 этой статьи), а декомпилировать её без согласия правообладателя – только ради взаимодействия независимо разработанной программы и при трёх условиях (ст. 1280, п. 3). Общий предел – ст. 1280, п. 4. Выписки – в разделе 5.9.</p>
+<p><span class="tag t-auth">Вывод автора</span>Свою программу разработчик исследует как угодно. Чужую – по договору с правообладателем или в рамках ст. 1280. Права декомпилировать чужую программу ради анализа безопасности п. 3 ст. 1280 не даёт: там только цель взаимодействия. Изучать и испытывать её работу без декомпиляции позволяет п. 2 – в целях определения идей и принципов и только действиями по подп. 1 п. 1. В сертификации основание – исходные тексты по договору с правообладателем и документация на средство по приказу № 76 (п. 12.2). Применимость к конкретному случаю – вопрос к юристу.</p>
+</div>
+
+<div class="arg">
+<h3 id="why-8">2.8. Узкая компетенция, а не навык каждого разработчика</h3>
+<blockquote class="q ech"><p>Отправлять DevOps на курсы по реверсу «<span class="v" data-src="ech">бессмысленно</span>»: реверс – узкая компетенция.</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Мобильные приложения «<span class="v" data-src="ech">хорошо поддаются реверсу</span>»: автоматические анализаторы декомпилируют пакет и ищут уязвимости по сигнатурам, например слабую криптографию по ключевому слову MD5 (пересказ).</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>лектор модуля по анализу защищённости, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<blockquote class="q ech"><p>Секреты можно искать «<span class="v" data-src="ech">уже в собранном дистрибутиве</span>».</p><footer><span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова, по материалам курса Учебного центра «Эшелон»</footer></blockquote>
+<p><span class="tag t-auth">Вывод автора</span>На практике реверсом занимаются атакующие, аналитики вредоносного ПО, расследователи инцидентов и испытательные лаборатории в крайних случаях. Разработчику достаточно знать, что видно в его готовом файле, чтобы не оставлять там лёгкой добычи: зашитых паролей, служебных входов, сборки без защит.</p>
+</div>
+
+<h3 id="instead">2.9. Что делать вместо</h3>
+<p><span class="tag t-auth">Вывод автора</span>со ссылками на нормы:</p>
+<ol>
+<li>Получить исходные тексты закрытого компонента по договору с правообладателем: с уровня доверия 5 исходные тексты – основное требование (приказ № 76, п. 12.2).</li>
+<li>Заменить компонент или написать функцию самим. По опыту подготовки к сертификации испытательные лаборатории советуют так и поступать: обычно это дешевле реверса. Лекторы курса Учебного центра «Эшелон» говорили о том же: заявителю дешевле заранее убрать такой компонент из продукта (пересказ).</li>
+<li>Собирать всё из исходных текстов с нуля в контролируемой среде (Методика, ПОД.2, с. 12). Совет Нелли Магакеловой в пересказе: если есть возможность, всё переводить в исходники и собирать с нуля.</li>
+<li>Контролировать предсобранное ПО: выявлять его и идентифицировать по свойствам файлов и контрольным суммам (ГОСТ Р 56939-2024, пп. 5.17.2.4 и 5.17.3.4).</li>
+<li>Сделать сборку повторяемой и контролируемой, с журналом запусков и файлов (ГОСТ Р 56939-2024, пп. 5.13.2.4 и 5.13.2.6; ГОСТ Р 71207-2024, п. 3.1.12; Методика, ПОД.1 и ПОД.2). Собирать из репозитория и сверять с ним архив релиза: в атаке на XZ Utils закладка действовала только в сборках из архивов релиза – «<span class="v" data-src="sci">only in the official archived download packages ('tarballs') and not the Git distributions</span>» (<span class="tag t-sci">Научная работа</span>Przymus, Durieux, MSR 2025, <a href="https://doi.org/10.1109/msr66628.2025.00026" rel="noreferrer noopener" target="_blank">doi.org/10.1109/msr66628.2025.00026</a>). Только в архиве был изменённый build-to-host.m4, который её включал; основная часть закладки в двоичных тестовых файлах лежала и в Git (письмо А. Фройнда в oss-security: <a href="https://www.openwall.com/lists/oss-security/2024/03/29/4" rel="noreferrer noopener" target="_blank">https://www.openwall.com/lists/oss-security/2024/03/29/4</a>).</li>
+<li>Вести композиционный анализ по перечню зависимостей из исходных текстов (ГОСТ Р 56939-2024, п. 5.16.1.1). Поиск библиотек по бинарному файлу его не заменяет: «<span class="v" data-src="sci">Most tools perform unsatisfactorily, with average recall below 60% and precision around 75%.</span>» (<span class="tag t-sci">Научная работа</span>Liu C. et al., 2026, <a href="https://doi.org/10.1145/3808096" rel="noreferrer noopener" target="_blank">doi.org/10.1145/3808096</a>).</li>
+</ol>
+<p><span class="tag t-auth">Вывод автора</span>Реверс-инструменты при этом остаются полезными для одной задачи – проверить собственную сборку: какие строки, флаги и версии видны в готовом файле. Это контроль сборки и поставки, а не реверс чужого кода.</p>
+<blockquote class="q sci"><p>Проверенный исходный текст ещё не гарантирует проверенный исполняемый файл: компилятор или другой инструмент сборки может внести закладку, которой в исходном тексте нет. «<span class="v" data-src="sci">You can't trust code that you did not totally create yourself.</span>»</p><footer><span class="tag t-sci">Научная работа</span>Thompson K., 1984, <a href="https://doi.org/10.1145/358198.358210" rel="noreferrer noopener" target="_blank">doi.org/10.1145/358198.358210</a></footer></blockquote>
+
+<h2 id="checklist">3. Чек-лист разработчика «чтобы реверс не понадобился»</h2>
+<p>Отметьте, что уже есть в вашем процессе. Где в конце пункта названа лабораторная, она показывает, как это проверить.</p>
+<ol class="check">
+<li><strong>Перечень заимствованных компонентов, и у каждого понятно, есть ли исходные тексты.</strong> ГОСТ Р 56939-2024, п. 5.16.1.1, с. 26; п. 5.17.2.4, с. 29.</li>
+<li><strong>Для компонента без исходных текстов решение принято заранее:</strong> исходники по договору, замена или исключение. Приказ № 76, п. 12.2, с. 7–8; ГОСТ Р 56939-2024, п. 5.17.2.4, с. 29.</li>
+<li><strong>В репозитории и дистрибутиве нет исполняемых файлов, которые не собираются из исходных текстов;</strong> проверка идёт по содержимому (сигнатурам) и контрольным суммам, а не по расширениям. Методика, п. 3.2 (ПОД.2), с. 12, уровни контроля 6, 5 и 4; ГОСТ Р 56939-2024, п. 5.17.3.4, с. 29. Лабораторная 1.</li>
+<li><strong>Сборка не обращается во внешний интернет;</strong> зависимости берутся из контролируемого организацией хранилища. Методика, п. 3.2 (ПОД.2), с. 12 – первая цель контролируемой сборки, уровни контроля 6, 5 и 4. Лабораторная 5.</li>
+<li><strong>Сборка записывается в журнал:</strong> все действия при сборке регистрируются в журналах аудита, журналы хранятся с обеспечением целостности, сроки хранения записаны в регламенте сборочной среды. ГОСТ Р 56939-2024, п. 5.13.2.4, с. 23; состав журнала – п. 5.13.3.4, с. 24. Порядок запуска программ, их настройки и конфигурации фиксирует контролируемая сборка: ГОСТ Р 71207-2024, п. 3.1.12, с. 2. Инструменты, меняющие байт-код или машинный код помимо стандартных средств систем программирования (компилятора, компоновщика), описаны, безопасность изменений обоснована, а затронутые модули учтены для экспертизы кода (порог – 10 000 инструкций): Методика, п. 3.1 (ПОД.1), усиление 1, с. 9, уровни контроля 5 и 4. <span class="tag t-auth">Вывод автора</span>Запуски процессов и прочитанные и записанные файлы с хешами удобно снимать трассировщиком сборки, как в лабораторной 5.</li>
+<li><strong>Сборка повторяема:</strong> время, пути и окружение зафиксированы, хеши двух сборок сравниваются. ГОСТ Р 56939-2024, п. 5.13.2.6, с. 23; п. 5.13.3.6, с. 24. Лабораторная 4.</li>
+<li><strong>Защитные опции компиляции и компоновки заданы в системе сборки и проверяются по готовому файлу.</strong> Конфигурации сборки на эти опции испытательная лаборатория анализирует на уровнях контроля 5 и 4: Методика, п. 4.1.2 (КАО.1), усиление 3, с. 19, и сноска 11 там же со ссылкой на ГОСТ Р 71206-2024. Проверку защищённости бинарных файлов стандарт называет среди проверок, которые могут выполняться при нефункциональном тестировании, а объёмы тестирования определяет разработчик: ГОСТ Р 56939-2024, п. 5.19.2.1 и примечание к нему, с. 31–32. Лабораторная 3.</li>
+<li><strong>В коде нет зашитых паролей, ключей и служебных входов;</strong> секреты ищут и в исходных текстах, и в собранном дистрибутиве. <span class="tag t-auth">Вывод автора</span>Опора – Методика, п. 2.1, с. 3: цель исследований – выявить в том числе недекларированные возможности; скрытый служебный вход относится к ним. Лабораторные 2 и 8.</li>
+<li><strong>Чувствительные данные в памяти стираются функциями, вызов которых компилятор не удаляет.</strong> <span class="tag t-auth">Вывод автора</span>Опора – ГОСТ Р 71206-2024, Введение, с. IV: уязвимость может появиться при сборке, хотя в исходном коде её нет; пример со стиранием памяти – иллюстрация автора. Лабораторная 7.</li>
+<li><strong>Контрольные суммы дистрибутива и исполняемых файлов записаны в формуляр и сверяются при поставке;</strong> в сертификации – по ГОСТ 34.11-2012. Методика, п. 3.2 (ПОД.2), с. 13, уровни контроля 6, 5 и 4; приказ № 76, п. 16.1, с. 11; Положение № 55, п. 37.1, с. 10. Лабораторная 6.</li>
+</ol>
+
+<h2 id="glossary">4. Глоссарий</h2>
+<div class="table-wrap"><table class="gloss">
+<thead><tr><th>Термин</th><th>Значение</th></tr></thead>
+<tbody>
+<tr><td>Исходный текст и объектный код</td><td>Две формы программы для ЭВМ; обе охраняются авторским правом (ГК РФ, ст. 1261, раздел 5.9). <span class="tag t-auth">Вывод автора</span>В технике объектным файлом называют результат компиляции одной единицы трансляции до компоновки (файл <code>.o</code>); в ГК РФ «объектный код» шире – машинная форма программы вообще.</td></tr>
+<tr><td>Исполняемый файл</td><td><span class="tag t-auth">Вывод автора</span>Результат компоновки, который загружает и выполняет операционная система: в Linux – формат ELF (тип EXEC или DYN), в Windows – PE.</td></tr>
+<tr><td>Сборка ПО</td><td>«<span class="v" data-src="norm">3.14 сборка программного обеспечения: Процесс построения из исходного кода программ программных модулей, готовых к выполнению или интерпретации, и/или библиотек.</span>» (ГОСТ Р 56939-2024, п. 3.14, с. 5).</td></tr>
+<tr><td>Дизассемблирование линейное и итеративное</td><td>Перевод машинного кода в команды ассемблера. Линейное – разбор секции кода подряд с первого байта; данные внутри кода сбивают такой разбор. Итеративное – разбор, который идёт по переходам и вызовам и уточняет найденное. Методика требует итеративного дизассемблирования (п. 4.4, с. 37, раздел 5.1). <span class="tag t-auth">Вывод автора</span>Определения в выписке Методики нет; приравнивание итеративного разбора к рекурсивному обходу – толкование автора.</td></tr>
+<tr><td>Декомпиляция</td><td>По ГК РФ – «<span class="v" data-src="norm">воспроизвести и преобразовать объектный код в исходный текст (декомпилировать программу для ЭВМ)</span>» (ст. 1280, п. 3). Технически – восстановление псевдокода на языке высокого уровня по машинному коду.</td></tr>
+<tr><td>Восстановленный код</td><td><span class="tag t-auth">Вывод автора</span>Код, полученный из исполняемого кода дизассемблированием или декомпиляцией. Термин Методики (п. 4.4); определения в выписке нет.</td></tr>
+<tr><td>ЭКО</td><td>Экспертиза кода: «<span class="v" data-src="norm">Экспертиза кода ОО представляет собой ручной анализ участков исходного и восстановленного кода ОО с целью выявления уязвимостей и НДВ (ЭКО).</span>» (Методика, п. 4.4, с. 33). Обязательна на уровнях контроля 5 и 4.</td></tr>
+<tr><td>Предсобранное ПО</td><td>«<span class="v" data-src="norm">предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты)</span>» (ГОСТ Р 56939-2024, п. 5.17.2.4, с. 29).</td></tr>
+<tr><td>Повторяемость сборки</td><td>«<span class="v" data-src="norm">Под повторяемостью сборки имеется в виду обеспечение предсказуемости результатов сборок, обеспечение полного бинарного соответствия результатов повторных сборок не требуется.</span>» (ГОСТ Р 56939-2024, примечание к п. 5.13.2.6, с. 23). <span class="tag t-sci">Научная работа</span>В проекте Reproducible Builds планка выше – побитовое совпадение результатов при зафиксированной версии исходного кода и всех зависимостей сборки: «<span class="v" data-src="sci">after designating a specific version of its source code and all of its build dependencies, every build produces bit-for-bit identical artifacts, no matter the environment in which the build is performed</span>» (Lamb, Zacchiroli, 2021, <a href="https://doi.org/10.1109/ms.2021.3073045" rel="noreferrer noopener" target="_blank">doi.org/10.1109/ms.2021.3073045</a>).</td></tr>
+<tr><td>Контролируемая сборка</td><td>Два значения. По ГОСТ Р 71207-2024: «<span class="v" data-src="norm">контролируемая сборка ПО: Сборка ПО, при выполнении которой статическим анализатором фиксируются порядок запуска программных средств, их настройки и используемые конфигурации.</span>» (п. 3.1.12, с. 2). По Методике – сборка дистрибутива испытательной лабораторией с целью выявить внешние артефакты, непроанализированный код и исполняемые файлы, не собранные из исходных кодов (п. 3.2, ПОД.2, с. 12).</td></tr>
+<tr><td>PIE и ASLR</td><td>ГОСТ Р 71206-2024 среди механизмов защищённости называет «<span class="v" data-src="norm">механизм рандомизации размещения кода в адресном пространстве;</span>» (п. 5.2.6 а), с. 6). <span class="tag t-auth">Вывод автора</span>ASLR – случайное размещение кода и данных в адресном пространстве при каждом запуске. PIE – исполняемый файл, который можно загрузить по любому адресу; только у такого файла ASLR сдвигает и код самой программы. Признак в ELF – тип DYN и флаг PIE в поле FLAGS_1.</td></tr>
+<tr><td>NX</td><td><span class="tag t-auth">Вывод автора</span>Запрет исполнять код из областей данных и стека. Признак в ELF – сегмент GNU_STACK без флага E (исполнение).</td></tr>
+<tr><td>RELRO</td><td><span class="tag t-auth">Вывод автора</span>После загрузки служебные таблицы динамической компоновки переводятся в режим «только чтение». Частичный RELRO – сегмент GNU_RELRO; полный – вместе с BIND_NOW, когда адреса всех функций разрешаются при запуске.</td></tr>
+<tr><td>Stack protector</td><td><span class="tag t-auth">Вывод автора</span>Контрольное значение («канарейка») в кадре стека проверяется перед выходом из функции; при порче вызывается <code>__stack_chk_fail</code>. Признак – импорт этой функции; он есть, только если в программе нашлись функции, которые компилятор защитил.</td></tr>
+<tr><td>Обфускация</td><td>Запутывание кода, чтобы затруднить анализ. ГОСТ Р ИСО/МЭК 15408-3-2013 приводит пример: «<span class="v" data-src="norm">«скрытый» или каким-либо образом запутанный фрагмент исходного кода программы, который сложно понять и/или проанализировать</span>»; в замечаниях по применению к ADV_IMP сказано, что средства сокрытия детализируют и это позволит снабдить оценщика представлением до сокрытия (п. 11.3.3, с. 55). В выписке Методики слова «обфускация» нет; она говорит о механизмах, препятствующих динамическому анализу (п. 4.3.1, с. 25). <span class="tag t-sci">Научная работа</span>Дорогой анализ с участием человека снимает многие виды запутывания: «<span class="v" data-src="sci">more expensive analysis techniques, in particular when used interactively by a human analyst, can easily defeat many obfuscations</span>» (Schrittwieser et al., 2016, <a href="https://doi.org/10.1145/2886012" rel="noreferrer noopener" target="_blank">doi.org/10.1145/2886012</a>).</td></tr>
+<tr><td>Упаковка</td><td><span class="tag t-auth">Вывод автора</span>Сжатие или шифрование исполняемого кода с распаковкой при запуске. Признак – высокая энтропия данных. <span class="tag t-sci">Научная работа</span>Низкая энтропия отсутствия упаковки не доказывает: «<span class="v" data-src="sci">the fact that the entropy is low is not sufficient to conclude that the file is most likely not packed</span>» (Mantovani et al., 2020, <a href="https://doi.org/10.14722/ndss.2020.24297" rel="noreferrer noopener" target="_blank">doi.org/10.14722/ndss.2020.24297</a>).</td></tr>
+<tr><td>НДВ, ОО</td><td>Недекларированные возможности; объект оценки – ПО, которое исследуют по Методике.</td></tr>
+<tr><td>ПОД.1, ПОД.2, КАО.1</td><td>Обозначения исследований в Методике: ПОД.1 – п. 3.1 (в том числе анализ сборочной среды – усиление 1, уровни контроля 5 и 4), ПОД.2 – п. 3.2 (в том числе контролируемая сборка и контрольные суммы – базовое требование, уровни 6, 5 и 4), КАО.1 – п. 4.1.2 (в том числе опции компиляции и компоновки – усиление 3, уровни 5 и 4).</td></tr>
+</tbody></table></div>
+
+<h2 id="norms">5. Выписки норм</h2>
+<p>Цитаты дословные, в орфографии источника; длинное тире источника заменено коротким.</p>
+
+<h3 id="n-metodika">5.1. Методика выявления уязвимостей и НДВ (12.05.2026)</h3>
+<h4>Статус</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Разработчикам ОО рекомендуется использовать положения Методики для организации внутренних процессов жизненного цикла программного обеспечения в соответствии с ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования»</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 1.3, с. 2</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">В связи с чем сертификация средств защиты информации по решениям, выданным ФСТЭК России после 1 августа 2026 г., должна осуществляться в соответствии с Методикой.</span>»</p><footer><span class="tag t-norm">Норма</span>Информационное сообщение ФСТЭК России от 16.07.2026 № 240/24/4974</footer></blockquote>
+<p>По тому же сообщению работы по решениям и (или) договорам, принятым и заключённым до 1 августа 2026 г., допускается завершить по Методике, утверждённой ФСТЭК России 25 декабря 2020 г.</p>
+<h4>Цель исследований</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">2.1. Исследования ОО проводятся в целях выявления недостатков безопасности ОО: уязвимостей архитектуры, кода и конфигурации ОО, недекларированных возможностей, а также потенциально опасных декларированных возможностей ОО (избыточных внешних интерфейсов или функций).</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 2.1, с. 3</footer></blockquote>
+<h4>Экспертиза кода включает восстановленный код</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Экспертиза кода ОО представляет собой ручной анализ участков исходного и восстановленного кода ОО с целью выявления уязвимостей и НДВ (ЭКО).</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.4, с. 33</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Испытательной лаборатории требуется выполнить экспертизу участков исходного и восстановленного кода, предусматривающую ручной направленный анализ кода в отношении, как минимум: программных модулей, исполняемый код которых был подвергнут инструментированию или иным модификациям бинарного, интерпретируемого или байт-кода, способных исказить результаты применения средств статического анализа исходных кодов в процессе сборки; незадействованного в ходе динамического анализа из-за встроенных в код механизмов, препятствующих динамическому анализу; кода, выполняющегося в контексте браузера (JavaScript, ActiveX, WebAssembly и другого кода); участков исходного кода, написанного с использованием языков программирования, не поддерживаемых используемым статическим анализатором; участков исходного кода, написанных на языке ассемблера.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.4, с. 34</footer></blockquote>
+<h4>Требование к дизассемблеру и рекомендация о декомпиляторах</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">При проведении экспертизы восстановленного исполняемого кода применяемый дизассемблер должен выполнять итеративное дизассемблирование, обеспечивающее лучшее покрытие дизассемблируемого кода в сравнении с линейным дизассемблированием. Рекомендуется применять программные инструменты, обеспечивающие восстановление и визуализацию потоков управления и данных на уровне исполняемого кода, либо декомпиляторы в язык высокого уровня.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.4, с. 37. Это единственное место выписки со словами «дизассемблер» и «декомпилятор»</footer></blockquote>
+<h4>Защита от исследований и порог 10 000 строк</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Если при проведении динамического анализа были выявлены механизмы, препятствующие проведению исследований, то программы (программные модули), участки кода, содержащие такие механизмы защиты, должны быть проанализированы совместно с разработчиком ОО. В случае отказа разработчика ОО от анализа испытательной лабораторией могут быть самостоятельно разработаны решения по снятию механизмов защиты от исследований. Если разработчик ОО отказался снимать механизмы защиты, препятствующие проведению исследований, или предлагаемые разработчиком решения по снятию механизма защиты не позволяют провести исследования в полном объеме, делается вывод о невозможности дальнейших исследований.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.4, с. 34</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Испытательной лабораторией фиксируются факты выявления механизмов, встроенных в исходный или исполняемый код ОО и препятствующих проведению динамического анализа. В случае выявления в ходе исследований таковых механизмов, эти механизмы и защищенные ими программные модули (участки кода) должны быть проанализированы при проведении экспертизы кода (ЭКО). Если суммарный объем исходных кодов данных механизмов и защищенных модулей (участков кода) превосходит 10 000 строк, делается вывод о невозможности проведения дальнейших исследований.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.3.1, с. 25</footer></blockquote>
+<h4>ПОД.1: сборочная среда и порог 10 000 инструкций</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">1. Испытательной лабораторией выполняется анализ сборочной среды и системы сборки ОО на предмет наличия инструментов и действий по модификации исходного кода, в том числе интерпретируемого кода, байт-кода или машинного кода ОО, помимо стандартных средств применяемых систем программирования, таких как компилятор и компоновщик. [...] Если результатом модификации кода модуля ОО является интерпретируемый код (байт-код) или машинный код, то все затронутые модули ОО должны быть подвергнуты экспертизе в соответствии с требованиями пункта 4.4 настоящей Методики. Если суммарный объем байт-кода или машинного кода, полученного в результате модификации, превосходит 10 000 инструкций (команд), испытательная лаборатория принимает решение о невозможности проведения дальнейших исследований ОО.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 3.1 (ПОД.1), усиление 1, с. 9. Усиление 1 применяется на уровнях контроля 5 и 4. Знак [...] – пропуск в выписке</footer></blockquote>
+<h4>ПОД.2: контролируемая сборка и контрольные суммы</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Испытательной лабораторией выполняется контролируемая сборка дистрибутивов ОО с целью выявления: взаимодействий сборочных сред и систем сборки с артефактами сборки, размещенными за пределами контролируемого разработчиком репозитория; использования в сборочном процессе программного кода, в отношении которого анализ не был выполнен в требуемом виде и объеме; включения в состав дистрибутива исполняемых файлов, не собираемых разработчиком из исходных кодов. В случае выявления указанных фактов испытательная лаборатория расценивает их в качестве недостатков безопасности ОО и принимает решение о невозможности проведения дальнейших исследований ОО.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 3.2 (ПОД.2), с. 12. Базовое требование ПОД.2, уровни контроля 6, 5 и 4</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Затем проводится сравнение контрольных сумм дистрибутива ОО и исполняемых файлов установленного ОО с контрольными суммами, зафиксированными в документации ОО. Контрольные суммы должны быть рассчитаны в соответствии с национальным стандартом Российской Федерации ГОСТ 34.11-2012 «Информационная технология. Криптографическая защита информации. Функции хэширования» (алгоритм «Стрибог»). Контрольное суммирование выполняется средствами сертифицированной операционной системы либо сертифицированным средством контрольного суммирования.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 3.2 (ПОД.2), с. 13</footer></blockquote>
+<h4>КАО.1: опции компиляции и компоновки</h4>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">3. Испытательной лабораторией анализируются конфигурации систем сборки и сборочных сред ОО и его компонентов на предмет использования применимых опций конфигурирования, компиляции и компоновки ОО, повышающих безопасность исполняемого кода ОО в том числе за счет минимизации объема исполняемого кода ОО. Испытательная лаборатория учитывает отсутствие выбора и использования указанных опций в качестве недостатка безопасности ОО.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, п. 4.1.2 (КАО.1), усиление 3, с. 19. Усиление 3 применяется на уровнях контроля 5 и 4</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">При оценке использования применимых опций испытательной лаборатории следует учитывать положения ГОСТ Р 71206-2024 «Разработка безопасного программного обеспечения. Безопасный компилятор языков С/С++», а также методические рекомендации ФСТЭК России по повышению безопасности программных компонентов.</span>»</p><footer><span class="tag t-norm">Норма</span>Методика, сноска 11, с. 19</footer></blockquote>
+
+<h3 id="n-2016">5.2. ГОСТ Р 56939-2016 (заменён)</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">В случае отсутствия исходного кода программы для компонентов, заимствованных у сторонних разработчиков ПО, разработчику следует (если это возможно) выполнить декомпиляцию указанных компонентов с целью получения исходного кода программы и проведения статического анализа исходного кода программы. При невозможности выполнения декомпиляции разработчику ПО следует проводить более тщательное тестирование на проникновение, динамический анализ кода программы и фаззинг-тестирование в отношении заимствованных у сторонних разработчиков ПО компонентов.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2016, примечание к п. 5.3.3.4, с. 9</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">В случае отсутствия исходного кода программы для компонентов, заимствованных у сторонних разработчиков ПО, разработчику следует (если это возможно) выполнить декомпиляцию указанных компонентов с целью получения исходного кода программы и проведения экспертизы исходного кода программы. При невозможности выполнения декомпиляции разработчику ПО следует проводить более тщательное тестирование на проникновение, динамический анализ кода программы и фаззинг-тестирование в отношении заимствованных у сторонних разработчиков ПО компонентов.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2016, примечание к п. 5.3.3.5, с. 10</footer></blockquote>
+
+<h3 id="n-2024">5.3. ГОСТ Р 56939-2024</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">4 ВЗАМЕН ГОСТ Р 56939-2016</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, предисловие, с. 2</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">5.13.2.6 Обеспечивать повторяемость сборки ПО (если применимо). Примечание - Под повторяемостью сборки имеется в виду обеспечение предсказуемости результатов сборок, обеспечение полного бинарного соответствия результатов повторных сборок не требуется.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, п. 5.13.2.6, с. 23</footer></blockquote>
+<blockquote class="q norm"><p>«В качестве артефактов реализации требований, подтверждающих повторяемость сборки ПО, могут использоваться журналы аудита выполненных сборок, сравненные друг с другом; <span class="v" data-src="norm">результаты контрольного суммирования файлов, полученных при разных запусках сборок, и последующего их сравнения (по контрольным суммам, по бинарному представлению, по наименованию и размеру и др.)</span>.»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, п. 5.13.3.6, с. 24 (примеры подтверждающих артефактов)</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">5.16.1.1 Создание условий для снижения рисков наследования уязвимостей и недекларированных возможностей при использовании заимствованного кода в коде ПО разработчика.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, п. 5.16.1.1, с. 26</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">5.17.2.4 Осуществлять контроль использования предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты).</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, п. 5.17.2.4, с. 29</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Результаты контроля использования предсобранного поставщиком ПО должны содержать информацию, позволяющую определить наличие предсобранных поставщиком ПО компонентов и осуществить их идентификацию (по свойствам файлов, контрольным суммам файлов и т.п.).</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, п. 5.17.3.4, с. 29</footer></blockquote>
+<p>Примечание к п. 5.19.2.1 перечисляет возможные проверки при нефункциональном тестировании; среди них:</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">- реализации защищенности бинарных файлов;</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, примечание к п. 5.19.2.1, с. 32</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Примечание - Используемые методы динамического анализа могут позволять осуществлять динамический анализ кода программы путем подачи заведомо некорректных входных данных, динамического профилирования, путем отладки программы, путем поиска защищаемой информации (в оперативной памяти, других местах среды исполнения кода), путем исследования поведения программы с использованием встраиваемых инструментальных датчиков срабатывания ошибок (санитайзеров) или инструментированных с использованием средств динамического двоичного инструментирования, другими применимыми методами, в том числе определенными соответствующими национальными стандартами.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 56939-2024, примечание к п. 5.11.2.5, с. 20</footer></blockquote>
+
+<h3 id="n-71206">5.4. ГОСТ Р 71206-2024 (безопасный компилятор)</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Уязвимости в исходном и бинарном коде программного обеспечения являются причиной реализации угроз безопасности информации и, следовательно, фактором риска. Такие уязвимости могут появляться не только в результате ошибок, содержащихся в программах, но и в результате процедуры сборки программы, т. е. преобразования исходного кода программы в бинарный код.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 71206-2024, Введение, с. IV</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">В результате в бинарном коде такой программы могут появляться уязвимости, которых не было в исходной программе.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 71206-2024, Введение, с. IV</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">обеспечивает журналирование процесса трансляции для построения соответствия между исходным кодом программы и сгенерированным компилятором бинарным кодом.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 71206-2024, п. 4.1, с. 3 (о безопасном компиляторе)</footer></blockquote>
+
+<h3 id="n-71207">5.5. ГОСТ Р 71207-2024 (статический анализ)</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">контролируемая сборка ПО: Сборка ПО, при выполнении которой статическим анализатором фиксируются порядок запуска программных средств, их настройки и используемые конфигурации.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 71207-2024, п. 3.1.12, с. 2</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">3.1.33 статический анализ: Вид работ по инструментальному исследованию программы, основанный на анализе исходных кодов в режиме, не предусматривающем реального выполнения кода, и выполняемый для определения свойств программы.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 71207-2024, п. 3.1.33, с. 4. Требований к анализу бинарного кода в стандарте нет: слов «бинарный», «исполняемый», «дизассемблирование», «декомпиляция» поиск по тексту не нашёл</footer></blockquote>
+
+<h3 id="n-15408">5.6. ГОСТ Р ИСО/МЭК 15408-1-2012</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">3.4.18 представление реализации (implementation representation): Наименее абстрактное представление ФБО, а именно то, которое используется для создания собственно ФБО без дальнейшего уточнения проекта. Примечание – Исходный текст (код), который затем компилируется, или схемы аппаратных средств, которые используются при построении реальных аппаратных средств, являются примерами частей представления реализации.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р ИСО/МЭК 15408-1-2012, п. 3.4.18, с. 11</footer></blockquote>
+
+<h3 id="n-76">5.7. Приказ ФСТЭК России № 76 (уровни доверия)</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">для программного обеспечения – исходные тексты программного обеспечения, входящего в состав средства, с указанием значений контрольных сумм файлов с исходными текстами программного обеспечения, за исключением программного обеспечения, заимствованного у сторонних изготовителей, не реализующего функции безопасности и не влияющего на реализацию функций безопасности. [...] В случае отсутствия сведений о заимствованных компонентах средства должны быть спроектированы, реализованы и описаны в документации на средство меры защиты информации, направленные на блокирование эксплуатации возможных уязвимостей и реализуемых заимствованными элементами (компонентами) потенциально опасных возможностей. Отсутствующие сведения о заимствованных компонентах средства могут быть получены путем использования методов обратной разработки (реверс-инжиниринга). Способы и методы получения отсутствующих сведений о заимствованных элементах должны быть описаны в документации на средство, представляемой на испытания, и могут быть использованы при проведении испытаний.</span>»</p><footer><span class="tag t-norm">Норма</span>Приказ № 76, п. 12.2, с. 7–8. Пункт 12.2 относится к уровню доверия 5; требования уровня 4 (п. 12.3) действуют наряду с ним. Знак [...] – пропуск в выписке</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Формуляр средства должен содержать контрольные суммы дистрибутива и исполняемых файлов программного обеспечения, которые должны уточняться при обновлении средства в соответствии с настоящими Требованиями, а также состав аппаратной платформы средства.</span>»</p><footer><span class="tag t-norm">Норма</span>Приказ № 76, п. 16.1, с. 11</footer></blockquote>
+
+<h3 id="n-55">5.8. Положение № 55 (акт отбора образцов)</h3>
+<p>В акт отбора образца вносятся, в том числе:</p>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">контрольные суммы программного обеспечения образца (образцов) средства защиты информации (при наличии программного обеспечения средства защиты информации).</span>»</p><footer><span class="tag t-norm">Норма</span>Положение № 55, п. 37.1, с. 10</footer></blockquote>
+
+<h3 id="n-gk">5.9. Гражданский кодекс РФ, часть четвёртая</h3>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Авторские права на все виды программ для ЭВМ (в том числе на операционные системы и программные комплексы), которые могут быть выражены на любом языке и в любой форме, включая исходный текст и объектный код, охраняются так же, как авторские права на произведения литературы.</span>»</p><footer><span class="tag t-norm">Норма</span>ГК РФ, ст. 1261</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Под переработкой (модификацией) программы для ЭВМ или базы данных понимаются любые их изменения, в том числе перевод такой программы или такой базы данных с одного языка на другой язык, за исключением адаптации, то есть внесения изменений, осуществляемых исключительно в целях функционирования программы для ЭВМ или базы данных на конкретных технических средствах пользователя или под управлением конкретных программ пользователя;</span>»</p><footer><span class="tag t-norm">Норма</span>ГК РФ, ст. 1270, п. 2, подп. 9</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">2. Лицо, правомерно владеющее экземпляром программы для ЭВМ, вправе без согласия правообладателя и без выплаты дополнительного вознаграждения изучать, исследовать или испытывать функционирование такой программы в целях определения идей и принципов, лежащих в основе любого элемента программы для ЭВМ, путем осуществления действий, предусмотренных подпунктом 1 пункта 1 настоящей статьи.</span>»</p><footer><span class="tag t-norm">Норма</span>ГК РФ, ст. 1280, п. 2</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">3. Лицо, правомерно владеющее экземпляром программы для ЭВМ, вправе без согласия правообладателя и без выплаты дополнительного вознаграждения воспроизвести и преобразовать объектный код в исходный текст (декомпилировать программу для ЭВМ) или поручить иным лицам осуществить эти действия, если они необходимы для достижения способности к взаимодействию независимо разработанной этим лицом программы для ЭВМ с другими программами, которые могут взаимодействовать с декомпилируемой программой, при соблюдении следующих условий: 1) информация, необходимая для достижения способности к взаимодействию, ранее не была доступна этому лицу из других источников; 2) указанные действия осуществляются в отношении только тех частей декомпилируемой программы для ЭВМ, которые необходимы для достижения способности к взаимодействию; 3) информация, полученная в результате декомпилирования, может использоваться лишь для достижения способности к взаимодействию независимо разработанной программы для ЭВМ с другими программами, не может передаваться иным лицам, за исключением случаев, когда это необходимо для достижения способности к взаимодействию независимо разработанной программы для ЭВМ с другими программами, а также не может использоваться для разработки программы для ЭВМ, по своему виду существенно схожей с декомпилируемой программой для ЭВМ, или для осуществления другого действия, нарушающего исключительное право на программу для ЭВМ.</span>»</p><footer><span class="tag t-norm">Норма</span>ГК РФ, ст. 1280, п. 3</footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">4. Применение положений, предусмотренных настоящей статьей, не должно противоречить обычному использованию программы для ЭВМ или базы данных и не должно ущемлять необоснованным образом законные интересы автора или иного правообладателя.</span>»</p><footer><span class="tag t-norm">Норма</span>ГК РФ, ст. 1280, п. 4</footer></blockquote>
+
+<h2 id="cheat">6. Шпаргалка: форматы и защитные флаги</h2>
+<h3 id="cheat-magic">6.1. Сигнатуры форматов</h3>
+<p>Формат определяют по первым байтам, а не по расширению.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Формат</th><th>Первые байты (hex)</th><th>Как видно в тексте</th><th>Что ещё полезно знать</th></tr></thead>
+<tbody>
+<tr><td>ELF – программы, библиотеки <code>.so</code> и объектные файлы <code>.o</code> в Linux</td><td class="hex">7F 45 4C 46</td><td><code>.ELF</code></td><td>Байт 4: <code>01</code> – 32 бита, <code>02</code> – 64 бита. Байт 5: <code>01</code> – младший байт первым. Тип по смещению 0x10: 1 – REL (объектный файл), 2 – EXEC, 3 – DYN (PIE-программа или библиотека)</td></tr>
+<tr><td>PE – <code>.exe</code>, <code>.dll</code> в Windows</td><td class="hex">4D 5A</td><td><code>MZ</code></td><td>По смещению 0x3C записан адрес подписи <code>50 45 00 00</code> («PE» и два нулевых байта)</td></tr>
+<tr><td>ar – статическая библиотека <code>.a</code></td><td class="hex">21 3C 61 72 63 68 3E 0A</td><td><code>!&lt;arch&gt;</code></td><td>Внутри – объектные файлы, то есть машинный код</td></tr>
+<tr><td>Файл класса Java</td><td class="hex">CA FE BA BE</td><td>–</td><td>Байт-код JVM</td></tr>
+<tr><td>ZIP и контейнеры на его основе (JAR, DOCX)</td><td class="hex">50 4B 03 04</td><td><code>PK</code></td><td>Расширение может быть любым</td></tr>
+<tr><td>PDF</td><td class="hex">25 50 44 46 2D</td><td><code>%PDF-</code></td><td>Дальше – номер версии</td></tr>
+<tr><td>PNG</td><td class="hex">89 50 4E 47 0D 0A 1A 0A</td><td><code>.PNG</code></td><td>–</td></tr>
+<tr><td>Исходный текст на C</td><td>сигнатуры нет</td><td>печатные символы, например <code>/*</code> или <code>#include</code></td><td>Текст в UTF-8 читается без специальных средств</td></tr>
+</tbody></table></div>
+
+<h3 id="cheat-flags">6.2. Защитные механизмы и как их увидеть в готовом ELF</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Механизм</th><th>Как включить (gcc, ld)</th><th>Признак в файле</th><th>Чем посмотреть</th></tr></thead>
+<tbody>
+<tr><td>PIE</td><td><code>-fPIE -pie</code></td><td>Тип <code>DYN</code>; в динамической секции <code>FLAGS_1</code> содержит <code>PIE</code></td><td><code>readelf -h</code>, <code>readelf -d</code></td></tr>
+<tr><td>NX</td><td>включён по умолчанию; отключает <code>-z execstack</code></td><td>Сегмент <code>GNU_STACK</code> с флагами <code>RW</code>; <code>RWE</code> – стек исполняемый</td><td><code>readelf -l -W</code></td></tr>
+<tr><td>RELRO частичный и полный</td><td><code>-Wl,-z,relro</code>; полный – плюс <code>-Wl,-z,now</code></td><td>Сегмент <code>GNU_RELRO</code>; для полного – <code>BIND_NOW</code> в <code>FLAGS</code> или <code>NOW</code> в <code>FLAGS_1</code></td><td><code>readelf -l -W</code>, <code>readelf -d</code></td></tr>
+<tr><td>Stack protector</td><td><code>-fstack-protector-strong</code></td><td>Импорт <code>__stack_chk_fail</code></td><td><code>readelf --dyn-syms -W</code></td></tr>
+<tr><td>_FORTIFY_SOURCE</td><td><code>-D_FORTIFY_SOURCE=2</code> или <code>3</code> вместе с оптимизацией</td><td>Импорт функций с суффиксом <code>_chk</code>, например <code>__printf_chk</code></td><td><code>readelf --dyn-syms -W</code></td></tr>
+</tbody></table></div>
+<p>В gcc 13 из Ubuntu 24.04, которым собраны учебные программы, PIE и защита стека включены по умолчанию, а при оптимизации ещё и <code>_FORTIFY_SOURCE=3</code>: это видно по самим учебным файлам и по макросам компилятора. Чтобы получить учебную сборку без защит, их пришлось отключать явно. В другом дистрибутиве или компиляторе умолчания другие, поэтому проверяют готовый файл, а не только командную строку сборки.</p>
+
+<h3 id="cheat-cmd">6.3. Команды для своей машины (Linux, binutils)</h3>
+<pre><code>readelf -h файл              # заголовок: класс, тип, архитектура, точка входа
+readelf -l -W файл           # сегменты: GNU_STACK, GNU_RELRO
+readelf -d файл              # динамическая секция: NEEDED, FLAGS, FLAGS_1
+readelf --dyn-syms -W файл   # импорт: __stack_chk_fail, функции *_chk
+strings -t x -n 6 файл       # печатные строки со смещениями
+objdump -d -M intel файл     # дизассемблирование
+sha256sum файл               # учебный хеш</code></pre>
+<p>В сертификации контрольные суммы считают по ГОСТ 34.11-2012 средствами сертифицированной операционной системы либо сертифицированным средством контрольного суммирования (Методика, ПОД.2, с. 13). SHA-256 в практике – учебная замена.</p>
+
+<h2 id="labs">7. Практика: условия восьми лабораторных</h2>
+<p>Страница практики работает в браузере без сети: учебные файлы и анализаторы встроены. Ответы набирайте на странице и сдавайте в чат курса текстом. Разбор – после сдачи.</p>
+<h3 id="part1">Часть 1. «Читаем бинарный файл»</h3>
+<div class="lab"><h3 id="lab1">Лабораторная 1. Сигнатуры форматов</h3><dl>
+<dt>Цель</dt><dd>Определять формат по первым байтам, а не по расширению; находить двоичный файл, который выдаёт себя за исходный текст.</dd>
+<dt>Что сделать</dt><dd>По первым байтам восьми образцов определить формат. Затем в «папке исходников» из шести файлов найти тот, который только называется исходным текстом.</dd>
+<dt>Связь с нормами</dt><dd>ГОСТ Р 56939-2024, пп. 5.17.2.4 и 5.17.3.4, с. 29; Методика, п. 3.2 (ПОД.2), с. 12.</dd>
+<dt>Вывод для РБПО</dt><dd>Такую проверку ставят в конвейер, чтобы предсобранный файл в репозитории находила автоматика, а не лаборатория. <span class="tag t-sci">Научная работа</span>В атаке на XZ Utils закладку внесли в том числе через двоичные тестовые файлы: «<span class="v" data-src="sci">added two binary test input files for the backdoor (T1027): bad-3-corrupt_lzma2.xz and good-large_compressed.lzma</span>» (Hamer et al., 2026, <a href="https://doi.org/10.1145/3744916.3773194" rel="noreferrer noopener" target="_blank">doi.org/10.1145/3744916.3773194</a>).</dd>
+</dl></div>
+<div class="lab"><h3 id="lab2">Лабораторная 2. Строки в бинарном файле</h3><dl>
+<dt>Цель</dt><dd>Увидеть, что зашитые в программу строки читаются из готового файла без исходных текстов.</dd>
+<dt>Что сделать</dt><dd>В шестнадцатеричном просмотре учебной программы <code>auth</code> (собрана с оптимизацией; обычная таблица символов <code>.symtab</code> удалена, таблица динамических символов <code>.dynsym</code> с именами библиотечных функций осталась) извлечь печатные строки и найти зашитый пароль, адрес сервера обновлений и строку с названием и версией библиотеки. Строки – только кандидаты на проверку: подключена ли такая библиотека на самом деле и обращается ли программа по этому адресу, по строкам не установить.</dd>
+<dt>Связь с нормами</dt><dd>Методика, п. 2.1, с. 3 (недекларированные возможности); ГОСТ Р 56939-2024, п. 5.16.1.1, с. 26 (заимствованный код).</dd>
+<dt>Вывод для РБПО</dt><dd>Секреты не хранят в коде, а поиск секретов и версий ставят в конвейер – по исходным текстам и по собранному дистрибутиву. <span class="tag t-sci">Научная работа</span>Зашитые учётные данные – типичная закладка: в прошивках нашли «<span class="v" data-src="sci">two previously undiscovered authentication backdoors relying on hard-coded credentials</span>» (Thomas, Chothia, Garcia, 2017, <a href="https://doi.org/10.1007/978-3-319-66399-9_28" rel="noreferrer noopener" target="_blank">doi.org/10.1007/978-3-319-66399-9_28</a>).</dd>
+</dl></div>
+<div class="lab"><h3 id="lab3">Лабораторная 3. Заголовок ELF и защитные флаги</h3><dl>
+<dt>Цель</dt><dd>Проверить по готовому файлу, с какими защитами он собран.</dd>
+<dt>Что сделать</dt><dd>Разобрать заголовки, динамическую секцию и таблицу динамических символов ELF двух сборок одной программы – с защитами и без – и заполнить таблицу «есть / нет»: PIE, NX, RELRO (частичный или полный), stack protector. Сравнить свою таблицу с выводом встроенной проверки.</dd>
+<dt>Связь с нормами</dt><dd>ГОСТ Р 56939-2024, примечание к п. 5.19.2.1, с. 32; Методика, п. 4.1.2 (КАО.1), усиление 3, с. 19 (уровни контроля 5 и 4); ГОСТ Р 71206-2024.</dd>
+<dt>Вывод для РБПО</dt><dd><span class="tag t-auth">Вывод автора</span>Опции защиты задают в системе сборки, а их наличие проверяют по готовому файлу при каждой сборке. Умолчания компилятора зависят от дистрибутива.</dd>
+</dl></div>
+<h3 id="part2">Часть 2. «Сборка и происхождение»</h3>
+<div class="lab"><h3 id="lab4">Лабораторная 4. Две сборки – разные хеши</h3><dl>
+<dt>Цель</dt><dd>Понять, что мешает повторяемой сборке и как это устраняют.</dd>
+<dt>Что сделать</dt><dd>Посчитать SHA-256 двух обычных сборок одной программы, найти побайтовые отличия и их причину. Затем посчитать хеши двух сборок с фиксированным временем (<code>SOURCE_DATE_EPOCH</code>) и отображением путей (<code>-ffile-prefix-map</code>) и сравнить.</dd>
+<dt>Связь с нормами</dt><dd>ГОСТ Р 56939-2024, п. 5.13.2.6 с примечанием, с. 23; п. 5.13.3.6, с. 24.</dd>
+<dt>Вывод для РБПО</dt><dd>Источники неповторяемости убирают в системе сборки, а сравнение хешей двух сборок становится результатом процесса. <span class="tag t-sci">Научная работа</span>Типичные причины расхождения: «<span class="v" data-src="sci">Common examples include system time, environment variables and the arbitrary build location on the filesystem.</span>» (Lamb, Zacchiroli, 2021, <a href="https://doi.org/10.1109/ms.2021.3073045" rel="noreferrer noopener" target="_blank">doi.org/10.1109/ms.2021.3073045</a>).</dd>
+</dl></div>
+<div class="lab"><h3 id="lab5">Лабораторная 5. Журнал контролируемой сборки</h3><dl>
+<dt>Цель</dt><dd>Прочитать журнал сборки глазами испытательной лаборатории.</dd>
+<dt>Что сделать</dt><dd>Условия примера: продукт проходит исследования по 4 уровню контроля; внешние серверы в интернете разработчик не контролирует; готовые библиотеки в проекте – файлы сторонних поставщиков, исходных текстов к ним у разработчика нет; сценарии постобработки после компоновки изменяют машинный код программы. В учебном журнале трассировки (запуски процессов, чтение и запись файлов с хешами, сетевые соединения) найти три события, которые требуют разбора при контролируемой сборке: скачивание из интернета во время сборки; готовую библиотеку, которую эта сборка не собирала, но которая попала в дистрибутив; файл, изменённый сценарием после компоновки. Для каждого события назвать применимое требование, сказать, каких доказательств в самом журнале не хватает (их дают только условия примера), и какой вывод допустим: недостаток безопасности по ПОД.2 или повод для анализа изменённого кода по ПОД.1.</dd>
+<dt>Связь с нормами</dt><dd>Методика, п. 3.2 (ПОД.2), с. 12 (три цели контролируемой сборки); п. 3.1 (ПОД.1), усиление 1, с. 9 (уровни контроля 5 и 4); ГОСТ Р 71207-2024, п. 3.1.12, с. 2.</dd>
+<dt>Вывод для РБПО</dt><dd>Журнал сборки собирают сами, заранее, на всём продукте, а не ждут лабораторию. Пример трассировщика сборки – Buildography из ИСП РАН (<a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2" rel="noreferrer noopener" target="_blank">doi.org/10.15514/ISPRAS-2024-36(5)-2</a>).</dd>
+</dl></div>
+<div class="lab"><h3 id="lab6">Лабораторная 6. Контрольные суммы поставки</h3><dl>
+<dt>Цель</dt><dd>Проверить поставку по формуляру.</dd>
+<dt>Что сделать</dt><dd>В учебном формуляре – SHA-256 пяти файлов дистрибутива. Посчитать хеши полученных файлов в браузере, найти подменённый файл и подозрительное действие в нём.</dd>
+<dt>Связь с нормами</dt><dd>Методика, п. 3.2 (ПОД.2), с. 13; приказ № 76, п. 16.1, с. 11; Положение № 55, п. 37.1, с. 10.</dd>
+<dt>Вывод для РБПО</dt><dd>Хеши дистрибутива и исполняемых файлов – в формуляре, их сверяют при установке и обновлении. В сертификации – по ГОСТ 34.11-2012, а не SHA-256.</dd>
+</dl></div>
+<h3 id="part3">Часть 3. «Восстановленный код»</h3>
+<div class="lab"><h3 id="lab7">Лабораторная 7. Оптимизация убрала очистку памяти</h3><dl>
+<dt>Цель</dt><dd>Увидеть, как компилятор меняет код так, что по исходному тексту этого не видно.</dd>
+<dt>Что сделать</dt><dd>Сравнить листинги objdump одной функции, собранной без оптимизации (<code>-O0</code>) и с оптимизацией (<code>-O2</code>): найти, какой вызов исчез. Затем найти в тех же листингах вариант функции с <code>explicit_bzero</code> и проверить, остался ли вызов.</dd>
+<dt>Связь с нормами</dt><dd>ГОСТ Р 71206-2024, Введение, с. IV (уязвимость может появиться при сборке); п. 4.1, с. 3 (журналирование связи исходного и бинарного кода).</dd>
+<dt>Почему это не путь для разработчика</dt><dd><span class="tag t-auth">Вывод автора</span>Разработчик не читает машинный код всего продукта. Он предотвращает проблему в исходном тексте: стирает секреты функцией, вызов которой компилятор не удаляет, и закрепляет это правилом кодирования и проверкой анализатора. <span class="tag t-doc">Документация</span>Справочная страница Linux об этой функции: «<span class="v" data-src="doc">Calls to explicit_bzero() are never optimized away by the compiler.</span>» (<a href="https://man7.org/linux/man-pages/man3/explicit_bzero.3.html" rel="noreferrer noopener" target="_blank">explicit_bzero(3)</a>).</dd>
+</dl></div>
+<div class="lab"><h3 id="lab8">Лабораторная 8. Скрытое условие входа</h3><dl>
+<dt>Цель</dt><dd>Найти по листингу недекларированную возможность и оценить, сколько стоит такой поиск.</dd>
+<dt>Что сделать</dt><dd>В листинге objdump функции проверки входа учебной программы <code>auth</code> и дампе её секции <code>.rodata</code> найти сравнения со строками и константами, сформулировать недекларированную возможность и выбрать из четырёх вариантов кода на C тот, что соответствует листингу.</dd>
+<dt>Связь с нормами</dt><dd>Методика, п. 4.4, с. 33–34 (ЭКО, ручной анализ исходного и восстановленного кода), п. 2.1, с. 3 (недекларированные возможности).</dd>
+<dt>Почему это не путь для разработчика</dt><dd><span class="tag t-auth">Вывод автора</span>На 46 команд на практике отведено 20–25 минут, а в продукте – тысячи функций; для байт-кода или машинного кода, полученного при сборке модификацией помимо стандартных средств систем программирования, у Методики порог 10 000 инструкций (ПОД.1, усиление 1, уровни контроля 5 и 4). В исходном тексте то же условие – две строки на C, которые видны на обычном код-ревью. <span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Статический анализатор «<span class="v" data-src="ech">не особо в состоянии определить… что какая-то возможность не задекларирована… какой-то секретный режим</span>», поэтому закладки ищут ручным анализом исходного кода (лектор блока «Ручной анализ исходного кода», по материалам курса Учебного центра «Эшелон»).</dd>
+</dl></div>
+<p>В конце третьей практики – контрольный тест по нормам и технологиям дня. В нём есть вопросы о том, почему реверс – крайняя мера и что делать вместо.</p>
+
+<h2 id="sources">8. Источники</h2>
+<h3 id="src-norm">Нормативные документы</h3><ol><li>Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждённая ФСТЭК России 12.05.2026 (выписка, 60 с.). Страницы в материале – по выписке; текстовый слой выписки искажён, цитаты сверены с изображением страниц. Копия выписки: <a href="https://d-russia.ru/wp-content/uploads/2025/12/metodicheskiy-dokument-ot-12-maya-2026-g.pdf" rel="noreferrer noopener" target="_blank">https://d-russia.ru/wp-content/uploads/2025/12/metodicheskiy-dokument-ot-12-maya-2026-g.pdf</a></li><li>Информационное сообщение ФСТЭК России от 16.07.2026 № 240/24/4974 о применении Методики выявления уязвимостей и недекларированных возможностей в программном обеспечении. Реквизиты и текст – по справочной системе ГАРАНТ (не официальная публикация): <a href="https://base.garant.ru/415077157/" rel="noreferrer noopener" target="_blank">https://base.garant.ru/415077157/</a></li><li>ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования», введён взамен ГОСТ Р 56939-2016. Страницы в материале – по электронной копии стандарта из справочной системы КонсультантПлюс (40 с.), а не по официальному изданию. Карточка стандарта: <a href="https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64" rel="noreferrer noopener" target="_blank">https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64</a></li><li>ГОСТ Р 56939-2016 «Защита информации. Разработка безопасного программного обеспечения. Общие требования», утверждён приказом Росстандарта от 01.06.2016 № 458-ст; заменён ГОСТ Р 56939-2024.</li><li>ГОСТ Р 71206-2024 «Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков С/С++. Общие требования».</li><li>ГОСТ Р 71207-2024 «Защита информации. Разработка безопасного программного обеспечения. Статический анализ программного обеспечения. Общие требования».</li><li>ГОСТ Р ИСО/МЭК 15408-1-2012 и ГОСТ Р ИСО/МЭК 15408-3-2013 (критерии оценки безопасности информационных технологий, части 1 и 3).</li><li>ГОСТ Р 34.11-2012 «Информационная технология. Криптографическая защита информации. Функция хэширования» (алгоритм «Стрибог»); в Методике обозначен как ГОСТ 34.11-2012. Карточка Росстандарта: <a href="https://protect.gost.ru/gost/details/89df2897-d0de-4015-a5b2-aee51b237a25" rel="noreferrer noopener" target="_blank">https://protect.gost.ru/gost/details/89df2897-d0de-4015-a5b2-aee51b237a25</a></li><li>Требования по безопасности информации, устанавливающие уровни доверия к средствам технической защиты информации и средствам обеспечения безопасности информационных технологий, утверждённые приказом ФСТЭК России от 02.06.2020 № 76 (выписка). Выписка – в редакции до изменений приказом ФСТЭК России от 11.06.2025 № 205; по информационному сообщению ФСТЭК России от 16.10.2025 № 240/24/5531 утратили силу только положения пп. 12.2–12.5 о едином реестре радиоэлектронной продукции, цитируемых абзацев это не касается.</li><li>Положение о системе сертификации средств защиты информации, утверждённое приказом ФСТЭК России от 03.04.2018 № 55 (в редакции приказов ФСТЭК России № 121 и № 172). Официальное опубликование приказа № 55: <a href="http://publication.pravo.gov.ru/document/0001201805140022" rel="noreferrer noopener" target="_blank">http://publication.pravo.gov.ru/document/0001201805140022</a></li><li>Гражданский кодекс Российской Федерации, часть четвёртая, ст. 1261 «Программы для ЭВМ» (КонсультантПлюс, редакция от 23.07.2025): <a href="https://www.consultant.ru/document/cons_doc_LAW_64629/ce1359ed5b9bd99896d7a496c7887e7c223a2cbc/" rel="noreferrer noopener" target="_blank">https://www.consultant.ru/document/cons_doc_LAW_64629/ce1359ed5b9bd99896d7a496c7887e7c223a2cbc/</a></li><li>ГК РФ, ст. 1270, п. 2, подп. 9 (КонсультантПлюс, редакция от 23.07.2025): <a href="https://www.consultant.ru/document/cons_doc_LAW_64629/dffcf0b87b80ff38f430dc822a0074e76ccd41a0/" rel="noreferrer noopener" target="_blank">https://www.consultant.ru/document/cons_doc_LAW_64629/dffcf0b87b80ff38f430dc822a0074e76ccd41a0/</a></li><li>ГК РФ, ст. 1280, пп. 2–4 (КонсультантПлюс, редакция от 23.07.2025): <a href="https://www.consultant.ru/document/cons_doc_LAW_64629/3cbc9e0590122df6ade6baf1d39f9ee34411c24a/" rel="noreferrer noopener" target="_blank">https://www.consultant.ru/document/cons_doc_LAW_64629/3cbc9e0590122df6ade6baf1d39f9ee34411c24a/</a></li></ol><h3 id="src-ech">Материалы курса Учебного центра «Эшелон»</h3><ol><li>Курс Учебного центра «Эшелон» (группа компаний «Эшелон») по сертификации средств защиты информации: лекторы Илья Антипов, Нелли Магакелова, лекторы модулей по анализу кода и по анализу защищённости, лектор блока «Ручной анализ исходного кода». Открытых ссылок на материалы курса нет.</li></ol><h3 id="src-sci">Научные публикации</h3><ol><li>Thompson K. Reflections on Trusting Trust // Communications of the ACM. 1984. Тьюринговская лекция. <a href="https://doi.org/10.1145/358198.358210" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/358198.358210</a></li><li>Liu Z., Wang S. How far we have come: testing decompilation correctness of C decompilers // ISSTA 2020. <a href="https://doi.org/10.1145/3395363.3397370" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/3395363.3397370</a></li><li>Cao Y. et al. Evaluating the Effectiveness of Decompilers // ISSTA 2024. <a href="https://doi.org/10.1145/3650212.3652144" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/3650212.3652144</a></li><li>Lamb C., Zacchiroli S. Reproducible Builds: Increasing the Integrity of Software Supply Chains // IEEE Software. 2021. <a href="https://doi.org/10.1109/ms.2021.3073045" rel="noreferrer noopener" target="_blank">https://doi.org/10.1109/ms.2021.3073045</a></li><li>Przymus P., Durieux T. Wolves in the Repository: A Software Engineering Analysis of the XZ Utils Supply Chain Attack // MSR 2025. <a href="https://doi.org/10.1109/msr66628.2025.00026" rel="noreferrer noopener" target="_blank">https://doi.org/10.1109/msr66628.2025.00026</a></li><li>Hamer S. et al. Closing the Chain: How to reduce your risk of being SolarWinds, Log4j, or XZ Utils // ICSE-Companion. 2026. <a href="https://doi.org/10.1145/3744916.3773194" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/3744916.3773194</a></li><li>Thomas S. L., Chothia T., Garcia F. D. Stringer: Measuring the Importance of Static Data Comparisons to Detect Backdoors and Undocumented Functionality // Lecture Notes in Computer Science. 2017. <a href="https://doi.org/10.1007/978-3-319-66399-9_28" rel="noreferrer noopener" target="_blank">https://doi.org/10.1007/978-3-319-66399-9_28</a></li><li>Liu C. et al. Understanding the Limitations of C/C++ Binary Third-Party Library Detection Tool: An Empirical Study at Scale // Proceedings of the ACM on Software Engineering. 2026. <a href="https://doi.org/10.1145/3808096" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/3808096</a></li><li>Mantovani A. et al. Prevalence and Impact of Low-Entropy Packing Schemes in the Malware Ecosystem // NDSS 2020. <a href="https://doi.org/10.14722/ndss.2020.24297" rel="noreferrer noopener" target="_blank">https://doi.org/10.14722/ndss.2020.24297</a></li><li>Schrittwieser S. et al. Protecting Software through Obfuscation: Can It Keep Pace with Progress in Code Analysis? // ACM Computing Surveys. 2016. <a href="https://doi.org/10.1145/2886012" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/2886012</a></li></ol><h3 id="src-tools">Документация, инструменты и учебные данные</h3><ol><li>Buildography – трассировщик сборки, ИСП РАН. Статья в Трудах ИСП РАН: <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2" rel="noreferrer noopener" target="_blank">https://doi.org/10.15514/ISPRAS-2024-36(5)-2</a></li><li>explicit_bzero(3) – Linux manual page: <a href="https://man7.org/linux/man-pages/man3/explicit_bzero.3.html" rel="noreferrer noopener" target="_blank">https://man7.org/linux/man-pages/man3/explicit_bzero.3.html</a></li><li>Freund A. backdoor in upstream xz/liblzma leading to ssh server compromise. Список рассылки oss-security, 2024: <a href="https://www.openwall.com/lists/oss-security/2024/03/29/4" rel="noreferrer noopener" target="_blank">https://www.openwall.com/lists/oss-security/2024/03/29/4</a></li><li>Учебные программы для практики (<code>auth</code>, <code>echo</code>, <code>version</code>, <code>wipe</code>, <code>crc</code>) написаны и собраны автором для занятия: gcc 13.3.0, Ubuntu 24.04. Учебный журнал сборки и учебный формуляр составлены для занятия.</li></ol>
+<a class="to-toc" href="#toc">К оглавлению</a></main>
+</body>
+</html>

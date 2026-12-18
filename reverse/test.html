@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Контрольный тест: реверс и декомпиляция в безопасной разработке | Виталий Пиков</title>
+<meta name="description" content="Контрольный тест учебного дня: 25 вопросов о нормах, праве и практике проверки бинарного кода. Результат, пояснения и ссылки на нормы появляются после отправки ответов.">
+<meta name="author" content="Пиков Виталий Александрович">
+<link rel="canonical" href="https://reverse.pikov.expert/test.html">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Контрольный тест: реверс и декомпиляция в безопасной разработке | Виталий Пиков">
+<meta property="og:description" content="Контрольный тест учебного дня: 25 вопросов о нормах, праве и практике проверки бинарного кода. Результат, пояснения и ссылки на нормы появляются после отправки ответов.">
+<meta property="og:url" content="https://reverse.pikov.expert/test.html">
+<script src="assets/course.js"></script>
+<link rel="stylesheet" href="assets/course.css">
+<script>
+if(location.protocol==='https:' && location.hostname==='reverse.pikov.expert'){
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(109116119, 'init', {clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});
+}
+</script>
+<style>
+body{--card:#ffffff;--card-line:#ced9d1;
+  --chip-norm-bg:#e2ecf7;--chip-norm-ink:#1d426e;
+  --chip-lect-bg:#fff0db;--chip-lect-ink:#7a3d06;
+  --chip-sci-bg:#e2f2eb;--chip-sci-ink:#105642;
+  --chip-auth-bg:#efe7f6;--chip-auth-ink:#4f2d6b;
+  --chip-lab-bg:#e6ece7;--chip-lab-ink:#2b4741;
+  --mk-bg:#e3ebe5;--mk-ink:#153632;
+  --sel-bg:#e2f0e6;--sel-line:#4f8572;
+  --ok-bg:#dcf1e3;--ok-line:#3a8a5e;--ok-ink:#0c5530;
+  --bad-bg:#fbe3de;--bad-line:#c9715f;--bad-ink:#8a2214;
+  --code-bg:#edf2ee;--code-ink:#153632;
+  --bar-bg:#f9f9f5;--prog-bg:#dbe4dd;--prog-fill:#086053;--warn-ink:#7a3d06;--focus:#a04510}
+@media screen{[data-theme="dark"] body{--card:#1b2f33;--card-line:#415859;
+  --chip-norm-bg:#233f5b;--chip-norm-ink:#c0e0ff;
+  --chip-lect-bg:#50351e;--chip-lect-ink:#ffd6a0;
+  --chip-sci-bg:#16463c;--chip-sci-ink:#a6f0d5;
+  --chip-auth-bg:#3b2a4d;--chip-auth-ink:#e6d1ff;
+  --chip-lab-bg:#2a4245;--chip-lab-ink:#d6e8e4;
+  --mk-bg:#2a4447;--mk-ink:#f0f7f2;
+  --sel-bg:#213f3d;--sel-line:#7fb0a4;
+  --ok-bg:#173a2c;--ok-line:#55b585;--ok-ink:#aef2ca;
+  --bad-bg:#40211e;--bad-line:#c0705f;--bad-ink:#ffb8ad;
+  --code-bg:#0c1719;--code-ink:#e3efeb;
+  --bar-bg:#101c1f;--prog-bg:#2a4447;--prog-fill:#98e4c8;--warn-ink:#ffce91;--focus:#ffd092}}
+.t-hero{grid-template-columns:1fr}
+.t-hero p{max-width:720px}
+.label{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.02em;line-height:1.3;padding:3px 9px;border-radius:5px;margin:0 8px 0 0;vertical-align:1px}
+.l-norm{background:var(--chip-norm-bg);color:var(--chip-norm-ink)}
+.l-lect{background:var(--chip-lect-bg);color:var(--chip-lect-ink)}
+.l-sci{background:var(--chip-sci-bg);color:var(--chip-sci-ink)}
+.l-auth{background:var(--chip-auth-bg);color:var(--chip-auth-ink)}
+.l-lab{background:var(--chip-lab-bg);color:var(--chip-lab-ink)}
+.t-how ul{margin:0 0 18px;padding-left:1.2rem;max-width:880px}
+.t-how li{margin:7px 0;color:var(--ink)}
+.t-who{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600;max-width:440px;color:var(--ink)}
+.t-who input{font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--card-line);border-radius:7px;background:var(--card);color:var(--ink)}
+.t-who input:focus-visible,.t-bar button:focus-visible,.t-submit button:focus-visible,.t-actions :is(a,button):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.t-small{font-size:15px;color:var(--muted)}
+.part-head{margin-bottom:6px}
+.tq{background:var(--card);border:1px solid var(--card-line);border-radius:12px;padding:20px 22px;margin:18px 0;scroll-margin-top:16px}
+.tq fieldset{border:0;margin:0;padding:0;min-width:0}
+.tq legend{padding:0;width:100%;float:left}
+.tq legend+*{clear:left}
+.tq-num{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-right:12px}
+.tq-type{display:inline-block;font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--card-line);border-radius:20px;padding:1px 10px}
+.tq-text{display:block;font-size:19px;font-weight:600;line-height:1.42;color:var(--ink);margin:10px 0 14px;letter-spacing:0;font-family:inherit}
+.tq-code{background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 Consolas,"Cascadia Mono","Courier New",monospace;margin:0 0 14px;white-space:pre}
+.tq-opts{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.tq-opt{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border:1.5px solid var(--card-line);border-radius:9px;background:var(--card);color:var(--ink)}
+label.tq-opt{cursor:pointer}
+.tq-opt input{margin:4px 0 0;width:18px;height:18px;accent-color:var(--teal);flex:none}
+.tq-mk{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:var(--mk-bg);color:var(--mk-ink);font-weight:700;font-size:14px}
+.tq-tx{flex:1;line-height:1.45;min-width:0}
+.tq-flag{display:block;font-size:13.5px;font-weight:700;margin-top:3px}
+.tq-flag:empty{display:none}
+label.tq-opt:hover{border-color:var(--sel-line)}
+.tq-opt:has(input:checked){background:var(--sel-bg);border-color:var(--sel-line)}
+.tq-opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.tq .tq-opt.is-ok{background:var(--ok-bg);border-color:var(--ok-line)}
+.tq .tq-opt.is-bad{background:var(--bad-bg);border-color:var(--bad-line)}
+.tq .tq-opt.is-miss{background:var(--card);border-style:dashed;border-color:var(--ok-line)}
+.tq-opt.is-ok .tq-mk,.tq-opt.is-miss .tq-mk{background:var(--ok-ink);color:var(--ok-bg)}
+.tq-opt.is-bad .tq-mk{background:var(--bad-ink);color:var(--bad-bg)}
+.tq-opt.is-ok .tq-flag,.tq-opt.is-miss .tq-flag{color:var(--ok-ink)}
+.tq-opt.is-bad .tq-flag{color:var(--bad-ink)}
+.sr-letter{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tq-opt input:disabled{opacity:1}
+label.tq-opt:has(input:disabled){cursor:default}
+.tq-verdict{margin:14px 0 0;font-weight:700;font-size:17px;max-width:none}
+.tq-verdict:empty{display:none}
+.tq-verdict.ok{color:var(--ok-ink)}
+.tq-verdict.bad{color:var(--bad-ink)}
+.tq-ex{margin-top:14px;border-top:1px dashed var(--card-line);padding-top:12px}
+.tq-lead{font-size:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--teal);margin:0 0 6px}
+.tq-ex p{color:var(--ink);font-size:16px;max-width:none;margin:9px 0;line-height:1.55}
+.tq-ex p.tq-ref,.tq-ex p.tq-see{font-size:15px;color:var(--muted);overflow-wrap:anywhere}
+.tq-ex p.tq-ref b,.tq-ex p.tq-see b{color:var(--ink)}
+.t-submit{margin:26px 0 8px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.t-submit p{margin:0;color:var(--warn-ink);font-weight:600;font-size:15.5px}
+button.button{font-family:inherit;cursor:pointer;background:transparent}
+button.button.solid{background:var(--green)}
+.t-bar{position:sticky;bottom:0;z-index:5;background:var(--bar-bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(10,30,25,.08)}
+.t-bar .wrap{display:flex;align-items:center;gap:8px 18px;min-height:62px;flex-wrap:wrap;padding:8px 0}
+.t-prog{flex:1;min-width:90px;height:8px;background:var(--prog-bg);border-radius:8px;overflow:hidden}
+.t-prog i{display:block;height:100%;width:0;background:var(--prog-fill);transition:width .2s}
+#t-count{font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink);font-size:16px}
+#t-barnote{flex-basis:100%;margin:0;color:var(--warn-ink);font-size:14.5px;font-weight:600;max-width:none}
+#t-barnote:empty{display:none}
+.t-bar .button{min-height:44px;padding:9px 16px}
+#result:focus{outline:none}
+.t-score{font:400 clamp(44px,6vw,66px)/1.1 Georgia,"Times New Roman",serif;color:var(--ink);margin:12px 0 6px;max-width:none}
+.t-score small{font-size:.38em;color:var(--muted);font-family:"Segoe UI",Arial,sans-serif}
+.t-table{overflow-x:auto;margin:14px 0}
+.t-table table{border-collapse:collapse;min-width:280px;font-variant-numeric:tabular-nums}
+.t-table caption{text-align:left;font-weight:650;margin-bottom:6px;color:var(--ink)}
+.t-table th,.t-table td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.t-table thead th{background:var(--mk-bg);color:var(--mk-ink)}
+#r-wrong,#r-who{color:var(--ink)}
+#r-who:empty{display:none}
+.t-main{color:var(--ink)!important;background:var(--card);border:1px solid var(--card-line);border-radius:10px;padding:14px 16px;max-width:880px}
+.t-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.src-group h3{font-size:19px;margin:22px 0 8px}
+.src-list{margin:0;padding-left:1.2rem;max-width:960px}
+.src-list li{margin:7px 0;color:var(--ink);overflow-wrap:anywhere}
+#sources summary{font-size:17px}
+.k-toc{display:flex;flex-wrap:wrap;gap:6px 22px;padding:16px 0;border-bottom:1px solid var(--line)}
+.k-toc a{font-weight:600;font-size:16px;padding-block:6px}
+.k-table table{width:100%}
+.k-table td:nth-child(4){font-weight:700;white-space:nowrap}
+@media(max-width:600px){.k-table :is(th,td):nth-child(2),.k-table :is(th,td):nth-child(3){display:none}}
+@media(max-width:520px){.t-prog{display:none}.t-bar .wrap{justify-content:space-between;min-height:56px}}
+@media(max-width:600px){.tq{padding:16px 14px}.tq-text{font-size:17px}.tq-opt{padding:10px 11px;gap:9px}.tq-code{font-size:12.5px}.t-table th,.t-table td{padding:7px 6px}.t-bar .wrap{gap:6px 12px}}
+@media print{
+  .t-bar,.t-submit,.t-actions,.skip,header nav,#theme-toggle,.t-how .t-who,.t-how .t-small,.k-toc,.cover .buttons{display:none!important}
+  .tq{break-inside:avoid;border-color:#999}
+  .tq-opt{border-color:#999}
+  .tq-ex[hidden]{display:none}
+  .label{border:1px solid #999}
+  #sources details{display:block}
+}
+</style>
+</head>
+
+<body id="top">
+<a class="skip" href="#main">К содержанию</a>
+<header><div class="wrap bar"><a href="https://pikov.expert/" class="brand-back"><img src="assets/mark.svg" alt="" width="34" height="34">pikov.expert</a>
+<nav aria-label="Разделы страницы"><a href="index.html">Учебный день</a><a href="#part-1">Нормы и право</a><a href="#part-2">Технологии и практика</a><a href="practice.html">Практика</a><a href="sources/index.html">Источники</a></nav>
+<button type="button" id="theme-toggle" hidden>
+  <svg class="moon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 13.2A9.1 9.1 0 1 1 10.8 3 7.6 7.6 0 0 0 21 13.2Z"/></svg>
+  <svg class="sun" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg>
+  <span>Тёмная тема</span>
+</button></div></header>
+
+<main id="main">
+<div class="cover"><div class="wrap hero t-hero"><div>
+<div class="kicker">Контрольный тест дня</div>
+<h1>Реверс и декомпиляция в&nbsp;безопасной разработке</h1>
+<p>25 вопросов: 12 – по нормам и праву, 13 – по технологиям и практике дня. Отметьте ответы и нажмите «Отправить ответы»: появятся результат, пояснения и ссылки на нормы, слайды и лабораторные.</p>
+<div class="buttons"><a class="button primary" href="#part-1">Начать тест</a><a class="button outline" href="index.html">Программа дня</a></div>
+</div></div></div>
+<div class="wrap">
+<section id="how" aria-labelledby="how-h">
+<h2 id="how-h">Как проходить</h2>
+<div class="t-how">
+<ul>
+<li>У вопроса с пометкой «Один ответ» выберите один вариант, у вопроса «Несколько ответов» – все верные.</li>
+<li>Вопрос с несколькими ответами засчитывается, только если отмечены все верные варианты и ни одного лишнего.</li>
+<li>Пояснения с нормами и ссылками на слайды откроются после отправки. Читайте их и там, где ответили верно.</li>
+<li>Тест проверяет три умения дня: знать, что умеют инструменты; объяснить по нормам, почему процесс не строят на реверсе; знать, что делать вместо.</li>
+</ul>
+<label class="t-who">Фамилия и имя – только для печати результата<input id="who" type="text" autocomplete="name"></label>
+<p class="t-small">Имя остаётся в браузере и никуда не отправляется.</p>
+</div>
+</section>
+<form id="quiz" autocomplete="off" novalidate>
+<section id="part-1" aria-labelledby="part-1-h">
+<div class="part-head"><div class="kicker">Часть 1 · 12 вопросов</div><h2 id="part-1-h">Нормы и право</h2></div>
+<article class="tq" id="q1">
+<fieldset>
+<legend><span class="tq-num">Вопрос 1</span><span class="tq-type">Один ответ</span><span class="tq-text">Запрещён ли реверс (обратная разработка) закрытого компонента при сертификации средства защиты информации?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q1" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Нет, и это основной путь: лаборатории предпочитают восстановленный код исходным текстам разработчика<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q1" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Нет: нормы его допускают, но это крайняя и дорогая мера; РБПО делает его ненужным<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q1" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Да: нормы допускают только исходные тексты, а восстановленный код при испытаниях не используется ни в каком виде<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q1" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Нормы о реверсе ничего не говорят, и решение целиком остаётся за правообладателем закрытого компонента<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Приказ ФСТЭК России № 76, п. 12.2 (уровень доверия 5; для уровня 4 он действует вместе с п. 12.3): «Отсутствующие сведения о заимствованных компонентах средства могут быть получены путем использования методов обратной разработки (реверс-инжиниринга).»</p>
+<p><span class="label l-norm">норма</span>Методика выявления уязвимостей и НДВ, п. 4.4: «Экспертиза кода ОО представляет собой ручной анализ участков исходного и восстановленного кода ОО с целью выявления уязвимостей и НДВ (ЭКО).»</p>
+<p><span class="label l-norm">норма</span>Основной путь при этом – исходные тексты. Тот же п. 12.2 требует включать в документацию «исходные тексты программного обеспечения, входящего в состав средства, с указанием значений контрольных сумм файлов с исходными текстами программного обеспечения».</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова: «Реверс – это очень сложно и долго. Конечно, никто не ходит таким способом».</p>
+<p><span class="label l-auth">вывод автора</span>Формула дня: разрешено – дорого – лаборатории не рекомендуют – РБПО делает ненужным.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Приказ ФСТЭК России от 02.06.2020 № 76, п. 12.2, с. 7–8; Методика выявления уязвимостей и НДВ, п. 4.4, с. 33.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="index.html#why">Главная мысль дня</a> · <a href="materials/slides.html#s2">Лекция 1, главная мысль дня</a> · <a href="materials/slides.html#s17">Лекция 1, «Почему реверс – не путь»</a></p>
+</div>
+</article>
+<article class="tq" id="q2">
+<fieldset>
+<legend><span class="tq-num">Вопрос 2</span><span class="tq-type">Один ответ</span><span class="tq-text">Что п. 12.2 приказа ФСТЭК России № 76 требует включить в проектную документацию средства 5 уровня доверия для его программного обеспечения?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q2" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Код всех модулей средства, восстановленный декомпиляцией, который испытательная лаборатория готовит до начала испытаний<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q2" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Только исполняемые файлы дистрибутива с их контрольными суммами; исходные тексты остаются у изготовителя средства<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q2" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Исходные тексты всех без исключения компонентов средства, в том числе заимствованных библиотек, не связанных с функциями безопасности<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q2" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Исходные тексты с контрольными суммами, кроме заимствованного ПО, не реализующего функции безопасности и не влияющего на них<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>П. 12.2: «для программного обеспечения – исходные тексты программного обеспечения, входящего в состав средства, с указанием значений контрольных сумм файлов с исходными текстами программного обеспечения, за исключением программного обеспечения, заимствованного у сторонних изготовителей, не реализующего функции безопасности и не влияющего на реализацию функций безопасности.»</p>
+<p><span class="label l-norm">норма</span>Если сведений о заимствованных компонентах нет, по тому же пункту нужны меры защиты, «направленные на блокирование эксплуатации возможных уязвимостей и реализуемых заимствованными элементами (компонентами) потенциально опасных возможностей», а сами сведения «могут быть получены путем использования методов обратной разработки (реверс-инжиниринга)». Способы их получения описывают в документации, представляемой на испытания.</p>
+<p><span class="label l-auth">вывод автора</span>Обратная разработка в приказе – способ добрать недостающие сведения о заимствованных компонентах. Основное требование – исходные тексты.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Приказ ФСТЭК России № 76, п. 12.2 и 12.3, с. 7–8.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s14">Лекция 1, приказ ФСТЭК России № 76</a></p>
+</div>
+</article>
+<article class="tq" id="q3">
+<fieldset>
+<legend><span class="tq-num">Вопрос 3</span><span class="tq-type">Один ответ</span><span class="tq-text">Как от ГОСТ Р 56939-2016 к ГОСТ Р 56939-2024 изменился подход к заимствованным компонентам без исходного кода?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q3" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">В 2016 году – декомпилировать «если это возможно»; в 2024 году слова «декомпиляция» нет, есть контроль предсобранного ПО<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q3" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">В редакции 2016 года о таких компонентах ничего не сказано, а редакция 2024 года ввела их обязательную декомпиляцию перед сборкой<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q3" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">В обеих редакциях декомпиляция таких компонентов – обязательная мера, которую выполняет каждый разработчик ПО<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q3" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Обе редакции требуют для таких компонентов только антивирусной проверки, других мер в них не предусмотрено<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма, отменённая редакция</span>ГОСТ Р 56939-2016, примечание к п. 5.3.3.4: «В случае отсутствия исходного кода программы для компонентов, заимствованных у сторонних разработчиков ПО, разработчику следует (если это возможно) выполнить декомпиляцию указанных компонентов с целью получения исходного кода программы и проведения статического анализа исходного кода программы. При невозможности выполнения декомпиляции разработчику ПО следует проводить более тщательное тестирование на проникновение, динамический анализ кода программы и фаззинг-тестирование в отношении заимствованных у сторонних разработчиков ПО компонентов.» То же – в примечании к п. 5.3.3.5 для экспертизы исходного кода.</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 56939-2024 введён взамен редакции 2016 года. Слова «декомпиляция» в нём нет. Вместо него – п. 5.17.2.4: «Осуществлять контроль использования предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты).»</p>
+<p><span class="label l-auth">вывод автора</span>Редакции сравнены по тексту: рекомендация по возможности декомпилировать сменилась требованием знать и контролировать всё, что пришло без исходных текстов.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 56939-2016, примечания к п. 5.3.3.4 (с. 9) и 5.3.3.5 (с. 10); ГОСТ Р 56939-2024, предисловие, п. 4 (с. 2), п. 5.17.2.4 (с. 29).</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s7">Лекция 1, ГОСТ Р 56939-2016</a> · <a href="materials/slides.html#s8">Лекция 1, ГОСТ Р 56939-2024</a></p>
+</div>
+</article>
+<article class="tq" id="q4">
+<fieldset>
+<legend><span class="tq-num">Вопрос 4</span><span class="tq-type">Один ответ</span><span class="tq-text">Каким, по Методике выявления уязвимостей и НДВ, должен быть дизассемблер при экспертизе восстановленного исполняемого кода?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q4" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Никаким: для восстановленного кода Методика допускает только декомпиляторы<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q4" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Любым, если он включён в реестр российского программного обеспечения<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q4" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Итеративным: он даёт лучшее покрытие дизассемблируемого кода, чем линейный<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q4" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Линейным: секция кода разбирается подряд, от первого байта до последнего<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 4.4: «При проведении экспертизы восстановленного исполняемого кода применяемый дизассемблер должен выполнять итеративное дизассемблирование, обеспечивающее лучшее покрытие дизассемблируемого кода в сравнении с линейным дизассемблированием. Рекомендуется применять программные инструменты, обеспечивающие восстановление и визуализацию потоков управления и данных на уровне исполняемого кода, либо декомпиляторы в язык высокого уровня.»</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span>Илья Антипов перечислял инструменты экспертизы кода: навигация по модулям, итеративное дизассемблирование, декомпиляторы и штатные утилиты.</p>
+<p><span class="label l-auth">вывод автора</span>Это требование к инструментам испытательной лаборатории. Разработчику оно говорит другое: если до экспертизы восстановленного кода дошло, в продукте, скорее всего, есть код без исходных текстов либо байт-код или машинный код, изменённый при сборке помимо стандартных средств систем программирования. Минимальный перечень («как минимум») участков для ручного направленного анализа дан в п. 4.4 Методики; кроме того, на экспертизу идут модули с таким изменённым кодом (п. 3.1, ПОД.1, усиление 1, уровни контроля 5 и 4), а по п. 4.2 экспертиза участков исходного кода может заменить статический анализ, если кода, по которому требования к статическому анализу не выполнены, в сумме не больше 10 000 строк.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 4.4, с. 37.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s5">Лекция 1, дизассемблирование линейное и итеративное</a> · <a href="materials/slides.html#s11">Лекция 1, требования к инструменту</a></p>
+</div>
+</article>
+<article class="tq" id="q5">
+<fieldset>
+<legend><span class="tq-num">Вопрос 5</span><span class="tq-type">Несколько ответов</span><span class="tq-text">В отношении чего, по Методике выявления уязвимостей и НДВ, лаборатория как минимум выполняет экспертизу кода с ручным направленным анализом?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q5" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Компонентов среды функционирования интерпретируемых языков: виртуальной машины и библиотек времени выполнения<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q5" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Участков исходного кода, написанных на языке ассемблера<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q5" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Всего объекта оценки целиком: каждый модуль восстанавливается из исполняемого кода<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q5" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Программных модулей, исполняемый код которых при сборке инструментировали или иначе модифицировали так, что это может исказить результаты статического анализа исходных кодов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q5" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">Кода, выполняющегося в контексте браузера: JavaScript, WebAssembly и другого<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 4.4: экспертиза кода предусматривает «ручной направленный анализ кода в отношении, как минимум: программных модулей, исполняемый код которых был подвергнут инструментированию или иным модификациям бинарного, интерпретируемого или байт-кода, способных исказить результаты применения средств статического анализа исходных кодов в процессе сборки; незадействованного в ходе динамического анализа из-за встроенных в код механизмов, препятствующих динамическому анализу; кода, выполняющегося в контексте браузера (JavaScript, ActiveX, WebAssembly и другого кода); участков исходного кода, написанного с использованием языков программирования, не поддерживаемых используемым статическим анализатором; участков исходного кода, написанных на языке ассемблера.»</p>
+<p><span class="label l-norm">норма</span>Там же: «Не требуется выполнять ручной направленный анализ кода в отношении включенных в состав поверхности атаки ОО компонентов среды функционирования (а именно: виртуальная машина, библиотеки поддержки времени выполнения и стандартные библиотеки в составе виртуальной машины) интерпретируемых языков или языков, компилируемых в промежуточное представление.» По таблице 5 экспертиза кода выполняется на уровнях контроля 5 и 4.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Илья Антипов: экспертиза кода – «ручной направленный анализ участков исходного или восстановленного кода… начиная с пятого уровня».</p>
+<p><span class="label l-auth">вывод автора</span>Восстановленный код в Методике нужен для узких случаев из минимального перечня п. 4.4 и для модулей, код которых при сборке изменён помимо стандартных средств так, что результатом стал байт-код или машинный код (п. 3.1, усиление 1, уровни контроля 5 и 4), а не для всего продукта.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 4.4, с. 33–34.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s10">Лекция 1, экспертиза кода</a></p>
+</div>
+</article>
+<article class="tq" id="q6">
+<fieldset>
+<legend><span class="tq-num">Вопрос 6</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Какие пороги в 10 000 по Методике выявления уязвимостей и НДВ ведут к выводу о невозможности дальнейших исследований?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q6" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Механизмы, мешающие динамическому анализу, вместе с защищёнными ими модулями занимают больше 10 000 строк исходного кода<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q6" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Статический анализатор выдал по всем модулям объекта оценки больше 10 000 предупреждений, требующих разметки<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q6" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Байт-код или машинный код, полученный при сборке модификацией помимо стандартных средств, превышает 10 000 инструкций<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q6" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Дистрибутив объекта оценки вместе с документацией содержит больше 10 000 исполняемых файлов<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 4.3.1: «Если суммарный объем исходных кодов данных механизмов и защищенных модулей (участков кода) превосходит 10 000 строк, делается вывод о невозможности проведения дальнейших исследований.» Речь о механизмах, «встроенных в исходный или исполняемый код ОО и препятствующих проведению динамического анализа».</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.1 (ПОД.1), усиление 1 (применяется на уровнях контроля 5 и 4: таблица 1, с. 6; «Содержание ПОД.1», с. 11): «Если суммарный объем байт-кода или машинного кода, полученного в результате модификации, превосходит 10 000 инструкций (команд), испытательная лаборатория принимает решение о невозможности проведения дальнейших исследований ОО.»</p>
+<p><span class="label l-norm">норма</span>Третий порог – другого рода (п. 4.2). Если разработчик не выполнил статический анализ, лаборатория «может выполнить статический анализ кода самостоятельно в соответствии с требованиями настоящей Методики либо принять решение о невозможности проведения дальнейших исследований ОО. Если суммарный объем такого кода не превосходит 10 000 строк, допускается вместо статического анализа выполнить экспертизу участков исходного кода ОО (ЭКО).»</p>
+<p><span class="label l-auth">вывод автора</span>Превышение порога п. 4.2 исключает только замену статического анализа экспертизой: лаборатория может выполнить статический анализ сама. Вывод о невозможности дальнейших исследований при превышении порога предусмотрен в п. 4.3.1 и в усилении 1 ПОД.1.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span>Лектор блока «Ручной анализ исходного кода» объяснял этими порогами, почему код без исходных текстов на сертификацию не берут.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Он же об анализе восстановленного кода: это мера «из области экстренных случаев».</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 3.1 (ПОД.1), с. 9; п. 4.2, с. 23; п. 4.3.1, с. 25.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s12">Лекция 1, защита от исследований</a></p>
+</div>
+</article>
+<article class="tq" id="q7">
+<fieldset>
+<legend><span class="tq-num">Вопрос 7</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Что испытательная лаборатория выявляет контролируемой сборкой дистрибутива по Методике выявления уязвимостей и НДВ (ПОД.2)?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q7" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Использование в сборке кода, анализ которого не выполнен в требуемом виде и объёме<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q7" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Расхождение времени сборки на стенде лаборатории со временем, заявленным разработчиком<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q7" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Нарушения лицензий заимствованных библиотек и отсутствие договоров с правообладателями<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q7" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Обращения сборки к артефактам за пределами контролируемого разработчиком репозитория<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q7" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">Исполняемые файлы в дистрибутиве, которые разработчик не собирает из исходных кодов<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.2 (ПОД.2): «Испытательной лабораторией выполняется контролируемая сборка дистрибутивов ОО с целью выявления: взаимодействий сборочных сред и систем сборки с артефактами сборки, размещенными за пределами контролируемого разработчиком репозитория; использования в сборочном процессе программного кода, в отношении которого анализ не был выполнен в требуемом виде и объеме; включения в состав дистрибутива исполняемых файлов, не собираемых разработчиком из исходных кодов. В случае выявления указанных фактов испытательная лаборатория расценивает их в качестве недостатков безопасности ОО и принимает решение о невозможности проведения дальнейших исследований ОО.»</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 71207-2024, п. 3.1.12: «контролируемая сборка ПО: Сборка ПО, при выполнении которой статическим анализатором фиксируются порядок запуска программных средств, их настройки и используемые конфигурации.»</p>
+<p><span class="label l-auth">вывод автора</span>По опыту подготовки к сертификации: для сертифицируемого продукта лаборатории ждут, что всё, включая заимствованные компоненты, собирается из исходных текстов. Готовая библиотека, даже проверенная на известные уязвимости, не подходит.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 3.2 (ПОД.2), с. 12; ГОСТ Р 71207-2024, п. 3.1.12, с. 2.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s28">Лекция 2, «Никаких готовых бинарников»</a> · <a href="practice.html#lab-5">Лабораторная 5</a></p>
+</div>
+</article>
+<article class="tq" id="q8">
+<fieldset>
+<legend><span class="tq-num">Вопрос 8</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Какие утверждения о контрольных суммах соответствуют нормам?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q8" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Методика: контрольные суммы дистрибутива и исполняемых файлов рассчитываются по ГОСТ 34.11-2012 («Стрибог»)<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q8" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Приказ № 76: для 5 уровня доверия исходные тексты передаются с контрольными суммами файлов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q8" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Положение № 55: в акт отбора образца вносятся контрольные суммы его программного обеспечения<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q8" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Приказ № 76: формуляр средства содержит контрольные суммы дистрибутива и исполняемых файлов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q8" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">Методика: допускаются MD5 или CRC32, если так принято в системе сборки разработчика<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.2 (ПОД.2): «Контрольные суммы должны быть рассчитаны в соответствии с национальным стандартом Российской Федерации ГОСТ 34.11-2012 «Информационная технология. Криптографическая защита информации. Функции хэширования» (алгоритм «Стрибог»). Контрольное суммирование выполняется средствами сертифицированной операционной системы либо сертифицированным средством контрольного суммирования.»</p>
+<p><span class="label l-norm">норма</span>Приказ ФСТЭК России № 76, п. 16.1: «Формуляр средства должен содержать контрольные суммы дистрибутива и исполняемых файлов программного обеспечения, которые должны уточняться при обновлении средства в соответствии с настоящими Требованиями, а также состав аппаратной платформы средства.»</p>
+<p><span class="label l-norm">норма</span>Положение о системе сертификации средств защиты информации, п. 37.1: в акте отбора указываются «контрольные суммы программного обеспечения образца (образцов) средства защиты информации (при наличии программного обеспечения средства защиты информации)».</p>
+<p><span class="label l-norm">норма</span>Приказ ФСТЭК России № 76, п. 12.2: исходные тексты передаются «с указанием значений контрольных сумм файлов с исходными текстами программного обеспечения».</p>
+<p><span class="label l-lab">практика дня</span>В лабораторной 6 подменённый файл поставки находится по несовпадению SHA-256 с формуляром. В сертификации та же сверка выполняется по ГОСТ 34.11-2012.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 3.2 (ПОД.2), с. 13; приказ ФСТЭК России № 76, п. 12.2, с. 7–8, п. 16.1, с. 11; Положение № 55, п. 37.1, с. 10.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s15">Лекция 1, Положение № 55</a> · <a href="materials/slides.html#s32">Лекция 2, контрольные суммы</a> · <a href="practice.html#lab-6">Лабораторная 6</a></p>
+</div>
+</article>
+<article class="tq" id="q9">
+<fieldset>
+<legend><span class="tq-num">Вопрос 9</span><span class="tq-type">Один ответ</span><span class="tq-text">ГОСТ Р 56939-2024, п. 5.13.2.6: «Обеспечивать повторяемость сборки ПО (если применимо)». Что уточняет примечание к этому пункту?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q9" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Требуется полное бинарное совпадение всех повторных сборок, и проверяется оно по контрольным суммам файлов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q9" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Речь о предсказуемости результатов; полного бинарного соответствия повторных сборок не требуется<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q9" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Повторяемость нужна только для средств криптографической защиты информации<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q9" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Повторяемость означает хранение журналов каждой сборки не менее трёх лет<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Примечание к п. 5.13.2.6: «Под повторяемостью сборки имеется в виду обеспечение предсказуемости результатов сборок, обеспечение полного бинарного соответствия результатов повторных сборок не требуется.»</p>
+<p><span class="label l-norm">норма</span>П. 5.13.3.6: подтверждением могут служить «журналы аудита выполненных сборок, сравненные друг с другом; результаты контрольного суммирования файлов, полученных при разных запусках сборок, и последующего их сравнения (по контрольным суммам, по бинарному представлению, по наименованию и размеру и др.)».</p>
+<p><span class="label l-sci">научная работа</span>Lamb и Zacchiroli (2021) называют воспроизводимой сборку, которая после фиксации конкретной версии исходного кода и всех зависимостей сборки в любом окружении даёт «<span lang="en">bit-for-bit identical artifacts</span>» (побитово одинаковые артефакты).</p>
+<p><span class="label l-auth">вывод автора</span>ГОСТ требует меньшего – предсказуемости. Побитовое совпадение строже, зато сверка сборок сводится к сравнению хешей.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 56939-2024, п. 5.13.2.6, с. 23; п. 5.13.3.6, с. 24.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s31">Лекция 2, повторяемость сборки</a> · <a href="practice.html#lab-4">Лабораторная 4</a></p>
+</div>
+</article>
+<article class="tq" id="q10">
+<fieldset>
+<legend><span class="tq-num">Вопрос 10</span><span class="tq-type">Один ответ</span><span class="tq-text">Что говорит ГОСТ Р 71206-2024 (безопасный компилятор языков C/C++) о происхождении уязвимостей в бинарном коде?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q10" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Стандарт рассматривает только исходный код, бинарный код в нём не упоминается<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q10" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Оптимизирующий компилятор устраняет уязвимости исходного текста, поэтому бинарный код всегда безопаснее исходного<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q10" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Уязвимости бинарного кода возникают только из ошибок, которые уже есть в исходном тексте<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q10" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Уязвимости могут появиться и при сборке, в том числе из-за оптимизаций, которые выполняет компилятор<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 71206-2024, Введение: «Такие уязвимости могут появляться не только в результате ошибок, содержащихся в программах, но и в результате процедуры сборки программы, т. е. преобразования исходного кода программы в бинарный код. В частности, уязвимости могут появляться в программе в результате оптимизаций кода, выполняемых компилятором.»</p>
+<p><span class="label l-lab">практика дня</span>В лабораторной 7 сборка с -O2 потеряла вызов memset, который должен был стереть ключ из памяти. В исходном тексте очистка есть, в исполняемом коде её нет.</p>
+<p><span class="label l-auth">вывод автора</span>Поэтому разработчик проверяет собственную сборку: флаги защиты, листинги критичных функций, журнал сборки.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 71206-2024, Введение, с. IV.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s37">Лекция 2, компилятор и оптимизации</a> · <a href="practice.html#lab-7">Лабораторная 7</a></p>
+</div>
+</article>
+<article class="tq" id="q11">
+<fieldset>
+<legend><span class="tq-num">Вопрос 11</span><span class="tq-type">Один ответ</span><span class="tq-text">Для какой цели п. 3 ст. 1280 ГК РФ разрешает правомерному владельцу экземпляра программы декомпилировать её без согласия правообладателя?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q11" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Чтобы добиться взаимодействия независимо разработанной им программы с другими программами<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q11" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Чтобы найти в программе уязвимости и опубликовать результаты анализа безопасности для пользователей<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q11" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Чтобы разработать программу, по своему виду существенно схожую с декомпилируемой<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q11" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Чтобы изготовить архивную копию программы на случай утраты экземпляра<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Ст. 1280, п. 3: правомерный владелец вправе «воспроизвести и преобразовать объектный код в исходный текст (декомпилировать программу для ЭВМ) или поручить иным лицам осуществить эти действия, если они необходимы для достижения способности к взаимодействию независимо разработанной этим лицом программы для ЭВМ с другими программами, которые могут взаимодействовать с декомпилируемой программой».</p>
+<p><span class="label l-norm">норма</span>Условия того же пункта: 1) «информация, необходимая для достижения способности к взаимодействию, ранее не была доступна этому лицу из других источников»; 2) действия касаются «только тех частей декомпилируемой программы для ЭВМ, которые необходимы для достижения способности к взаимодействию»; 3) информация, полученная в результате декомпилирования, «может использоваться лишь для достижения способности к взаимодействию независимо разработанной программы для ЭВМ с другими программами, не может передаваться иным лицам, за исключением случаев, когда это необходимо для достижения способности к взаимодействию независимо разработанной программы для ЭВМ с другими программами, а также не может использоваться для разработки программы для ЭВМ, по своему виду существенно схожей с декомпилируемой программой для ЭВМ, или для осуществления другого действия, нарушающего исключительное право на программу для ЭВМ».</p>
+<p><span class="label l-auth">вывод автора</span>Права декомпилировать чужую программу ради анализа безопасности п. 3 ст. 1280 не даёт: там только цель взаимодействия. Без декомпиляции п. 2 позволяет изучать, исследовать или испытывать функционирование программы в целях определения идей и принципов, лежащих в основе любого её элемента, и только действиями, предусмотренными подп. 1 п. 1 ст. 1280. В сертификации порядок задаёт приказ ФСТЭК России № 76: способы получения недостающих сведений описывают в документации на средство. Конкретный случай – вопрос к юристу.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГК РФ, часть четвёртая, ст. 1280, п. 3 (КонсультантПлюс, ред. от 23.07.2025).</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s16">Лекция 1, правовая рамка</a> · <a href="materials/slides.html#s20">Лекция 1, право и декомпиляция</a></p>
+</div>
+</article>
+<article class="tq" id="q12">
+<fieldset>
+<legend><span class="tq-num">Вопрос 12</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Какие утверждения соответствуют ст. 1280 ГК РФ?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q12" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Правомерный владелец экземпляра может без согласия правообладателя изучать и испытывать работу программы действиями из подп. 1 п. 1 этой статьи, чтобы понять идеи и принципы её элементов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q12" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Применение статьи не должно противоречить обычному использованию программы и необоснованно ущемлять законные интересы правообладателя<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q12" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Сведения, полученные декомпиляцией, можно использовать для разработки программы, по своему виду существенно схожей с декомпилируемой, если её текст написан заново<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q12" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Декомпилировать без согласия правообладателя можно только те части программы, которые необходимы для взаимодействия<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>П. 2: правомерный владелец вправе «без согласия правообладателя и без выплаты дополнительного вознаграждения изучать, исследовать или испытывать функционирование такой программы в целях определения идей и принципов, лежащих в основе любого элемента программы для ЭВМ, путем осуществления действий, предусмотренных подпунктом 1 пункта 1 настоящей статьи».</p>
+<p><span class="label l-norm">норма</span>П. 4: «Применение положений, предусмотренных настоящей статьей, не должно противоречить обычному использованию программы для ЭВМ или базы данных и не должно ущемлять необоснованным образом законные интересы автора или иного правообладателя.»</p>
+<p><span class="label l-norm">норма</span>П. 3, подп. 3: информация, полученная в результате декомпилирования, «может использоваться лишь для достижения способности к взаимодействию независимо разработанной программы для ЭВМ с другими программами, не может передаваться иным лицам, за исключением случаев, когда это необходимо для достижения способности к взаимодействию независимо разработанной программы для ЭВМ с другими программами, а также не может использоваться для разработки программы для ЭВМ, по своему виду существенно схожей с декомпилируемой программой для ЭВМ, или для осуществления другого действия, нарушающего исключительное право на программу для ЭВМ». По ст. 1261 исходный текст и объектный код охраняются так же, как произведения литературы.</p>
+<p><span class="label l-auth">вывод автора</span>Свою программу можно исследовать как угодно. Чужую – по договору с правообладателем или в узких рамках ст. 1280.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГК РФ, часть четвёртая, ст. 1280, п. 2–4; ст. 1261 (КонсультантПлюс, ред. от 23.07.2025).</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s16">Лекция 1, правовая рамка</a></p>
+</div>
+</article>
+</section>
+<section id="part-2" aria-labelledby="part-2-h">
+<div class="part-head"><div class="kicker">Часть 2 · 13 вопросов</div><h2 id="part-2-h">Технологии и практика</h2></div>
+<article class="tq" id="q13">
+<fieldset>
+<legend><span class="tq-num">Вопрос 13</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Продукт идёт на сертификацию. В нём есть закрытая библиотека без исходных текстов, и она участвует в реализации функций безопасности. Что делать вместо её реверса?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q13" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Заменить библиотеку другой, с исходными текстами, или написать нужную функцию самим<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q13" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Оставить готовую библиотеку: если она проверена на известные уязвимости, этого достаточно<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q13" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Отправить DevOps-инженеров на курсы по реверсу, чтобы восстанавливать такие компоненты своими силами<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q13" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Заранее выявлять предсобранные компоненты и идентифицировать их по свойствам файлов и контрольным суммам<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q13" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">Получить исходные тексты библиотеки по договору с правообладателем и собирать её вместе с продуктом<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 56939-2024, п. 5.17.2.4: «Осуществлять контроль использования предсобранного поставщиком ПО (кода, для которого отсутствуют исходные тексты).» П. 5.17.3.4: результаты контроля должны позволять определить наличие таких компонентов «и осуществить их идентификацию (по свойствам файлов, контрольным суммам файлов и т.п.)».</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.2 (ПОД.2): включение в дистрибутив «исполняемых файлов, не собираемых разработчиком из исходных кодов», лаборатория расценивает как недостаток безопасности. По п. 12.2 приказа ФСТЭК России № 76 исключение из требования передать исходные тексты сделано только для «программного обеспечения, заимствованного у сторонних изготовителей, не реализующего функции безопасности и не влияющего на реализацию функций безопасности».</p>
+<p><span class="label l-auth">вывод автора</span>Поэтому готовая библиотека, даже проверенная на известные уязвимости, для сертифицируемого продукта не подходит.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span>Илья Антипов: если закрытый компонент не общедоступен, лаборатория восстанавливает исходный текст обратной разработкой. Процедура дорогая, и лаборатория её, как правило, не рекомендует: заявителю дешевле заранее убрать «чёрный ящик» из продукта.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова: отправлять DevOps на курсы по реверсу «бессмысленно» – это узкая компетенция.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Брать на сертификацию код без исходных текстов, по словам лектора блока «Ручной анализ исходного кода», «ни в коем случае нельзя. Ничего хорошего это не приведет».</p>
+<p><span class="label l-auth">вывод автора</span>Что делать вместо реверса: исходные тексты по договору с правообладателем, замена или исключение компонента, сборка всего с нуля из исходников, контроль предсобранного ПО, повторяемая и контролируемая сборка, композиционный анализ.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 56939-2024, п. 5.17.2.4 и 5.17.3.4, с. 29; Методика выявления уязвимостей и НДВ, п. 3.2 (ПОД.2), с. 12; приказ ФСТЭК России № 76, п. 12.2, с. 7–8.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="index.html#instead">Что делать вместо</a> · <a href="materials/slides.html#s21">Лекция 1, «Что делать вместо реверса»</a> · <a href="materials/slides.html#s42">Лекция 2, чек-лист разработчика</a></p>
+</div>
+</article>
+<article class="tq" id="q14">
+<fieldset>
+<legend><span class="tq-num">Вопрос 14</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Какие доводы против реверса как рабочего пути приводили лекторы курса Учебного центра «Эшелон»?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q14" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Восстановленный код точнее исходного, поэтому лаборатории просят его вместо исходных текстов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q14" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Восстановленный код не равен исходному<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q14" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Лаборатория процедуру, как правило, не рекомендует: заявителю дешевле заранее убрать «чёрный ящик»<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q14" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Реверс очень сложен и долог, поэтому обычно так никто не делает<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q14" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">Реверс полностью автоматизирован и занимает минуты, отдельная компетенция для него не нужна<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова: «Реверс – это очень сложно и долго. Конечно, никто не ходит таким способом»; «в любом случае восстановленный код, он не равно исходный код».</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Она же о проекте на C#, где не заметили около 250 динамически подключаемых бинарных библиотек и их пришлось реверсировать: «Это плохой очень кейс, поскольку сертификация происходит по методу белого ящика, то есть у нас должны быть исходные тексты на это всё».</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span>Илья Антипов: процедура дорогая, и лаборатория её, как правило, не рекомендует.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span>На курсе отмечали и то, что регулятор относится к восстановленным исходникам настороженно.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Илья Антипов об «усиленном тестировании» вместо исходных текстов: «это не работает». Лектор модуля по анализу кода об инструментах для фаззинга бинарных файлов без исходных текстов (radare2, DynamoRIO): «очень большое допущение» – это не готовые фаззеры, фаззинг с ними возможен «чисто в теории».</p>
+<p class="tq-ref"><b>Норма и источники:</b> По материалам курса Учебного центра «Эшелон» по сертификации средств защиты информации.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="index.html#why">Почему реверс – не путь</a> · <a href="materials/slides.html#s17">Лекция 1, «Почему реверс – не путь»</a></p>
+</div>
+</article>
+<article class="tq" id="q15">
+<fieldset>
+<legend><span class="tq-num">Вопрос 15</span><span class="tq-type">Один ответ</span><span class="tq-text">Что показали исследования декомпиляторов C (Liu и Wang, 2020; Cao и соавторы, 2024)?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q15" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Ошибки декомпиляции встречаются только в программах, защищённых обфускацией или упаковкой<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q15" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Декомпилированный код можно без проверки сдавать в лабораторию вместо исходных текстов<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q15" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Вывод декомпиляторов содержит ошибки и теряет часть смысла программы, во многом из-за оптимизаций компилятора<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q15" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Современные декомпиляторы восстанавливают исходный текст точно, вместе с именами переменных, типами и комментариями<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-sci">научная работа</span>Liu и Wang (2020) нашли «<span lang="en">1,423 inputs that can trigger decompilation errors from four popular decompilers</span>» (1423 входных файла, на которых ошибаются четыре популярных декомпилятора) и отмечают: «<span lang="en">type inference and optimization, still impede C decompilers from generating quality outputs</span>» (вывод типов и оптимизации по-прежнему мешают декомпиляторам C выдавать качественный результат).</p>
+<p><span class="label l-sci">научная работа</span>Cao и соавторы (2024) сравнили Binary Ninja, Ghidra, Hex-Rays и RetDec: «<span lang="en">Hex-Rays performs the best, recovering 70-80% of the semantics, while the least effective, RetDec, manages only 20-30%</span>» (лучший, Hex-Rays, восстанавливает 70–80 % смысла программы, худший, RetDec, – 20–30 %). Неточности смысла «<span lang="en">are primarily caused by compiler backend optimizations</span>» (вызваны прежде всего оптимизациями в компиляторе).</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова: «в любом случае восстановленный код, он не равно исходный код».</p>
+<p><span class="label l-auth">вывод автора</span>Вывод декомпилятора – гипотеза о коде. Проверяет её человек, и это дорого.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Liu, Wang, ISSTA 2020: <a href="https://doi.org/10.1145/3395363.3397370">https://doi.org/10.1145/3395363.3397370</a>; Cao и соавт., ISSTA 2024: <a href="https://doi.org/10.1145/3650212.3652144">https://doi.org/10.1145/3650212.3652144</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s6">Лекция 1, декомпиляция и её ошибки</a> · <a href="materials/slides.html#s18">Лекция 1, восстановленный код не равен исходному</a></p>
+</div>
+</article>
+<article class="tq" id="q16">
+<fieldset>
+<legend><span class="tq-num">Вопрос 16</span><span class="tq-type">Один ответ</span><span class="tq-text">Чем дизассемблер отличается от декомпилятора?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q16" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Это два названия одного и того же инструмента: оба сразу переводят машинный код в исходный текст на языке C<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q16" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Дизассемблер выдаёт команды ассемблера, декомпилятор пытается восстановить код на языке высокого уровня<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q16" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Дизассемблер работает только с байт-кодом Java, декомпилятор – только с машинным кодом x86<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q16" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Декомпилятор всегда выдаёт текст, совпадающий с оригиналом, а дизассемблер – нет<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика называет их раздельно (п. 4.4): дизассемблер «должен выполнять итеративное дизассемблирование», рекомендуются также «декомпиляторы в язык высокого уровня».</p>
+<p><span class="label l-auth">вывод автора</span>Дизассемблер показывает, какие команды процессора записаны в файле. Декомпилятор пытается собрать из них текст на языке высокого уровня. Комментарии и типы исходника при компиляции теряются, имена – если символы удалены, поэтому восстанавливаются они приблизительно.</p>
+<p><span class="label l-sci">научная работа</span>Cao и соавторы (2024): ни один из четырёх изученных декомпиляторов не восстанавливает смысл программы полностью, лучший – на 70–80 %.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 4.4, с. 37; Cao и соавт., 2024: <a href="https://doi.org/10.1145/3650212.3652144">https://doi.org/10.1145/3650212.3652144</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s3">Лекция 1, термины</a> · <a href="materials/slides.html#s6">Лекция 1, декомпиляция</a></p>
+</div>
+</article>
+<article class="tq" id="q17">
+<fieldset>
+<legend><span class="tq-num">Вопрос 17</span><span class="tq-type">Один ответ</span><span class="tq-text">В папке исходных текстов лежит файл с расширением .c, но его первые байты – 7F 45 4C 46. Что это и что с ним делать?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q17" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Служебный файл среды разработки с настройками проекта: на сборку он не влияет, его можно не замечать<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q17" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Сжатый архив gzip с исходниками: распаковать его и добавить содержимое в сборку<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q17" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Исходный текст в кодировке UTF-16: перекодировать его в UTF-8 и собрать как обычно<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q17" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Скомпилированный файл ELF под видом исходника: выявить, идентифицировать и выяснить происхождение<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>Сигнатура ELF – байты 7F 45 4C 46: 0x7F и буквы «ELF». Так начинаются и исполняемые, и объектные файлы. Расширение имени ничего не доказывает, формат определяют по содержимому. В лабораторной 1 такой файл нужно найти в каталоге src/ из шести файлов.</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 56939-2024, п. 5.17.2.4 и 5.17.3.4: предсобранное ПО выявляют и идентифицируют «по свойствам файлов, контрольным суммам файлов и т.п.». По Методике (п. 3.2, ПОД.2) включение в дистрибутив исполняемых файлов, которые разработчик не собирает из исходных кодов, – недостаток безопасности. Одна сигнатура этого не доказывает: попадает ли файл в сборку и дистрибутив, выясняют по журналу сборки и у разработчика.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон» · пересказ</span>Нелли Магакелова рассказывала о проекте на C#, где не заметили около 250 динамически подключаемых бинарных библиотек: их пришлось реверсировать, а восстановленные исходники затем анализировать.</p>
+<p><span class="label l-sci">научная работа</span>В атаке на XZ Utils злоумышленник «<span lang="en">added two binary test input files for the backdoor</span>» (добавил два двоичных тестовых файла с закладкой) – Hamer и соавторы, 2026.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 56939-2024, п. 5.17.2.4 и 5.17.3.4, с. 29; Методика выявления уязвимостей и НДВ, п. 3.2 (ПОД.2), с. 12; elf(5): <a href="https://man7.org/linux/man-pages/man5/elf.5.html">https://man7.org/linux/man-pages/man5/elf.5.html</a>; Hamer и соавт., 2026: <a href="https://doi.org/10.1145/3744916.3773194">https://doi.org/10.1145/3744916.3773194</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s34">Лекция 2, «Бинарник среди исходников»</a> · <a href="practice.html#lab-1">Лабораторная 1</a></p>
+</div>
+</article>
+<article class="tq" id="q18">
+<fieldset>
+<legend><span class="tq-num">Вопрос 18</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Какие пары «первые байты файла – формат» верны?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q18" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">7F 45 4C 46 – исполняемый или объектный файл ELF<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q18" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">4D 5A («MZ») – начало исполняемого файла Windows (формат PE)<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q18" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">89 50 4E 47 – изображение PNG<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q18" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">50 4B 03 04 («PK») – документ PDF<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q18" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">21 3C 61 72 63 68 3E («!&lt;arch&gt;») – архив ar, статическая библиотека .a<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>Верные пары: 7F 45 4C 46 – ELF; 4D 5A («MZ») – начало исполняемого файла Windows, а по смещению 0x3C записано положение сигнатуры PE (байты «PE» и два нулевых); 21 3C 61 72 63 68 3E 0A («!&lt;arch&gt;») – архив ar, в таком виде хранятся статические библиотеки .a.</p>
+<p><span class="label l-lab">практика дня</span>89 50 4E 47 – начало сигнатуры PNG (полностью 89 50 4E 47 0D 0A 1A 0A). Неверная пара одна: 50 4B 03 04 («PK») – начало архива ZIP, а PDF начинается с 25 50 44 46 («%PDF»).</p>
+<p><span class="label l-auth">вывод автора</span>Сигнатура – первый и самый дешёвый способ найти бинарный файл среди исходников. Для такой проверки своей поставки восстанавливать логику кода не нужно.</p>
+<p class="tq-ref"><b>Норма и источники:</b> elf(5): <a href="https://man7.org/linux/man-pages/man5/elf.5.html">https://man7.org/linux/man-pages/man5/elf.5.html</a>; Microsoft, PE Format: <a href="https://learn.microsoft.com/en-us/windows/win32/debug/pe-format">https://learn.microsoft.com/en-us/windows/win32/debug/pe-format</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s27">Лекция 2, форматы ELF и PE</a> · <a href="practice.html#lab-1">Лабораторная 1</a></p>
+</div>
+</article>
+<article class="tq" id="q19">
+<fieldset>
+<legend><span class="tq-num">Вопрос 19</span><span class="tq-type">Один ответ</span><span class="tq-text">Учебная программа auth собрана с ключом -s: обычной таблицы символов .symtab в ней нет, имени функции check_login тоже. Почему поиск печатных строк всё равно находит зашитый пароль и адрес сервера обновлений?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q19" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Ключ -s удаляет символы, а строковые константы остаются в секции данных .rodata<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q19" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Поиск строк восстанавливает их из отладочной информации, оставшейся в файле<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q19" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Строки остаются в файле только при сборке без оптимизации, с ключом -O0<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q19" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Ключ -s шифрует строки, но слабым алгоритмом, который поиск печатных строк легко обходит<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>Программа auth собрана командой gcc -O2 -s. Таблицы символов .symtab и имени check_login в файле нет; осталась только динамическая таблица .dynsym с именами импортируемых функций, нужная загрузчику. Строковые константы лежат в секции .rodata, и поиск печатных строк, как у утилиты strings, их находит.</p>
+<p><span class="label l-sci">научная работа</span>Thomas, Chothia и Garcia (2017) нашли в прошивках две ранее неизвестные закладки, «<span lang="en">relying on hard-coded credentials</span>» (основанные на зашитых учётных данных). Бинарный файл одной из изученных прошивок был «<span lang="en">stripped of local symbol names</span>» (без имён локальных символов), и это анализу не помешало.</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Нелли Магакелова: секреты можно искать «уже в собранном дистрибутиве» (говорилось о мобильных приложениях).</p>
+<p><span class="label l-auth">вывод автора</span>Секреты в коде не держат. Поиск строк по собственному дистрибутиву перед выпуском – проверка своей поставки.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Thomas, Chothia, Garcia, 2017: <a href="https://doi.org/10.1007/978-3-319-66399-9_28">https://doi.org/10.1007/978-3-319-66399-9_28</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s25">Лекция 2, кто занимается реверсом</a> · <a href="practice.html#lab-2">Лабораторная 2</a></p>
+</div>
+</article>
+<article class="tq" id="q20">
+<fieldset>
+<legend><span class="tq-num">Вопрос 20</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Сравниваются две сборки одной программы: с защитами и без. Какие признаки в ELF говорят о включённой защите?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q20" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Есть сегмент GNU_RELRO и флаг BIND_NOW – полный RELRO<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q20" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Сегмент GNU_STACK с правами RWE – стек защищён от выполнения кода<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q20" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Сегмент GNU_STACK с правами RW, без E – неисполняемый стек (NX)<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q20" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">В динамических символах есть __stack_chk_fail – программа собрана с защитой стека (stack protector)<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q20" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">В динамической секции есть FLAGS_1 с флагом PIE – позиционно-независимый исполняемый файл<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>В лабораторной 3 сборка с ключами -fPIE -pie -Wl,-z,relro,-z,now -fstack-protector-strong даёт FLAGS_1 с флагами NOW и PIE, GNU_STACK с правами RW, сегмент GNU_RELRO и флаг BIND_NOW, символ __stack_chk_fail в динамической таблице. Сборка с -no-pie -fno-PIE -Wl,-z,norelro -fno-stack-protector -z execstack даёт тип EXEC, GNU_STACK с правами RWE, без GNU_RELRO и без __stack_chk_fail.</p>
+<p><span class="label l-lab">практика дня</span>Тип ET_DYN сам по себе не отличает PIE от разделяемой библиотеки. В учебной сборке компоновщик дополнительно поставил флаг PIE в FLAGS_1.</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 56939-2024, примечание к п. 5.19.2.1: среди проверок нефункционального тестирования – «реализации защищенности бинарных файлов». Методика, п. 4.1.2 (КАО.1), усиление 3 (уровни контроля 5 и 4): лаборатория анализирует использование «применимых опций конфигурирования, компиляции и компоновки ОО, повышающих безопасность исполняемого кода ОО» и учитывает их отсутствие как недостаток безопасности.</p>
+<p><span class="label l-auth">вывод автора</span>Флаги защиты проверяют в собственной сборке по структурам готового файла (заголовки, динамическая секция, таблица динамических символов), код для этого восстанавливать не нужно.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 56939-2024, примечание к п. 5.19.2.1, с. 32; Методика выявления уязвимостей и НДВ, п. 4.1.2 (КАО.1), с. 19.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s36">Лекция 2, защищённость бинарных файлов</a> · <a href="practice.html#lab-3">Лабораторная 3</a></p>
+</div>
+</article>
+<article class="tq" id="q21">
+<fieldset>
+<legend><span class="tq-num">Вопрос 21</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Учебную программу version.c собрали дважды – в разное время и в разных каталогах. SHA-256 файлов не совпали. Что попало в исполняемый файл и сделало сборки разными?</span></legend>
+<pre class="tq-code"><code>printf(&quot;build %s %s from %s\n&quot;, __DATE__, __TIME__, __FILE__);</code></pre>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q21" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Сбой SHA-256: хеш одних и тех же данных при каждом расчёте получается разным<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q21" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Строка со временем сборки, которую подставил макрос __TIME__<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q21" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Путь к исходнику из макроса __FILE__: во второй сборке компилятору передали абсолютный путь<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q21" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Случайные адреса, которые gcc заново выбирает при каждом запуске с -O2<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>В первой сборке __FILE__ развернулся в «version.c», во второй – в абсолютный путь к каталогу сборки. Время в __TIME__ отличается на несколько секунд; дата совпала, потому что сборки шли в один день. Сборки 3 и 4 выполнены с переменной SOURCE_DATE_EPOCH и ключом -ffile-prefix-map, и их SHA-256 совпадают.</p>
+<p><span class="label l-sci">научная работа</span>Lamb и Zacchiroli (2021) называют типичные причины расхождений: «<span lang="en">system time, environment variables and the arbitrary build location on the filesystem</span>» (системное время, переменные окружения и произвольный каталог сборки).</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 56939-2024, п. 5.13.2.6, требует повторяемости сборки «(если применимо)», а примечание к нему полного бинарного соответствия не требует.</p>
+<p><span class="label l-auth">вывод автора</span>Если сборки совпадают побитово, сверка поставки с контрольной сборкой из исходников сводится к сравнению хешей. Вывод о соответствии исходным текстам держится ещё и на доверии к зависимостям и инструментам сборки.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 56939-2024, п. 5.13.2.6, с. 23; Lamb, Zacchiroli, 2021: <a href="https://doi.org/10.1109/ms.2021.3073045">https://doi.org/10.1109/ms.2021.3073045</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s31">Лекция 2, повторяемость сборки</a> · <a href="practice.html#lab-4">Лабораторная 4</a></p>
+</div>
+</article>
+<article class="tq" id="q22">
+<fieldset>
+<legend><span class="tq-num">Вопрос 22</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Какие события в журнале контролируемой сборки требуют разбора?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q22" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Подключена готовая библиотека, которая в этой сборке не собиралась<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q22" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Компоновщик собрал исполняемый файл из объектных файлов этой же сборки<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q22" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">После компоновки скрипт перезаписал собранный исполняемый файл<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q22" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Компилятор gcc запущен для исходного файла из контролируемого репозитория<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q22" value="4"><span class="tq-mk" aria-hidden="true">Д</span><span class="tq-tx">Во время сборки скачан файл из внешнего интернета<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.2 (ПОД.2): контролируемая сборка выявляет взаимодействие с артефактами, размещёнными «за пределами контролируемого разработчиком репозитория», и включение в дистрибутив «исполняемых файлов, не собираемых разработчиком из исходных кодов».</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.1 (ПОД.1), усиление 1: лаборатория анализирует сборочную среду «на предмет наличия инструментов и действий по модификации исходного кода, в том числе интерпретируемого кода, байт-кода или машинного кода ОО, помимо стандартных средств применяемых систем программирования, таких как компилятор и компоновщик».</p>
+<p><span class="label l-auth">вывод автора</span>По опыту подготовки к сертификации: замкнутая сборка не значит сборка без сети. Внутреннее зеркало и ресурсы организации допустимы, внешний интернет во время сборки – нет. Лаборатория запускает сборку под трассировщиком, который записывает запуски процессов и открытые файлы с хешами.</p>
+<p><span class="label l-sci">научная работа</span>Пример такого трассировщика – Buildography (ИСП РАН): <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2">https://doi.org/10.15514/ISPRAS-2024-36(5)-2</a>.</p>
+<p><span class="label l-lab">практика дня</span>В журнале лабораторной 5 это скачивание архива zlib через curl, подключение готовой библиотеки из каталога vendor/ и перезапись собранного файла сценарием tools/stamp.py.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 3.1 (ПОД.1), с. 9; п. 3.2 (ПОД.2), с. 12.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s29">Лекция 2, анализ сборочной среды</a> · <a href="materials/slides.html#s30">Лекция 2, инструментальный контроль сборки</a> · <a href="practice.html#lab-5">Лабораторная 5</a></p>
+</div>
+</article>
+<article class="tq" id="q23">
+<fieldset>
+<legend><span class="tq-num">Вопрос 23</span><span class="tq-type">Один ответ</span><span class="tq-text">Функция handle_key получает ключ, использует его и затирает вызовом memset. В листинге сборки -O0 вызов memset есть, в листинге сборки -O2 его нет. Почему?</span></legend>
+<pre class="tq-code"><code>void handle_key(void)
+{
+    unsigned char key[32];
+    load_key(key, sizeof key);
+    use_key(key, sizeof key);
+    memset(key, 0, sizeof key);
+}</code></pre>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q23" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">objdump не показывает вызовы библиотечных функций в оптимизированном коде<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q23" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Функция use_key сама очищает ключ, и компилятор убрал повторную очистку<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q23" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Компилятор счёл запись в массив, который дальше не читается, лишней и удалил её: ключ может остаться в стеке<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q23" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">При -O2 memset заменён встроенными командами обнуления, поэтому отдельного вызова функции в листинге не видно<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>В листинге -O2 после call use_key сразу идут проверка канарейки стека и возврат: ни вызова memset, ни команд обнуления там нет. В соседней функции handle_key_safe ключ стирается через explicit_bzero, и вызов остаётся и при -O2 (в листинге – __explicit_bzero_chk).</p>
+<p><span class="label l-auth">вывод автора</span>После memset массив key больше не читается, и оптимизатор выбросил запись как лишнюю. Что делает use_key, компилятор не знает: функция объявлена, но определена в другом модуле.</p>
+<p><span class="label l-norm">норма</span>ГОСТ Р 71206-2024, Введение: «В частности, уязвимости могут появляться в программе в результате оптимизаций кода, выполняемых компилятором.»</p>
+<p><span class="label l-auth">вывод автора</span>Для стирания секретов – функции, которые компилятор не выбрасывает (explicit_bzero и аналоги), и проверка листинга критичных функций в своей сборке.</p>
+<p class="tq-ref"><b>Норма и источники:</b> ГОСТ Р 71206-2024, Введение, с. IV.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s37">Лекция 2, компилятор и оптимизации</a> · <a href="practice.html#lab-7">Лабораторная 7</a></p>
+</div>
+</article>
+<article class="tq" id="q24">
+<fieldset>
+<legend><span class="tq-num">Вопрос 24</span><span class="tq-type">Один ответ</span><span class="tq-text">Фрагмент листинга функции check_login из учебной программы, комментарии добавлены. Что делает это условие?</span></legend>
+<pre class="tq-code"><code>1276:  lea    rsi,[rip+0xd9c]     ; адрес 0x2019: строка svc_maint
+127d:  mov    rdi,rbp             ; rbp – имя пользователя
+1280:  call   10a0 &lt;strcmp@plt&gt;
+1285:  mov    ebx,eax
+1287:  test   eax,eax
+1289:  jne    12a0                ; имя не совпало – отказ
+128b:  mov    rdi,r12             ; r12 – пароль
+128e:  call   1090 &lt;strlen@plt&gt;
+1293:  cmp    rax,0x8
+1297:  je     12b0
+  ...
+12b0:  xor    ebx,ebx
+12b2:  cmp    BYTE PTR [r12],0x23
+12b7:  sete   bl                  ; bl = 1 – вход разрешён</code></pre>
+<div class="tq-opts">
+<label class="tq-opt"><input type="radio" name="q24" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Пускает пользователя admin, только если его пароль длиной ровно 8 байт и первый из них – «#»<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q24" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Пускает служебную учётную запись svc_maint с любым паролем из 8 байт, первый из которых – «#»<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q24" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Блокирует учётную запись svc_maint после восьми неудачных попыток входа подряд и пишет событие в журнал<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="radio" name="q24" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Проверяет, что имя пользователя начинается с символа «#»<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-lab">практика дня</span>Цепочка такая: имя сравнивается со строкой svc_maint, длина пароля в байтах – с 8 (strlen считает байты до завершающего нуля, а не символы), первый байт пароля – с 0x23, это код символа «#». Если всё совпало, sete записывает 1, и функция разрешает вход. Такой учётной записи нет в описании программы: это скрытое условие, кандидат в недекларированные возможности.</p>
+<p><span class="label l-norm">норма</span>Методика, п. 2.1: исследования проводятся «в целях выявления недостатков безопасности ОО: уязвимостей архитектуры, кода и конфигурации ОО, недекларированных возможностей, а также потенциально опасных декларированных возможностей ОО (избыточных внешних интерфейсов или функций)».</p>
+<p><span class="label l-lect">лектор курса Учебного центра «Эшелон»</span>Лектор блока «Ручной анализ исходного кода»: статический анализатор «не особо в состоянии определить… что какая-то возможность не задекларирована… какой-то секретный режим», поэтому нужен ручной анализ.</p>
+<p><span class="label l-auth">вывод автора</span>В своей разработке такую ветку дешевле поймать до сборки – на ревью исходного кода, а не по листингу.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 2.1, с. 3; п. 4.4, с. 33.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s38">Лекция 2, закладки и НДВ</a> · <a href="practice.html#lab-8">Лабораторная 8</a></p>
+</div>
+</article>
+<article class="tq" id="q25">
+<fieldset>
+<legend><span class="tq-num">Вопрос 25</span><span class="tq-type">Несколько ответов</span><span class="tq-text">Что в восстановленном коде – повод проверить, нет ли там недекларированной возможности?</span></legend>
+<div class="tq-opts">
+<label class="tq-opt"><input type="checkbox" name="q25" value="0"><span class="tq-mk" aria-hidden="true">А</span><span class="tq-tx">Вызов __stack_chk_fail в конце функции, после проверки значения канарейки стека<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q25" value="1"><span class="tq-mk" aria-hidden="true">Б</span><span class="tq-tx">Вывод подсказки о порядке запуска программы, если при запуске не хватает аргументов командной строки<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q25" value="2"><span class="tq-mk" aria-hidden="true">В</span><span class="tq-tx">Сравнение введённых данных с зашитой строкой или «магической» константой, не описанной в документации<span class="tq-flag"></span></span></label>
+<label class="tq-opt"><input type="checkbox" name="q25" value="3"><span class="tq-mk" aria-hidden="true">Г</span><span class="tq-tx">Ветка успешного входа для учётной записи, не описанной в документации<span class="tq-flag"></span></span></label>
+</div>
+</fieldset>
+<p class="tq-verdict" aria-live="polite"></p>
+<div class="tq-ex" hidden>
+<p class="tq-lead">Пояснение</p>
+<p><span class="label l-norm">норма</span>Методика, п. 3.1 (ПОД.1): лаборатория контролирует перечень интерфейсов и модулей «с целью выявления недекларированных интерфейсов, модулей и реализуемого ими функционала, в том числе неиспользуемого кода и неиспользуемых функциональных возможностей ОО».</p>
+<p><span class="label l-sci">научная работа</span>Thomas, Chothia и Garcia (2017) искали закладки по сравнениям со статическими данными и нашли две, «<span lang="en">relying on hard-coded credentials</span>» (основанные на зашитых учётных данных). Shoshitaishvili и соавторы (2015) в прошивках трёх устройств нашли закладки для обхода аутентификации в двух.</p>
+<p><span class="label l-lab">практика дня</span>__stack_chk_fail – вызов защиты стека (stack protector), его вставляет компилятор. Подсказка о порядке запуска при нехватке аргументов – обычное описанное поведение программы.</p>
+<p><span class="label l-auth">вывод автора</span>Признак – повод разобраться, а не доказательство закладки.</p>
+<p class="tq-ref"><b>Норма и источники:</b> Методика выявления уязвимостей и НДВ, п. 2.1, с. 3; п. 3.1 (ПОД.1), с. 9; Thomas, Chothia, Garcia, 2017: <a href="https://doi.org/10.1007/978-3-319-66399-9_28">https://doi.org/10.1007/978-3-319-66399-9_28</a>; Shoshitaishvili и соавт., 2015: <a href="https://doi.org/10.14722/ndss.2015.23294">https://doi.org/10.14722/ndss.2015.23294</a>.</p>
+<p class="tq-see"><b>Где посмотреть:</b> <a href="materials/slides.html#s38">Лекция 2, закладки и НДВ</a> · <a href="practice.html#lab-8">Лабораторная 8</a></p>
+</div>
+</article>
+</section>
+<div class="t-submit" id="t-submit"><button type="submit" class="button solid" id="send">Отправить ответы</button><p id="send-note" role="status"></p></div>
+</form>
+<section id="result" aria-labelledby="result-h" tabindex="-1" hidden>
+<h2 id="result-h">Результат</h2>
+<p id="r-who"></p>
+<p class="t-score" id="r-score"></p>
+<div class="t-table"><table>
+<caption>По частям теста</caption>
+<thead><tr><th scope="col">Часть</th><th scope="col">Верно</th></tr></thead>
+<tbody><tr><th scope="row">Нормы и право</th><td id="r-npa"></td></tr><tr><th scope="row">Технологии и практика</th><td id="r-tech"></td></tr></tbody>
+</table></div>
+<p id="r-wrong"></p>
+<p class="t-main"><span class="label l-auth">вывод автора</span>Главное, что стоит унести: реверс нормы допускают, но это крайняя и дорогая мера, лаборатории его, как правило, не рекомендуют, а безопасная разработка делает его ненужным.</p>
+<div class="t-actions"><button type="button" class="button" id="r-print">Распечатать или сохранить в PDF</button><button type="button" class="button" id="r-again">Пройти заново</button><a class="button" href="materials/test-key.html">Ключ с пояснениями</a></div>
+</section>
+<section id="sources" aria-labelledby="sources-h">
+<h2 id="sources-h">Источники теста</h2>
+<details><summary>Показать полный список</summary>
+
+<div class="src-group"><h3>Нормативные документы</h3><ol class="src-list">
+<li>Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении. Утверждена ФСТЭК России 12 мая 2026 г. (выписка). Пункты 2.1, 3.1, 3.2, 4.1.2, 4.2, 4.3.1, 4.4.</li>
+<li>Требования по безопасности информации, устанавливающие уровни доверия к средствам технической защиты информации и средствам обеспечения безопасности информационных технологий. Утверждены приказом ФСТЭК России от 2 июня 2020 г. № 76 (выписка в редакции до изменений приказом ФСТЭК России от 11 июня 2025 г. № 205; по информационному сообщению ФСТЭК России от 16 октября 2025 г. № 240/24/5531 утратили силу только положения о едином реестре радиоэлектронной продукции, цитируемых абзацев это не касается). Пункты 12.2, 12.3, 16.1.</li>
+<li>Положение о системе сертификации средств защиты информации. Утверждено приказом ФСТЭК России от 3 апреля 2018 г. № 55. Пункт 37.1.</li>
+<li>ГОСТ Р 56939-2024. Защита информации. Разработка безопасного программного обеспечения. Общие требования. Пункты 5.13.2.6, 5.13.3.6, 5.17.2.4, 5.17.3.4, примечание к 5.19.2.1. Страницы указаны по тексту из справочной системы КонсультантПлюс.</li>
+<li>ГОСТ Р 56939-2016. Защита информации. Разработка безопасного программного обеспечения. Общие требования. Примечания к пунктам 5.3.3.4 и 5.3.3.5. Заменён ГОСТ Р 56939-2024.</li>
+<li>ГОСТ Р 71206-2024. Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков C/C++. Общие требования. Введение.</li>
+<li>ГОСТ Р 71207-2024. Защита информации. Разработка безопасного программного обеспечения. Статический анализ программного обеспечения. Общие требования. Пункт 3.1.12.</li>
+<li>Гражданский кодекс Российской Федерации, часть четвёртая, ст. 1280 (КонсультантПлюс, ред. от 23.07.2025): <a href="https://www.consultant.ru/document/cons_doc_LAW_64629/3cbc9e0590122df6ade6baf1d39f9ee34411c24a/">https://www.consultant.ru/document/cons_doc_LAW_64629/3cbc9e0590122df6ade6baf1d39f9ee34411c24a/</a></li>
+<li>Гражданский кодекс Российской Федерации, часть четвёртая, ст. 1261 (КонсультантПлюс, ред. от 23.07.2025): <a href="https://www.consultant.ru/document/cons_doc_LAW_64629/ce1359ed5b9bd99896d7a496c7887e7c223a2cbc/">https://www.consultant.ru/document/cons_doc_LAW_64629/ce1359ed5b9bd99896d7a496c7887e7c223a2cbc/</a></li>
+</ol></div>
+<div class="src-group"><h3>Научные публикации</h3><ol class="src-list">
+<li>Liu Z., Wang S. How far we have come: testing decompilation correctness of C decompilers. ISSTA 2020: <a href="https://doi.org/10.1145/3395363.3397370">https://doi.org/10.1145/3395363.3397370</a></li>
+<li>Cao Y. и соавт. Evaluating the Effectiveness of Decompilers. ISSTA 2024: <a href="https://doi.org/10.1145/3650212.3652144">https://doi.org/10.1145/3650212.3652144</a></li>
+<li>Lamb C., Zacchiroli S. Reproducible Builds: Increasing the Integrity of Software Supply Chains. IEEE Software, 2021: <a href="https://doi.org/10.1109/ms.2021.3073045">https://doi.org/10.1109/ms.2021.3073045</a></li>
+<li>Thomas S. L., Chothia T., Garcia F. D. Stringer: Measuring the Importance of Static Data Comparisons to Detect Backdoors and Undocumented Functionality. Lecture Notes in Computer Science, 2017: <a href="https://doi.org/10.1007/978-3-319-66399-9_28">https://doi.org/10.1007/978-3-319-66399-9_28</a></li>
+<li>Shoshitaishvili Y. и соавт. Firmalice – Automatic Detection of Authentication Bypass Vulnerabilities in Binary Firmware. NDSS 2015: <a href="https://doi.org/10.14722/ndss.2015.23294">https://doi.org/10.14722/ndss.2015.23294</a></li>
+<li>Hamer S. и соавт. Closing the Chain: How to reduce your risk of being SolarWinds, Log4j, or XZ Utils. ICSE-Companion 2026: <a href="https://doi.org/10.1145/3744916.3773194">https://doi.org/10.1145/3744916.3773194</a></li>
+<li>Статья о трассировщике сборки Buildography, Труды ИСП РАН: <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2">https://doi.org/10.15514/ISPRAS-2024-36(5)-2</a></li>
+</ol></div>
+<div class="src-group"><h3>Описания форматов файлов</h3><ol class="src-list">
+<li>elf(5) – Linux manual page: <a href="https://man7.org/linux/man-pages/man5/elf.5.html">https://man7.org/linux/man-pages/man5/elf.5.html</a></li>
+<li>Microsoft. PE Format: <a href="https://learn.microsoft.com/en-us/windows/win32/debug/pe-format">https://learn.microsoft.com/en-us/windows/win32/debug/pe-format</a></li>
+</ol></div>
+<div class="src-group"><h3>Учебные материалы</h3><ol class="src-list">
+<li>Материалы курса Учебного центра «Эшелон» (группа компаний «Эшелон») по сертификации средств защиты информации: лекции Нелли Магакеловой, Ильи Антипова и других лекторов курса. Открытой ссылки нет.</li>
+<li>Материалы учебного дня: лекции 1 и 2, практика (лабораторные 1–8), учебные программы auth.c, echo.c, version.c, wipe.c, собранные gcc 13.</li>
+</ol></div>
+</details>
+</section>
+</div>
+</main>
+<div class="t-bar" role="region" aria-label="Ход теста"><div class="wrap"><span id="t-count" aria-live="polite">Отвечено 0 из 25</span><span class="t-prog" aria-hidden="true"><i id="t-prog"></i></span><button type="button" class="button solid" id="t-send">Отправить ответы</button><p id="t-barnote" role="status"></p></div></div>
+
+<footer><div class="wrap bar"><span>В. А. Пиков · Безопасная разработка ПО</span><a href="#top">К началу страницы</a></div></footer>
+
+<script>
+(function(){
+const KEY = {"1": {"p": "npa", "c": [1]}, "2": {"p": "npa", "c": [3]}, "3": {"p": "npa", "c": [0]}, "4": {"p": "npa", "c": [2]}, "5": {"p": "npa", "c": [1, 3, 4]}, "6": {"p": "npa", "c": [0, 2]}, "7": {"p": "npa", "c": [0, 3, 4]}, "8": {"p": "npa", "c": [0, 1, 2, 3]}, "9": {"p": "npa", "c": [1]}, "10": {"p": "npa", "c": [3]}, "11": {"p": "npa", "c": [0]}, "12": {"p": "npa", "c": [0, 1, 3]}, "13": {"p": "tech", "c": [0, 3, 4]}, "14": {"p": "tech", "c": [1, 2, 3]}, "15": {"p": "tech", "c": [2]}, "16": {"p": "tech", "c": [1]}, "17": {"p": "tech", "c": [3]}, "18": {"p": "tech", "c": [0, 1, 2, 4]}, "19": {"p": "tech", "c": [0]}, "20": {"p": "tech", "c": [0, 2, 3, 4]}, "21": {"p": "tech", "c": [1, 2]}, "22": {"p": "tech", "c": [0, 2, 4]}, "23": {"p": "tech", "c": [2]}, "24": {"p": "tech", "c": [1]}, "25": {"p": "tech", "c": [2, 3]}};
+const IDS = Object.keys(KEY).map(Number).sort((a, b) => a - b);
+const N = IDS.length;
+const form = document.getElementById('quiz');
+const countEl = document.getElementById('t-count');
+const progEl = document.getElementById('t-prog');
+const barBtn = document.getElementById('t-send');
+const barNote = document.getElementById('t-barnote');
+const note = document.getElementById('send-note');
+const submitBox = document.getElementById('t-submit');
+const result = document.getElementById('result');
+let sent = false, warned = false;
+
+const chosen = id => [...form.querySelectorAll('input[name="q' + id + '"]:checked')].map(i => +i.value).sort((a, b) => a - b);
+const isRight = id => { const c = KEY[id].c, s = chosen(id); return s.length === c.length && s.every((v, i) => v === c[i]); };
+
+function refresh(){
+  const a = IDS.filter(id => chosen(id).length).length;
+  countEl.textContent = 'Отвечено ' + a + ' из ' + N;
+  progEl.style.width = (a / N * 100) + '%';
+}
+function say(text){ note.textContent = text; barNote.textContent = text; }
+
+form.addEventListener('change', () => { if (sent) return; if (warned) { warned = false; say(''); } refresh(); });
+
+function submit(){
+  if (sent) return;
+  const missing = IDS.filter(id => !chosen(id).length);
+  if (missing.length && !warned){
+    warned = true;
+    say('Без ответа: ' + missing.length + ' (№ ' + missing.join(', ') + '). Нажмите «Отправить ответы» ещё раз, чтобы завершить тест.');
+    return;
+  }
+  sent = true;
+  say('');
+  let score = 0;
+  const by = {npa: {c: 0, n: 0}, tech: {c: 0, n: 0}};
+  const wrong = [];
+  IDS.forEach(id => {
+    const card = document.getElementById('q' + id);
+    const c = KEY[id].c, s = chosen(id), ok = isRight(id);
+    by[KEY[id].p].n++;
+    if (ok) { score++; by[KEY[id].p].c++; } else wrong.push(id);
+    card.querySelectorAll('.tq-opt').forEach(lab => {
+      const inp = lab.querySelector('input');
+      const i = +inp.value, isC = c.includes(i), isS = s.includes(i);
+      const flag = lab.querySelector('.tq-flag');
+      inp.disabled = true;
+      if (isC && isS) { lab.classList.add('is-ok'); flag.textContent = 'Ваш ответ, верный'; }
+      else if (isS) { lab.classList.add('is-bad'); flag.textContent = 'Ваш ответ, неверный'; }
+      else if (isC) { lab.classList.add('is-miss'); flag.textContent = 'Верный ответ'; }
+    });
+    const v = card.querySelector('.tq-verdict');
+    v.className = 'tq-verdict ' + (ok ? 'ok' : 'bad');
+    if (ok) v.textContent = 'Верно';
+    else if (!s.length) v.textContent = 'Нет ответа';
+    else if (c.length > 1 && s.some(i => c.includes(i))) v.textContent = 'Неточно: сверьте правильный набор';
+    else v.textContent = 'Неверно';
+    card.querySelector('.tq-ex').hidden = false;
+  });
+  const pct = Math.round(score / N * 100);
+  const who = document.getElementById('who').value.trim();
+  document.getElementById('r-who').textContent = who ? 'Слушатель: ' + who : '';
+  const sc = document.getElementById('r-score');
+  sc.textContent = String(score);
+  const small = document.createElement('small');
+  small.textContent = ' из ' + N + ' · ' + pct + ' %';
+  sc.append(small);
+  document.getElementById('r-npa').textContent = by.npa.c + ' из ' + by.npa.n;
+  document.getElementById('r-tech').textContent = by.tech.c + ' из ' + by.tech.n;
+  const w = document.getElementById('r-wrong');
+  w.textContent = '';
+  if (!wrong.length) w.textContent = 'Ошибок нет. Пояснения к вопросам всё равно стоит прочитать.';
+  else {
+    w.append('Вопросы с ошибками: ');
+    wrong.forEach((id, k) => { const a = document.createElement('a'); a.href = '#q' + id; a.textContent = id; w.append(a); if (k < wrong.length - 1) w.append(', '); });
+    w.append('. Пояснения открыты под каждым вопросом.');
+  }
+  countEl.textContent = 'Результат: ' + score + ' из ' + N;
+  progEl.style.width = (score / N * 100) + '%';
+  barBtn.textContent = 'К результату';
+  submitBox.hidden = true;
+  result.hidden = false;
+  result.focus({preventScroll: true});
+  result.scrollIntoView({block: 'start'});
+}
+
+function reset(){
+  sent = false; warned = false; say('');
+  form.reset();
+  IDS.forEach(id => {
+    const card = document.getElementById('q' + id);
+    card.querySelectorAll('.tq-opt').forEach(lab => {
+      lab.classList.remove('is-ok', 'is-bad', 'is-miss');
+      lab.querySelector('.tq-flag').textContent = '';
+      lab.querySelector('input').disabled = false;
+    });
+    const v = card.querySelector('.tq-verdict');
+    v.className = 'tq-verdict'; v.textContent = '';
+    card.querySelector('.tq-ex').hidden = true;
+  });
+  result.hidden = true;
+  submitBox.hidden = false;
+  barBtn.textContent = 'Отправить ответы';
+  refresh();
+  document.getElementById('part-1').scrollIntoView({block: 'start'});
+}
+
+form.addEventListener('submit', e => { e.preventDefault(); submit(); });
+barBtn.addEventListener('click', () => { if (sent) result.scrollIntoView({block: 'start'}); else submit(); });
+document.getElementById('r-again').addEventListener('click', () => { if (window.confirm('Очистить все ответы и пройти тест заново? Результат на странице пропадёт.')) reset(); });
+document.getElementById('r-print').addEventListener('click', () => window.print());
+window.addEventListener('pageshow', () => { if (!sent) refresh(); });
+refresh();
+})();
+</script>
+</body>
+</html>
