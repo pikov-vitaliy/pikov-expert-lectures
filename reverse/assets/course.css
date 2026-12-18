@@ -85,3 +85,30 @@ header .bar{gap:8px 18px;align-items:center}
   .teacher>div{grid-template-columns:1.15fr repeat(3,1fr)}
   .teacher a{font-size:10pt}
 }
+/* Живое расписание дня (assets/live-schedule.js, как в kamaz-ai): московское время, без привязки к дате;
+   прошедшая пара – серое время, идущая – красное время, «идёт сейчас · ещё N мин» и полоса хода; перерыв; ход дня. */
+body{--live:#c8102e;--live-soft:rgba(200,16,46,.06);--amber:#b8641d}
+@keyframes live-pulse{0%{box-shadow:0 0 0 0 var(--live)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.live-head{margin:18px 0 6px}
+.live-clock{display:flex;align-items:center;gap:.55rem;font-size:17px;font-weight:700;color:var(--live);font-variant-numeric:tabular-nums}
+.live-clock::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:var(--live);animation:live-pulse 1.8s infinite;flex:none}
+.live-head:has(+ [data-live-state="before"]) .live-clock,.live-head:has(+ [data-live-state="after"]) .live-clock{color:var(--muted)}
+.live-head:has(+ [data-live-state="before"]) .live-clock::before,.live-head:has(+ [data-live-state="after"]) .live-clock::before{animation:none;background:var(--muted)}
+.live-day-bar{position:relative;display:block;height:6px;margin-top:.55rem;border-radius:999px;background:var(--line);overflow:hidden}
+.live-day-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--done,0%);border-radius:inherit;background:linear-gradient(90deg,var(--teal),var(--live));transition:width .6s ease}
+.slots .slot{position:relative;transition:opacity .3s ease}
+.slot.is-past .time{color:var(--muted);opacity:.5}
+.slot.is-now{background:var(--live-soft);box-shadow:-12px 0 var(--live-soft),12px 0 var(--live-soft),inset 4px 0 var(--live);padding-left:14px}
+.slot.is-now .time{color:var(--live);font-weight:800}
+.live-left{display:flex;align-items:center;gap:.45rem;margin-top:.5rem;color:var(--live);font-size:15px;font-weight:700}
+.live-left::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--live);animation:live-pulse 1.8s infinite;flex:none}
+.slot .live-progress{position:absolute;left:14px;right:0;bottom:8px;height:3px;border-radius:999px;background:var(--line);overflow:hidden}
+.slot .live-progress::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--done,0%);background:var(--live);border-radius:inherit;transition:width .6s ease}
+.live-gap{display:flex;align-items:center;gap:.6rem;padding:12px 0;border-top:1px dashed var(--line);color:var(--muted);font-size:16px;font-weight:600}
+.live-gap-dot{width:.55rem;height:.55rem;border-radius:50%;background:var(--amber);animation:live-pulse 2.4s infinite;flex:none}
+@media screen{
+  [data-theme="dark"] body{--live:#ff8a80;--live-soft:rgba(255,138,128,.09);--amber:#ffc56e}
+  [data-theme="dark"] .slot.is-now{background:var(--live-soft)}
+}
+@media (prefers-reduced-motion:reduce){.live-clock::before,.live-left::before,.live-gap-dot{animation:none}.live-day-bar::after,.slot .live-progress::after{transition:none}}
+@media print{.live-head,.live-left,.live-progress,.live-gap{display:none!important}.slot.is-now{background:none;box-shadow:none;padding-left:0}.slot.is-past .time{opacity:1}}
