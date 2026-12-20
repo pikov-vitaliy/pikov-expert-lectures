@@ -146,6 +146,8 @@ async function openPage(browser, base, errors, viewport = { width: 1440, height:
   page.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) pageErrors.push(scenario + ': ' + m.text()); });
   // У ответов с ошибкой – адрес (сообщение консоли его не называет); значок вкладки локально не отдаётся.
+  // Сетевые отказы без ответа сервера; прерванные браузером запросы записи (смена источника) – обычное дело.
+  page.on('requestfailed', q => { if (!(/\/media\/ep01\/[\w.-]+\.m4a$/.test(new URL(q.url()).pathname) && /ERR_ABORTED/.test(q.failure()?.errorText || ''))) errors.push(`${scenario}: failed ${q.url()} ${q.failure()?.errorText}`); });
   page.on('response', r => { if (r.status() >= 400 && !(server0 && /\/favicon\.ico$/.test(r.url()))) errors.push(`${scenario}: ${r.status()} ${r.url()}`); });
   await page.goto(base, { waitUntil: 'load' });
   if (!(await until(page, () => window.EP01_AUDIO && window.EP01_DECK))) ok(false, 'плеер не появился');
@@ -211,6 +213,7 @@ async function main() {
   const first = await page.evaluate(state);
   ok(first.t >= starts[3] - 0.1 && first.t < starts[3] + 3, `выпуск начался со слайда 4 (позиция ${first.t}, начало слайда ${starts[3]})`);
   ok(first.current === 3, 'колода осталась на слайде 4');
+  ok(await page.locator('#listen-toggle').getAttribute('aria-pressed') === 'true', 'кнопка выпуска нажата, пока он звучит');
   for (const k of [5, 12, 28]) {
     await page.evaluate(([t, r]) => { const a = window.EP01_AUDIO.audio; a.playbackRate = r; a.currentTime = t; }, [starts[k - 1] - 0.6 * rate, rate]);
     if (!(await until(page, k => window.EP01_DECK.current() === k - 1, k))) ok(false, `запись не перешла на слайд ${k} сама: ${JSON.stringify(await page.evaluate(state))}, начало ${starts[k - 1]}`); else ok(true, '');
@@ -218,6 +221,7 @@ async function main() {
   }
   await page.locator('#listen-toggle').click();
   ok(await until(page, () => window.EP01_AUDIO.audio.paused), 'пауза всего выпуска');
+  ok(await until(page, () => document.getElementById('listen-toggle').getAttribute('aria-pressed') === 'false'), 'на паузе кнопка выпуска отжата');
 
   scenario = 'seek';
   const before = await page.evaluate(state);
@@ -395,10 +399,19 @@ async function main() {
     ok(await until(page, () => { const a = window.EP01_AUDIO.audio; return !a.paused && !a.error && a.readyState >= 3 && a.currentTime > 0.2; }, null, 20000), 'после обрыва выпуск звучит');
     const tCut = await page.evaluate(() => window.EP01_AUDIO.audio.currentTime);
     ok(tCut >= wanted2 - 0.1 && tCut < wanted2 + 3, `после обрыва – с выбранного места (позиция ${tCut}, ожидалось ${wanted2})`);
+    ok(await page.locator('#listen-toggle').getAttribute('aria-pressed') === 'true', 'после восстановления кнопка выпуска нажата');
+    // Обрыв посреди звучания, повтор без перемотки: продолжение с того же места.
+    const playedTo = await page.evaluate(() => window.EP01_AUDIO.audio.currentTime);
+    await page.evaluate(() => { const a = window.EP01_AUDIO.audio; a.dispatchEvent(new Event('error')); });
+    ok(await until(page, () => window.EP01_AUDIO.audio.paused), 'после сбоя воспроизведение остановлено');
+    ok(await until(page, () => document.getElementById('listen-toggle').getAttribute('aria-pressed') === 'false'), 'после сбоя кнопка выпуска отжата');
+    await page.evaluate(() => { window.EP01_AUDIO.audio.currentTime = 0; });   // браузер мог сбросить позицию при сбое
+    await page.locator('#listen-toggle').click();
+    ok(await until(page, t => { const a = window.EP01_AUDIO.audio; return !a.paused && a.readyState >= 3 && a.currentTime >= t - 0.5 && a.currentTime < t + 4; }, playedTo, 20000), `повтор без перемотки – с места сбоя (около ${playedTo})`);
     await page.context().close();
     // ответы 404 здесь вызваны нарочно и в итог «ошибок в консоли» не идут
     // отказы сервера здесь вызваны нарочно: из итога убираются только ответы 404 на записи /media/ep01/
-    for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: 404 http:\/\/127\.0\.0\.1:\d+\/media\/ep01\/[\w.-]+\.m4a$/.test(errors[i])) errors.splice(i, 1);
+    for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: (404|failed) http:\/\/127\.0\.0\.1:\d+\/media\/ep01\/[\w.-]+\.m4a( net::ERR_[A-Z_]+)?$/.test(errors[i])) errors.splice(i, 1);
     // Страница без записи (например, до загрузки файлов): плеера нет, остальное работает.
     scenario = 'no-recording';
     net.noAudio = true;

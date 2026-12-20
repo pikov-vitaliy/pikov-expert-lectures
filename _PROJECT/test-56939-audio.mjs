@@ -250,5 +250,13 @@ test('upload-audio.sh uploads missing files, skips matching ones and never publi
     const ok2 = run();
     assert.equal(ok2.status, 0, ok2.out);
     assert.equal((ok2.out.match(/^есть /gm) || []).length, 30, 'повторный запуск ничего не грузит');
+    // файл на хостинге повреждён под тем же именем – заменяется только он
+    const damaged = published[7];
+    writeFileSync(join(remote, damaged), 'damaged');
+    const ok3 = run();
+    assert.equal(ok3.status, 0, ok3.out);
+    assert.deepEqual(ok3.out.match(/^грузим \S+/gm), ['грузим ' + damaged]);
+    assert.equal((ok3.out.match(/^есть /gm) || []).length, 29);
+    assert.equal(rd(join(remote, damaged), 'utf8'), rd(join(media, damaged), 'utf8'), 'исходные байты восстановлены');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

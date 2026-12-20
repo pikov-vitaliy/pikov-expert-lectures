@@ -86,7 +86,7 @@
     const audio = new Audio();
     audio.preload = "none";
     // pendingTime: position in the whole lecture requested before its metadata arrived.
-    const state = { mode: null, slide: -1, pendingTime: null, dragging: false };
+    const state = { mode: null, slide: -1, pendingTime: null, dragging: false, lastTime: 0 };
 
     const controls = document.createElement("div");
     controls.className = "listen-controls";
@@ -151,7 +151,7 @@
       const same = state.mode === mode && audio.dataset.src === src;
       if (same && !audio.error) return;
       state.mode = mode;
-      if (!same) state.pendingTime = null;   // a retry of the same file keeps the requested position
+      if (!same) { state.pendingTime = null; state.lastTime = 0; }   // a retry of the same file keeps the requested position
       audio.dataset.src = src;
       audio.src = new URL(src, window.location.href).href;
     }
@@ -172,6 +172,8 @@
         const retry = state.mode === "full" ? state.pendingTime : null;
         load("full", audioData.full.src);
         seekTo(retry != null ? retry : starts[deck.current()]);
+      } else if (state.pendingTime != null && audio.readyState >= 1) {
+        seekTo(state.pendingTime);   // a position kept after a failure is applied before playing on
       }
       start();
     }
@@ -209,6 +211,7 @@
       // Until a requested position is applied, currentTime is stale: neither the slider nor the deck follows it.
       if (state.mode === "full" && state.pendingTime == null && !audio.seeking) {
         if (!state.dragging) seek.value = String(Math.floor(audio.currentTime));
+        if (audio.currentTime > 0) state.lastTime = audio.currentTime;   // the place to resume from after a failure
         const index = slideAt(starts, audio.currentTime);
         if (!audio.paused && index !== deck.current()) deck.goTo(index, { source: "audio" });
       }
@@ -218,6 +221,8 @@
     audio.addEventListener("error", () => {
       if (!audio.getAttribute("src")) return;
       status.textContent = "The recording could not be loaded.";
+      // A retry of the whole lecture resumes where it stopped unless the listener has chosen another place.
+      if (state.mode === "full" && state.pendingTime == null && state.lastTime > 0) state.pendingTime = state.lastTime;
       audio.pause();
       paint();
     });
