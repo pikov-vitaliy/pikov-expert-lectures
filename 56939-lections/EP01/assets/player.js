@@ -135,7 +135,8 @@
       play.textContent = full ? "❚❚ Pause lecture" : "▶ Listen to the lecture";
       play.setAttribute("aria-pressed", String(full));
       const total = Number(audioData.full.duration);
-      const position = state.mode === "full" ? (state.pendingTime != null ? state.pendingTime : audio.currentTime) : Number(seek.value);
+      const position = state.mode === "full" ? (state.pendingTime != null ? state.pendingTime : audio.currentTime) : starts[deck.current()];
+      if (state.mode !== "full" && !state.dragging) seek.value = String(Math.floor(position));
       time.textContent = `${clock(position)} / ${clock(total)}`;
       slideButtons.forEach((button, index) => {
         const active = state.mode === "slide" && state.slide === index && playing;
@@ -188,7 +189,7 @@
 
     // Moves the whole-lecture recording; before its metadata arrive the latest request is kept.
     function seekTo(seconds) {
-      if (audio.readyState >= 1) { audio.currentTime = seconds; state.pendingTime = null; }
+      if (audio.readyState >= 1 && !audio.error) { audio.currentTime = seconds; state.pendingTime = null; }
       else state.pendingTime = seconds;
       if (!state.dragging) seek.value = String(Math.floor(seconds));
     }
@@ -229,15 +230,29 @@
     // Manual navigation moves the whole-lecture recording to that slide, playing or paused.
     document.addEventListener("ep01:slidechange", event => {
       if (event.detail.source === "audio") return;
-      if (state.mode === "full") { seekTo(starts[event.detail.index]); paint(); }
+      if (state.mode === "full") seekTo(starts[event.detail.index]);
       else if (state.mode === "slide" && !audio.paused && state.slide !== event.detail.index) audio.pause();
+      paint();
     });
+    const duration = document.getElementById("deck-duration");
+    if (duration) duration.textContent = `${deck.slides.length} slides · Recording ${clock(audioData.full.duration)}`;
     paint();
     window.EP01_AUDIO = Object.freeze({ audio, slideAt: t => slideAt(starts, t), starts: starts.slice() });
   }
 
+  // The sticky toolbar grows when the player wraps on narrow screens: slides scrolled into view
+  // must start below it, so the scroll padding follows its real height.
+  function followToolbarHeight() {
+    const toolbar = document.querySelector(".toolbar");
+    if (!toolbar || typeof ResizeObserver !== "function") return;
+    new ResizeObserver(() => {
+      root.style.scrollPaddingTop = `${Math.ceil(toolbar.getBoundingClientRect().height) + 12}px`;
+    }).observe(toolbar);
+  }
+
   function init() {
     setupTheme();
+    followToolbarHeight();
     if (window.EP01_DECK) setupAudio(window.EP01_DECK);
   }
   if (window.EP01_DECK) init();

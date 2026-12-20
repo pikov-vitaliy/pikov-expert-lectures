@@ -16,6 +16,10 @@ TIMING="$(cd "$(dirname "$0")" && pwd)/audio-timing.json"
 NAME_RE='^ep01-(full|slide-[0-9]{2})-([0-9a-f]{12})\.m4a$'   # только такие имена уходят в удалённые команды
 mapfile -t NAMES < <(grep -o '"src": *"\.\./media/ep01/[^"]*"' "$TIMING" | sed 's#.*/##; s#"$##')
 [ "${#NAMES[@]}" -eq 30 ] || { echo "в $TIMING ожидалось 30 записей (29 слайдов и целая), найдено ${#NAMES[@]}"; exit 2; }
+# Ровно одна целая запись и по одной на слайды 01–29, без повторов.
+KINDS="$(printf '%s\n' "${NAMES[@]}" | sed -E 's/^ep01-(full|slide-[0-9]{2})-.*/\1/' | sort | tr '\n' ' ')"
+WANT="full $(for i in $(seq -w 1 29); do printf 'slide-%s ' "$i"; done)"
+[ "$KINDS" = "$WANT" ] || { echo "в $TIMING не полный набор записей: $KINDS"; exit 2; }
 for n in "${NAMES[@]}"; do
   [[ "$n" =~ $NAME_RE ]] || { echo "недопустимое имя $n"; exit 2; }
   f="$SRC/$n"; [ -f "$f" ] || { echo "нет файла $f"; exit 1; }

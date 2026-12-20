@@ -222,6 +222,17 @@ async function main() {
   await page.evaluate(() => { document.getElementById('listen-seek').focus(); window.EP01_AUDIO.audio.playbackRate = 4; });
   const v0 = Number(await page.locator('#listen-seek').inputValue());
   ok(await until(page, v => Number(document.getElementById('listen-seek').value) >= v + 3, v0), 'ползунок в фокусе движется вместе с записью');
+  // Выпуск звучит – сразу Listen у другого слайда, без паузы; потом обратно к выпуску.
+  scenario = 'full-to-slide';
+  await page.locator('.listen-slide').nth(2).click();
+  ok(await until(page, () => { const a = window.EP01_AUDIO.audio; return !a.paused && /slide-03/.test(a.getAttribute('src')) && a.currentTime > 0.1; }), 'звучит запись слайда 3');
+  ok(await page.evaluate(() => window.EP01_AUDIO.audio.currentTime) < 3, 'запись слайда 3 – с начала');
+  ok(await page.evaluate(() => window.EP01_DECK.current()) === 2, 'колода на слайде 3');
+  ok(await page.locator('#listen-toggle').getAttribute('aria-pressed') === 'false' && await page.locator('.listen-slide').nth(2).getAttribute('aria-pressed') === 'true', 'нажата только кнопка слайда 3');
+  ok(Number(await page.locator('#listen-seek').inputValue()) === Math.floor(starts[2]), 'шкала выпуска показывает начало слайда 3');
+  await page.locator('#listen-toggle').click();
+  ok(await until(page, t => { const a = window.EP01_AUDIO.audio; return !a.paused && /full/.test(a.getAttribute('src')) && a.currentTime >= t - 0.1 && a.currentTime < t + 4; }, starts[2]), 'выпуск продолжился со слайда 3');
+  ok(await page.locator('.listen-slide').nth(2).getAttribute('aria-pressed') === 'false', 'кнопка слайда 3 отжата');
   await page.locator('#listen-toggle').click();
   ok(await until(page, () => window.EP01_AUDIO.audio.paused), 'пауза');
 
@@ -271,6 +282,10 @@ async function main() {
     ok(box && box.x >= 0 && box.x + box.width <= 391, `${theme}: кнопка выпуска помещается`);
     await page.locator('.listen-slide').nth(1).scrollIntoViewIfNeeded();
     ok(await page.locator('.listen-slide').nth(1).isVisible(), `${theme}: кнопка Listen видна на телефоне`);
+    await page.evaluate(() => window.EP01_DECK.goTo(6));
+    await wait(300);
+    const cover = await page.evaluate(() => [document.querySelector('.toolbar').getBoundingClientRect().bottom, document.getElementById('slide-07').getBoundingClientRect().top]);
+    ok(cover[1] >= cover[0] - 1, `${theme}: панель не закрывает начало слайда (низ панели ${cover[0]}, верх слайда ${cover[1]})`);
     await page.screenshot({ path: path.join(shots, `${theme}-phone.png`) });
     await page.context().close();
   }
@@ -321,8 +336,13 @@ async function main() {
       ok(await until(p, () => document.documentElement.getAttribute('data-theme') === 'light'), 'в 07:00 снова светлая');
       await p.locator('#theme-toggle').click();
       ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'dark', 'днём ручной выбор – тёмная');
+      const until20 = await p.evaluate(() => JSON.parse(localStorage.getItem('ep01-theme')).until);
+      ok(until20 === new Date(2030, 0, 11, 20, 0, 0).getTime(), 'срок ручного выбора – ближайшие 20:00');
       await p.clock.fastForward('02:00:00');
       ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'dark', 'ручной выбор держится до 20:00');
+      await p.clock.setFixedTime(new Date(2030, 0, 12, 12, 0, 0));
+      await p.reload(); await until(p, () => window.EP01_DECK);
+      ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', 'после срока – снова по времени суток (днём светлая)');
       await c.close();
     }
 
