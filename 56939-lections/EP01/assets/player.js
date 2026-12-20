@@ -191,6 +191,7 @@
 
     // Moves the whole-lecture recording; before its metadata arrive the latest request is kept.
     function seekTo(seconds) {
+      state.lastTime = seconds;   // a failure before the seek completes resumes at the requested place
       if (audio.readyState >= 1 && !audio.error) { audio.currentTime = seconds; state.pendingTime = null; }
       else state.pendingTime = seconds;
       if (!state.dragging) seek.value = String(Math.floor(seconds));
@@ -222,7 +223,7 @@
       if (!audio.getAttribute("src")) return;
       status.textContent = "The recording could not be loaded.";
       // A retry of the whole lecture resumes where it stopped unless the listener has chosen another place.
-      if (state.mode === "full" && state.pendingTime == null && state.lastTime > 0) state.pendingTime = state.lastTime;
+      if (state.mode === "full" && state.pendingTime == null) state.pendingTime = state.lastTime;
       audio.pause();
       paint();
     });

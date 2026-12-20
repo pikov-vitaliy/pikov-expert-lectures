@@ -140,15 +140,20 @@ const state = () => {
     shown: [...document.querySelectorAll('.slide')].filter(s => s.getBoundingClientRect().height > 0 && getComputedStyle(s).display !== 'none').length };
 };
 
-async function openPage(browser, base, errors, viewport = { width: 1440, height: 900 }) {
-  const context = await browser.newContext({ viewport });
-  const page = await context.newPage();
+// Все проверяемые страницы, в том числе созданные сценарием напрямую, собирают ошибки одинаково.
+function watch(page, errors) {
   page.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) pageErrors.push(scenario + ': ' + m.text()); });
   // У ответов с ошибкой – адрес (сообщение консоли его не называет); значок вкладки локально не отдаётся.
   // Сетевые отказы без ответа сервера; прерванные браузером запросы записи (смена источника) – обычное дело.
   page.on('requestfailed', q => { if (!(/\/media\/ep01\/[\w.-]+\.m4a$/.test(new URL(q.url()).pathname) && /ERR_ABORTED/.test(q.failure()?.errorText || ''))) errors.push(`${scenario}: failed ${q.url()} ${q.failure()?.errorText}`); });
   page.on('response', r => { if (r.status() >= 400 && !(server0 && /\/favicon\.ico$/.test(r.url()))) errors.push(`${scenario}: ${r.status()} ${r.url()}`); });
+  return page;
+}
+
+async function openPage(browser, base, errors, viewport = { width: 1440, height: 900 }) {
+  const context = await browser.newContext({ viewport });
+  const page = watch(await context.newPage(), errors);
   await page.goto(base, { waitUntil: 'load' });
   if (!(await until(page, () => window.EP01_AUDIO && window.EP01_DECK))) ok(false, 'плеер не появился');
   return page;
@@ -345,7 +350,7 @@ async function main() {
       const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       await c.clock.install({ time: new Date(2030, 0, 10, 19, 59, 50) });
       const p = await c.newPage();
-      p.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
+      watch(p, errors);
       await p.goto(base); await until(p, () => window.EP01_DECK);
       ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', 'в 19:59 светлая');
       await p.clock.fastForward('00:30');
@@ -416,7 +421,7 @@ async function main() {
     scenario = 'no-recording';
     net.noAudio = true;
     const c = await browser.newContext(); const p = await c.newPage();
-    p.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
+    watch(p, errors);
     await p.goto(base); await until(p, () => window.EP01_DECK);
     ok(await p.locator('.listen-slide').count() === 0 && await p.locator('#listen-toggle').count() === 0, 'без записи кнопок Listen нет');
     ok(await p.locator('#theme-toggle').count() === 1, 'переключатель темы есть и без записи');

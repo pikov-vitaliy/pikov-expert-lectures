@@ -222,14 +222,20 @@ test('upload-audio.sh uploads missing files, skips matching ones and never publi
     // «Хостинг» – папка home: ssh выполняет команду в ней, scp копирует туда; CORRUPT портит копию
     const home = join(dir, 'home'); mkdirSync(home);
     const bin = join(dir, 'bin'); mkdirSync(bin);
-    writeFileSync(join(bin, 'ssh'), '#!/bin/bash\nwhile [ "${1:0:1}" = "-" ]; do shift 2; done\nshift\nHOME="$FAKE_HOME" bash -c "cd ~ && $*"\n', { mode: 0o755 });
-    writeFileSync(join(bin, 'scp'), '#!/bin/bash\n[ "$1" = "-q" ] && shift\ndst="$FAKE_HOME/${2#*:}"\ncp "$1" "$dst"\n[ -n "$CORRUPT" ] && case "$dst" in *"$CORRUPT"*) echo x >> "$dst";; esac\nexit 0\n', { mode: 0o755 });
-    const run = (corrupt = '') => {
-      const script = `export FAKE_HOME="$(cygpath -u '${home}' 2>/dev/null || echo '${home}')" CORRUPT='${corrupt}'; export PATH="$(cygpath -u '${bin}' 2>/dev/null || echo '${bin}'):$PATH"; bash "$0" "$1"`;
+    writeFileSync(join(bin, 'ssh'), '#!/bin/bash\nwhile [ "${1:0:1}" = "-" ]; do shift 2; done\nshift\n[ -n "$FAIL_LIST" ] && [[ "$*" == *nullglob* ]] && exit 5\nHOME="$FAKE_HOME" bash -c "cd ~ && $*"\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'scp.log'), '');
+    writeFileSync(join(bin, 'scp'), '#!/bin/bash\necho "$@" >> "$FAKE_HOME/../scp.log"\n[ "$1" = "-q" ] && shift\ndst="$FAKE_HOME/${2#*:}"\ncp "$1" "$dst"\n[ -n "$CORRUPT" ] && case "$dst" in *"$CORRUPT"*) echo x >> "$dst";; esac\nexit 0\n', { mode: 0o755 });
+    const run = (corrupt = '', failList = '') => {
+      const script = `export FAKE_HOME="$(cygpath -u '${home}' 2>/dev/null || echo '${home}')" CORRUPT='${corrupt}' FAIL_LIST='${failList}'; export PATH="$(cygpath -u '${bin}' 2>/dev/null || echo '${bin}'):$PATH"; bash "$0" "$1"`;
       const r = spawnSync(bash, ['-c', script, join(dir, 'upload-audio.sh'), media], { encoding: 'utf8', windowsHide: true });
       return { status: r.status, out: (r.stdout || '') + (r.stderr || '') };
     };
     const remote = join(home, '56939-lections.pikov.expert', 'www', 'media', 'ep01');
+    // 0) список хешей на хостинге не прочитан – остановка до передачи файлов
+    const noList = run('', '1');
+    assert.equal(noList.status, 3, noList.out);
+    assert.match(noList.out, /не удалось прочитать хеши/);
+    assert.equal(rd(join(dir, 'scp.log'), 'utf8'), '', 'файлы не передавались');
     // 1) испорченная при передаче копия не публикуется под своим именем
     const victim = timing.slides[4].src.split('/').pop();
     const bad = run(victim);
