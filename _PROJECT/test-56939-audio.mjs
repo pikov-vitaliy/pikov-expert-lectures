@@ -196,3 +196,59 @@ test('upload-audio.sh refuses an incomplete or inconsistent manifest before cont
   assert.match(mismatch.out, /не совпадает с хешем/);
   assert.equal(mismatch.remote, false);
 });
+
+test('upload-audio.sh uploads missing files, skips matching ones and never publishes a corrupted copy', async t => {
+  const { mkdtempSync, cpSync, rmSync, writeFileSync, existsSync, mkdirSync, readdirSync, readFileSync: rd } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const gitBash = 'C:\\Program Files\\Git\\bin\\bash.exe';
+  const bash = process.platform === 'win32' ? gitBash : 'bash';
+  if (process.platform === 'win32' && !existsSync(gitBash)) { t.skip('нет Git Bash'); return; }
+  const dir = mkdtempSync(join(tmpdir(), 'ep01-upload-ok-'));
+  try {
+    cpSync(resolve(base, 'EP01', 'upload-audio.sh'), join(dir, 'upload-audio.sh'));
+    // 30 небольших файлов, имена – по хешу содержимого, как у настоящих записей
+    const media = join(dir, 'media'); mkdirSync(media);
+    const name = (kind, body) => `ep01-${kind}-${createHash('sha256').update(body).digest('hex').slice(0, 12)}.m4a`;
+    const timing = { full: {}, slides: [] };
+    const fullBody = 'full recording';
+    timing.full.src = '../media/ep01/' + name('full', fullBody); writeFileSync(join(media, timing.full.src.split('/').pop()), fullBody);
+    for (let i = 1; i <= 29; i++) {
+      const body = 'slide ' + i, n = name('slide-' + String(i).padStart(2, '0'), body);
+      timing.slides.push({ id: i, src: '../media/ep01/' + n }); writeFileSync(join(media, n), body);
+    }
+    writeFileSync(join(dir, 'audio-timing.json'), JSON.stringify(timing, null, 1));
+    // «Хостинг» – папка home: ssh выполняет команду в ней, scp копирует туда; CORRUPT портит копию
+    const home = join(dir, 'home'); mkdirSync(home);
+    const bin = join(dir, 'bin'); mkdirSync(bin);
+    writeFileSync(join(bin, 'ssh'), '#!/bin/bash\nwhile [ "${1:0:1}" = "-" ]; do shift 2; done\nshift\nHOME="$FAKE_HOME" bash -c "cd ~ && $*"\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'scp'), '#!/bin/bash\n[ "$1" = "-q" ] && shift\ndst="$FAKE_HOME/${2#*:}"\ncp "$1" "$dst"\n[ -n "$CORRUPT" ] && case "$dst" in *"$CORRUPT"*) echo x >> "$dst";; esac\nexit 0\n', { mode: 0o755 });
+    const run = (corrupt = '') => {
+      const script = `export FAKE_HOME="$(cygpath -u '${home}' 2>/dev/null || echo '${home}')" CORRUPT='${corrupt}'; export PATH="$(cygpath -u '${bin}' 2>/dev/null || echo '${bin}'):$PATH"; bash "$0" "$1"`;
+      const r = spawnSync(bash, ['-c', script, join(dir, 'upload-audio.sh'), media], { encoding: 'utf8', windowsHide: true });
+      return { status: r.status, out: (r.stdout || '') + (r.stderr || '') };
+    };
+    const remote = join(home, '56939-lections.pikov.expert', 'www', 'media', 'ep01');
+    // 1) испорченная при передаче копия не публикуется под своим именем
+    const victim = timing.slides[4].src.split('/').pop();
+    const bad = run(victim);
+    assert.equal(bad.status, 3, bad.out);
+    assert.match(bad.out, new RegExp('ошибка проверки ' + victim.replace(/\./g, '\\.')));
+    assert.ok(!existsSync(join(remote, victim)), 'испорченный файл не опубликован');
+    const before = readdirSync(remote).filter(f => f.endsWith('.m4a')).length;
+    assert.ok(before > 0 && before < 30, `до сбоя загружена часть файлов (${before})`);
+    // 2) чистый прогон загружает недостающее, уже загруженное пропускает
+    const ok1 = run();
+    assert.equal(ok1.status, 0, ok1.out);
+    assert.match(ok1.out, /UPLOAD-AUDIO-DONE/);
+    const published = readdirSync(remote).filter(f => f.endsWith('.m4a')).sort();
+    assert.deepEqual(published, [timing.full, ...timing.slides].map(a => a.src.split('/').pop()).sort());
+    for (const f of published) assert.equal(rd(join(remote, f), 'utf8'), rd(join(media, f), 'utf8'), f);
+    assert.equal((ok1.out.match(/^грузим /gm) || []).length, 30 - before, 'загружены только недостающие');
+    assert.equal((ok1.out.match(/^есть /gm) || []).length, before, 'уже загруженные пропущены');
+    const ok2 = run();
+    assert.equal(ok2.status, 0, ok2.out);
+    assert.equal((ok2.out.match(/^есть /gm) || []).length, 30, 'повторный запуск ничего не грузит');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

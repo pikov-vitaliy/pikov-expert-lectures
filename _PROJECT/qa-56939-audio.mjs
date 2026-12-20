@@ -104,7 +104,11 @@ function serve() {
       net.cutDone = true;
       const size = fs.statSync(file).size;
       r.writeHead(200, { 'Content-Type': 'audio/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': size, 'Cache-Control': 'no-store' });
-      const head = fs.readFileSync(file).subarray(0, Math.min(size - 1, 48 * 1024));
+      const bytes = fs.readFileSync(file);
+      let at = 0, moovEnd = 0;   // верхние блоки MP4: размер (4 байта) и тип (4 байта)
+      while (at + 8 <= bytes.length) { const len = bytes.readUInt32BE(at); if (len < 8) break; if (bytes.toString('latin1', at + 4, at + 8) === 'moov') moovEnd = at + len; at += len; }
+      if (!moovEnd) unable('в записи нет блока moov: ' + file);
+      const head = bytes.subarray(0, Math.min(size - 1, moovEnd + 16 * 1024));
       return r.write(head, () => setTimeout(() => r.destroy(), 300));
     }
     if (net.delay && u.startsWith('/media/') && !q.__delayed) { q.__delayed = true; return setTimeout(() => server.emit('request', q, r), net.delay); }
@@ -139,8 +143,8 @@ const state = () => {
 async function openPage(browser, base, errors, viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
-  page.on('pageerror', e => errors.push(scenario + ': ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(scenario + ': ' + m.text()); });
+  page.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) pageErrors.push(scenario + ': ' + m.text()); });
   // У ответов с ошибкой – адрес (сообщение консоли его не называет); значок вкладки локально не отдаётся.
   page.on('response', r => { if (r.status() >= 400 && !(server0 && /\/favicon\.ico$/.test(r.url()))) errors.push(`${scenario}: ${r.status()} ${r.url()}`); });
   await page.goto(base, { waitUntil: 'load' });
@@ -149,6 +153,7 @@ async function openPage(browser, base, errors, viewport = { width: 1440, height:
 }
 
 let server0 = null;
+const pageErrors = [];   // исключения JavaScript и ошибки консоли: ожидаемых среди них не бывает
 async function main() {
   let server = null, base = liveUrl;
   if (!liveUrl) { server = server0 = await serve(); base = `http://127.0.0.1:${server.address().port}/EP01/`; }
@@ -336,7 +341,7 @@ async function main() {
       const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       await c.clock.install({ time: new Date(2030, 0, 10, 19, 59, 50) });
       const p = await c.newPage();
-      p.on('pageerror', e => errors.push(scenario + ': ' + e.message));
+      p.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
       await p.goto(base); await until(p, () => window.EP01_DECK);
       ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', 'в 19:59 светлая');
       await p.clock.fastForward('00:30');
@@ -392,12 +397,13 @@ async function main() {
     ok(tCut >= wanted2 - 0.1 && tCut < wanted2 + 3, `после обрыва – с выбранного места (позиция ${tCut}, ожидалось ${wanted2})`);
     await page.context().close();
     // ответы 404 здесь вызваны нарочно и в итог «ошибок в консоли» не идут
-    for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: (404 |Failed|.*NotSupportedError|.*PIPELINE_ERROR|.*network)/i.test(errors[i])) errors.splice(i, 1);
+    // отказы сервера здесь вызваны нарочно: из итога убираются только ответы 404 на записи /media/ep01/
+    for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: 404 http:\/\/127\.0\.0\.1:\d+\/media\/ep01\/[\w.-]+\.m4a$/.test(errors[i])) errors.splice(i, 1);
     // Страница без записи (например, до загрузки файлов): плеера нет, остальное работает.
     scenario = 'no-recording';
     net.noAudio = true;
     const c = await browser.newContext(); const p = await c.newPage();
-    p.on('pageerror', e => errors.push(scenario + ': ' + e.message));
+    p.on('pageerror', e => pageErrors.push(scenario + ': ' + e.message));
     await p.goto(base); await until(p, () => window.EP01_DECK);
     ok(await p.locator('.listen-slide').count() === 0 && await p.locator('#listen-toggle').count() === 0, 'без записи кнопок Listen нет');
     ok(await p.locator('#theme-toggle').count() === 1, 'переключатель темы есть и без записи');
@@ -407,7 +413,8 @@ async function main() {
   }
 
   scenario = 'console';
-  ok(errors.length === 0, 'ошибок в консоли нет: ' + errors.slice(0, 5).join(' | '));
+  ok(errors.length === 0, 'ответов с ошибкой нет: ' + errors.slice(0, 5).join(' | '));
+  ok(pageErrors.length === 0, 'исключений и ошибок в консоли нет: ' + pageErrors.slice(0, 5).join(' | '));
   await browser.close();
   if (server) server.close();
   console.log(`проверок ${checks}, упало ${fail}; снимки: ${shots}`);

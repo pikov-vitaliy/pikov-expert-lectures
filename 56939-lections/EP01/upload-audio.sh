@@ -25,7 +25,7 @@ declare -A SUM   # хеш, сверенный с именем: им же про�
 for n in "${NAMES[@]}"; do
   [[ "$n" =~ $NAME_RE ]]
   f="$SRC/$n"; [ -f "$f" ] || { echo "нет файла $f"; exit 1; }
-  sum="$(sha256sum "$f" | awk '{print $1}')"
+  sum="$(sha256sum < "$f" | awk '{print $1}')"   # из stdin: с путём вида C:\… sha256sum ставит перед хешем «\»
   [ "${sum:0:12}" = "${BASH_REMATCH[2]}" ] || { echo "$n: содержимое не совпадает с хешем в имени"; exit 3; }
   SUM["$n"]="$sum"
 done
@@ -34,7 +34,7 @@ declare -A REMOTE
 # Список хешей на хостинге: сбой SSH или sha256sum – остановка, а не «пустой каталог».
 LIST="$(ssh -o BatchMode=yes "$HOST" "cd ~/$DST && shopt -s nullglob && for f in *.m4a; do sha256sum \"\$f\" || exit 3; done")" \
   || { echo "не удалось прочитать хеши файлов на хостинге"; exit 3; }
-while read -r sum name; do [ -n "$name" ] && REMOTE["$name"]="$sum"; done <<< "$LIST"
+while read -r sum name; do name="${name#\*}"; [ -n "$name" ] && REMOTE["$name"]="$sum"; done <<< "$LIST"   # «*имя» – двоичный режим sha256sum
 for n in "${NAMES[@]}"; do
   f="$SRC/$n"; sum="${SUM[$n]}"
   if [ "${REMOTE[$n]:-}" = "$sum" ]; then
