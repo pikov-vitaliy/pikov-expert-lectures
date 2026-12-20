@@ -114,6 +114,7 @@ test('CI runs the static content and workflow regression tests', () => {
     'test-root-locale-routes.mjs',
     'test-new-site-catalogue.mjs',
     'test-new-site.mjs',
+    'test-reverse-video.mjs',
     'qa-root-locale-routes.mjs',
     'qa-former-employer.mjs',
     'test-public-affiliation-hygiene.mjs',
