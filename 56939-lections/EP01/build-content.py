@@ -95,18 +95,23 @@ data = dict(title='Where Secure Development Begins', subtitle='History, GOST and
 # Lecture recording: files live on the hosting in www/media/ep01 (outside git and the release);
 # audio-timing.json holds their names and exact lengths. The planned Seconds slots stay as they are.
 audio_path = ROOT / 'audio-timing.json'
+def require(condition, message):
+    # Input checks must stay active under python -O.
+    if not condition:
+        raise ValueError(message)
+
 if audio_path.is_file():
     audio = json.loads(audio_path.read_text(encoding='utf-8'))
     media = re.compile(r'\.\./media/ep01/ep01-slide-\d{2}-[0-9a-f]{12}\.m4a')
-    assert re.fullmatch(r'\.\./media/ep01/ep01-full-[0-9a-f]{12}\.m4a', audio['full']['src']), f"Unexpected recording path: {audio['full']['src']}"
-    assert [a['id'] for a in audio['slides']] == [s['id'] for s in slides], 'Recording must cover every slide in order'
+    require(re.fullmatch(r'\.\./media/ep01/ep01-full-[0-9a-f]{12}\.m4a', audio['full']['src']), f"Unexpected recording path: {audio['full']['src']}")
+    require([a['id'] for a in audio['slides']] == [s['id'] for s in slides], 'Recording must cover every slide in order')
     start = 0.0
     for a in audio['slides']:
-        assert media.fullmatch(a['src']) and a['src'].endswith('.m4a') and f"-slide-{a['id']:02d}-" in a['src'], f"Unexpected slide recording path: {a['src']}"
-        assert 0 < a['duration'] < 900, f"Slide {a['id']}: implausible recording length {a['duration']}"
-        assert abs(a['start'] - start) < 0.01, f"Slide {a['id']}: start {a['start']} must follow the previous slide ({start:.3f})"
+        require(media.fullmatch(a['src']) and a['src'].endswith('.m4a') and f"-slide-{a['id']:02d}-" in a['src'], f"Unexpected slide recording path: {a['src']}")
+        require(0 < a['duration'] < 900, f"Slide {a['id']}: implausible recording length {a['duration']}")
+        require(abs(a['start'] - start) < 0.01, f"Slide {a['id']}: start {a['start']} must follow the previous slide ({start:.3f})")
         start += a['duration']
-    assert abs(audio['full']['duration'] - start) < 0.05, 'Whole recording must equal the sum of the slide recordings'
+    require(abs(audio['full']['duration'] - start) < 0.05, 'Whole recording must equal the sum of the slide recordings')
     data['audio'] = dict(full=dict(src=audio['full']['src'], duration=round(audio['full']['duration'], 3)),
                          slides=[dict(id=a['id'], src=a['src'], start=round(a['start'], 3), duration=round(a['duration'], 3)) for a in audio['slides']])
 visual_module['require_english'](data, 'English presentation data and source register')

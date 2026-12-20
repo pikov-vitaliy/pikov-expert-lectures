@@ -107,16 +107,17 @@ test('build-content.py rejects inconsistent recording data and rebuilds the same
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const original = JSON.parse(read('EP01/audio-timing.json'));
-  const run = mutate => {
+  const run = (mutate, optimize = false) => {
     const dir = mkdtempSync(join(tmpdir(), 'ep01-build-'));
     try {
       cpSync(resolve(base, 'EP01'), dir, { recursive: true });
+      rmSync(join(dir, 'assets', 'episode-data.js'));   // результат строится заново, а не берётся из прежней сборки
       if (mutate) {  // без правки – файл как есть: числа вида 65.0 должны дойти до сборщика без изменений
         const timing = JSON.parse(JSON.stringify(original));
         mutate(timing);
         writeFileSync(join(dir, 'audio-timing.json'), JSON.stringify(timing));
       }
-      const r = spawnSync('python', ['-X', 'utf8', join(dir, 'build-content.py')], { encoding: 'utf8', windowsHide: true });
+      const r = spawnSync('python', [...(optimize ? ['-O'] : []), '-X', 'utf8', join(dir, 'build-content.py')], { encoding: 'utf8', windowsHide: true });
       return { status: r.status, err: (r.stderr || '') + String(r.error || ''), data: r.status === 0 ? readFileSync(join(dir, 'assets', 'episode-data.js'), 'utf8') : '' };
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
@@ -130,6 +131,7 @@ test('build-content.py rejects inconsistent recording data and rebuilds the same
     ['разрыв между слайдами', t => { t.slides[7].start += 1; }, /must follow the previous slide/],
     ['целая запись не равна сумме', t => { t.full.duration += 2; }, /equal the sum/],
     ['пропущен слайд', t => { t.slides.splice(10, 1); }, /cover every slide/],
+    ['длительность на границе 900 с', t => { const d = 900 - t.slides[2].duration; t.slides[2].duration = 900; for (const s of t.slides.slice(3)) s.start += d; t.full.duration += d; }, /implausible recording length/],
     ['нулевая длительность', t => { const d = t.slides[2].duration; t.slides[2].duration = 0; for (const s of t.slides.slice(3)) s.start -= d; t.full.duration -= d; }, /implausible recording length/],
   ];
   for (const [name, mutate, message] of bad) {
@@ -137,4 +139,15 @@ test('build-content.py rejects inconsistent recording data and rebuilds the same
     assert.notEqual(r.status, 0, `${name}: сборка должна остановиться`);
     assert.match(r.err, message, `${name}: понятная причина`);
   }
+  const optimized = run(bad.find(b => b[0] === 'файл другого слайда')[1], true);
+  assert.notEqual(optimized.status, 0, 'проверки работают и под python -O');
+  assert.match(optimized.err, /ValueError: Unexpected slide recording path/);
+  // Новые допустимые имена доходят до страницы, старых в результате нет.
+  const renamed = run(t => {
+    t.full.src = '../media/ep01/ep01-full-0123456789ab.m4a';
+    t.slides[6].src = '../media/ep01/ep01-slide-07-ba9876543210.m4a';
+  });
+  assert.equal(renamed.status, 0, renamed.err);
+  assert.ok(renamed.data.includes('"../media/ep01/ep01-full-0123456789ab.m4a"') && renamed.data.includes('"../media/ep01/ep01-slide-07-ba9876543210.m4a"'), 'новые адреса в episode-data.js');
+  assert.ok(!renamed.data.includes(original.full.src) && !renamed.data.includes(original.slides[6].src), 'старых адресов в результате нет');
 });

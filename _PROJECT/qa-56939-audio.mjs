@@ -294,6 +294,16 @@ async function main() {
     ok(t6 >= starts[5] - 0.1 && t6 < starts[5] + 4, `два перехода до метаданных: выпуск со слайда 6 (позиция ${t6}, начало ${starts[5]}) ${JSON.stringify(await page.evaluate(() => window.__log || []))}`);
     ok(await page.evaluate(() => window.EP01_DECK.current()) === 5, 'колода на слайде 6');
     await page.context().close();
+    // Перемотка внутрь слайда до метаданных, затем запуск выпуска: звучит с выбранного места.
+    page = await openPage(browser, base, errors);
+    const inside = Math.round(starts[10] + (starts[11] - starts[10]) / 2);
+    await page.evaluate(t => { const s = document.getElementById('listen-seek'); s.value = String(t); s.dispatchEvent(new Event('input', { bubbles: true })); }, inside);
+    await page.locator('#listen-toggle').click();
+    ok(await until(page, () => { const a = window.EP01_AUDIO.audio; return !a.paused && a.readyState >= 3 && a.currentTime > 0.2; }, null, 20000), 'выпуск звучит после перемотки до метаданных');
+    const tIn = await page.evaluate(() => window.EP01_AUDIO.audio.currentTime);
+    ok(tIn >= inside - 0.1 && tIn < inside + 3, `выпуск начался с места перемотки (позиция ${tIn}, ожидалось ${inside})`);
+    ok(await page.evaluate(() => window.EP01_DECK.current()) === 10, 'колода на слайде 11');
+    await page.context().close();
     net.delay = 0;
 
     // Открытая страница сама меняет тему в 20:00, если вручную её не выбирали.
@@ -323,8 +333,18 @@ async function main() {
     await page.locator('.listen-slide').nth(1).click();
     ok(await until(page, () => /could not be loaded/.test(document.getElementById('listen-status').textContent)), 'сообщение о недоступной записи: ' + JSON.stringify(await page.evaluate(() => [document.getElementById('listen-status').textContent, window.EP01_AUDIO.audio.paused, window.EP01_AUDIO.audio.error && window.EP01_AUDIO.audio.error.code, window.EP01_AUDIO.audio.getAttribute('src')])));
     ok(await page.locator('.listen-slide').nth(1).getAttribute('aria-pressed') === 'false', 'кнопка не осталась нажатой');
-    await page.context().close();
+    // Целая запись недоступна: перемотка, затем связь вернулась – выпуск звучит с выбранного места.
+    await page.locator('#listen-toggle').click();
+    ok(await until(page, () => /could not be loaded/.test(document.getElementById('listen-status').textContent) && /full/.test(window.EP01_AUDIO.audio.getAttribute('src'))), 'сообщение о недоступном выпуске');
+    const wanted = Math.round(starts[14] + 1);
+    await page.evaluate(t => { const s = document.getElementById('listen-seek'); s.value = String(t); s.dispatchEvent(new Event('input', { bubbles: true })); }, wanted);
     net.broken = false;
+    await page.locator('#listen-toggle').click();
+    ok(await until(page, () => { const a = window.EP01_AUDIO.audio; return !a.paused && a.readyState >= 3 && a.currentTime > 0.2; }, null, 20000), 'после восстановления выпуск звучит');
+    const tRetry = await page.evaluate(() => window.EP01_AUDIO.audio.currentTime);
+    ok(tRetry >= wanted - 0.1 && tRetry < wanted + 3, `повтор после ошибки – с выбранного места (позиция ${tRetry}, ожидалось ${wanted})`);
+    ok(await page.evaluate(() => document.getElementById('listen-status').textContent) === '', 'сообщение об ошибке убрано');
+    await page.context().close();
     // ответы 404 здесь вызваны нарочно и в итог «ошибок в консоли» не идут
     for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: (404 |Failed|.*NotSupportedError)/.test(errors[i])) errors.splice(i, 1);
     // Страница без записи (например, до загрузки файлов): плеера нет, остальное работает.

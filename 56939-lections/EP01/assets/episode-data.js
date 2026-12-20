@@ -1188,8 +1188,8 @@ window.EP01_DATA = {
   ],
   "audio": {
     "full": {
-      "src": "../media/ep01/ep01-full-ac6a3309f257.m4a",
-      "duration": 2764.289
+      "src": "../media/ep01/ep01-full-e2c6e4984abe.m4a",
+      "duration": 2763.891
     },
     "slides": [
       {
@@ -1332,38 +1332,38 @@ window.EP01_DATA = {
       },
       {
         "id": 24,
-        "src": "../media/ep01/ep01-slide-24-cd041ce63e73.m4a",
+        "src": "../media/ep01/ep01-slide-24-9743f0687273.m4a",
         "start": 2183.191,
-        "duration": 115.941
+        "duration": 115.544
       },
       {
         "id": 25,
         "src": "../media/ep01/ep01-slide-25-baa22e19538e.m4a",
-        "start": 2299.132,
+        "start": 2298.735,
         "duration": 83.594
       },
       {
         "id": 26,
         "src": "../media/ep01/ep01-slide-26-d655f6e4f5e5.m4a",
-        "start": 2382.726,
+        "start": 2382.329,
         "duration": 121.1
       },
       {
         "id": 27,
         "src": "../media/ep01/ep01-slide-27-a51322298170.m4a",
-        "start": 2503.827,
+        "start": 2503.429,
         "duration": 96.389
       },
       {
         "id": 28,
         "src": "../media/ep01/ep01-slide-28-892ca3a19df2.m4a",
-        "start": 2600.215,
+        "start": 2599.818,
         "duration": 77.671
       },
       {
         "id": 29,
         "src": "../media/ep01/ep01-slide-29-9fc6635bfc55.m4a",
-        "start": 2677.886,
+        "start": 2677.488,
         "duration": 86.403
       }
     ]

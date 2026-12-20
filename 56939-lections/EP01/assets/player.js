@@ -147,9 +147,10 @@
     }
 
     function load(mode, src) {
-      if (state.mode === mode && audio.dataset.src === src && !audio.error) return;
+      const same = state.mode === mode && audio.dataset.src === src;
+      if (same && !audio.error) return;
       state.mode = mode;
-      state.pendingTime = null;
+      if (!same) state.pendingTime = null;   // a retry of the same file keeps the requested position
       audio.dataset.src = src;
       audio.src = new URL(src, window.location.href).href;
     }
@@ -167,8 +168,9 @@
     function toggleFull() {
       if (state.mode === "full" && !audio.paused && !audio.error) { audio.pause(); return; }
       if (state.mode !== "full" || audio.error) {
+        const retry = state.mode === "full" ? state.pendingTime : null;
         load("full", audioData.full.src);
-        seekTo(starts[deck.current()]);
+        seekTo(retry != null ? retry : starts[deck.current()]);
       }
       start();
     }
