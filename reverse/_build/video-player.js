@@ -440,9 +440,11 @@
   }
   // Во весь экран органы управления лежат поверх нижнего края кадра; через три секунды покоя они становятся
   // невидимыми (и на паузе тоже, чтобы не закрывать низ слайда), но остаются на месте: фокус клавиатуры
-  // не теряется, первая же клавиша действует. Пока полосу времени или громкость держат мышью, они не прячутся,
-  // а три секунды отсчитываются заново с момента, когда мышь отпустили.
-  var idleTimer = 0, held = false;
+  // не теряется, первая же клавиша действует. Показывают их движение мыши, клавиша или касание. Нажатие
+  // кнопки мыши само панель не показывает: пока она спрятана, щелчок и двойной щелчок целиком достаются кадру.
+  // Пока полосу времени или громкость держат мышью, панель не прячется, а три секунды отсчитываются заново
+  // с момента, когда мышь отпустили.
+  var idleTimer = 0, held = false, downOnControl = false;
   function wake() {
     player.classList.remove('idle');
     clearTimeout(idleTimer);
@@ -452,9 +454,13 @@
       if (document.fullscreenElement === player) player.classList.add('idle');
     }, 3000);
   }
-  player.addEventListener('pointerdown', function () { held = true; });
+  player.addEventListener('pointerdown', function (e) {
+    held = !player.classList.contains('idle');
+    downOnControl = !!(e.target.closest && e.target.closest('button, input'));
+  });
   ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { if (held) { held = false; wake(); } }); });
-  ['pointermove', 'pointerdown', 'touchstart'].forEach(function (n) { player.addEventListener(n, wake); });
+  player.addEventListener('pointermove', wake);
+  player.addEventListener('click', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') wake(); });
   document.addEventListener('keydown', wake);
   document.addEventListener('fullscreenchange', function () { wake(); if (lastS) render(E().snapshot()); });
   $('pp').addEventListener('click', toggle);
@@ -501,10 +507,15 @@
     if (b && e.detail > 0) b.blur();
   });
   // Щелчок по кадру – пуск и пауза, двойной – во весь экран: два его щелчка гасят друг друга.
-  // Во весь экран щелчок может начаться на кадре, а закончиться на появившейся панели: тогда его цель – сам плеер.
-  var onFrame = function (e) { return frame.contains(e.target) || (e.target === player && document.fullscreenElement === player); };
-  player.addEventListener('click', function (e) { if (onFrame(e)) toggle(); });
-  player.addEventListener('dblclick', function (e) { if (onFrame(e) && !remote) fullscreen(); });
+  // Во весь экран панель лежит поверх кадра и может появиться посреди щелчка, поэтому там щелчком по картинке
+  // считается любой щелчок в плеере, который начался не на кнопке или ползунке и не пришёлся на них.
+  function onPicture(e) {
+    if (frame.contains(e.target)) return true;
+    if (document.fullscreenElement !== player || downOnControl) return false;
+    return !(e.target.closest && e.target.closest('button, input'));
+  }
+  player.addEventListener('click', function (e) { if (onPicture(e)) toggle(); });
+  player.addEventListener('dblclick', function (e) { if (onPicture(e) && !remote) fullscreen(); });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var tag = e.target && e.target.tagName;

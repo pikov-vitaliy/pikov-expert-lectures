@@ -5,6 +5,7 @@
 //   node _PROJECT/qa-reverse-video.mjs                  все сценарии на заглушках
 //   node _PROJECT/qa-reverse-video.mjs --only имя,имя   часть сценариев
 //   node _PROJECT/qa-reverse-video.mjs --url <адрес>    те же сценарии на опубликованной странице
+//   node _PROJECT/qa-reverse-video.mjs --real <сайт>    локальная страница, а видео настоящие: /media/*.mp4 берутся с сайта
 //   --page <файл>   взять другую страницу как есть (без подстановки исходников плеера)
 //   --shots <папка> куда класть снимки экрана
 //   --headed        показать окна браузера
@@ -14,6 +15,7 @@
 // Коды выхода: 0 – все проверки прошли, 1 – есть упавшие, 2 – неверный вызов, 3 – проверить не удалось.
 import fs from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -30,12 +32,15 @@ function opt(name, fallback) {
   if (i + 1 >= argv.length) { console.error('нет значения у --' + name); process.exit(2); }
   return argv[i + 1];
 }
-const known = new Set(['--only', '--url', '--page', '--shots', '--headed', '--serve', '--bail']);
+const known = new Set(['--only', '--url', '--real', '--page', '--shots', '--headed', '--serve', '--bail']);
 for (let i = 0; i < argv.length; i++) {
   if (!known.has(argv[i])) { console.error('неизвестный параметр ' + argv[i]); process.exit(2); }
   if (!['--headed', '--serve', '--bail'].includes(argv[i])) i++;
 }
 const liveUrl = opt('url', '');
+const realSite = opt('real', '').replace(/\/+$/, '');
+if (liveUrl && realSite) { console.error('--url и --real вместе не задаются'); process.exit(2); }
+const slowNet = !!(liveUrl || realSite); // видео идёт по сети: ждать дольше
 const pagePath = path.resolve(opt('page', path.join(rootDir, 'reverse', 'materials', 'video.html')));
 const shots = path.resolve(opt('shots', path.join(os.tmpdir(), 'reverse-video-qa', 'shots')));
 const only = opt('only', '').split(',').filter(Boolean);
@@ -58,12 +63,14 @@ function buildLocalPage() {
   const m = DATA_RE.exec(html);
   if (!m) unable('в странице нет блока данных vdata');
   const data = JSON.parse(m[2]);
-  for (const l of data.lectures) {
-    l.dur = Math.round(l.dur / SCALE * 100) / 100;
-    l.url = '../media/stub-' + l.id + '.mp4';
-    for (const s of l.slides) s.t = Math.round(s.t / SCALE * 100) / 100;
+  if (!realSite) {
+    for (const l of data.lectures) {
+      l.dur = Math.round(l.dur / SCALE * 100) / 100;
+      l.url = '../media/stub-' + l.id + '.mp4';
+      for (const s of l.slides) s.t = Math.round(s.t / SCALE * 100) / 100;
+    }
+    html = html.replace(DATA_RE, (_, a, __, c) => a + pack(data) + c);
   }
-  html = html.replace(DATA_RE, (_, a, __, c) => a + pack(data) + c);
   if (!argv.includes('--page')) {
     // Проверяется исходник плеера, а не его встроенная копия: равенство копии сверяет test-reverse-video.mjs.
     const js = path.join(rootDir, 'reverse', '_build', 'video-player.js');
@@ -102,6 +109,18 @@ function serve(stubs) {
       r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'max-age=0' });
       return r.end(site.html);
     }
+    if (realSite && /^\/media\/[\w.-]+\.mp4$/.test(u)) {
+      // настоящее видео: запрос с тем же Range уходит на сайт, ответ передаётся как есть
+      const up = https.get(realSite + u, { headers: q.headers.range ? { range: q.headers.range } : {} }, a => {
+        const h = { 'Cache-Control': 'no-store' };
+        for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges']) if (a.headers[k]) h[k] = a.headers[k];
+        r.writeHead(a.statusCode, h);
+        a.pipe(r);
+      });
+      up.on('error', () => { if (!r.headersSent) r.writeHead(502); r.end(); });
+      r.on('close', () => up.destroy());
+      return;
+    }
     let file = stubs[u];
     if (!file && u === '/assets/mark.svg') file = path.join(rootDir, 'reverse', 'assets', 'mark.svg');
     if (!file || !fs.existsSync(file) || (net.broken && file.endsWith('.mp4'))) { r.writeHead(404); return r.end('404'); }
@@ -138,7 +157,7 @@ function ok(cond, msg) {
 const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, `${msg} (получено ${Math.round(a * 100) / 100}, ждали ${Math.round(b * 100) / 100} ± ${tol})`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, ms = 8000, step = 100) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * (slowNet ? 4 : 1);
   for (;;) {
     let v; try { v = await fn(); } catch { v = false; }
     if (v) return v;
@@ -179,6 +198,7 @@ const total = async p => secs((await ui(p)).tm.split('/')[1]);
 
 /* ---------- сценарии ---------- */
 const scenarios = [];
+const SKIP = Symbol('пропуск'); // сценарий в этом режиме не выполняется; успехом это не считается
 const scenario = (name, fn) => scenarios.push({ name, fn });
 let base = '', D = null, browser = null;
 const errors = [];
@@ -279,7 +299,8 @@ const frameBox = page => page.evaluate(() => {
 async function clickFrame(page) { const b = await frameBox(page); await page.mouse.click(b.x, b.y); }
 const playingIn = async pop => until(async () => { const a = await sv(pop); await sleep(300); const b = await sv(pop); return !b.paused && b.t > a.t; }, 10000);
 
-const K = () => (liveUrl ? 4 : 1); // на опубликованной странице видео грузится по сети: ждать дольше
+const K = () => 1; // ожидания until() сами удлиняются вчетверо, когда видео идёт по сети
+const KS = () => (slowNet ? 4 : 1); // для простых пауз sleep()
 const L = i => D.lectures[i];
 const file = i => L(i).url.split('/').pop();
 const isLec = (v, i) => !!v && v.src.endsWith(file(i));
@@ -980,7 +1001,7 @@ scenario('autoplay-real', async () => {
   ok(await playingOn(page), 'видео идёт на странице');
   const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#pop')]);
   ok(await until(async () => (await ui(page)).console, 8000 * K()), 'страница стала пультом');
-  await sleep(2500 * K());
+  await sleep(2500 * KS());
   let u = await ui(page);
   const a = await now(page); await sleep(1600); const b = await now(page);
   if (u.pp === 'Пауза') {
@@ -998,7 +1019,7 @@ scenario('autoplay-real', async () => {
   ok(await audible([page]) === 0, 'на странице-пульте ничего не звучит');
   // стык лекций в окне, где не было ни одного нажатия (или было одно, если браузер его потребовал)
   ok(await until(async () => (await ui(page)).pos.includes('Лекция 2 · слайд 24'), 25000 * K()), 'показ дошёл до лекции 2');
-  await sleep(2500 * K());
+  await sleep(2500 * KS());
   u = await ui(page);
   const c = await now(page); await sleep(1600); const d = await now(page);
   if (u.pp === 'Пауза') ok(d > c && c >= Math.floor(d1), 'лекция 2 идёт сама, без нажатий');
@@ -1061,7 +1082,7 @@ scenario('mode-switch-screen', async () => {
 });
 
 scenario('slow-network', async () => {
-  if (liveUrl) { console.log('  пропущено: медленная сеть воспроизводится только на локальном сервере'); return; }
+  if (slowNet) { console.log('  пропущено: медленная сеть воспроизводится только на заглушках'); return SKIP; }
   net.slow = true;
   try {
     const ctx = await newContext();
@@ -1113,7 +1134,7 @@ scenario('slow-network', async () => {
 });
 
 scenario('media-error', async () => {
-  if (liveUrl) { console.log('  пропущено: сбой загрузки воспроизводится только на локальном сервере'); return; }
+  if (slowNet) { console.log('  пропущено: сбой загрузки воспроизводится только на заглушках'); return SKIP; }
   net.broken = true;
   try {
     const ctx = await newContext();
@@ -1184,7 +1205,7 @@ scenario('version-mismatch', async () => {
 });
 
 scenario('build-change', async () => {
-  if (liveUrl) { console.log('  пропущено: смена сборки воспроизводится только на локальном сервере'); return; }
+  if (liveUrl) { console.log('  пропущено: смена сборки воспроизводится только на локальном сервере'); return SKIP; }
   const keep = site.html;
   try {
     const { page } = await open('');
@@ -1262,13 +1283,13 @@ scenario('themes-layout', async () => {
         await page.mouse.move(sb.x + sb.width * 0.5, sb.y + sb.height / 2);
         await page.mouse.down();
         await page.mouse.move(sb.x + sb.width * 0.6, sb.y + sb.height / 2, { steps: 4 });
-        await sleep(3800);
+        await sleep(5500);
         ok(await shown(), `${name}/${theme}: пока полосу времени держат, органы управления не прячутся`);
         ok(await page.locator('#goto').isVisible(), `${name}/${theme}: цель перемотки всё ещё показана`);
         await page.mouse.up();
-        await sleep(2000);
-        ok(await shown(), `${name}/${theme}: через две секунды после отпускания органы управления ещё видны`);
-        ok(await until(hidden, 4000), `${name}/${theme}: а после трёх секунд покоя прячутся`);
+        await sleep(2500);
+        ok(await shown(), `${name}/${theme}: через две с половиной секунды после отпускания органы управления ещё видны`);
+        ok(await until(hidden, 2500), `${name}/${theme}: а после трёх секунд покоя прячутся`);
         await settled(() => pv(page));
         const afterDrag = (await pv(page)).t;
         ok(isLec(await pv(page), 1) && afterDrag > (L(0).dur + L(1).dur) * 0.56 - L(0).dur && afterDrag < (L(0).dur + L(1).dur) * 0.64 - L(0).dur + 8, `${name}/${theme}: после отпускания перемотка выполнена к выбранному месту`);
@@ -1277,9 +1298,44 @@ scenario('themes-layout', async () => {
         ok(await until(hidden, 6000), `${name}/${theme}: мышь над нижним краем, органы спрятаны`);
         await page.mouse.down(); await page.mouse.up();
         ok(await until(async () => (await pv(page)).paused, 2500), `${name}/${theme}: щелчок над спрятанной панелью ставит паузу`);
-        ok(await until(hidden, 6000), `${name}/${theme}: на паузе органы управления тоже прячутся и не закрывают низ кадра`);
+        await sleep(600);
+        ok(await hidden(), `${name}/${theme}: щелчок неподвижной мышью панель не показывает, низ кадра открыт и на паузе`);
         await page.mouse.down(); await page.mouse.up();
         ok(await playingOn(page), `${name}/${theme}: второй такой щелчок запускает показ`);
+        // щелчок с дрожанием руки: между нажатием и отпусканием мышь сдвинулась на пиксель, панель успела появиться
+        await sleep(3600);
+        ok(await hidden(), `${name}/${theme}: органы снова спрятаны`);
+        await page.mouse.down();
+        await page.mouse.move(w - 41, h - 21);
+        await page.mouse.up();
+        ok(await until(async () => (await pv(page)).paused, 2500), `${name}/${theme}: щелчок с небольшим сдвигом мыши над спрятанной панелью всё равно ставит паузу`);
+        await page.mouse.move(w - 40, h - 20);
+        ok(await until(shown, 1500), `${name}/${theme}: панель показана`);
+        await page.mouse.down(); await page.mouse.up();
+        ok(await playingOn(page), `${name}/${theme}: щелчок по свободному месту показанной панели – тоже щелчок по картинке`);
+        await page.mouse.move(w - 40, h - 20);
+        ok(await until(hidden, 6000), `${name}/${theme}: органы спрятались`);
+        // двойной щелчок там же: выход из полного экрана, показ продолжается
+        await sleep(700);
+        await page.mouse.down(); await page.mouse.up();
+        await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 });
+        ok(await until(() => page.evaluate(() => !document.fullscreenElement), 3000), `${name}/${theme}: двойной щелчок над спрятанной панелью выводит из полного экрана`);
+        await sleep(500);
+        ok(await playingOn(page), `${name}/${theme}: и не останавливает показ`);
+        // нажатие на кнопке панели, отпускание на кадре: действие кнопки отменено, показ не тронут
+        await page.keyboard.press('KeyF');
+        ok(await until(() => page.evaluate(() => document.fullscreenElement && document.fullscreenElement.id === 'player'), 3000), `${name}/${theme}: снова во весь экран`);
+        await page.mouse.move(300, 200);
+        ok(await until(shown, 2000), `${name}/${theme}: органы управления видны`);
+        const mb = await page.locator('#mute').boundingBox();
+        await page.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(400, 250, { steps: 3 });
+        await page.mouse.up();
+        await sleep(500);
+        const pc = await pv(page);
+        ok(!pc.paused && !pc.muted, `${name}/${theme}: отменённое нажатие кнопки не меняет ни звук, ни показ`);
+        await page.mouse.move(402, 302);
         // клавиатура: полоса времени в фокусе, органы спрятались, первая же стрелка перематывает на 10 с, а не листает слайд
         await page.focus('#seek');
         await page.keyboard.press('ArrowLeft');
@@ -1345,7 +1401,7 @@ scenario('themes-layout', async () => {
     const dir = path.join(os.tmpdir(), 'reverse-video-qa');
     fs.mkdirSync(dir, { recursive: true });
     const stubs = {};
-    for (const l of D.lectures) stubs['/media/stub-' + l.id + '.mp4'] = ensureStub(l, dir);
+    if (!realSite) for (const l of D.lectures) stubs['/media/stub-' + l.id + '.mp4'] = ensureStub(l, dir);
     site.html = built.html;
     server = await serve(stubs);
     base = 'http://127.0.0.1:' + server.address().port + '/materials/video.html';
@@ -1359,13 +1415,17 @@ scenario('themes-layout', async () => {
     const c = await browser.newContext(); const p = await c.newPage(); await p.goto(base);
     D = await p.evaluate(() => JSON.parse(document.getElementById('vdata').textContent)); await c.close();
   }
-  const run = scenarios.filter(s => !only.length || only.includes(s.name));
+  const run = scenarios.filter(s => !only.length || only.includes(s.name)), skipped = [];
+  let ran = 0;
   const unknown = only.filter(n => !scenarios.some(s => s.name === n));
   if (unknown.length) { console.error('нет сценария: ' + unknown.join(', ')); process.exit(2); }
   for (const s of run) {
     current = s.name; const before = fail; const t0 = Date.now();
-    try { await s.fn(); }
+    let res;
+    try { res = await s.fn(); }
     catch (e) { ok(false, 'сценарий прерван: ' + e.message.split('\n')[0]); }
+    if (res === SKIP) { skipped.push(s.name); console.log(`проп ${s.name}`); continue; }
+    ran++;
     // Между окнами одной страницы и её окна показа звук не пересекается никогда; у двух независимых
     // вкладок вторая глушит первую по сообщению, на это даётся четверть секунды.
     const worst = Math.max(0, ...browser.contexts().map(c => (sound.has(c) ? overlap(c) : 0)));
@@ -1378,8 +1438,9 @@ scenario('themes-layout', async () => {
   ok(errors.length === 0, 'ошибок страницы нет: ' + errors.slice(0, 5).join(' | '));
   await browser.close();
   if (server) server.close();
-  console.log(`Сценариев: ${run.length}. Проверок: ${pass + fail}, прошло ${pass}, упало ${fail}.`);
-  if (!run.length || pass + fail === 0) unable('ни одной проверки не выполнено');
+  const left = run.length - ran - skipped.length;
+  console.log(`Сценариев: ${ran}${skipped.length ? ', пропущено ' + skipped.length + ' (' + skipped.join(', ') + ')' : ''}${left ? ', не запущено после первой ошибки ' + left : ''}. Проверок: ${pass + fail}, прошло ${pass}, упало ${fail}.`);
+  if (!ran || pass + fail === 0) unable('ни одного сценария не выполнено');
   if (fail) { console.log(failed.map(x => ' - ' + x).join('\n')); process.exit(1); }
   process.exit(0);
 })().catch(e => unable(e.stack || String(e)));
