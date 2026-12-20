@@ -291,11 +291,16 @@
   }
 
   function goTo(index, options = {}) {
+    const before = state.current;
     state.current = Math.min(Math.max(0, index), slideElements.length - 1);
     updateControls(options.announce !== false);
     if (options.hash !== false) setHash(slideElements[state.current].id);
     if (options.scroll !== false) {
       slideElements[state.current].scrollIntoView({ behavior: "instant", block: "start" });
+    }
+    // The lecture recording (player.js) follows navigation; its own changes carry source "audio".
+    if (before !== state.current) {
+      document.dispatchEvent(new CustomEvent("ep01:slidechange", { detail: { index: state.current, source: options.source || "user" } }));
     }
   }
 
@@ -370,4 +375,11 @@
   // sticky control receives focus. This preserves the selected slide on mode changes.
   window.addEventListener("hashchange", handleHash);
   handleHash();
+  window.EP01_DECK = Object.freeze({
+    slides: slideElements.slice(),
+    current: () => state.current,
+    presentation: () => state.presentation,
+    goTo: (index, options = {}) => goTo(index, options)
+  });
+  document.dispatchEvent(new CustomEvent("ep01:ready"));
 })();

@@ -1,0 +1,140 @@
+// Запись лекции EP01 на 56939-lections: данные о записи целы и согласованы со слайдами, страница
+// подключает плеер по хешам содержимого, адреса записи только в данных (не в HTML), сервер знает тип .m4a,
+// на странице нет следов подготовки записи. Работу плеера в браузере проверяет qa-56939-audio.mjs (локально).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import vm from 'node:vm';
+
+const base = fileURLToPath(new URL('../56939-lections/', import.meta.url));
+const read = name => readFileSync(resolve(base, name), 'utf8');
+const html = read('EP01/index.html');
+const playerJs = read('EP01/assets/player.js');
+const playerCss = read('EP01/assets/player.css');
+const dataJs = read('EP01/assets/episode-data.js');
+const sandbox = { window: {} };
+vm.runInNewContext(dataJs, sandbox, { filename: 'episode-data.js' });
+const data = sandbox.window.EP01_DATA;
+const MEDIA = /^\.\.\/media\/ep01\/ep01-(full|slide-(\d{2}))-[0-9a-f]{12}\.m4a$/;
+
+test('every slide has its own recording and the whole lecture is their exact sum', () => {
+  assert.ok(data && data.audio, 'в данных выпуска нет записи');
+  const { full, slides } = data.audio;
+  assert.equal(slides.length, data.slides.length);
+  assert.equal(slides.length, 29);
+  assert.match(full.src, MEDIA);
+  assert.equal(MEDIA.exec(full.src)[1], 'full');
+  let start = 0;
+  slides.forEach((a, i) => {
+    assert.equal(a.id, i + 1, `слайд ${i + 1}: номер`);
+    const m = MEDIA.exec(a.src);
+    assert.ok(m, `слайд ${i + 1}: адрес ${a.src}`);
+    assert.equal(Number(m[2]), i + 1, `слайд ${i + 1}: файл другого слайда`);
+    assert.ok(a.duration > 10 && a.duration < 600, `слайд ${i + 1}: длительность ${a.duration}`);
+    assert.ok(Math.abs(a.start - start) < 0.01, `слайд ${i + 1}: начало ${a.start}, ожидалось ${start.toFixed(3)}`);
+    start += a.duration;
+  });
+  assert.ok(Math.abs(full.duration - start) < 0.05, `целая запись ${full.duration} против суммы ${start}`);
+  assert.ok(full.duration > 30 * 60 && full.duration < 70 * 60, `длительность выпуска ${full.duration}`);
+  assert.equal(new Set(slides.map(a => a.src)).size, 29, 'у каждого слайда свой файл');
+});
+
+test('the page loads the player by content hash and has no static recording links', () => {
+  for (const asset of ['assets/player.css', 'assets/player.js', 'assets/episode-data.js', 'assets/presentation.js']) {
+    const digest = createHash('sha256').update(read('EP01/' + asset)).digest('hex').slice(0, 12);
+    assert.ok(html.includes(`${asset}?v=${digest}"`), `${asset}: нет ссылки с хешем ${digest} (пересобрать build-content.py)`);
+  }
+  assert.doesNotMatch(html, /\.m4a|\/media\//, 'адреса записи – только в данных выпуска');
+  assert.ok(html.indexOf('assets/presentation.js') < html.indexOf('assets/player.js'), 'плеер подключается после презентации');
+  assert.doesNotThrow(() => new vm.Script(playerJs, { filename: 'player.js' }));
+});
+
+test('the slide lookup follows the recording boundaries', () => {
+  const m = /function slideAt\(starts, t\) \{[\s\S]*?\n  \}/.exec(playerJs);
+  assert.ok(m, 'в плеере есть функция slideAt');
+  const slideAt = new Function(m[0] + '; return slideAt;')();
+  const starts = [0, 60.5, 130, 200];
+  const cases = [[0, 0], [30, 0], [60.4, 0], [60.5, 1], [129.9, 1], [130, 2], [199.99, 3], [500, 3], [-1, 0]];
+  for (const [t, index] of cases) assert.equal(slideAt(starts, t), index, `t=${t}`);
+  const real = data.audio.slides.map(a => a.start);
+  real.forEach((s, i) => {
+    assert.equal(slideAt(real, s + 0.2), i, `начало слайда ${i + 1}`);
+    if (i) assert.equal(slideAt(real, s - 0.2), i - 1, `конец слайда ${i}`);
+  });
+});
+
+test('the hosting serves .m4a as audio', () => {
+  assert.match(read('.htaccess'), /^AddType audio\/mp4 \.m4a\r?$/m);
+});
+
+test('the listener sees a lecture recording, not how it was prepared', () => {
+  const visible = playerJs + playerCss + html + JSON.stringify(data.audio);
+  assert.doesNotMatch(visible, /synth|text[- ]to[- ]speech|\bTTS\b|voice ?clon|\bAI\b|artificial|neural|generated voice|model/i);
+  assert.doesNotMatch(JSON.stringify(data.audio), /[\u0400-\u04ff]/);
+});
+
+test('both colour themes are defined and the choice expires at the next day/night boundary', () => {
+  assert.match(html, /<meta name="color-scheme" content="light dark">/);
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(head, /getHours\(\)/, 'тема по времени суток ставится до отрисовки');
+  assert.ok(head.indexOf('data-theme') < head.indexOf('assets/style.css'), 'тема ставится до стилей');
+  assert.match(playerCss, /:root\[data-theme="dark"\]\{[^}]*--paper:/);
+  const m = /function nextBoundary\(now\) \{[\s\S]*?\n  \}/.exec(playerJs);
+  assert.ok(m, 'в плеере есть nextBoundary');
+  const nextBoundary = new Function(m[0] + '; return nextBoundary;')();
+  const at = (h, min = 0) => new Date(2030, 0, 10, h, min);
+  assert.equal(nextBoundary(at(6, 59)), at(7).getTime());
+  assert.equal(nextBoundary(at(7)), at(20).getTime());
+  assert.equal(nextBoundary(at(19, 59)), at(20).getTime());
+  assert.equal(nextBoundary(at(20)), new Date(2030, 0, 11, 7).getTime());
+  assert.equal(nextBoundary(at(23, 30)), new Date(2030, 0, 11, 7).getTime());
+});
+
+test('the release lists the new player files', () => {
+  const lectures = JSON.parse(readFileSync(fileURLToPath(new URL('./lectures.json', import.meta.url)), 'utf8'));
+  const entries = [].concat(...Object.values(lectures).filter(Array.isArray));
+  const site = entries.find(e => e && e.domain === '56939-lections');
+  assert.ok(site, 'нет записи 56939-lections в lectures.json');
+  for (const f of ['EP01/assets/player.js', 'EP01/assets/player.css']) assert.ok(site.publicFiles.includes(f), `${f} нет в publicFiles`);
+});
+
+test('build-content.py rejects inconsistent recording data and rebuilds the same page from valid data', async () => {
+  const { mkdtempSync, cpSync, rmSync, writeFileSync } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const original = JSON.parse(read('EP01/audio-timing.json'));
+  const run = mutate => {
+    const dir = mkdtempSync(join(tmpdir(), 'ep01-build-'));
+    try {
+      cpSync(resolve(base, 'EP01'), dir, { recursive: true });
+      if (mutate) {  // без правки – файл как есть: числа вида 65.0 должны дойти до сборщика без изменений
+        const timing = JSON.parse(JSON.stringify(original));
+        mutate(timing);
+        writeFileSync(join(dir, 'audio-timing.json'), JSON.stringify(timing));
+      }
+      const r = spawnSync('python', ['-X', 'utf8', join(dir, 'build-content.py')], { encoding: 'utf8', windowsHide: true });
+      return { status: r.status, err: (r.stderr || '') + String(r.error || ''), data: r.status === 0 ? readFileSync(join(dir, 'assets', 'episode-data.js'), 'utf8') : '' };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const good = run(null);
+  assert.equal(good.status, 0, good.err);
+  assert.equal(good.data.replace(/\r\n/g, '\n'), dataJs.replace(/\r\n/g, '\n'), 'сборка из тех же данных даёт тот же episode-data.js');
+  const bad = [
+    ['файл другого слайда', t => { t.slides[4].src = t.slides[5].src; }, /Unexpected slide recording path/],
+    ['чужой каталог', t => { t.full.src = '../media/other/ep01-full-0123456789ab.m4a'; }, /Unexpected recording path/],
+    ['слайд вместо целой записи', t => { t.full.src = t.slides[0].src; }, /Unexpected recording path/],
+    ['разрыв между слайдами', t => { t.slides[7].start += 1; }, /must follow the previous slide/],
+    ['целая запись не равна сумме', t => { t.full.duration += 2; }, /equal the sum/],
+    ['пропущен слайд', t => { t.slides.splice(10, 1); }, /cover every slide/],
+    ['нулевая длительность', t => { const d = t.slides[2].duration; t.slides[2].duration = 0; for (const s of t.slides.slice(3)) s.start -= d; t.full.duration -= d; }, /implausible recording length/],
+  ];
+  for (const [name, mutate, message] of bad) {
+    const r = run(mutate);
+    assert.notEqual(r.status, 0, `${name}: сборка должна остановиться`);
+    assert.match(r.err, message, `${name}: понятная причина`);
+  }
+});

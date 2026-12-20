@@ -48,6 +48,6 @@ Generated from [the full English script](EP01-script-en.md). Timing slots total 
 
 Use a recorded rehearsal to select the pace. Slot rates include silence; actual articulation is faster. Do not speed up historical names or clause numbers to meet an arbitrary timestamp. If a slide overruns, trim its example or redistribute time, regenerate this file and check the complete run again.
 
-The deck has slide navigation and notes; it does not auto-advance or claim to measure speech. Final YouTube chapters must use the edited recording timestamps, not these planning slots.
+The deck has slide navigation and notes. Its lecture recording player advances the slides by the recorded slide lengths in audio-timing.json; the slots above remain planning targets. Final YouTube chapters must use the edited recording timestamps, not these planning slots.
 
 The current slot allocation and explicit pause assumptions are documented in [the speech-to-slide review](EP01-speech-review.md). Extra diagram-viewing time is counted once; do not add it again to a delivery pace already measured over a complete rehearsal.
