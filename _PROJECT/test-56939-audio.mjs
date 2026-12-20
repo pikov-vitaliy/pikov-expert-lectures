@@ -151,3 +151,48 @@ test('build-content.py rejects inconsistent recording data and rebuilds the same
   assert.ok(renamed.data.includes('"../media/ep01/ep01-full-0123456789ab.m4a"') && renamed.data.includes('"../media/ep01/ep01-slide-07-ba9876543210.m4a"'), 'новые адреса в episode-data.js');
   assert.ok(!renamed.data.includes(original.full.src) && !renamed.data.includes(original.slides[6].src), 'старых адресов в результате нет');
 });
+
+test('upload-audio.sh refuses an incomplete or inconsistent manifest before contacting the hosting', async t => {
+  const { mkdtempSync, cpSync, rmSync, writeFileSync, existsSync, mkdirSync } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  // Git Bash: на Windows в PATH может стоять bash из WSL, он здесь не подходит.
+  const gitBash = 'C:\\Program Files\\Git\\bin\\bash.exe';
+  const bash = process.platform === 'win32' ? gitBash : 'bash';
+  if (process.platform === 'win32' && !existsSync(gitBash)) { t.skip('нет Git Bash'); return; }
+  const original = JSON.parse(read('EP01/audio-timing.json'));
+  const run = (mutate, makeFiles) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ep01-upload-'));
+    try {
+      cpSync(resolve(base, 'EP01', 'upload-audio.sh'), join(dir, 'upload-audio.sh'));
+      const timing = JSON.parse(JSON.stringify(original));
+      mutate(timing);
+      writeFileSync(join(dir, 'audio-timing.json'), JSON.stringify(timing, null, 1));
+      const media = join(dir, 'media'); mkdirSync(media);
+      if (makeFiles) for (const a of [timing.full, ...timing.slides]) writeFileSync(join(media, a.src.split('/').pop()), 'x');
+      // ssh и scp подменены: любое обращение к хостингу оставляет след и завершается ошибкой
+      const bin = join(dir, 'bin'); mkdirSync(bin);
+      for (const name of ['ssh', 'scp']) writeFileSync(join(bin, name), `#!/bin/bash\necho called >> "${join(dir, 'remote.log').replace(/\\/g, '/')}"\nexit 9\n`, { mode: 0o755 });
+      const script = `export PATH="$(cygpath -u '${bin}' 2>/dev/null || echo '${bin}'):$PATH"; bash "$0" "$1"`;
+      const r = spawnSync(bash, ['-c', script, join(dir, 'upload-audio.sh'), media], { encoding: 'utf8', windowsHide: true });
+      return { status: r.status, out: (r.stdout || '') + (r.stderr || ''), remote: existsSync(join(dir, 'remote.log')) };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const cases = [
+    ['повтор слайда', t => { t.slides[6].src = t.slides[5].src; }, /не полный набор/, 2],
+    ['нет целой записи', t => { t.full.src = t.slides[0].src; }, /не полный набор/, 2],
+    ['лишняя запись', t => { t.slides.push({ ...t.slides[0] }); }, /ожидалось 30/, 2],
+    ['недопустимое имя', t => { t.slides[3].src = '../media/ep01/ep01-slide-04-zzzzzzzzzzzz.m4a'; }, /недопустимое имя/, 2],
+  ];
+  for (const [name, mutate, message, code] of cases) {
+    const r = run(mutate, false);
+    assert.equal(r.status, code, `${name}: код выхода (${r.out.trim()})`);
+    assert.match(r.out, message, name);
+    assert.equal(r.remote, false, `${name}: до хостинга дело не дошло`);
+  }
+  const mismatch = run(() => {}, true);   // файлы есть, но содержимое не совпадает с хешем в имени
+  assert.equal(mismatch.status, 3, mismatch.out);
+  assert.match(mismatch.out, /не совпадает с хешем/);
+  assert.equal(mismatch.remote, false);
+});

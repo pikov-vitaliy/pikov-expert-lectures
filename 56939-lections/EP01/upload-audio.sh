@@ -20,11 +20,14 @@ mapfile -t NAMES < <(grep -o '"src": *"\.\./media/ep01/[^"]*"' "$TIMING" | sed '
 KINDS="$(printf '%s\n' "${NAMES[@]}" | sed -E 's/^ep01-(full|slide-[0-9]{2})-.*/\1/' | sort | tr '\n' ' ')"
 WANT="full $(for i in $(seq -w 1 29); do printf 'slide-%s ' "$i"; done)"
 [ "$KINDS" = "$WANT" ] || { echo "в $TIMING не полный набор записей: $KINDS"; exit 2; }
+for n in "${NAMES[@]}"; do [[ "$n" =~ $NAME_RE ]] || { echo "недопустимое имя $n"; exit 2; }; done
+declare -A SUM   # хеш, сверенный с именем: им же проверяется файл на хостинге
 for n in "${NAMES[@]}"; do
-  [[ "$n" =~ $NAME_RE ]] || { echo "недопустимое имя $n"; exit 2; }
+  [[ "$n" =~ $NAME_RE ]]
   f="$SRC/$n"; [ -f "$f" ] || { echo "нет файла $f"; exit 1; }
   sum="$(sha256sum "$f" | awk '{print $1}')"
   [ "${sum:0:12}" = "${BASH_REMATCH[2]}" ] || { echo "$n: содержимое не совпадает с хешем в имени"; exit 3; }
+  SUM["$n"]="$sum"
 done
 ssh -o BatchMode=yes "$HOST" "mkdir -p ~/$DST && chmod 755 ~/56939-lections.pikov.expert/www/media ~/$DST"
 declare -A REMOTE
@@ -33,7 +36,7 @@ LIST="$(ssh -o BatchMode=yes "$HOST" "cd ~/$DST && shopt -s nullglob && for f in
   || { echo "не удалось прочитать хеши файлов на хостинге"; exit 3; }
 while read -r sum name; do [ -n "$name" ] && REMOTE["$name"]="$sum"; done <<< "$LIST"
 for n in "${NAMES[@]}"; do
-  f="$SRC/$n"; sum="$(sha256sum "$f" | awk '{print $1}')"
+  f="$SRC/$n"; sum="${SUM[$n]}"
   if [ "${REMOTE[$n]:-}" = "$sum" ]; then
     ssh -o BatchMode=yes "$HOST" "chmod 644 ~/$DST/$n"; echo "есть   $n"; continue
   fi

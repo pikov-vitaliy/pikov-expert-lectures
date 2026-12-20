@@ -86,7 +86,7 @@ if (!liveUrl) {
   }
 }
 
-const net = { noAudio: false, broken: false, delay: 0 };
+const net = { noAudio: false, broken: false, delay: 0, cutFull: false, cutDone: false };
 function serve() {
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.m4a': 'audio/mp4' };
   const server = http.createServer((q, r) => {
@@ -98,6 +98,15 @@ function serve() {
     }
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { r.writeHead(404); return r.end('404'); }
     if (net.broken && u.startsWith('/media/')) { r.writeHead(404); return r.end('404'); }
+    // Обрыв после метаданных: первый ответ на целую запись – начало файла и разрыв, дальше 404.
+    if (net.cutFull && /full/.test(u)) {
+      if (net.cutDone) { r.writeHead(404); return r.end('404'); }
+      net.cutDone = true;
+      const size = fs.statSync(file).size;
+      r.writeHead(200, { 'Content-Type': 'audio/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': size, 'Cache-Control': 'no-store' });
+      const head = fs.readFileSync(file).subarray(0, Math.min(size - 1, 48 * 1024));
+      return r.write(head, () => setTimeout(() => r.destroy(), 300));
+    }
     if (net.delay && u.startsWith('/media/') && !q.__delayed) { q.__delayed = true; return setTimeout(() => server.emit('request', q, r), net.delay); }
     if ((dataOverride || net.noAudio) && u === '/EP01/assets/episode-data.js') {
       const body = fs.readFileSync(file, 'utf8') + (net.noAudio ? '\ndelete window.EP01_DATA.audio;\n' : `\nwindow.EP01_DATA.audio = ${JSON.stringify(dataOverride)};\n`);
@@ -340,6 +349,10 @@ async function main() {
       ok(until20 === new Date(2030, 0, 11, 20, 0, 0).getTime(), 'срок ручного выбора – ближайшие 20:00');
       await p.clock.fastForward('02:00:00');
       ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'dark', 'ручной выбор держится до 20:00');
+      await p.clock.fastForward('11:00:00');   // 20:00 – уже ночь, тёмная по времени суток
+      ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'dark', 'в 20:00 тёмная');
+      await p.clock.fastForward('11:30:00');   // 07:30 следующего дня: ручной выбор истёк, страница открыта
+      ok(await until(p, () => document.documentElement.getAttribute('data-theme') === 'light'), 'на открытой странице ручной выбор истёк – утром светлая');
       await p.clock.setFixedTime(new Date(2030, 0, 12, 12, 0, 0));
       await p.reload(); await until(p, () => window.EP01_DECK);
       ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', 'после срока – снова по времени суток (днём светлая)');
@@ -365,8 +378,21 @@ async function main() {
     ok(tRetry >= wanted - 0.1 && tRetry < wanted + 3, `повтор после ошибки – с выбранного места (позиция ${tRetry}, ожидалось ${wanted})`);
     ok(await page.evaluate(() => document.getElementById('listen-status').textContent) === '', 'сообщение об ошибке убрано');
     await page.context().close();
+    // Обрыв уже после метаданных: перемотка запоминается и после восстановления звучит с выбранного места.
+    net.cutFull = true; net.cutDone = false;
+    page = await openPage(browser, base, errors);
+    await page.locator('#listen-toggle').click();
+    ok(await until(page, () => { const a = window.EP01_AUDIO.audio; return !!a.error && a.readyState >= 1; }, null, 20000), 'ошибка после получения метаданных: ' + JSON.stringify(await page.evaluate(() => { const a = window.EP01_AUDIO.audio; return [a.readyState, a.error && a.error.code]; })));
+    const wanted2 = Math.round(starts[17] + 1);
+    await page.evaluate(t => { const s = document.getElementById('listen-seek'); s.value = String(t); s.dispatchEvent(new Event('input', { bubbles: true })); }, wanted2);
+    net.cutFull = false;
+    await page.locator('#listen-toggle').click();
+    ok(await until(page, () => { const a = window.EP01_AUDIO.audio; return !a.paused && !a.error && a.readyState >= 3 && a.currentTime > 0.2; }, null, 20000), 'после обрыва выпуск звучит');
+    const tCut = await page.evaluate(() => window.EP01_AUDIO.audio.currentTime);
+    ok(tCut >= wanted2 - 0.1 && tCut < wanted2 + 3, `после обрыва – с выбранного места (позиция ${tCut}, ожидалось ${wanted2})`);
+    await page.context().close();
     // ответы 404 здесь вызваны нарочно и в итог «ошибок в консоли» не идут
-    for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: (404 |Failed|.*NotSupportedError)/.test(errors[i])) errors.splice(i, 1);
+    for (let i = errors.length - 1; i >= 0; i--) if (/^broken-recording: (404 |Failed|.*NotSupportedError|.*PIPELINE_ERROR|.*network)/i.test(errors[i])) errors.splice(i, 1);
     // Страница без записи (например, до загрузки файлов): плеера нет, остальное работает.
     scenario = 'no-recording';
     net.noAudio = true;
