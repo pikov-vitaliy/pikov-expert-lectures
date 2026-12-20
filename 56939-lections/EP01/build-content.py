@@ -92,6 +92,28 @@ assert all(set(s['sourceIds']) <= known for s in slides)
 data = dict(title='Where Secure Development Begins', subtitle='History, GOST and a working process',
             author='Vitaliy Pikov', date='2026-09-06', cover='assets/ep01-cover.png',
             sources=SOURCES, slides=slides)
+# Lecture recording: files live on the hosting in www/media/ep01 (outside git and the release);
+# audio-timing.json holds their names and exact lengths. The planned Seconds slots stay as they are.
+audio_path = ROOT / 'audio-timing.json'
+def require(condition, message):
+    # Input checks must stay active under python -O.
+    if not condition:
+        raise ValueError(message)
+
+if audio_path.is_file():
+    audio = json.loads(audio_path.read_text(encoding='utf-8'))
+    media = re.compile(r'\.\./media/ep01/ep01-slide-\d{2}-[0-9a-f]{12}\.m4a')
+    require(re.fullmatch(r'\.\./media/ep01/ep01-full-[0-9a-f]{12}\.m4a', audio['full']['src']), f"Unexpected recording path: {audio['full']['src']}")
+    require([a['id'] for a in audio['slides']] == [s['id'] for s in slides], 'Recording must cover every slide in order')
+    start = 0.0
+    for a in audio['slides']:
+        require(media.fullmatch(a['src']) and a['src'].endswith('.m4a') and f"-slide-{a['id']:02d}-" in a['src'], f"Unexpected slide recording path: {a['src']}")
+        require(0 < a['duration'] < 900, f"Slide {a['id']}: implausible recording length {a['duration']}")
+        require(abs(a['start'] - start) < 0.01, f"Slide {a['id']}: start {a['start']} must follow the previous slide ({start:.3f})")
+        start += a['duration']
+    require(abs(audio['full']['duration'] - start) < 0.05, 'Whole recording must equal the sum of the slide recordings')
+    data['audio'] = dict(full=dict(src=audio['full']['src'], duration=round(audio['full']['duration'], 3)),
+                         slides=[dict(id=a['id'], src=a['src'], start=round(a['start'], 3), duration=round(a['duration'], 3)) for a in audio['slides']])
 visual_module['require_english'](data, 'English presentation data and source register')
 (ROOT / 'assets').mkdir(exist_ok=True)
 (ROOT / 'assets' / 'episode-data.js').write_text('window.EP01_DATA = ' + json.dumps(data, ensure_ascii=False, indent=2) + ';\n', encoding='utf-8', newline='\n')
@@ -108,14 +130,14 @@ for pace in [110, 115, 120, 125, 130]:
     speaking = round(total * 60 / pace)
     remaining = target_seconds-speaking
     rows.append(f'| {pace} words/min | {stamp(speaking)} | {stamp(remaining) if remaining >= 0 else "exceeds slot by " + stamp(-remaining)} |')
-rows += ['', 'Use a recorded rehearsal to select the pace. Slot rates include silence; actual articulation is faster. Do not speed up historical names or clause numbers to meet an arbitrary timestamp. If a slide overruns, trim its example or redistribute time, regenerate this file and check the complete run again.', '', 'The deck has slide navigation and notes; it does not auto-advance or claim to measure speech. Final YouTube chapters must use the edited recording timestamps, not these planning slots.']
+rows += ['', 'Use a recorded rehearsal to select the pace. Slot rates include silence; actual articulation is faster. Do not speed up historical names or clause numbers to meet an arbitrary timestamp. If a slide overruns, trim its example or redistribute time, regenerate this file and check the complete run again.', '', 'The deck has slide navigation and notes. Its lecture recording player advances the slides by the recorded slide lengths in audio-timing.json; the slots above remain planning targets. Final YouTube chapters must use the edited recording timestamps, not these planning slots.']
 rows += ['', 'The current slot allocation and explicit pause assumptions are documented in [the speech-to-slide review](EP01-speech-review.md). Extra diagram-viewing time is counted once; do not add it again to a delivery pace already measured over a complete rehearsal.']
 (ROOT / 'EP01-timing.md').write_text('\n'.join(rows)+'\n', encoding='utf-8', newline='\n')
 # File timestamps can be cached by the local browser. Content hashes make a
 # rebuilt deck request its matching CSS, renderer and slide data together.
 index_path = ROOT / 'index.html'
 index_text = index_path.read_text(encoding='utf-8')
-for asset in ['assets/style.css', 'assets/diagrams.css', 'assets/episode-data.js', 'assets/presentation.js']:
+for asset in ['assets/style.css', 'assets/diagrams.css', 'assets/player.css', 'assets/episode-data.js', 'assets/presentation.js', 'assets/player.js']:
     digest = hashlib.sha256((ROOT / asset).read_bytes()).hexdigest()[:12]
     index_text, replacements = re.subn(r'((?:src|href)=")' + re.escape(asset) + r'(?:\?[^"\s]*)?("?)',
                                        lambda match: match[1] + asset + '?v=' + digest + match[2], index_text)
