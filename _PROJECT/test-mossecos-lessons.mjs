@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import vm from 'node:vm';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const read = name => readFileSync(resolve(base, name), 'utf8');
@@ -147,4 +148,47 @@ test('Students can start with the Git question, review their progress and keep o
   assert.ok(guide.includes('data-media="'+kit.name+'" data-sha256="'+kit.hash+'"'));
   assert.ok(entry.publicFiles.includes('assets/guide.css'));
   assert.ok(read(folder+'/sitemap.xml').includes(url+'guide.html'));
+});
+
+// Скрипт темы стоит в head каждой страницы. Он выполняется здесь с подменёнными часами и памятью браузера.
+function themeAt(script, hour, stored = null, minutes = 0) {
+  const now = new Date(2026, 5, 10, hour, minutes).getTime();
+  class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
+  const memory = new Map(stored ? [['ms-lesson-theme', JSON.stringify(stored)]] : []);
+  const root = { dataset: {}, classList: { add() {} } }, window = {};
+  vm.runInNewContext(script, { window, Date: Clock, JSON, document: { documentElement: root }, localStorage: {
+    getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) } });
+  return { mode: root.dataset.mode, root, theme: window.msTheme, memory, now };
+}
+
+test('MosSecOS theme follows the clock and keeps a manual choice until 07:00 or 20:00', () => {
+  const names = entry.publicFiles.filter(x => /^[^/]+\.html$/.test(x));
+  assert.ok(names.length >= 9);
+  const scripts = names.map(n => {
+    const head = read(folder + '/' + n).split('</head>')[0];
+    const found = [...head.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(x => x.includes('msTheme'));
+    assert.equal(found.length, 1, n);
+    assert.ok(head.indexOf('msTheme') < head.indexOf('assets/site.css'), n + ': тема ставится до стилей');
+    return found[0];
+  });
+  assert.equal(new Set(scripts).size, 1);
+  const s = scripts[0];
+  for (const [h, want] of [[0,'dark'],[6,'dark'],[7,'light'],[12,'light'],[19,'light'],[20,'dark'],[23,'dark']]) assert.equal(themeAt(s, h).mode, want, String(h));
+  const day = themeAt(s, 12); day.theme.flip();
+  assert.equal(day.root.dataset.mode, 'dark');
+  const kept = JSON.parse(day.memory.get('ms-lesson-theme'));
+  assert.equal(new Date(kept.u).getHours(), 20);
+  assert.equal(themeAt(s, 19, kept, 59).mode, 'dark');
+  assert.equal(themeAt(s, 12, { t: 'dark', u: day.now - 1 }).mode, 'light', 'просроченный выбор не действует');
+  const night = themeAt(s, 23); night.theme.flip();
+  const next = new Date(JSON.parse(night.memory.get('ms-lesson-theme')).u);
+  assert.deepEqual([next.getDate(), next.getHours()], [11, 7]);
+});
+
+test('MosSecOS jump buttons name the slide for a screen reader', () => {
+  for (const n of ['lecture-1.html', 'lecture-2.html']) {
+    const jumps = read(folder + '/' + n).match(/<button[^>]*\sdata-at="[^"]*"[^>]*>/g) || [];
+    assert.ok(jumps.length > 10, n);
+    for (const b of jumps) assert.match(b, /aria-label="Смотреть видео с \d+:\d\d(?::\d\d)?, слайд \d+"/, b);
+  }
 });

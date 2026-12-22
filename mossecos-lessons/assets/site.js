@@ -7,11 +7,14 @@ function label(){
  const next=root.dataset.mode==='dark'?'светлую':'тёмную';
  theme.title='Включить '+next+' тему';theme.setAttribute('aria-label',theme.title);
 }
+// Тему ставит скрипт в head (build.py, THEME): по времени суток или по выбору кнопкой до 07:00/20:00.
 label();theme.addEventListener('click',()=>{
- root.dataset.mode=root.dataset.mode==='dark'?'light':'dark';
- try{localStorage.setItem('ms-lesson-mode',root.dataset.mode)}catch{}
+ if(window.msTheme)window.msTheme.flip();
+ else root.dataset.mode=root.dataset.mode==='dark'?'light':'dark';
  label();
 });
+// Вкладка могла простоять открытой через 07:00 или 20:00: при возврате тема пересчитывается.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.msTheme){window.msTheme.paint();label()}});
 function menu(on){
  nav.toggleAttribute('data-show',on);burger.setAttribute('aria-expanded',String(on));
  burger.setAttribute('aria-label',on?'Закрыть меню':'Открыть меню');
