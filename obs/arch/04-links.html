@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Внешние связи · функциональная архитектура OBS</title><meta name="description" content="С кем OBS обменивается данными, кто открывает соединение, по какому протоколу и в какой версии."><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNyIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM4IDM4IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZD0iTTIgMjVsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNmYTQwNjgiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTIpIi8+PHBhdGggZD0iTTIgMTZsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNjMmJiZjAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTEpIi8+PHBhdGggZD0iTTIgMTBMMTkgMWwxNyA5LTE3IDl6IiBmaWxsPSIjNjM1OTg0Ii8+PHBhdGggZD0iTTEzIDEwbDYtMyA2IDMtNiAzeiIgZmlsbD0iIzI0MjAzYyIvPjwvc3ZnPg==">
+<script>document.documentElement.classList.add("js");window.obsUntil=function(){var d=new Date(),n=new Date(d.getTime()),h=d.getHours();if(h<7)n.setHours(7,0,0,0);else if(h<20)n.setHours(20,0,0,0);else{n.setDate(n.getDate()+1);n.setHours(7,0,0,0)}return n.getTime()};(function(){var h=new Date().getHours(),t=(h>=20||h<7)?"dark":"light";try{var s=JSON.parse(localStorage.getItem("obs-theme")||"null");if(s&&s.until>Date.now()&&(s.v==="dark"||s.v==="light"))t=s.v}catch(e){}document.documentElement.dataset.theme=t})();</script><link rel="stylesheet" href="../code/code.css"><link rel="canonical" href="https://obs.pikov.expert/arch/04-links.html"><meta property="og:type" content="article"><meta property="og:locale" content="ru_RU"><meta property="og:title" content="Внешние связи · функциональная архитектура OBS · Виталий Пиков"><meta property="og:description" content="С кем OBS обменивается данными, кто открывает соединение, по какому протоколу и в какой версии."><meta property="og:image" content="https://obs.pikov.expert/cover.png"><meta property="og:url" content="https://obs.pikov.expert/arch/04-links.html"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Внешние связи", "name": "Внешние связи · функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/04-links.html", "description": "С кем OBS обменивается данными, кто открывает соединение, по какому протоколу и в какой версии.", "inLanguage": "ru", "image": "https://obs.pikov.expert/cover.png", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Виталий Александрович Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "CreativeWork", "name": "Функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/"}}</script><script>if(location.protocol==='https:'&&location.hostname==='obs.pikov.expert'){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,accurateTrackBounce:true});}</script><style>.arch figure{margin:22px 0 10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow:hidden}.arch figure a{display:block}.arch figure img{display:block;width:100%;height:auto}.arch figure+p.note{margin-top:0}.arch .srclist li{overflow-wrap:anywhere;font-size:14.5px;margin-bottom:5px}.arch .srclist a{overflow-wrap:anywhere}.arch h2 code,.arch h3 code{font-size:.82em}.arch td a{overflow-wrap:anywhere}@media print{.arch figure{break-inside:avoid}}</style></head>
+<body class="codepage arch">
+<a class="skip" href="#text">Перейти к тексту главы</a>
+<header><div class="wrap headcore"><a href="index.html" class="brand"><svg width="37" height="36" viewBox="0 0 38 38" aria-hidden="true"><path d="M2 25l17 9 17-9v5l-17 9-17-9z" fill="#fa4068" transform="translate(0,-2)"/><path d="M2 16l17 9 17-9v5l-17 9-17-9z" fill="#c2bbf0" transform="translate(0,-1)"/><path d="M2 10L19 1l17 9-17 9z" fill="#fff"/><path d="M13 10l6-3 6 3-6 3z" fill="#24203c"/></svg><b>Open Build Service</b><span>функциональная архитектура</span></a><nav class="topnav" aria-label="Основные ссылки"><a href="index.html">Главы</a><a href="../">Атлас OBS 2.10.34</a><a href="../code/">Разбор кода</a></nav><div class="tools"><button type="button" class="iconBtn themeBtn" aria-label="Включить тёмную тему" title="Включить тёмную тему" data-theme-switch><span aria-hidden="true">☾</span></button><button type="button" class="iconBtn mobileMenu" aria-label="Содержание" title="Содержание" data-drawer><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+<div class="topicbar"><span class="current">Внешние связи</span><button type="button" class="plain" data-drawer>Содержание</button></div>
+<main class="wrap layout"><aside class="navpane" aria-label="Содержание"><div class="sidehead"><span class="toclabel">Главы</span><button type="button" class="iconBtn closeMenu" aria-label="Закрыть" title="Закрыть" data-close style="margin-left:auto"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><nav class="parts" aria-label="Главы раздела"><a href="index.html"><span>00</span>О разделе</a><a href="01-components.html"><span>01</span>Технологии и состав</a><a href="02-isolation.html"><span>02</span>Изоляция сборки</a><a href="03-build.html"><span>03</span>Порядок сборки</a><a href="04-links.html" aria-current="page"><span>04</span>Внешние связи</a><a href="05-monitoring.html"><span>05</span>Наблюдаемость и точки подключения</a><a href="06-capture.html"><span>06</span>Перехват процесса сборки</a><a href="07-scenarios.html"><span>07</span>Сценарии применения в закрытом контуре</a></nav><div class="toclabel">В этой главе</div><nav class="parts sec" aria-label="Разделы главы"><a href="#источники" class="l2">Источники</a></nav><div class="toolnav"><a href="../"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Атлас OBS 2.10.34</a><a href="../code/"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Разбор кода OBS</a></div></aside><div class="shade" hidden></div><div class="papers"><article class="live chapter" id="text"><div class="micro upper">Глава 04 <i></i> Функциональная архитектура</div><h1>Внешние связи</h1><figure><a href="scheme-5.svg" title="Открыть схему отдельно"><img src="scheme-5.svg" alt="Внешние связи OBS: кто открывает соединение и по какому протоколу" loading="lazy"></a></figure><p class="note">Схема 5. Внешние связи OBS. Стрелка идёт от того, кто открывает соединение. <a href="scheme-5.svg" target="_blank" rel="noopener">Открыть схему крупно</a></p>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Система</th>
+<th>Направление</th>
+<th>Протокол и что передаётся</th>
+<th>Версии</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Браузер, <code>osc</code> (консольный клиент), скрипты</td>
+<td>в OBS</td>
+<td>HTTPS, REST и XML</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/authenticator.rb#L161-L211" target="_blank" rel="noopener noreferrer">authenticator.rb:161-211</a></td>
+</tr>
+<tr>
+<td>Внешний CI (Jenkins, GitLab CI)</td>
+<td>в OBS</td>
+<td><code>/trigger/*</code> по токену: пересобрать, выпустить, запустить сервисы</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/trigger_controller.rb#L22-L45" target="_blank" rel="noopener noreferrer">trigger_controller.rb:22-45</a></td>
+</tr>
+<tr>
+<td>Git-сервер, вебхук</td>
+<td>в OBS</td>
+<td>HTTPS: «запусти сервисы исходников пакета»; в 2.10.34 нужна подпись HMAC-SHA1, в 2.11 – HMAC-SHA256 или токен</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/services/webhooks_controller.rb#L7-L48" target="_blank" rel="noopener noreferrer">webhooks_controller.rb:7-48</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/token/service.rb#L6-L14" target="_blank" rel="noopener noreferrer">service.rb:6-14</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/services/trigger_controller_service/token_extractor.rb#L9-L46" target="_blank" rel="noopener noreferrer">2.11: token_extractor.rb:9-46</a></td>
+</tr>
+<tr>
+<td>Git-сервер, workflows</td>
+<td>в обе стороны</td>
+<td>события push и pull request на вход, статус коммита на выход</td>
+<td>только 2.11</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/report_to_scm_job.rb#L1-L50" target="_blank" rel="noopener noreferrer">2.11: report_to_scm_job.rb:1-50</a></td>
+</tr>
+<tr>
+<td>Прокси входа</td>
+<td>в OBS</td>
+<td>заголовок <code>X-Username</code></td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/authenticator.rb#L168-L194" target="_blank" rel="noopener noreferrer">authenticator.rb:168-194</a></td>
+</tr>
+<tr>
+<td>LDAP</td>
+<td>из OBS</td>
+<td>проверка пароля</td>
+<td>только 2.10.34</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/user.rb#L178-L222" target="_blank" rel="noopener noreferrer">user.rb:178-222</a></td>
+</tr>
+<tr>
+<td>RabbitMQ</td>
+<td>из OBS</td>
+<td>AMQP: события сборки и публикации, если задан <code>amqp_options</code></td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb#L4-L24" target="_blank" rel="noopener noreferrer">rabbitmq_bus.rb:4-24</a></td>
+</tr>
+<tr>
+<td>Почта</td>
+<td>из OBS</td>
+<td>письма подписчикам, проверка раз в 30 секунд</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/jobs/send_event_emails_job.rb#L4-L23" target="_blank" rel="noopener noreferrer">send_event_emails_job.rb:4-23</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb#L26-L28" target="_blank" rel="noopener noreferrer">clock.rb:26-28</a></td>
+</tr>
+<tr>
+<td>Трекеры ошибок</td>
+<td>из OBS</td>
+<td>API трекера, раз в час</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/issue_tracker.rb#L72-L152" target="_blank" rel="noopener noreferrer">issue_tracker.rb:72-152</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb#L39-L41" target="_blank" rel="noopener noreferrer">clock.rb:39-41</a></td>
+</tr>
+<tr>
+<td>Другой сервер OBS</td>
+<td>из OBS</td>
+<td>HTTP(S): исходники, пакеты, длинный запрос за изменениями</td>
+<td>обе</td>
+<td>метаданные и пакеты <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSSrcServer/Remote.pm#L741-L774" target="_blank" rel="noopener noreferrer">Remote.pm:741-774</a>, выдача узлу <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L5377-L5382" target="_blank" rel="noopener noreferrer">bs_srcserver:5377-5382</a></td>
+</tr>
+<tr>
+<td>Внешние репозитории</td>
+<td>из OBS</td>
+<td>HTTP(S): метаданные заранее, пакет – когда понадобился</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dodup#L446-L485" target="_blank" rel="noopener noreferrer">bs_dodup:446-485</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L128-L184" target="_blank" rel="noopener noreferrer">bs_repserver:128-184</a></td>
+</tr>
+<tr>
+<td>Служба подписи <code>signd</code></td>
+<td>из OBS</td>
+<td>через программу <code>sign</code></td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_signer#L440-L477" target="_blank" rel="noopener noreferrer">bs_signer:440-477</a></td>
+</tr>
+<tr>
+<td>Зеркала</td>
+<td>из OBS</td>
+<td>rsync или свой сценарий</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_publish#L1427-L1498" target="_blank" rel="noopener noreferrer">bs_publish:1427-1498</a></td>
+</tr>
+<tr>
+<td>Реестр контейнеров</td>
+<td>из OBS</td>
+<td>Registry API v2</td>
+<td>обе</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSPublisher/Container.pm#L348-L388" target="_blank" rel="noopener noreferrer">Container.pm:348-388</a></td>
+</tr>
+<tr>
+<td>cosign, Rekor (подписи контейнеров и журнал прозрачности)</td>
+<td>из OBS</td>
+<td>реестр и HTTPS</td>
+<td>только 2.11</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_regpush#L407-L531" target="_blank" rel="noopener noreferrer">2.11: bs_regpush:407-531</a></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Готового модуля для Jenkins, Svace или Buildography в коде обеих версий нет: поиск по этим именам в коде приложения (<code>src/api</code>: <code>app</code>, <code>config</code>, <code>lib</code>) и в <code>src/backend</code> ничего не дал. Внешняя система подключается через общие точки: запускает сборку по API или токену, узнаёт об итоге из шины или опросом, возвращает свой результат через <code>status_reports</code>, если у неё есть право менять проект.</p>
+<p>Когда сервер пакетов принял результат, он пишет в ленту одно событие: <code>BUILD_SUCCESS</code>, <code>BUILD_FAIL</code> или <code>BUILD_UNCHANGED</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2116-L2135" target="_blank" rel="noopener noreferrer">bs_repserver:2116-2135</a>. В RabbitMQ они уходят с ключами <code>&lt;пространство имён&gt;.package.build_success</code>, <code>.build_fail</code> и <code>.build_unchanged</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_success.rb#L3" target="_blank" rel="noopener noreferrer">build_success.rb:3</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_fail.rb#L5" target="_blank" rel="noopener noreferrer">build_fail.rb:5</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_unchanged.rb#L3" target="_blank" rel="noopener noreferrer">build_unchanged.rb:3</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb#L4-L5" target="_blank" rel="noopener noreferrer">rabbitmq_bus.rb:4-5</a>. События «пакет начал собираться» нет, при <code>badhost</code> тоже ничего не приходит <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2173-L2195" target="_blank" rel="noopener noreferrer">bs_repserver:2173-2195</a>.</p>
+<p><code>BUILD_SUCCESS</code> ещё не значит, что файлы готовы. Сервер отправляет его до проверки пакетов, до подписи и до того, как планировщик поставит <code>succeeded</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2315-L2402" target="_blank" rel="noopener noreferrer">bs_repserver:2315-2402</a>; в 2.11 порядок тот же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver#L2552-L2613" target="_blank" rel="noopener noreferrer">2.11: bs_repserver:2552-2613</a>. Доставку шина не гарантирует. В RabbitMQ событие попадает ещё позже, когда приложение прочитает ленту, и к этому моменту подпись может быть и не начата, и уже закончена <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/update_notification_events.rb#L8-L20" target="_blank" rel="noopener noreferrer">update_notification_events.rb:8-20</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/base.rb#L76-L80" target="_blank" rel="noopener noreferrer">base.rb:76-80</a>. Поэтому после события состояние нужно перечитывать через API (<a href="https://obs.pikov.expert/#mechanisms">атлас, «Механизмы»</a>). В 2.11 события скрытых проектов в шину и в письма не попадают <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/models/event/base.rb#L282-L286" target="_blank" rel="noopener noreferrer">2.11: base.rb:282-286</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/send_event_emails_job.rb#L22-L27" target="_blank" rel="noopener noreferrer">2.11: send_event_emails_job.rb:22-27</a>, для них остаётся опрос API.</p><h2 id="источники">Источники</h2><h3>Код OBS 2.10.34</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/services/webhooks_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/services/webhooks_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/trigger_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/trigger_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/jobs/send_event_emails_job.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/jobs/send_event_emails_job.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/base.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/base.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_fail.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_fail.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_success.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_success.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_unchanged.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/event/build_unchanged.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/issue_tracker.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/issue_tracker.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/token/service.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/token/service.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/update_notification_events.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/update_notification_events.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/user.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/user.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/authenticator.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/authenticator.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSPublisher/Container.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSPublisher/Container.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSSrcServer/Remote.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSSrcServer/Remote.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dodup" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dodup</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_publish" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_publish</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_signer" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_signer</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver</a></li></ul><h3>Код OBS, ветка разработки 2.11 (коммит 82caec9)</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/report_to_scm_job.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/report_to_scm_job.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/send_event_emails_job.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/send_event_emails_job.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/models/event/base.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/models/event/base.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/services/trigger_controller_service/token_extractor.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/services/trigger_controller_service/token_extractor.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_regpush" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_regpush</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver</a></li></ul><nav class="readnext" aria-label="Соседние главы"><a href="03-build.html"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span><small>Предыдущая глава</small>Порядок сборки</span></a><a href="05-monitoring.html"><span><small>Следующая глава</small>Наблюдаемость и точки подключения</span><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav></article></div></main>
+<footer><div class="wrap foot"><span class="by">Виталий Пиков · <a class="brand-back" href="https://pikov.expert/">Все материалы автора</a></span><span>Функциональная архитектура OBS · OBS 2.10.34 и ветка 2.11  /  2026-12-22</span><details class="lic"><summary>Лицензия шрифта</summary><p>Шрифт Golos Text: Copyright 2019 The Golos Text Project Authors (<a href="https://github.com/googlefonts/golos-text" target="_blank" rel="noopener noreferrer">https://github.com/googlefonts/golos-text</a>), SIL Open Font License 1.1. Текст лицензии: <a href="../code/OFL.txt">OFL.txt</a>.</p></details></div></footer>
+<script>
+(function(){
+var html=document.documentElement,$=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var tag=$('[data-theme-switch]');
+function syncTheme(){var d=html.dataset.theme==='dark';tag.setAttribute('aria-pressed',String(d));tag.title=d?'Включить светлую тему':'Включить тёмную тему';tag.setAttribute('aria-label',tag.title);tag.firstChild.textContent=d?'\u2600':'\u263E'}
+syncTheme();
+tag.addEventListener('click',function(){html.dataset.theme=html.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('obs-theme',JSON.stringify({v:html.dataset.theme,until:obsUntil()}))}catch(e){}syncTheme()});
+var pane=$('.navpane'),shade=$('.shade'),back=null;
+if(pane){
+ var drawer=function(open){document.body.classList.toggle('drawer',open);shade.hidden=!open;if(open){back=document.activeElement;var a=$('a[aria-current]',pane)||$('a',pane);if(a)a.focus({preventScroll:true});a&&a.scrollIntoView({block:'center'})}else if(back){back.focus({preventScroll:true});back=null}};
+ $$('[data-drawer]').forEach(function(b){b.addEventListener('click',function(){drawer(true)})});
+ $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){drawer(false)})});
+ shade.addEventListener('click',function(){drawer(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('drawer'))drawer(false)});
+ $$('a',pane).forEach(function(a){a.addEventListener('click',function(){if(document.body.classList.contains('drawer')){back=null;drawer(false)}})});
+ var links=$$('.sec a',pane),heads=links.map(function(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)))}),cur=$('.topicbar .current'),start=cur?cur.textContent:'',tick=false,last=-2;
+ var spy=function(){tick=false;var top=(parseInt(getComputedStyle(html).getPropertyValue('--nav'))||74)+60,k=-1;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<top)k=i;else break}
+  if(k!==last){last=k;links.forEach(function(a,i){a.classList.toggle('on',i===k)});if(cur)cur.textContent=k<0?start:links[k].textContent;
+   if(k>=0&&!document.body.classList.contains('drawer')){var l=links[k];if(l.offsetTop<pane.scrollTop+40||l.offsetTop>pane.scrollTop+pane.clientHeight-60)pane.scrollTop=l.offsetTop-pane.clientHeight/2}}};
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy)}},{passive:true});spy();
+}
+})();
+</script>
+</body></html>

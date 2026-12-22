@@ -6,6 +6,11 @@ from html import escape as E
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'_src'
 domain='https://mossecos-lessons.pikov.expert/'
+# Тема по времени суток: с 20:00 до 07:00 тёмная, днём светлая. Выбор кнопкой
+# хранится в localStorage до ближайшей смены дня и ночи (07:00 или 20:00).
+# Скрипт стоит в head до стилей, чтобы страница не мигала другой темой. Выбор в памяти
+# (mem) нужен, только если localStorage недоступен; иначе источник - localStorage.
+THEME="(function(){var K='ms-lesson-theme',r=document.documentElement;r.classList.add('js');function night(){var h=new Date().getHours();return h>=20||h<7}function until(){var d=new Date(),h=d.getHours();if(h>=20){d.setDate(d.getDate()+1);d.setHours(7,0,0,0)}else if(h<7)d.setHours(7,0,0,0);else d.setHours(20,0,0,0);return d.getTime()}var mem=null;function chosen(){if(mem&&mem.u>Date.now())return mem.t;try{var c=JSON.parse(localStorage.getItem(K)||'null');if(c&&(c.t==='dark'||c.t==='light')&&c.u>Date.now())return c.t}catch(e){}return null}try{localStorage.removeItem('ms-lesson-mode')}catch(e){}window.msTheme={paint:function(){r.dataset.mode=chosen()||(night()?'dark':'light')},flip:function(){var c={t:r.dataset.mode==='dark'?'light':'dark',u:until()};try{localStorage.setItem(K,JSON.stringify(c));mem=null}catch(e){mem=c}this.paint()}};window.msTheme.paint()})();"
 def load(f):return json.loads((SRC/f).read_bytes())
 def text(f):return (SRC/f).read_text('utf-8')
 def out(path,data):
@@ -84,7 +89,7 @@ def page(name,body):
 <link rel="canonical" href="{canonical}">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/golos.ttf" as="font" type="font/ttf" crossorigin>
-<script>try{{let m=localStorage.getItem('ms-lesson-mode');if(m==='dark'||m==='light')document.documentElement.dataset.mode=m}}catch{{}}document.documentElement.classList.add('js')</script>
+<script>{THEME}</script>
 {css}
 <script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script>
 {scripts}
@@ -369,13 +374,13 @@ def lecture(num):
   cid=s['chapter'];i=s['id'];label=E(s['section']);mini=f'{cid:02}';end=next((x['id']-1 for x in ch if x['chapter']==cid+1),len(ss))
   options+=f'<option value="{i}">{mini} · {label}</option>'
   jump=f'<button class="textlink" type="button" data-goto="{i}">Слайды {i}–{end} {icon("next")}</button>'
-  at=f'<!-- film-link --><button type="button" class="seek" data-at="{cues[i-1]}">{icon("play")} {timecode(cues[i-1])}</button><!-- /film-link -->' if cues else ''
+  at=f'<!-- film-link --><button type="button" class="seek" data-at="{cues[i-1]}" aria-label="Смотреть видео с {timecode(cues[i-1])}, слайд {i}">{icon("play")} {timecode(cues[i-1])}</button><!-- /film-link -->' if cues else ''
   jumps+=f'<article class="part-row"><b>{mini}</b><h3>{label}</h3>{at}{jump}<a href="#chapter-{cid}">Текст</a></article>'
   links+=f'<a href="#chapter-{cid}">{mini}. {label}</a>'
   notes+=f'<section class="chapter-body" id="chapter-{cid}"><div class="eyebrow">Глава {mini}</div><h2>{label}</h2>'
   for x in ss[i-1:end]:
    nid=x['id']
-   watch=f'<!-- film-link --><button class="textlink" type="button" data-at="{cues[nid-1]}">{icon("play")} {timecode(cues[nid-1])}</button><!-- /film-link -->' if cues else ''
+   watch=f'<!-- film-link --><button class="textlink" type="button" data-at="{cues[nid-1]}" aria-label="Смотреть видео с {timecode(cues[nid-1])}, слайд {nid}">{icon("play")} {timecode(cues[nid-1])}</button><!-- /film-link -->' if cues else ''
    body=' '.join(E(para) for para in x['paragraphs'])
    pic=fig(x['visual'][0],x['visual'][1]+'. '+x['visual'][2]) if x['kind']=='shot' and (ROOT/('assets/screens/'+x['visual'][0]+'.png')).is_file() else ''
    if x['kind']=='code':pic='<pre><code>'+E('\n'.join(x['visual'][1:]))+'</code></pre>'

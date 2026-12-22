@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Наблюдаемость и точки подключения · функциональная архитектура OBS</title><meta name="description" content="Что видно в интерфейсе, чего в нём нет и где к сборке можно подключить свою проверку, обёртку или внешнюю систему."><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNyIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM4IDM4IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZD0iTTIgMjVsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNmYTQwNjgiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTIpIi8+PHBhdGggZD0iTTIgMTZsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNjMmJiZjAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTEpIi8+PHBhdGggZD0iTTIgMTBMMTkgMWwxNyA5LTE3IDl6IiBmaWxsPSIjNjM1OTg0Ii8+PHBhdGggZD0iTTEzIDEwbDYtMyA2IDMtNiAzeiIgZmlsbD0iIzI0MjAzYyIvPjwvc3ZnPg==">
+<script>document.documentElement.classList.add("js");window.obsUntil=function(){var d=new Date(),n=new Date(d.getTime()),h=d.getHours();if(h<7)n.setHours(7,0,0,0);else if(h<20)n.setHours(20,0,0,0);else{n.setDate(n.getDate()+1);n.setHours(7,0,0,0)}return n.getTime()};(function(){var h=new Date().getHours(),t=(h>=20||h<7)?"dark":"light";try{var s=JSON.parse(localStorage.getItem("obs-theme")||"null");if(s&&s.until>Date.now()&&(s.v==="dark"||s.v==="light"))t=s.v}catch(e){}document.documentElement.dataset.theme=t})();</script><link rel="stylesheet" href="../code/code.css"><link rel="canonical" href="https://obs.pikov.expert/arch/05-monitoring.html"><meta property="og:type" content="article"><meta property="og:locale" content="ru_RU"><meta property="og:title" content="Наблюдаемость и точки подключения · функциональная архитектура OBS · Виталий Пиков"><meta property="og:description" content="Что видно в интерфейсе, чего в нём нет и где к сборке можно подключить свою проверку, обёртку или внешнюю систему."><meta property="og:image" content="https://obs.pikov.expert/cover.png"><meta property="og:url" content="https://obs.pikov.expert/arch/05-monitoring.html"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Наблюдаемость и точки подключения", "name": "Наблюдаемость и точки подключения · функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/05-monitoring.html", "description": "Что видно в интерфейсе, чего в нём нет и где к сборке можно подключить свою проверку, обёртку или внешнюю систему.", "inLanguage": "ru", "image": "https://obs.pikov.expert/cover.png", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Виталий Александрович Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "CreativeWork", "name": "Функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/"}}</script><script>if(location.protocol==='https:'&&location.hostname==='obs.pikov.expert'){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,accurateTrackBounce:true});}</script><style>.arch figure{margin:22px 0 10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow:hidden}.arch figure a{display:block}.arch figure img{display:block;width:100%;height:auto}.arch figure+p.note{margin-top:0}.arch .srclist li{overflow-wrap:anywhere;font-size:14.5px;margin-bottom:5px}.arch .srclist a{overflow-wrap:anywhere}.arch h2 code,.arch h3 code{font-size:.82em}.arch td a{overflow-wrap:anywhere}@media print{.arch figure{break-inside:avoid}}</style></head>
+<body class="codepage arch">
+<a class="skip" href="#text">Перейти к тексту главы</a>
+<header><div class="wrap headcore"><a href="index.html" class="brand"><svg width="37" height="36" viewBox="0 0 38 38" aria-hidden="true"><path d="M2 25l17 9 17-9v5l-17 9-17-9z" fill="#fa4068" transform="translate(0,-2)"/><path d="M2 16l17 9 17-9v5l-17 9-17-9z" fill="#c2bbf0" transform="translate(0,-1)"/><path d="M2 10L19 1l17 9-17 9z" fill="#fff"/><path d="M13 10l6-3 6 3-6 3z" fill="#24203c"/></svg><b>Open Build Service</b><span>функциональная архитектура</span></a><nav class="topnav" aria-label="Основные ссылки"><a href="index.html">Главы</a><a href="../">Атлас OBS 2.10.34</a><a href="../code/">Разбор кода</a></nav><div class="tools"><button type="button" class="iconBtn themeBtn" aria-label="Включить тёмную тему" title="Включить тёмную тему" data-theme-switch><span aria-hidden="true">☾</span></button><button type="button" class="iconBtn mobileMenu" aria-label="Содержание" title="Содержание" data-drawer><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+<div class="topicbar"><span class="current">Наблюдаемость и точки подключения</span><button type="button" class="plain" data-drawer>Содержание</button></div>
+<main class="wrap layout"><aside class="navpane" aria-label="Содержание"><div class="sidehead"><span class="toclabel">Главы</span><button type="button" class="iconBtn closeMenu" aria-label="Закрыть" title="Закрыть" data-close style="margin-left:auto"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><nav class="parts" aria-label="Главы раздела"><a href="index.html"><span>00</span>О разделе</a><a href="01-components.html"><span>01</span>Технологии и состав</a><a href="02-isolation.html"><span>02</span>Изоляция сборки</a><a href="03-build.html"><span>03</span>Порядок сборки</a><a href="04-links.html"><span>04</span>Внешние связи</a><a href="05-monitoring.html" aria-current="page"><span>05</span>Наблюдаемость и точки подключения</a><a href="06-capture.html"><span>06</span>Перехват процесса сборки</a><a href="07-scenarios.html"><span>07</span>Сценарии применения в закрытом контуре</a></nav><div class="toclabel">В этой главе</div><nav class="parts sec" aria-label="Разделы главы"><a href="#данные-в-интерфейсе" class="l2">Данные в интерфейсе</a><a href="#ограничения-штатного-мониторинга" class="l2">Ограничения штатного мониторинга</a><a href="#точки-подключения" class="l2">Точки подключения</a><a href="#выводы-по-коду" class="l2">Выводы по коду</a><a href="#ограничения-по-опытам-на-учебном-стенде" class="l2">Ограничения по опытам на учебном стенде</a><a href="#что-меняет-выбор-версии" class="l2">Что меняет выбор версии</a><a href="#источники" class="l2">Источники</a></nav><div class="toolnav"><a href="../"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Атлас OBS 2.10.34</a><a href="../code/"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Разбор кода OBS</a></div></aside><div class="shade" hidden></div><div class="papers"><article class="live chapter" id="text"><div class="micro upper">Глава 05 <i></i> Функциональная архитектура</div><h1>Наблюдаемость и точки подключения</h1><figure><a href="scheme-6.svg" title="Открыть схему отдельно"><img src="scheme-6.svg" alt="Данные о сборке в интерфейсе и возможные точки подключения" loading="lazy"></a></figure><p class="note">Схема 6. Откуда интерфейс берёт данные и какие есть точки подключения. Красным отмечены возможные точки: перехват сборки, проверка узла, внешний анализ. Стрелки здесь показывают движение данных. <a href="scheme-6.svg" target="_blank" rel="noopener">Открыть схему крупно</a></p>
+<h2 id="данные-в-интерфейсе">Данные в интерфейсе</h2>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Где в интерфейсе</th>
+<th>Откуда данные</th>
+<th>Обновление</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Демоны backend: running, booting, dead</td>
+<td><code>/monitor</code>, блок «Server Status»</td>
+<td>сервер пакетов проверяет блокировки <code>run/*.lock</code>, сервер исходников добавляет свои службы</td>
+<td>при открытии страницы</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L1900-L1963" target="_blank" rel="noopener noreferrer">bs_repserver:1900-1963</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L4447-L4491" target="_blank" rel="noopener noreferrer">bs_srcserver:4447-4491</a></td>
+</tr>
+<tr>
+<td>Узлы и что на них собирается</td>
+<td><code>/monitor</code>, список узлов</td>
+<td>каталог <code>workers</code> и файлы заданий</td>
+<td>раз в 100 с</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L1828-L1883" target="_blank" rel="noopener noreferrer">bs_repserver:1828-1883</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_workers_table.html.haml#L38-L42" target="_blank" rel="noopener noreferrer">_workers_table.html.haml:38-42</a></td>
+</tr>
+<tr>
+<td>Очереди и графики за период</td>
+<td><code>/monitor</code></td>
+<td>сводка планировщика, история в SQL</td>
+<td>раз в 80 с, история кэшируется</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/worker_status.rb#L25-L72" target="_blank" rel="noopener noreferrer">worker_status.rb:25-72</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/assets/javascripts/webui2/monitor.js#L12-L13" target="_blank" rel="noopener noreferrer">monitor.js:12-13</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/monitor_controller.rb#L97-L107" target="_blank" rel="noopener noreferrer">monitor_controller.rb:97-107</a></td>
+</tr>
+<tr>
+<td>Состояние пакета</td>
+<td>страницы пакета и проекта</td>
+<td>запрос <code>_result</code> к backend</td>
+<td>при открытии</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/project_controller.rb#L553-L557" target="_blank" rel="noopener noreferrer">project_controller.rb:553-557</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_result/for_package.rb#L57-L60" target="_blank" rel="noopener noreferrer">for_package.rb:57-60</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/backend/api/build_results/status.rb#L40-L47" target="_blank" rel="noopener noreferrer">status.rb:40-47</a></td>
+</tr>
+<tr>
+<td>Журнал идущей сборки</td>
+<td>«Live Build Log»</td>
+<td>по цепочке от узла, запрос <code>/logfile</code>, до 64 КиБ за раз</td>
+<td>через 2 с после прошлой порции</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/package_controller.rb#L856-L872" target="_blank" rel="noopener noreferrer">package_controller.rb:856-872</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/package/update_build_log.js.haml#L10-L14" target="_blank" rel="noopener noreferrer">update_build_log.js.haml:10-14</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L1243-L1260" target="_blank" rel="noopener noreferrer">bs_repserver:1243-1260</a></td>
+</tr>
+<tr>
+<td>Узел, прошедшее время и его доля от прошлой успешной сборки</td>
+<td>«Live Build Log»</td>
+<td>запрос <code>_jobstatus</code>; доля – оценка по времени, этапа сборки она не показывает</td>
+<td>при открытии</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/package_controller.rb#L798-L812" target="_blank" rel="noopener noreferrer">package_controller.rb:798-812</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/package/_job_status.html.haml#L6-L11" target="_blank" rel="noopener noreferrer">_job_status.html.haml:6-11</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L1213-L1231" target="_blank" rel="noopener noreferrer">bs_repserver:1213-1231</a></td>
+</tr>
+<tr>
+<td>Причина пересборки</td>
+<td>«Build Reason»</td>
+<td>файл <code>reason</code> от планировщика</td>
+<td>при постановке задания</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L1164-L1170" target="_blank" rel="noopener noreferrer">bs_repserver:1164-1170</a></td>
+</tr>
+<tr>
+<td>История заданий: причина, итог, узел, длительность</td>
+<td>«Job History»</td>
+<td>журнал заданий</td>
+<td>после задания</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm#L942-L957" target="_blank" rel="noopener noreferrer">BSXML.pm:942-957</a></td>
+</tr>
+<tr>
+<td>Время этапов, пик диска и памяти</td>
+<td>«Statistics»</td>
+<td>файл <code>_statistics</code> последней успешной сборки</td>
+<td>после успешной сборки</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3211-L3247" target="_blank" rel="noopener noreferrer">bs_worker:3211-3247</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_statistic/for_package.rb#L48-L52" target="_blank" rel="noopener noreferrer">for_package.rb:48-52</a></td>
+</tr>
+<tr>
+<td>Результаты rpmlint</td>
+<td>вкладка пакета</td>
+<td>файл <code>rpmlint.log</code>; если rpmlint оборвал сборку, его вывод есть только в журнале</td>
+<td>после успешной сборки</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/package_controller.rb#L959-L997" target="_blank" rel="noopener noreferrer">package_controller.rb:959-997</a>, <a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-recipe-spec#L200-L221" target="_blank" rel="noopener noreferrer">build: build-recipe-spec:200-221</a></td>
+</tr>
+<tr>
+<td>Состав среды сборки</td>
+<td>файл <code>_buildenv</code> в списке файлов, отдельной страницы нет</td>
+<td>пишет узел; для образов KIWI в 2.10.34 не создаётся, в 2.11 создаётся, кроме вида product; если среда задана таким же файлом в исходниках, в 2.10.34 списка пакетов в нём нет</td>
+<td>после успешной сборки</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L2930-L2944" target="_blank" rel="noopener noreferrer">bs_worker:2930-2944</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_worker#L3958-L3960" target="_blank" rel="noopener noreferrer">2.11: bs_worker:3958-3960</a></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Состояние демонов и узлов приходит одним документом XML <code>/build/_workerstatus</code>, его можно получить и через API <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/routes.rb#L482-L483" target="_blank" rel="noopener noreferrer">routes.rb:482-483</a>. Сервер пакетов собирает его основу, сервер исходников дополняет <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L4523-L4532" target="_blank" rel="noopener noreferrer">bs_srcserver:4523-4532</a>. Приложение кладёт снимок в кэш раз в 30 секунд <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb#L21-L24" target="_blank" rel="noopener noreferrer">clock.rb:21-24</a>, а страница обновляется реже, как указано в таблице. Полоса хода у узла на мониторе не показывает реальный прогресс: она доходит до конца за четыре часа, и страница сама об этом предупреждает <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_workers_table.html.haml#L12-L19" target="_blank" rel="noopener noreferrer">_workers_table.html.haml:12-19</a>.</p>
+<p>В 2.11 цифры этапов накапливаются ещё и по истории сборок, в том числе после «не изменилось» <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/BSSched/BuildJob.pm#L598-L600" target="_blank" rel="noopener noreferrer">2.11: BuildJob.pm:598-600</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/BSSched/BuildJob.pm#L847-L854" target="_blank" rel="noopener noreferrer">2.11: BuildJob.pm:847-854</a>. Страница «Statistics» их не показывает, они доступны запросом <code>_buildstats</code> <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver#L1253-L1258" target="_blank" rel="noopener noreferrer">2.11: bs_repserver:1253-1258</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver#L4724" target="_blank" rel="noopener noreferrer">2.11: bs_repserver:4724</a>.</p>
+<p>Набор данных зависит от прав. Если проект пользователю недоступен, монитор и API вместо его имени и имени пакета отдают «---» <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/worker_status.rb#L2-L23" target="_blank" rel="noopener noreferrer">worker_status.rb:2-23</a>. Файлы сборки через API закрывает запрет <code>binarydownload</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/build/file_controller.rb#L67-L79" target="_blank" rel="noopener noreferrer">file_controller.rb:67-79</a>. Журнал через API закрывает и он, и запрет на доступ к исходникам пакета <code>sourceaccess</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/build_controller.rb#L130-L141" target="_blank" rel="noopener noreferrer">build_controller.rb:130-141</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/package.rb#L197" target="_blank" rel="noopener noreferrer">package.rb:197</a>. «Live Build Log» из этих двух запретов проверяет только <code>sourceaccess</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/package_controller.rb#L1108-L1129" target="_blank" rel="noopener noreferrer">package_controller.rb:1108-1129</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/package.rb#L300-L305" target="_blank" rel="noopener noreferrer">package.rb:300-305</a>. На администраторов и пользователей с правом <code>download_binaries</code> запрет <code>binarydownload</code> не действует <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/user.rb#L559-L571" target="_blank" rel="noopener noreferrer">user.rb:559-571</a>. Поэтому одного <code>binarydownload</code> мало: то, что обёртка перехвата напишет в журнал, останется видно в «Live Build Log».</p>
+<h2 id="ограничения-штатного-мониторинга">Ограничения штатного мониторинга</h2>
+<p>В интерфейсе нет:</p>
+<ul>
+<li>Процессов, команд и файлов внутри <code>rpmbuild</code> и KIWI. Таких данных нет ни в запросах узла <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3703-L3713" target="_blank" rel="noopener noreferrer">bs_worker:3703-3713</a>, ни в схемах результата.</li>
+<li>Текущего этапа сборки отдельным полем. В описании состояния задания есть код, время, узел и номер попытки, этапа нет <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm#L613-L631" target="_blank" rel="noopener noreferrer">BSXML.pm:613-631</a>. Понять его можно только по тексту журнала.</li>
+<li>Текущей загрузки ВМ: пики памяти и диска приходят после сборки.</li>
+<li>Текущей операции демона. Состояние running у большинства демонов означает, что процесс держит блокировку файла. У <code>bs_service</code> это ответ на запрос <code>/serverstatus</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L4475-L4491" target="_blank" rel="noopener noreferrer">bs_srcserver:4475-4491</a>, а серверы исходников и пакетов сообщают о себе сами. Какой пакет сейчас подписывается, видно косвенно, по состоянию <code>signing</code>.</li>
+<li>Служб самого frontend: Delayed Job, Clockwork, Sphinx, memcached и база в блок «Server Status» не входят.</li>
+<li>Журналов демонов: они остаются файлами на сервере <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/systemd/obsdispatcher.service#L8" target="_blank" rel="noopener noreferrer">obsdispatcher.service:8</a>.</li>
+</ul>
+<p>Часть сведений о демонах в backend уже есть, но до интерфейса не доходит. Маршрут <code>/serverstatus</code> у HTTP-демонов отдаёт список запросов, которые выполняются прямо сейчас <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L6761-L6762" target="_blank" rel="noopener noreferrer">bs_srcserver:6761-6762</a>. Это обращения к демону, а не сборки, и веб-страницы для них нет.</p>
+<p>Если в настройках указан сервер Redis, туда попадает текущее состояние заданий: на каком узле идёт сборка, ждёт ли она подписи, закончена ли <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch#L360-L365" target="_blank" rel="noopener noreferrer">bs_dispatch:360-365</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2397" target="_blank" rel="noopener noreferrer">bs_repserver:2397</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis#L130-L138" target="_blank" rel="noopener noreferrer">bs_redis:130-138</a>. Эти данные обновляются и удаляются по ходу работы. Процессов внутри ВМ нет и там.</p>
+<h2 id="точки-подключения">Точки подключения</h2>
+<p>В таблице – места, где к сборке можно подключить свою проверку, обёртку или внешнюю систему, и ограничения каждого.</p>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Точка</th>
+<th>Что даёт</th>
+<th>Ограничение</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Support:</code> или <code>Required:</code> в настройке проекта (prjconf)</td>
+<td>добавляет свой пакет-обёртку в среду сборок проекта, рецепты не меняются</td>
+<td>пакет может не попасть в среду: spec исключил его строкой <code>#!BuildIgnore</code>; он сам собирается из этого исходника; в исходниках лежит <code>_buildenv</code> с готовым составом среды, и тогда действует этот состав. Для образов среда считается отдельно</td>
+<td><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L539-L556" target="_blank" rel="noopener noreferrer">build: Build.pm:539-556</a>, <a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L585-L609" target="_blank" rel="noopener noreferrer">build: Build.pm:585-609</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L2562-L2574" target="_blank" rel="noopener noreferrer">bs_worker:2562-2574</a>, <a href="https://obs.pikov.expert/#mechanisms">атлас, «Механизмы»</a></td>
+</tr>
+<tr>
+<td><code>Substitute:</code> в настройке проекта</td>
+<td>подмена пакета, на стенде так подменён KIWI</td>
+<td>меняет зависимости; команду должен подменить сам пакет</td>
+<td><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm#L422-L441" target="_blank" rel="noopener noreferrer">build: Build.pm:422-441</a></td>
+</tr>
+<tr>
+<td><code>$extraconfig</code> в настройке сервера</td>
+<td>те же строки на уровне сервера, для проектов по шаблону имени</td>
+<td>задаёт администратор backend</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L2284-L2287" target="_blank" rel="noopener noreferrer">bs_srcserver:2284-2287</a></td>
+</tr>
+<tr>
+<td>Вызов <code>rpmbuild</code> в среде</td>
+<td>один запуск охватывает все секции рецепта</td>
+<td>установка среды и проверки после сборки остаются снаружи</td>
+<td><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-recipe-spec#L154-L164" target="_blank" rel="noopener noreferrer">build: build-recipe-spec:154-164</a></td>
+</tr>
+<tr>
+<td>Секция <code>%build</code> рецепта</td>
+<td>перехват одного вызова <code>make</code></td>
+<td>правка каждого рецепта</td>
+<td>опыт на стенде</td>
+</tr>
+<tr>
+<td><code>/usr/lib/build/checks/*</code></td>
+<td>проверка после сборки, ненулевой код даёт отказ</td>
+<td>видит готовые RPM, а не процесс; без RPM не запускается</td>
+<td><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build#L1421-L1435" target="_blank" rel="noopener noreferrer">build: build:1421-1435</a></td>
+</tr>
+<tr>
+<td>Каталог <code>OTHER</code></td>
+<td>обычные файлы из него приходят на сервер и видны в списке файлов сборки</td>
+<td>как правило, только при успехе; вложенные каталоги не передаются; файл может попасть и в опубликованный репозиторий</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3868-L3894" target="_blank" rel="noopener noreferrer">bs_worker:3868-3894</a></td>
+</tr>
+<tr>
+<td>Вывод в консоль</td>
+<td>строки сразу попадают в «Live Build Log»</td>
+<td>текст без структуры; когда журнал превысит предел (по умолчанию 500 МБ), сборка прерывается</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L116-L117" target="_blank" rel="noopener noreferrer">bs_worker:116-117</a></td>
+</tr>
+<tr>
+<td><code>workerhostcheck</code> на узле</td>
+<td>своя программа на узле: до сборки получает задание и путь к корню, после – задание, предварительный итог и журнал</td>
+<td>работает вне ВМ; отказ после сборки обычно даёт <code>badhost</code>, а не <code>failed</code></td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3514-L3523" target="_blank" rel="noopener noreferrer">bs_worker:3514-3523</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3841-L3848" target="_blank" rel="noopener noreferrer">bs_worker:3841-3848</a></td>
+</tr>
+<tr>
+<td><code>OBS_VM_CUSTOM_OPTION</code></td>
+<td>дополнительные параметры QEMU: устройства, каналы</td>
+<td>действует на все сборки узла, которые идут через обработчик KVM/QEMU; к Xen не относится; на стенде не проверялось</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/sysconfig.obs-server#L290-L297" target="_blank" rel="noopener noreferrer">sysconfig.obs-server:290-297</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/obsworker#L105-L107" target="_blank" rel="noopener noreferrer">obsworker:105-107</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3106" target="_blank" rel="noopener noreferrer">bs_worker:3106</a>, <a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-kvm#L266-L268" target="_blank" rel="noopener noreferrer">build: build-vm-kvm:266-268</a>, <a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-qemu#L26-L32" target="_blank" rel="noopener noreferrer">build: build-vm-qemu:26-32</a>, <a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-xen#L79-L92" target="_blank" rel="noopener noreferrer">build: build-vm-xen:79-92</a></td>
+</tr>
+<tr>
+<td>Очередь между приёмом результата и подписью</td>
+<td>место для своей проверки до попадания в репозиторий</td>
+<td>готового хука нет, нужен код</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2300-L2402" target="_blank" rel="noopener noreferrer">bs_repserver:2300-2402</a></td>
+</tr>
+<tr>
+<td>Список <code>daemon</code> в <code>_workerstatus</code></td>
+<td>интерфейс рисует каждый элемент списка</td>
+<td>сам список собирает код backend</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_lights.html.haml#L7-L11" target="_blank" rel="noopener noreferrer">_lights.html.haml:7-11</a></td>
+</tr>
+<tr>
+<td>Файл <code>_statistics</code></td>
+<td>готовая страница с цифрами о сборке</td>
+<td>схема закрытая: новое поле требует правки <code>BSXML.pm</code>, <code>bs_worker</code>, модели Rails и шаблона</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm#L1772-L1806" target="_blank" rel="noopener noreferrer">BSXML.pm:1772-1806</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_statistic/for_package.rb#L14-L44" target="_blank" rel="noopener noreferrer">for_package.rb:14-44</a></td>
+</tr>
+<tr>
+<td><code>status_reports</code></td>
+<td>внешняя система возвращает состояние, ссылку и описание</td>
+<td>объект – запрос на изменение, репозиторий или одна его архитектура, не пакет; нужно право менять связанные проекты; в интерфейсе видно только на страницах staging (проверка изменений перед приёмом)</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/status/report.rb#L23-L48" target="_blank" rel="noopener noreferrer">report.rb:23-48</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/policies/status/report_policy.rb#L6-L13" target="_blank" rel="noopener noreferrer">report_policy.rb:6-13</a></td>
+</tr>
+<tr>
+<td>RabbitMQ</td>
+<td>внешний сервис узнаёт об итоге сборки</td>
+<td>только после того, как узел сдал результат; файлы к этому моменту могут быть ещё не готовы</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb#L4-L24" target="_blank" rel="noopener noreferrer">rabbitmq_bus.rb:4-24</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2315" target="_blank" rel="noopener noreferrer">bs_repserver:2315</a></td>
+</tr>
+<tr>
+<td><code>GET /build/&lt;проект&gt;/_result?oldstate=&lt;прошлое state&gt;</code></td>
+<td>запрос ждёт, пока состояние сборок в проекте изменится, частый опрос не нужен</td>
+<td>не работает для проектов с другого сервера OBS; что происходит внутри ВМ, не показывает</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/routes.rb#L498" target="_blank" rel="noopener noreferrer">routes.rb:498</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L3831-L3856" target="_blank" rel="noopener noreferrer">bs_srcserver:3831-3856</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2848-L2855" target="_blank" rel="noopener noreferrer">bs_repserver:2848-2855</a></td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>текущие состояния заданий без опроса backend</td>
+<td>нужен свой сервер Redis; готовой страницы нет</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis#L92-L138" target="_blank" rel="noopener noreferrer">bs_redis:92-138</a></td>
+</tr>
+</tbody>
+</table></div></div>
+<h2 id="выводы-по-коду">Выводы по коду</h2>
+<p>Ход перехвата во время сборки без доработок можно показать только текстом в журнале: в штатной конфигурации другого канала из работающей ВМ нет. С результатом проще: файл из <code>OTHER</code> после успешной сборки доходит до сервера, но готовой страницы для него в OBS нет.</p>
+<p>При неудачной сборке архив перехвата пропадает: на сервер уходят только журнал и, если он создан, <code>meta</code>. То же при исходе «не изменилось» <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3912-L3960" target="_blank" rel="noopener noreferrer">bs_worker:3912-3960</a>; в 2.11 к ним добавляются <code>_statistics</code> и иногда кэш компилятора, но не посторонний архив <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_worker#L5168-L5175" target="_blank" rel="noopener noreferrer">2.11: bs_worker:5168-5175</a>. В списке файлов пакета при этом остаётся архив прошлой успешной сборки, и его легко принять за новый. Поэтому внешней системе нужно сверять, от какой сборки файл.</p>
+<p>Есть редкое исключение: когда KIWI собрал образ, а подготовка дерева каталогов сорвалась, узел сообщает <code>failed</code>, но файлы всё же отправляет <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3895-L3907" target="_blank" rel="noopener noreferrer">bs_worker:3895-3907</a>, и сервер считает сборку успешной <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L2302-L2313" target="_blank" rel="noopener noreferrer">bs_repserver:2302-2313</a>.</p>
+<p>Если проверка архива сама обрывает сборку, для разбора остаётся один журнал. Одна трасса описывает одно задание, а картину по дистрибутиву нужно собирать на сервере из отдельных архивов.</p>
+<h2 id="ограничения-по-опытам-на-учебном-стенде">Ограничения по опытам на учебном стенде</h2>
+<p>Опыты проведены в декабре 2026 года на OBS 2.10.34. Подробности – в главе <a href="06-capture.html">«Перехват процесса сборки»</a>.</p>
+<ul>
+<li>Buildography запускалась в сборочной ВМ без сети и без лицензии, поэтому до трассировки дело не дошло. Как она работает в такой ВМ с лицензией, не проверялось.</li>
+<li>Svace перехватил сборку <code>nano</code> через правку рецепта: 126 единиц компиляции, лицензия для перехвата не понадобилась. Повторный запуск той же ревизии в том же проекте завершился ошибкой, причина не установлена. Анализ запускали только на тестовой программе, он остановился на проверке лицензии. Результатов анализа <code>nano</code> нет, Svacer не разворачивали.</li>
+<li>Пробная обёртка на <code>strace</code> включена через настройку проекта, рецепты не менялись. Она охватывает весь <code>rpmbuild -ba</code>, для образа есть отдельная обёртка KIWI. С журналами <code>strace</code> связаны 16 пакетов образа из 981.</li>
+<li>Состояние <code>succeeded</code> не доказывает, что перехват состоялся: на стенде задание завершалось успешно и без единой трассы. Нужна отдельная проверка архива.</li>
+</ul>
+<h2 id="что-меняет-выбор-версии">Что меняет выбор версии</h2>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Тема</th>
+<th>2.10.34</th>
+<th>2.11</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Доработка интерфейса</td>
+<td>Rails 5.2, шаблоны <code>webui2</code></td>
+<td>Rails 8.1, один набор <code>webui</code>; страницу, сделанную для одной версии, для другой придётся переделывать (вывод автора)</td>
+</tr>
+<tr>
+<td>Сеть в сборочной ВМ</td>
+<td>настройки нет</td>
+<td><code>OBS_VM_ENABLE_NET</code>, только KVM</td>
+</tr>
+<tr>
+<td>Метрики узлов, заданий и демонов</td>
+<td>история узлов и очередей в SQL</td>
+<td>то же и, если настроен RabbitMQ, отправка в него раз в 5 минут <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/worker_measurements_job.rb#L12-L64" target="_blank" rel="noopener noreferrer">2.11: worker_measurements_job.rb:12-64</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/clock.rb#L35-L38" target="_blank" rel="noopener noreferrer">2.11: clock.rb:35-38</a></td>
+</tr>
+<tr>
+<td>Связь с Git</td>
+<td>вебхук обновляет исходники</td>
+<td>workflows, статусы коммитов, исходники прямо из Git <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_service#L70-L84" target="_blank" rel="noopener noreferrer">2.11: bs_service:70-84</a></td>
+</tr>
+<tr>
+<td>Сведения о результате</td>
+<td>подпись</td>
+<td>подпись; по настройке – SLSA (происхождение сборки) <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_worker#L5132-L5146" target="_blank" rel="noopener noreferrer">2.11: bs_worker:5132-5146</a> и SBOM (состав) для образов <a href="https://github.com/openSUSE/obs-build/blob/1fe25db5f64c31878f8fc9094c009d3f8e085251/build-recipe-kiwi#L516-L528" target="_blank" rel="noopener noreferrer">2.11, build: build-recipe-kiwi:516-528</a></td>
+</tr>
+</tbody>
+</table></div></div><h2 id="источники">Источники</h2><h3>Код OBS 2.10.34</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/obsworker" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/obsworker</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/sysconfig.obs-server" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/sysconfig.obs-server</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/systemd/obsdispatcher.service" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/systemd/obsdispatcher.service</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/assets/javascripts/webui2/monitor.js" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/assets/javascripts/webui2/monitor.js</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/build/file_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/build/file_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/build_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/build_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/monitor_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/monitor_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/package_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/package_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/project_controller.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/controllers/webui/project_controller.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_result/for_package.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_result/for_package.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_statistic/for_package.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/local_build_statistic/for_package.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/package.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/package.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/status/report.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/status/report.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/user.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/user.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/worker_status.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/worker_status.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/policies/status/report_policy.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/policies/status/report_policy.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_lights.html.haml" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_lights.html.haml</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_workers_table.html.haml" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/_workers_table.html.haml</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/package/_job_status.html.haml" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/package/_job_status.html.haml</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/package/update_build_log.js.haml" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/package/update_build_log.js.haml</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/routes.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/routes.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/backend/api/build_results/status.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/backend/api/build_results/status.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/lib/rabbitmq_bus.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker</a></li></ul><h3>Код OBS, ветка разработки 2.11 (коммит 82caec9)</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/worker_measurements_job.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/app/jobs/worker_measurements_job.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/clock.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/clock.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/BSSched/BuildJob.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/BSSched/BuildJob.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_repserver</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_service" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_service</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_worker" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/backend/bs_worker</a></li></ul><h3>Код obs-build</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/obs-build/blob/1fe25db5f64c31878f8fc9094c009d3f8e085251/build-recipe-kiwi" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/1fe25db5f64c31878f8fc9094c009d3f8e085251/build-recipe-kiwi</a></li><li><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/Build.pm</a></li><li><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build</a></li><li><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-recipe-spec" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-recipe-spec</a></li><li><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-kvm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-kvm</a></li><li><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-qemu" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-qemu</a></li><li><a href="https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-xen" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/obs-build/blob/83be5905c8a3daf49f1ae8849ae6fceb56242cd3/build-vm-xen</a></li></ul><nav class="readnext" aria-label="Соседние главы"><a href="04-links.html"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span><small>Предыдущая глава</small>Внешние связи</span></a><a href="06-capture.html"><span><small>Следующая глава</small>Перехват процесса сборки</span><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav></article></div></main>
+<footer><div class="wrap foot"><span class="by">Виталий Пиков · <a class="brand-back" href="https://pikov.expert/">Все материалы автора</a></span><span>Функциональная архитектура OBS · OBS 2.10.34 и ветка 2.11  /  2026-12-22</span><details class="lic"><summary>Лицензия шрифта</summary><p>Шрифт Golos Text: Copyright 2019 The Golos Text Project Authors (<a href="https://github.com/googlefonts/golos-text" target="_blank" rel="noopener noreferrer">https://github.com/googlefonts/golos-text</a>), SIL Open Font License 1.1. Текст лицензии: <a href="../code/OFL.txt">OFL.txt</a>.</p></details></div></footer>
+<script>
+(function(){
+var html=document.documentElement,$=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var tag=$('[data-theme-switch]');
+function syncTheme(){var d=html.dataset.theme==='dark';tag.setAttribute('aria-pressed',String(d));tag.title=d?'Включить светлую тему':'Включить тёмную тему';tag.setAttribute('aria-label',tag.title);tag.firstChild.textContent=d?'\u2600':'\u263E'}
+syncTheme();
+tag.addEventListener('click',function(){html.dataset.theme=html.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('obs-theme',JSON.stringify({v:html.dataset.theme,until:obsUntil()}))}catch(e){}syncTheme()});
+var pane=$('.navpane'),shade=$('.shade'),back=null;
+if(pane){
+ var drawer=function(open){document.body.classList.toggle('drawer',open);shade.hidden=!open;if(open){back=document.activeElement;var a=$('a[aria-current]',pane)||$('a',pane);if(a)a.focus({preventScroll:true});a&&a.scrollIntoView({block:'center'})}else if(back){back.focus({preventScroll:true});back=null}};
+ $$('[data-drawer]').forEach(function(b){b.addEventListener('click',function(){drawer(true)})});
+ $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){drawer(false)})});
+ shade.addEventListener('click',function(){drawer(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('drawer'))drawer(false)});
+ $$('a',pane).forEach(function(a){a.addEventListener('click',function(){if(document.body.classList.contains('drawer')){back=null;drawer(false)}})});
+ var links=$$('.sec a',pane),heads=links.map(function(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)))}),cur=$('.topicbar .current'),start=cur?cur.textContent:'',tick=false,last=-2;
+ var spy=function(){tick=false;var top=(parseInt(getComputedStyle(html).getPropertyValue('--nav'))||74)+60,k=-1;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<top)k=i;else break}
+  if(k!==last){last=k;links.forEach(function(a,i){a.classList.toggle('on',i===k)});if(cur)cur.textContent=k<0?start:links[k].textContent;
+   if(k>=0&&!document.body.classList.contains('drawer')){var l=links[k];if(l.offsetTop<pane.scrollTop+40||l.offsetTop>pane.scrollTop+pane.clientHeight-60)pane.scrollTop=l.offsetTop-pane.clientHeight/2}}};
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy)}},{passive:true});spy();
+}
+})();
+</script>
+</body></html>
