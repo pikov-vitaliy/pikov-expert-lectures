@@ -1,0 +1,87 @@
+-- Автосервис: сквозной пример к курсовой по проектированию информационных систем
+-- https://is.pikov.expert/#example-1
+-- Имена, телефоны и номера вымышлены.
+-- Выполняйте в пустой базе. Проверено на PostgreSQL 17 и SQLite. В SQLite сначала выполните: PRAGMA foreign_keys = ON;
+-- Запрета менять цену после записи здесь нет: для него нужен триггер или права.
+
+-- 1. Таблицы
+CREATE TABLE client (
+  client_id  INTEGER PRIMARY KEY,
+  full_name  VARCHAR(120) NOT NULL,
+  phone      VARCHAR(20)  NOT NULL
+);
+CREATE TABLE car (
+  car_id       INTEGER PRIMARY KEY,
+  client_id    INTEGER      NOT NULL REFERENCES client (client_id),
+  plate_number VARCHAR(12)  NOT NULL UNIQUE,
+  model        VARCHAR(60)  NOT NULL
+);
+CREATE TABLE master (
+  master_id  INTEGER PRIMARY KEY,
+  full_name  VARCHAR(120) NOT NULL
+);
+CREATE TABLE service (
+  service_id INTEGER PRIMARY KEY,
+  name       VARCHAR(120)  NOT NULL UNIQUE,
+  price      NUMERIC(10,2) NOT NULL CHECK (price >= 0)
+);
+CREATE TABLE repair_order (
+  order_id   INTEGER PRIMARY KEY,
+  car_id     INTEGER     NOT NULL REFERENCES car (car_id),
+  order_date DATE        NOT NULL,
+  status     VARCHAR(20) DEFAULT 'принят' NOT NULL
+             CHECK (status IN ('принят', 'в работе', 'готов', 'выдан'))
+);
+CREATE TABLE order_item (
+  order_id       INTEGER NOT NULL REFERENCES repair_order (order_id),
+  service_id     INTEGER NOT NULL REFERENCES service (service_id),
+  quantity       INTEGER NOT NULL CHECK (quantity > 0),
+  price_in_order NUMERIC(10,2) NOT NULL CHECK (price_in_order >= 0),
+  master_id      INTEGER NOT NULL REFERENCES master (master_id),
+  PRIMARY KEY (order_id, service_id)
+);
+
+-- 2. Данные
+INSERT INTO client VALUES (1, 'Орлова Анна', '+7 900 000-00-01'), (2, 'Белов Пётр', '+7 900 000-00-02');
+INSERT INTO car VALUES (1, 1, 'А001АА', 'Седан'), (2, 2, 'В002ВВ', 'Универсал');
+INSERT INTO master VALUES (1, 'Громов Илья'), (2, 'Седов Олег');
+INSERT INTO service VALUES (1, 'Замена масла', 2000), (2, 'Диагностика', 1500), (3, 'Шиномонтаж', 1200);
+INSERT INTO repair_order VALUES (101, 1, '2000-01-10', 'выдан'), (102, 1, '2000-02-10', 'принят');
+INSERT INTO order_item VALUES (101, 1, 1, 2000, 1), (101, 2, 1, 1500, 2), (102, 3, 4, 1200, 1);
+
+-- 3. Клиент по телефону, затем его заказы. Подставьте найденный client_id
+SELECT c.client_id, c.full_name, a.plate_number
+FROM client AS c
+LEFT JOIN car AS a ON a.client_id = c.client_id
+WHERE c.phone = '+7 900 000-00-01';
+SELECT o.order_id, a.plate_number, o.status
+FROM car AS a
+JOIN repair_order AS o ON o.car_id = a.car_id
+WHERE a.client_id = 1
+ORDER BY o.order_id DESC;
+
+-- 4. Сумма заказа 101. Цена взята из позиции заказа, а не из прайса: ответ 3500
+SELECT SUM(quantity * price_in_order) AS total
+FROM order_item
+WHERE order_id = 101;
+
+-- 5. Новый заказ с одной позицией. При ошибке выполните ROLLBACK вместо COMMIT.
+-- Цена берётся действующая: для заказа задним числом нужна история цен
+BEGIN;
+INSERT INTO repair_order (order_id, car_id, order_date)
+VALUES (103, 2, '2000-03-10');
+INSERT INTO order_item
+VALUES (103, 1, 1,
+  (SELECT price FROM service
+   WHERE service_id = 1), 1);
+COMMIT;
+
+-- 6. База должна отказать. Уберите знаки комментария и выполняйте по одной команде
+-- Мастера 99 нет: внешний ключ
+-- INSERT INTO order_item VALUES (102, 1, 1, 2000, 99);
+-- Услуга 3 в заказе 102 уже есть: составной первичный ключ
+-- INSERT INTO order_item VALUES (102, 3, 1, 1200, 1);
+-- Количество 0: CHECK
+-- INSERT INTO order_item VALUES (102, 2, 0, 1500, 1);
+-- Госномер повторяется: UNIQUE
+-- INSERT INTO car VALUES (3, 1, 'А001АА', 'Седан');
