@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Технологии и состав · функциональная архитектура OBS</title><meta name="description" content="Веб-часть на Ruby on Rails, демоны на Perl и их порты, версии компонентов в 2.10.34 и 2.11, фоновые задания."><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNyIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM4IDM4IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZD0iTTIgMjVsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNmYTQwNjgiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTIpIi8+PHBhdGggZD0iTTIgMTZsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNjMmJiZjAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTEpIi8+PHBhdGggZD0iTTIgMTBMMTkgMWwxNyA5LTE3IDl6IiBmaWxsPSIjNjM1OTg0Ii8+PHBhdGggZD0iTTEzIDEwbDYtMyA2IDMtNiAzeiIgZmlsbD0iIzI0MjAzYyIvPjwvc3ZnPg==">
+<script>document.documentElement.classList.add("js");window.obsUntil=function(){var d=new Date(),n=new Date(d.getTime()),h=d.getHours();if(h<7)n.setHours(7,0,0,0);else if(h<20)n.setHours(20,0,0,0);else{n.setDate(n.getDate()+1);n.setHours(7,0,0,0)}return n.getTime()};(function(){var h=new Date().getHours(),t=(h>=20||h<7)?"dark":"light";try{var s=JSON.parse(localStorage.getItem("obs-theme")||"null");if(s&&s.until>Date.now()&&(s.v==="dark"||s.v==="light"))t=s.v}catch(e){}document.documentElement.dataset.theme=t})();</script><link rel="stylesheet" href="../code/code.css"><link rel="canonical" href="https://obs.pikov.expert/arch/01-components.html"><meta property="og:type" content="article"><meta property="og:locale" content="ru_RU"><meta property="og:title" content="Технологии и состав · функциональная архитектура OBS · Виталий Пиков"><meta property="og:description" content="Веб-часть на Ruby on Rails, демоны на Perl и их порты, версии компонентов в 2.10.34 и 2.11, фоновые задания."><meta property="og:image" content="https://obs.pikov.expert/cover.png"><meta property="og:url" content="https://obs.pikov.expert/arch/01-components.html"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Технологии и состав", "name": "Технологии и состав · функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/01-components.html", "description": "Веб-часть на Ruby on Rails, демоны на Perl и их порты, версии компонентов в 2.10.34 и 2.11, фоновые задания.", "inLanguage": "ru", "image": "https://obs.pikov.expert/cover.png", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Виталий Александрович Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "CreativeWork", "name": "Функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/"}}</script><script>if(location.protocol==='https:'&&location.hostname==='obs.pikov.expert'){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,accurateTrackBounce:true});}</script><style>.arch figure{margin:22px 0 10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow:hidden}.arch figure a{display:block}.arch figure img{display:block;width:100%;height:auto}.arch figure+p.note{margin-top:0}.arch .srclist li{overflow-wrap:anywhere;font-size:14.5px;margin-bottom:5px}.arch .srclist a{overflow-wrap:anywhere}.arch h2 code,.arch h3 code{font-size:.82em}.arch td a{overflow-wrap:anywhere}@media print{.arch figure{break-inside:avoid}}</style></head>
+<body class="codepage arch">
+<a class="skip" href="#text">Перейти к тексту главы</a>
+<header><div class="wrap headcore"><a href="index.html" class="brand"><svg width="37" height="36" viewBox="0 0 38 38" aria-hidden="true"><path d="M2 25l17 9 17-9v5l-17 9-17-9z" fill="#fa4068" transform="translate(0,-2)"/><path d="M2 16l17 9 17-9v5l-17 9-17-9z" fill="#c2bbf0" transform="translate(0,-1)"/><path d="M2 10L19 1l17 9-17 9z" fill="#fff"/><path d="M13 10l6-3 6 3-6 3z" fill="#24203c"/></svg><b>Open Build Service</b><span>функциональная архитектура</span></a><nav class="topnav" aria-label="Основные ссылки"><a href="index.html">Главы</a><a href="../">Атлас OBS 2.10.34</a><a href="../code/">Разбор кода</a></nav><div class="tools"><button type="button" class="iconBtn themeBtn" aria-label="Включить тёмную тему" title="Включить тёмную тему" data-theme-switch><span aria-hidden="true">☾</span></button><button type="button" class="iconBtn mobileMenu" aria-label="Содержание" title="Содержание" data-drawer><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+<div class="topicbar"><span class="current">Технологии и состав</span><button type="button" class="plain" data-drawer>Содержание</button></div>
+<main class="wrap layout"><aside class="navpane" aria-label="Содержание"><div class="sidehead"><span class="toclabel">Главы</span><button type="button" class="iconBtn closeMenu" aria-label="Закрыть" title="Закрыть" data-close style="margin-left:auto"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><nav class="parts" aria-label="Главы раздела"><a href="index.html"><span>00</span>О разделе</a><a href="01-components.html" aria-current="page"><span>01</span>Технологии и состав</a><a href="02-isolation.html"><span>02</span>Изоляция сборки</a><a href="03-build.html"><span>03</span>Порядок сборки</a><a href="04-links.html"><span>04</span>Внешние связи</a><a href="05-monitoring.html"><span>05</span>Наблюдаемость и точки подключения</a><a href="06-capture.html"><span>06</span>Перехват процесса сборки</a><a href="07-scenarios.html"><span>07</span>Сценарии применения в закрытом контуре</a></nav><div class="toclabel">В этой главе</div><nav class="parts sec" aria-label="Разделы главы"><a href="#frontend" class="l2">Frontend</a><a href="#backend-кто-что-делает" class="l2">Backend: кто что делает</a><a href="#фоновые-задания-frontend" class="l2">Фоновые задания frontend</a><a href="#источники" class="l2">Источники</a></nav><div class="toolnav"><a href="../"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Атлас OBS 2.10.34</a><a href="../code/"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Разбор кода OBS</a></div></aside><div class="shade" hidden></div><div class="papers"><article class="live chapter" id="text"><div class="micro upper">Глава 01 <i></i> Функциональная архитектура</div><h1>Технологии и состав</h1><figure><a href="scheme-1.svg" title="Открыть схему отдельно"><img src="scheme-1.svg" alt="Функции OBS: веб-часть, серверная часть, сборочный узел и потоки данных между ними" loading="lazy"></a></figure><p class="note">Схема 1. Функции OBS. Вспомогательные демоны (<code>bs_warden</code>, <code>bs_dodup</code>, <code>bs_servicedispatch</code>, <code>bs_deltastore</code> и другие) на ней не показаны, они есть в таблице ниже. <a href="scheme-1.svg" target="_blank" rel="noopener">Открыть схему крупно</a></p>
+<h2 id="frontend">Frontend</h2>
+<p>Страницы собирает сервер, JavaScript подгружает их части. Отдельного JS-приложения нет, новый экран делается контроллером и шаблоном Rails.</p>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Слой</th>
+<th>2.10.34</th>
+<th>2.11</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Язык и каркас</td>
+<td>Ruby 2.7 <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/.ruby-version#L1" target="_blank" rel="noopener noreferrer">.ruby-version:1</a>, Rails 5.2.8.1 <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock#L276" target="_blank" rel="noopener noreferrer">Gemfile.lock:276</a></td>
+<td>Ruby 4.0 <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/.ruby-version#L1" target="_blank" rel="noopener noreferrer">2.11: .ruby-version:1</a>, Rails 8.1.4 <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/Gemfile.lock#L397" target="_blank" rel="noopener noreferrer">2.11: Gemfile.lock:397</a></td>
+</tr>
+<tr>
+<td>Веб-сервер</td>
+<td>Apache и Phusion Passenger <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/obs-server.spec#L246-L249" target="_blank" rel="noopener noreferrer">obs-server.spec:246-249</a></td>
+<td>то же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/dist/obs-server.spec#L62-L66" target="_blank" rel="noopener noreferrer">2.11: obs-server.spec:62-66</a></td>
+</tr>
+<tr>
+<td>База</td>
+<td>MySQL или MariaDB <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock#L247" target="_blank" rel="noopener noreferrer">Gemfile.lock:247</a></td>
+<td>то же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/database.yml.example#L9-L11" target="_blank" rel="noopener noreferrer">2.11: database.yml.example:9-11</a></td>
+</tr>
+<tr>
+<td>Кэш</td>
+<td>memcached <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/environments/production.rb#L8-L15" target="_blank" rel="noopener noreferrer">production.rb:8-15</a></td>
+<td>то же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/environments/production.rb#L66-L73" target="_blank" rel="noopener noreferrer">2.11: production.rb:66-73</a></td>
+</tr>
+<tr>
+<td>Фоновые задания</td>
+<td>Delayed Job, очередь в той же SQL-базе <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/application.rb#L78" target="_blank" rel="noopener noreferrer">application.rb:78</a></td>
+<td>то же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/environments/production.rb#L82" target="_blank" rel="noopener noreferrer">2.11: production.rb:82</a></td>
+</tr>
+<tr>
+<td>Расписание</td>
+<td>Clockwork <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb#L1-L40" target="_blank" rel="noopener noreferrer">clock.rb:1-40</a></td>
+<td>то же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/clock.rb#L18-L101" target="_blank" rel="noopener noreferrer">2.11: clock.rb:18-101</a></td>
+</tr>
+<tr>
+<td>Поиск</td>
+<td>Sphinx <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/thinking_sphinx.yml.example#L13-L14" target="_blank" rel="noopener noreferrer">thinking_sphinx.yml.example:13-14</a></td>
+<td>то же <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/thinking_sphinx.yml.example#L16-L17" target="_blank" rel="noopener noreferrer">2.11: thinking_sphinx.yml.example:16-17</a></td>
+</tr>
+<tr>
+<td>Страницы</td>
+<td>HAML, Bootstrap 4, jQuery, два набора <code>webui</code> и <code>webui2</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock#L69" target="_blank" rel="noopener noreferrer">Gemfile.lock:69</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock#L166" target="_blank" rel="noopener noreferrer">Gemfile.lock:166</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock#L195" target="_blank" rel="noopener noreferrer">Gemfile.lock:195</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/index.html.haml#L1-L10" target="_blank" rel="noopener noreferrer">index.html.haml:1-10</a></td>
+<td>HAML, Bootstrap 5, Hotwire Turbo, один набор <code>webui</code> <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/Gemfile.lock#L109" target="_blank" rel="noopener noreferrer">2.11: Gemfile.lock:109</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/Gemfile.lock#L219" target="_blank" rel="noopener noreferrer">2.11: Gemfile.lock:219</a>, <a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/Gemfile.lock#L582" target="_blank" rel="noopener noreferrer">2.11: Gemfile.lock:582</a></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>К backend приложение обращается по HTTP и XML, и только к одному демону – серверу исходников <code>bs_srcserver</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/options.yml.example#L23-L25" target="_blank" rel="noopener noreferrer">options.yml.example:23-25</a>. Всё остальное идёт через него.</p>
+<h2 id="backend-кто-что-делает">Backend: кто что делает</h2>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Программа</th>
+<th>Порт</th>
+<th>Как работает</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Исходники, настройки проектов, ревизии, лента событий</td>
+<td><code>bs_srcserver</code></td>
+<td>5352</td>
+<td>HTTP-сервер</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver#L110-L139" target="_blank" rel="noopener noreferrer">bs_srcserver:110-139</a></td>
+</tr>
+<tr>
+<td>Пакеты, результаты, учёт узлов</td>
+<td><code>bs_repserver</code></td>
+<td>5252</td>
+<td>HTTP-сервер</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L92-L109" target="_blank" rel="noopener noreferrer">bs_repserver:92-109</a></td>
+</tr>
+<tr>
+<td>Решение, что и в каком порядке собирать</td>
+<td><code>bs_sched</code>, по процессу на архитектуру</td>
+<td>нет</td>
+<td>свой цикл, события из каталога</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_sched#L1003-L1061" target="_blank" rel="noopener noreferrer">bs_sched:1003-1061</a></td>
+</tr>
+<tr>
+<td>Выбор узла и выдача задания</td>
+<td><code>bs_dispatch</code></td>
+<td>нет</td>
+<td>цикл опроса, сам вызывает узлы</td>
+<td>выбор <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch#L1262-L1328" target="_blank" rel="noopener noreferrer">bs_dispatch:1262-1328</a>, выдача <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch#L239-L364" target="_blank" rel="noopener noreferrer">bs_dispatch:239-364</a></td>
+</tr>
+<tr>
+<td>Выполнение задания на узле</td>
+<td><code>bs_worker</code></td>
+<td>случайный или заданный</td>
+<td>HTTP-сервер узла</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3696" target="_blank" rel="noopener noreferrer">bs_worker:3696</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker#L3703-L3713" target="_blank" rel="noopener noreferrer">bs_worker:3703-3713</a></td>
+</tr>
+<tr>
+<td>Подпись пакетов, подписи внутри ISO</td>
+<td><code>bs_signer</code></td>
+<td>нет</td>
+<td>очередь-каталог, внешняя программа <code>sign</code></td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_signer#L440-L477" target="_blank" rel="noopener noreferrer">bs_signer:440-477</a></td>
+</tr>
+<tr>
+<td>Публикация репозиториев</td>
+<td><code>bs_publish</code></td>
+<td>нет</td>
+<td>очередь-каталог</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_publish#L2644-L2665" target="_blank" rel="noopener noreferrer">bs_publish:2644-2665</a></td>
+</tr>
+<tr>
+<td>Подготовка исходников (source services: скачать, распаковать, проверить)</td>
+<td><code>bs_service</code>, <code>bs_servicedispatch</code></td>
+<td>5152</td>
+<td>HTTP-сервер и очередь</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_service#L150-L255" target="_blank" rel="noopener noreferrer">bs_service:150-255</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_servicedispatch#L146" target="_blank" rel="noopener noreferrer">bs_servicedispatch:146</a></td>
+</tr>
+<tr>
+<td>Контроль занятых узлов</td>
+<td><code>bs_warden</code></td>
+<td>нет</td>
+<td>цикл; если узел молчит, задание раздаётся заново</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_warden#L107-L184" target="_blank" rel="noopener noreferrer">bs_warden:107-184</a></td>
+</tr>
+<tr>
+<td>Метаданные внешних репозиториев (download on demand)</td>
+<td><code>bs_dodup</code></td>
+<td>нет</td>
+<td>цикл</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dodup#L579-L601" target="_blank" rel="noopener noreferrer">bs_dodup:579-601</a></td>
+</tr>
+<tr>
+<td>Сжатие истории исходников</td>
+<td><code>bs_deltastore</code></td>
+<td>нет</td>
+<td>очередь-каталог</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_deltastore#L41-L45" target="_blank" rel="noopener noreferrer">bs_deltastore:41-45</a></td>
+</tr>
+<tr>
+<td>Кэш пакетов для узлов</td>
+<td><code>bs_getbinariesproxy</code></td>
+<td>5254</td>
+<td>HTTP-сервер</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_getbinariesproxy#L53-L54" target="_blank" rel="noopener noreferrer">bs_getbinariesproxy:53-54</a></td>
+</tr>
+<tr>
+<td>Текущее состояние заданий в Redis, если он настроен</td>
+<td><code>bs_notifyforward</code>, <code>bs_redis</code></td>
+<td>нет</td>
+<td>свой цикл</td>
+<td><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis#L92-L136" target="_blank" rel="noopener noreferrer">bs_redis:92-136</a></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Каркас backend – это модули <code>BSStdServer</code> (HTTP-демоны) <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdServer.pm#L197" target="_blank" rel="noopener noreferrer">BSStdServer.pm:197</a>, <code>BSStdRunner</code> (обработчики очередей) <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdRunner.pm#L177" target="_blank" rel="noopener noreferrer">BSStdRunner.pm:177</a>, <code>BSRPC</code> (вызовы между демонами) <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSRPC.pm#L215" target="_blank" rel="noopener noreferrer">BSRPC.pm:215</a> и <code>BSXML</code> (описания всех XML-документов обмена) <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm#L613-L631" target="_blank" rel="noopener noreferrer">BSXML.pm:613-631</a>.</p>
+<p>Очереди между демонами одного сервера устроены через диск. Событие – это XML-файл в <code>events/&lt;очередь&gt;</code>: отправитель кладёт его и подаёт сигнал в канал <code>.ping</code>, получатель просыпается и разбирает каталог <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdRunner.pm#L177-L222" target="_blank" rel="noopener noreferrer">BSStdRunner.pm:177-222</a>. Диспетчер работает иначе, без сигнала. Планировщик записывает задание файлом в <code>jobs/&lt;архитектура&gt;</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSSched/BuildJob.pm#L315-L321" target="_blank" rel="noopener noreferrer">BuildJob.pm:315-321</a>, сервер пакетов кладёт отметки о сбоях узлов в <code>events/dispatch</code> <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver#L1982-L1997" target="_blank" rel="noopener noreferrer">bs_repserver:1982-1997</a>, а диспетчер сам обходит оба каталога и, если раздать нечего, засыпает на секунду <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch#L636-L645" target="_blank" rel="noopener noreferrer">bs_dispatch:636-645</a>, <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch#L1411-L1413" target="_blank" rel="noopener noreferrer">bs_dispatch:1411-1413</a>. Поэтому планировщик, диспетчер, подпись и публикацию держат на одной машине с <code>bs_repserver</code>. Для планировщика это прямо сказано в <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/DESIGN#L25-L26" target="_blank" rel="noopener noreferrer">DESIGN:25-26</a>, для остальных это следует из кода (вывод автора). По HTTP идут вызовы между сервером исходников, сервером пакетов и узлами.</p>
+<h2 id="фоновые-задания-frontend">Фоновые задания frontend</h2>
+<p>Для мониторинга важны два процесса. Clockwork раз в 17 секунд запускает чтение ленты событий backend, а раз в 30 секунд берёт состояние демонов и узлов <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb#L14-L24" target="_blank" rel="noopener noreferrer">clock.rb:14-24</a>. Запрос к ленте ждёт новых событий; пока он не закончился, следующий запуск пропускается <a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/update_notification_events.rb#L40-L72" target="_blank" rel="noopener noreferrer">update_notification_events.rb:40-72</a>. Delayed Job выполняет остальное: письма, обновление пакетов, обмен с трекерами ошибок, сверку с backend.</p><h2 id="источники">Источники</h2><h3>Код OBS 2.10.34</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/.ruby-version" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/.ruby-version</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/obs-server.spec" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/dist/obs-server.spec</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/Gemfile.lock</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/update_notification_events.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/models/update_notification_events.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/index.html.haml" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/app/views/webui2/webui/monitor/index.html.haml</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/application.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/application.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/clock.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/environments/production.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/environments/production.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/options.yml.example" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/options.yml.example</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/thinking_sphinx.yml.example" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/api/config/thinking_sphinx.yml.example</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSRPC.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSRPC.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSSched/BuildJob.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSSched/BuildJob.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdRunner.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdRunner.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdServer.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSStdServer.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/BSXML.pm</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/DESIGN" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/DESIGN</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_deltastore" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_deltastore</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dispatch</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dodup" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_dodup</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_getbinariesproxy" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_getbinariesproxy</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_publish" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_publish</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_redis</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_repserver</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_sched" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_sched</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_service" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_service</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_servicedispatch" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_servicedispatch</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_signer" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_signer</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_srcserver</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_warden" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_warden</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/2.10.34/src/backend/bs_worker</a></li></ul><h3>Код OBS, ветка разработки 2.11 (коммит 82caec9)</h3><ul class="srclist"><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/.ruby-version" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/.ruby-version</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/dist/obs-server.spec" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/dist/obs-server.spec</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/Gemfile.lock" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/Gemfile.lock</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/clock.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/clock.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/database.yml.example" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/database.yml.example</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/environments/production.rb" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/environments/production.rb</a></li><li><a href="https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/thinking_sphinx.yml.example" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/open-build-service/blob/82caec902bd24208d9b61519952f7777a5a2cdde/src/api/config/thinking_sphinx.yml.example</a></li></ul><nav class="readnext" aria-label="Соседние главы"><a href="index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span><small>Раздел</small>О разделе</span></a><a href="02-isolation.html"><span><small>Следующая глава</small>Изоляция сборки</span><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav></article></div></main>
+<footer><div class="wrap foot"><span class="by">Виталий Пиков · <a class="brand-back" href="https://pikov.expert/">Все материалы автора</a></span><span>Функциональная архитектура OBS · OBS 2.10.34 и ветка 2.11  /  2026-12-22</span><details class="lic"><summary>Лицензия шрифта</summary><p>Шрифт Golos Text: Copyright 2019 The Golos Text Project Authors (<a href="https://github.com/googlefonts/golos-text" target="_blank" rel="noopener noreferrer">https://github.com/googlefonts/golos-text</a>), SIL Open Font License 1.1. Текст лицензии: <a href="../code/OFL.txt">OFL.txt</a>.</p></details></div></footer>
+<script>
+(function(){
+var html=document.documentElement,$=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var tag=$('[data-theme-switch]');
+function syncTheme(){var d=html.dataset.theme==='dark';tag.setAttribute('aria-pressed',String(d));tag.title=d?'Включить светлую тему':'Включить тёмную тему';tag.setAttribute('aria-label',tag.title);tag.firstChild.textContent=d?'\u2600':'\u263E'}
+syncTheme();
+tag.addEventListener('click',function(){html.dataset.theme=html.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('obs-theme',JSON.stringify({v:html.dataset.theme,until:obsUntil()}))}catch(e){}syncTheme()});
+var pane=$('.navpane'),shade=$('.shade'),back=null;
+if(pane){
+ var drawer=function(open){document.body.classList.toggle('drawer',open);shade.hidden=!open;if(open){back=document.activeElement;var a=$('a[aria-current]',pane)||$('a',pane);if(a)a.focus({preventScroll:true});a&&a.scrollIntoView({block:'center'})}else if(back){back.focus({preventScroll:true});back=null}};
+ $$('[data-drawer]').forEach(function(b){b.addEventListener('click',function(){drawer(true)})});
+ $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){drawer(false)})});
+ shade.addEventListener('click',function(){drawer(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('drawer'))drawer(false)});
+ $$('a',pane).forEach(function(a){a.addEventListener('click',function(){if(document.body.classList.contains('drawer')){back=null;drawer(false)}})});
+ var links=$$('.sec a',pane),heads=links.map(function(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)))}),cur=$('.topicbar .current'),start=cur?cur.textContent:'',tick=false,last=-2;
+ var spy=function(){tick=false;var top=(parseInt(getComputedStyle(html).getPropertyValue('--nav'))||74)+60,k=-1;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<top)k=i;else break}
+  if(k!==last){last=k;links.forEach(function(a,i){a.classList.toggle('on',i===k)});if(cur)cur.textContent=k<0?start:links[k].textContent;
+   if(k>=0&&!document.body.classList.contains('drawer')){var l=links[k];if(l.offsetTop<pane.scrollTop+40||l.offsetTop>pane.scrollTop+pane.clientHeight-60)pane.scrollTop=l.offsetTop-pane.clientHeight/2}}};
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy)}},{passive:true});spy();
+}
+})();
+</script>
+</body></html>
