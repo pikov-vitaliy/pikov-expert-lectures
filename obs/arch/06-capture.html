@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перехват процесса сборки · функциональная архитектура OBS</title><meta name="description" content="Где в OBS встаёт перехват процессов, почему одного succeeded мало и чем отличаются strace, Svace, Buildography и открытые инструменты."><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNyIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM4IDM4IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZD0iTTIgMjVsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNmYTQwNjgiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTIpIi8+PHBhdGggZD0iTTIgMTZsMTcgOSAxNy05djVsLTE3IDktMTctOXoiIGZpbGw9IiNjMmJiZjAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTEpIi8+PHBhdGggZD0iTTIgMTBMMTkgMWwxNyA5LTE3IDl6IiBmaWxsPSIjNjM1OTg0Ii8+PHBhdGggZD0iTTEzIDEwbDYtMyA2IDMtNiAzeiIgZmlsbD0iIzI0MjAzYyIvPjwvc3ZnPg==">
+<script>document.documentElement.classList.add("js");window.obsUntil=function(){var d=new Date(),n=new Date(d.getTime()),h=d.getHours();if(h<7)n.setHours(7,0,0,0);else if(h<20)n.setHours(20,0,0,0);else{n.setDate(n.getDate()+1);n.setHours(7,0,0,0)}return n.getTime()};(function(){var h=new Date().getHours(),t=(h>=20||h<7)?"dark":"light";try{var s=JSON.parse(localStorage.getItem("obs-theme")||"null");if(s&&s.until>Date.now()&&(s.v==="dark"||s.v==="light"))t=s.v}catch(e){}document.documentElement.dataset.theme=t})();</script><link rel="stylesheet" href="../code/code.css"><link rel="canonical" href="https://obs.pikov.expert/arch/06-capture.html"><meta property="og:type" content="article"><meta property="og:locale" content="ru_RU"><meta property="og:title" content="Перехват процесса сборки · функциональная архитектура OBS · Виталий Пиков"><meta property="og:description" content="Где в OBS встаёт перехват процессов, почему одного succeeded мало и чем отличаются strace, Svace, Buildography и открытые инструменты."><meta property="og:image" content="https://obs.pikov.expert/cover.png"><meta property="og:url" content="https://obs.pikov.expert/arch/06-capture.html"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Перехват процесса сборки", "name": "Перехват процесса сборки · функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/06-capture.html", "description": "Где в OBS встаёт перехват процессов, почему одного succeeded мало и чем отличаются strace, Svace, Buildography и открытые инструменты.", "inLanguage": "ru", "image": "https://obs.pikov.expert/cover.png", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Виталий Александрович Пиков", "url": "https://pikov.expert/"}, "isPartOf": {"@type": "CreativeWork", "name": "Функциональная архитектура OBS", "url": "https://obs.pikov.expert/arch/"}}</script><script>if(location.protocol==='https:'&&location.hostname==='obs.pikov.expert'){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,accurateTrackBounce:true});}</script><style>.arch figure{margin:22px 0 10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow:hidden}.arch figure a{display:block}.arch figure img{display:block;width:100%;height:auto}.arch figure+p.note{margin-top:0}.arch .srclist li{overflow-wrap:anywhere;font-size:14.5px;margin-bottom:5px}.arch .srclist a{overflow-wrap:anywhere}.arch h2 code,.arch h3 code{font-size:.82em}.arch td a{overflow-wrap:anywhere}@media print{.arch figure{break-inside:avoid}}</style></head>
+<body class="codepage arch">
+<a class="skip" href="#text">Перейти к тексту главы</a>
+<header><div class="wrap headcore"><a href="index.html" class="brand"><svg width="37" height="36" viewBox="0 0 38 38" aria-hidden="true"><path d="M2 25l17 9 17-9v5l-17 9-17-9z" fill="#fa4068" transform="translate(0,-2)"/><path d="M2 16l17 9 17-9v5l-17 9-17-9z" fill="#c2bbf0" transform="translate(0,-1)"/><path d="M2 10L19 1l17 9-17 9z" fill="#fff"/><path d="M13 10l6-3 6 3-6 3z" fill="#24203c"/></svg><b>Open Build Service</b><span>функциональная архитектура</span></a><nav class="topnav" aria-label="Основные ссылки"><a href="index.html">Главы</a><a href="../">Атлас OBS 2.10.34</a><a href="../code/">Разбор кода</a></nav><div class="tools"><button type="button" class="iconBtn themeBtn" aria-label="Включить тёмную тему" title="Включить тёмную тему" data-theme-switch><span aria-hidden="true">☾</span></button><button type="button" class="iconBtn mobileMenu" aria-label="Содержание" title="Содержание" data-drawer><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header>
+<div class="topicbar"><span class="current">Перехват процесса сборки</span><button type="button" class="plain" data-drawer>Содержание</button></div>
+<main class="wrap layout"><aside class="navpane" aria-label="Содержание"><div class="sidehead"><span class="toclabel">Главы</span><button type="button" class="iconBtn closeMenu" aria-label="Закрыть" title="Закрыть" data-close style="margin-left:auto"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><nav class="parts" aria-label="Главы раздела"><a href="index.html"><span>00</span>О разделе</a><a href="01-components.html"><span>01</span>Технологии и состав</a><a href="02-isolation.html"><span>02</span>Изоляция сборки</a><a href="03-build.html"><span>03</span>Порядок сборки</a><a href="04-links.html"><span>04</span>Внешние связи</a><a href="05-monitoring.html"><span>05</span>Наблюдаемость и точки подключения</a><a href="06-capture.html" aria-current="page"><span>06</span>Перехват процесса сборки</a><a href="07-scenarios.html"><span>07</span>Сценарии применения в закрытом контуре</a></nav><div class="toclabel">В этой главе</div><nav class="parts sec" aria-label="Разделы главы"><a href="#два-места-для-перехвата" class="l2">Два места для перехвата</a><a href="#проверять-нужно-сам-архив" class="l2">Проверять нужно сам архив</a><a href="#что-показали-опыты" class="l2">Что показали опыты</a><a href="#готовые-пакеты-перехват-не-увидит" class="l2">Готовые пакеты перехват не увидит</a><a href="#чем-инструменты-отличаются" class="l2">Чем инструменты отличаются</a><a href="#с-чего-начать-у-себя" class="l2">С чего начать у себя</a><a href="#источники" class="l2">Источники</a></nav><div class="toolnav"><a href="../"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Атлас OBS 2.10.34</a><a href="../code/"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Разбор кода OBS</a></div></aside><div class="shade" hidden></div><div class="papers"><article class="live chapter" id="text"><div class="micro upper">Глава 06 <i></i> Функциональная архитектура</div><h1>Перехват процесса сборки</h1><p>Сборка в OBS изолирована, и по готовому RPM не видно, какие команды его собрали и какие файлы при этом читались. Для этого нужен перехват: программа, которая следит за процессами во время сборки и сохраняет журнал. В главе показано, где такой перехват встаёт в OBS, что дали опыты на учебном стенде и чем открытые инструменты отличаются от коммерческих.</p>
+<p>Опыты проведены в декабре 2026 года на OBS 2.10.34. Стенд небольшой, поэтому числа ниже описывают его, а не OBS вообще.</p>
+<h2 id="два-места-для-перехвата">Два места для перехвата</h2>
+<p><strong>Внутри рецепта.</strong> В секции <code>%build</code> вместо обычного <code>make</code> вызывается команда инструмента, а та уже запускает <code>make</code>. Правится рецепт каждого пакета, и подготовка исходников, установка и упаковка RPM остаются вне перехвата.</p>
+<p><strong>Снаружи рецепта, внутри сборочной ВМ.</strong> Настройка проекта (prjconf) добавляет в среду сборки пакет-обёртку, и под наблюдением идёт сам вызов <code>rpmbuild -ba</code>, то есть все секции рецепта. Рецепты не меняются. Для образа так же подменяется KIWI: строка <code>Substitute:</code> ставит вместо него обёртку, и обе команды KIWI запускает один процесс под наблюдением. Какими строками это включается и когда обёртка в среду не попадает, сказано в главе <a href="05-monitoring.html">«Наблюдаемость и точки подключения»</a>.</p>
+<figure><a href="scheme-7.png" title="Открыть схему отдельно"><img src="scheme-7.png" alt="Перехват сборки пакета и образа через strace с обязательной проверкой архива" loading="lazy"></a></figure><p class="note">Схема 7. Перехват через настройку проекта. Проверка архива стоит внутри сборочной ВМ, до возврата результата на сервер. <a href="scheme-7.png" target="_blank" rel="noopener">Открыть схему крупно</a></p>
+<h2 id="проверять-нужно-сам-архив">Проверять нужно сам архив</h2>
+<p>Состояние <code>succeeded</code> говорит, что сборка закончилась без ошибки. Состоялся ли перехват, по нему не видно: обёртка могла не попасть в среду или остановиться, а пакет всё равно собрался. На стенде поэтому действует правило «нет архива – нет результата». Для пакета проверяются состав архива и контрольные суммы, для образа – наличие архива и его сумма. Если проверка не пройдена, задание завершается отказом и новые файлы не выдаются.</p>
+<p>У правила есть границы:</p>
+<ul>
+<li>оно действует только там, где настройка проекта ставит обязательную проверку;</li>
+<li>журнал и его проверка создаются в одной и той же ВМ. Устойчивость к подделке изнутри сборки не испытывали; если процесс сборки может изменить и архив, и эталонные суммы, такая проверка подмену не обнаружит (вывод автора);</li>
+<li>архив прошлой успешной сборки может остаться в списке файлов пакета. Внешней системе нужно сверять, от какой сборки файл.</li>
+</ul>
+<h2 id="что-показали-опыты">Что показали опыты</h2>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Инструмент</th>
+<th>Как подключался</th>
+<th>Что получено</th>
+<th>Что не проверено</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strace</code></td>
+<td>обёртка через настройку проекта, для образа – подмена KIWI</td>
+<td>13 заданий сборки пакетов завершились успешно, у каждого есть архив; с журналами связаны 16 пакетов образа из 981</td>
+<td>полнота журналов; тяжёлые пакеты: ядро, Qt, WebKit</td>
+</tr>
+<tr>
+<td>Svace</td>
+<td>правка рецепта одного пакета, <code>nano</code></td>
+<td>перехвачены 126 единиц компиляции, лицензия для перехвата не понадобилась; повторный запуск той же ревизии в том же проекте завершился ошибкой, причина не установлена; отдельная сборка в другом проекте прошла успешно</td>
+<td>устойчивость перехвата, анализ <code>nano</code>, загрузка в Svacer</td>
+</tr>
+<tr>
+<td>Buildography</td>
+<td>запуск внутри сборочной ВМ</td>
+<td>лицензии в ВМ не было, поэтому до трассировки дело не дошло</td>
+<td>работа с лицензией в ВМ и в среде KIWI</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Перехват у Svace лицензии не требует, она нужна для анализа (<a href="https://assist.ispras.ru/svace-1" target="_blank" rel="noopener noreferrer">страница поддержки Svace</a>). У Buildography лицензия привязана к узлу или берётся по сети с сервера лицензий (<a href="https://assist.ispras.ru/buildography" target="_blank" rel="noopener noreferrer">страница поддержки Buildography</a>). Сборочная ВМ с KVM в OBS 2.10.34 работает без сети, а файловая система её диска создаётся заново перед каждой сборкой. Порядок лицензирования в такой среде нужно выяснить у разработчика до начала внедрения.</p>
+<p>Образ под <code>strace</code> собирался 1 ч 34 мин 46 с в первой серии и 1 ч 24 мин 59 с в последней. Данных о времени такой же сборки без перехвата нет, поэтому оценить замедление нельзя.</p>
+<h2 id="готовые-пакеты-перехват-не-увидит">Готовые пакеты перехват не увидит</h2>
+<p>В образе последней серии 965 пакетов из 981 на стенде не собирались: они пришли готовыми RPM. Пока пакет не пересобран из исходников, наблюдать нечего, и это не зависит от трассировщика. Охват растёт вместе с долей пакетов, которые собираются у себя.</p>
+<p>С этого и стоит начинать оценку: посчитать, сколько пакетов образа собрано в своей OBS, а сколько взято готовыми.</p>
+<h2 id="чем-инструменты-отличаются">Чем инструменты отличаются</h2>
+<p>Buildography – трассировщик процессов Linux на <code>ptrace</code>. Он записывает аргументы и рабочие каталоги процессов, пути и хеш-суммы программ и открывавшихся файлов, а в поставке есть анализаторы происхождения результата (<a href="https://ispranproceedings.elpub.ru/jour/article/view/1780" target="_blank" rel="noopener noreferrer">статья в «Трудах ИСП РАН»</a>). Открытые инструменты закрывают часть этих задач.</p>
+<div class="wide"><div class="scrolltable" tabindex="0" role="region" aria-label="Таблица, прокручивается по горизонтали"><table>
+<thead>
+<tr>
+<th>Инструмент</th>
+<th>Что даёт</th>
+<th>Чего не хватает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://man7.org/linux/man-pages/man1/strace.1.html" target="_blank" rel="noopener noreferrer">strace</a></td>
+<td>запуски процессов и открытия файлов всего дерева сборки</td>
+<td>хеша файла в момент использования и готовых анализаторов</td>
+</tr>
+<tr>
+<td><a href="https://github.com/omnibor/bomsh" target="_blank" rel="noopener noreferrer">Bomsh</a> и OmniBOR</td>
+<td>граф «результат – входные файлы», описание состава в формате SPDX</td>
+<td>выпусков у репозитория нет, последнее изменение – в 2024 году; на стенде не запускался</td>
+</tr>
+<tr>
+<td><a href="https://github.com/eellak/build-recorder" target="_blank" rel="noopener noreferrer">build-recorder</a></td>
+<td>процессы, команды, файлы с хешами</td>
+<td>репозиторий переведён в архив</td>
+</tr>
+<tr>
+<td><a href="https://github.com/in-toto/witness/blob/main/docs/attestors/command-run.md" target="_blank" rel="noopener noreferrer">witness</a></td>
+<td>подписанный журнал процессов и файлов</td>
+<td>трассировка помечена автором как экспериментальная</td>
+</tr>
+<tr>
+<td>Средства самой OBS</td>
+<td>чистая среда на каждую сборку, список её пакетов, подпись</td>
+<td>файлы и команды внутри <code>rpmbuild</code> не видны</td>
+</tr>
+<tr>
+<td><a href="https://diffoscope.org/" target="_blank" rel="noopener noreferrer">diffoscope</a>, <a href="https://github.com/openSUSE/build-compare" target="_blank" rel="noopener noreferrer">build-compare</a> и повторная сборка</td>
+<td>сравнение результатов двух сборок и разбор различий</td>
+<td>не отвечают, из каких файлов собран пакет</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Полной открытой замены Buildography не нашлось. Для пилота хватает <code>strace</code>: он показывает, где встаёт перехват, как проверять архив и сколько пакетов охвачено.</p>
+<p>Сравнение двух сборок полезно и отдельно от перехвата. На стенде дважды собрали пакет <code>which</code>: diffoscope показал различия, в том числе в выпуске и времени сборки, а build-compare по своим правилам счёл пакеты одинаковыми. Перед сравнением поэтому стоит решить, какие различия допустимы.</p>
+<h2 id="с-чего-начать-у-себя">С чего начать у себя</h2>
+<ol>
+<li>Посчитать долю пакетов, которые собираются из исходников.</li>
+<li>Включить обёртку на <code>strace</code> в одном отдельном репозитории и поставить обязательную проверку архива.</li>
+<li>Собрать один пакет дважды подряд и сверить архивы с историей заданий: при исходе «не изменилось» новый архив на сервер не приходит.</li>
+<li>Измерить время сборки с перехватом и без него.</li>
+<li>Для коммерческого инструмента заранее уточнить, как лицензия работает в одноразовой ВМ без сети.</li>
+</ol><h2 id="источники">Источники</h2><h3>Документация и инструменты</h3><ul class="srclist"><li><a href="https://assist.ispras.ru/buildography" target="_blank" rel="noopener noreferrer">https://assist.ispras.ru/buildography</a></li><li><a href="https://assist.ispras.ru/svace-1" target="_blank" rel="noopener noreferrer">https://assist.ispras.ru/svace-1</a></li><li><a href="https://diffoscope.org/" target="_blank" rel="noopener noreferrer">https://diffoscope.org/</a></li><li><a href="https://github.com/eellak/build-recorder" target="_blank" rel="noopener noreferrer">https://github.com/eellak/build-recorder</a></li><li><a href="https://github.com/in-toto/witness/blob/main/docs/attestors/command-run.md" target="_blank" rel="noopener noreferrer">https://github.com/in-toto/witness/blob/main/docs/attestors/command-run.md</a></li><li><a href="https://github.com/omnibor/bomsh" target="_blank" rel="noopener noreferrer">https://github.com/omnibor/bomsh</a></li><li><a href="https://github.com/openSUSE/build-compare" target="_blank" rel="noopener noreferrer">https://github.com/openSUSE/build-compare</a></li><li><a href="https://ispranproceedings.elpub.ru/jour/article/view/1780" target="_blank" rel="noopener noreferrer">https://ispranproceedings.elpub.ru/jour/article/view/1780</a></li><li><a href="https://man7.org/linux/man-pages/man1/strace.1.html" target="_blank" rel="noopener noreferrer">https://man7.org/linux/man-pages/man1/strace.1.html</a></li></ul><nav class="readnext" aria-label="Соседние главы"><a href="05-monitoring.html"><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span><small>Предыдущая глава</small>Наблюдаемость и точки подключения</span></a><a href="07-scenarios.html"><span><small>Следующая глава</small>Сценарии применения в закрытом контуре</span><svg class="icon" viewBox="0 0 24 24" fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav></article></div></main>
+<footer><div class="wrap foot"><span class="by">Виталий Пиков · <a class="brand-back" href="https://pikov.expert/">Все материалы автора</a></span><span>Функциональная архитектура OBS · OBS 2.10.34 и ветка 2.11  /  2026-12-22</span><details class="lic"><summary>Лицензия шрифта</summary><p>Шрифт Golos Text: Copyright 2019 The Golos Text Project Authors (<a href="https://github.com/googlefonts/golos-text" target="_blank" rel="noopener noreferrer">https://github.com/googlefonts/golos-text</a>), SIL Open Font License 1.1. Текст лицензии: <a href="../code/OFL.txt">OFL.txt</a>.</p></details></div></footer>
+<script>
+(function(){
+var html=document.documentElement,$=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var tag=$('[data-theme-switch]');
+function syncTheme(){var d=html.dataset.theme==='dark';tag.setAttribute('aria-pressed',String(d));tag.title=d?'Включить светлую тему':'Включить тёмную тему';tag.setAttribute('aria-label',tag.title);tag.firstChild.textContent=d?'\u2600':'\u263E'}
+syncTheme();
+tag.addEventListener('click',function(){html.dataset.theme=html.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('obs-theme',JSON.stringify({v:html.dataset.theme,until:obsUntil()}))}catch(e){}syncTheme()});
+var pane=$('.navpane'),shade=$('.shade'),back=null;
+if(pane){
+ var drawer=function(open){document.body.classList.toggle('drawer',open);shade.hidden=!open;if(open){back=document.activeElement;var a=$('a[aria-current]',pane)||$('a',pane);if(a)a.focus({preventScroll:true});a&&a.scrollIntoView({block:'center'})}else if(back){back.focus({preventScroll:true});back=null}};
+ $$('[data-drawer]').forEach(function(b){b.addEventListener('click',function(){drawer(true)})});
+ $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){drawer(false)})});
+ shade.addEventListener('click',function(){drawer(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('drawer'))drawer(false)});
+ $$('a',pane).forEach(function(a){a.addEventListener('click',function(){if(document.body.classList.contains('drawer')){back=null;drawer(false)}})});
+ var links=$$('.sec a',pane),heads=links.map(function(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)))}),cur=$('.topicbar .current'),start=cur?cur.textContent:'',tick=false,last=-2;
+ var spy=function(){tick=false;var top=(parseInt(getComputedStyle(html).getPropertyValue('--nav'))||74)+60,k=-1;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<top)k=i;else break}
+  if(k!==last){last=k;links.forEach(function(a,i){a.classList.toggle('on',i===k)});if(cur)cur.textContent=k<0?start:links[k].textContent;
+   if(k>=0&&!document.body.classList.contains('drawer')){var l=links[k];if(l.offsetTop<pane.scrollTop+40||l.offsetTop>pane.scrollTop+pane.clientHeight-60)pane.scrollTop=l.offsetTop-pane.clientHeight/2}}};
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy)}},{passive:true});spy();
+}
+})();
+</script>
+</body></html>
