@@ -35,7 +35,7 @@ if($('#graph')){
  if(!id){panel.innerHTML=start;return}
  const n=nodes.find(a=>a.id===id);panel.replaceChildren()
  const h=document.createElement('h3');h.textContent=n.ru;panel.append(h)
- if(n.path){const a=document.createElement('a');a.href='https://github.com/pikov-vitaliy/local-triage-for-students/blob/381e3a85806aff28ffe03d4ccd7612f4d0e4b160/'+n.path;a.textContent='Открыть '+n.path;a.target='_blank';a.rel='noopener';panel.append(a)}
+ if(n.path){const a=document.createElement('a');a.href='https://github.com/pikov-vitaliy/local-triage-for-students/blob/0e322cd1716d87b8b7c84851006d95c0d8dd5264/'+n.path;a.textContent='Открыть '+n.path;a.target='_blank';a.rel='noopener';panel.append(a)}
  for(let [key,other,txt] of [['from','to','Исходящие связи'],['to','from','Входящие связи']]){
  let relevant=edges.filter(e=>e[key]===id);if(!relevant.length)continue
  let row=document.createElement('div');row.className='flex';row.append(txt)
