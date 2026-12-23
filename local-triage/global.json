@@ -1,53 +1,50 @@
 {
   "groups": [
     {
-      "id": "triage_interface",
-      "label": "Triage interface",
+      "id": "launch",
+      "label": "Запуск стенда",
       "description": null
     },
     {
-      "id": "domain_data",
-      "label": "Domain and data",
+      "id": "setup",
+      "label": "Подготовка компьютера",
       "description": null
     },
     {
-      "id": "llm_hints",
-      "label": "LLM hint pipeline",
+      "id": "pages",
+      "label": "Разделы интерфейса",
       "description": null
     },
     {
-      "id": "hub_exchange",
-      "label": "AppSec.Hub exchange",
+      "id": "triage",
+      "label": "Разбор SAST",
       "description": null
     },
     {
-      "id": "platform_launch",
-      "label": "Platform and launch",
+      "id": "components",
+      "label": "SCA и компоненты",
+      "description": null
+    },
+    {
+      "id": "models",
+      "label": "Связь с моделью",
+      "description": null
+    },
+    {
+      "id": "storage",
+      "label": "База и справочники",
+      "description": null
+    },
+    {
+      "id": "hub",
+      "label": "Обмен с AppSec.Hub (в учебной версии отключён)",
       "description": null
     }
   ],
   "nodes": [
     {
       "id": "student",
-      "label": "Student operator",
-      "groupId": null,
-      "path": null,
-      "shape": "circle",
-      "type": "component",
-      "description": null
-    },
-    {
-      "id": "llm_service",
-      "label": "Ollama or DeepSeek",
-      "groupId": null,
-      "path": null,
-      "shape": "circle",
-      "type": "component",
-      "description": null
-    },
-    {
-      "id": "hub_service",
-      "label": "AppSec.Hub ASOC",
+      "label": "Слушатель",
       "groupId": null,
       "path": null,
       "shape": "circle",
@@ -56,26 +53,134 @@
     },
     {
       "id": "browser_ui",
-      "label": "Browser triage UI",
-      "groupId": "triage_interface",
+      "label": "Страница в браузере",
+      "groupId": null,
       "path": "app/static/app.js",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "route_common",
-      "label": "Shared route state",
-      "groupId": "triage_interface",
-      "path": "app/routes/common.py",
+      "id": "npm_launcher",
+      "label": "npx local-triage",
+      "groupId": "launch",
+      "path": "npm/cli.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_window",
+      "label": "Окно стенда",
+      "groupId": "launch",
+      "path": "npm/lib/window.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_supervisor",
+      "label": "Держатель процессов",
+      "groupId": "launch",
+      "path": "npm/lib/supervisor.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "app_serve",
+      "label": "Веб-сервер стенда",
+      "groupId": "launch",
+      "path": "app/serve.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "main_app",
+      "label": "Сборка приложения",
+      "groupId": "launch",
+      "path": "app/main.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_doctor",
+      "label": "Проверка компьютера",
+      "groupId": "setup",
+      "path": "npm/lib/doctor.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_network",
+      "label": "Проверка адресов",
+      "groupId": "setup",
+      "path": "npm/lib/network.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_python",
+      "label": "Установка Python",
+      "groupId": "setup",
+      "path": "npm/lib/python.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_pg",
+      "label": "Запуск PostgreSQL",
+      "groupId": "setup",
+      "path": "npm/lib/pg.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "npm_server",
+      "label": "Чей сервер базы",
+      "groupId": "setup",
+      "path": "npm/lib/server.js",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "project_routes",
+      "label": "Проекты",
+      "groupId": "pages",
+      "path": "app/routes/projects.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "example_routes",
+      "label": "Примеры",
+      "groupId": "pages",
+      "path": "app/routes/examples.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "run_routes",
+      "label": "Прогоны",
+      "groupId": "pages",
+      "path": "app/routes/runs.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
       "id": "sast_findings",
-      "label": "SAST finding cards",
-      "groupId": "triage_interface",
+      "label": "Карточки SAST",
+      "groupId": "pages",
       "path": "app/routes/findings.py",
       "shape": "box",
       "type": "component",
@@ -83,53 +188,80 @@
     },
     {
       "id": "sca_findings",
-      "label": "SCA components and cards",
-      "groupId": "triage_interface",
+      "label": "Карточки SCA",
+      "groupId": "pages",
       "path": "app/routes/sca.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "triage_engine",
-      "label": "Triage analysis engine",
-      "groupId": "domain_data",
-      "path": "app/triage.py",
+      "id": "component_routes",
+      "label": "Компоненты",
+      "groupId": "pages",
+      "path": "app/routes/components.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "defect_domain",
-      "label": "Defect text rules",
-      "groupId": "domain_data",
-      "path": "app/defect.py",
+      "id": "vex_routes",
+      "label": "Выгрузка VEX",
+      "groupId": "pages",
+      "path": "app/routes/vex.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "defect_drafts",
-      "label": "Defect drafts",
-      "groupId": "domain_data",
-      "path": "app/defect_drafts.py",
+      "id": "task_routes",
+      "label": "Задачи",
+      "groupId": "pages",
+      "path": "app/routes/tasks.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "view_context",
-      "label": "Page view context",
-      "groupId": "domain_data",
-      "path": "app/view.py",
+      "id": "provider_routes",
+      "label": "Провайдеры моделей",
+      "groupId": "pages",
+      "path": "app/routes/providers.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "examples_core",
+      "label": "Каталог примеров",
+      "groupId": "storage",
+      "path": "app/examples.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "hub_import",
+      "label": "Разбор выгрузки",
+      "groupId": "storage",
+      "path": "app/hub_import.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "task_list",
+      "label": "Список идущих задач",
+      "groupId": "storage",
+      "path": "app/tasks.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
       "id": "database",
-      "label": "Application database",
-      "groupId": "domain_data",
+      "label": "Запросы к базе",
+      "groupId": "storage",
       "path": "app/db.py",
       "shape": "database",
       "type": "component",
@@ -137,53 +269,170 @@
     },
     {
       "id": "postgres_storage",
-      "label": "PostgreSQL storage",
-      "groupId": "domain_data",
+      "label": "Соединения с PostgreSQL",
+      "groupId": "storage",
       "path": "app/storage/postgresql.py",
       "shape": "database",
       "type": "component",
       "description": null
     },
     {
-      "id": "local_state",
-      "label": "Local state storage",
-      "groupId": "domain_data",
-      "path": "app/storage/local_state.py",
+      "id": "feeds",
+      "label": "Справочники уязвимостей",
+      "groupId": "storage",
+      "path": "app/feeds.py",
       "shape": "database",
       "type": "component",
       "description": null
     },
     {
-      "id": "llm_core",
-      "label": "LLM client contract",
-      "groupId": "llm_hints",
-      "path": "app/llm.py",
+      "id": "triage_engine",
+      "label": "Очередь разбора",
+      "groupId": "triage",
+      "path": "app/triage.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "llm_chat",
-      "label": "LLM chat orchestration",
-      "groupId": "llm_hints",
-      "path": "app/llm_chat.py",
+      "id": "code_context",
+      "label": "Срез кода",
+      "groupId": "triage",
+      "path": "app/context.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "masking",
+      "label": "Маскирование",
+      "groupId": "triage",
+      "path": "app/masking.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "prompts",
+      "label": "Промпт и разбор ответа",
+      "groupId": "triage",
+      "path": "app/prompts.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "defect_domain",
+      "label": "Текст дефекта SAST",
+      "groupId": "triage",
+      "path": "app/defect.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "research_kit",
+      "label": "Задание агенту",
+      "groupId": "components",
+      "path": "app/sca_research.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "research_net",
+      "label": "Исследование через API",
+      "groupId": "components",
+      "path": "app/sca_research_net.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "answer_contract",
+      "label": "Проверка ответа",
+      "groupId": "components",
+      "path": "app/sca_contract.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "vex_core",
+      "label": "Правила VEX",
+      "groupId": "components",
+      "path": "app/vex.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "osv",
+      "label": "Запрос OSV",
+      "groupId": "components",
+      "path": "app/osv.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "executors",
+      "label": "Выбор клиента по профилю",
+      "groupId": "models",
+      "path": "app/executors.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "llm_link",
+      "label": "Проверка связи",
+      "groupId": "models",
+      "path": "app/llm_link.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
       "id": "llm_ollama",
-      "label": "Ollama client",
-      "groupId": "llm_hints",
+      "label": "Клиент Ollama",
+      "groupId": "models",
       "path": "app/llm_ollama.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
+      "id": "llm_chat",
+      "label": "Клиент чат-завершений",
+      "groupId": "models",
+      "path": "app/llm_chat.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "llm_messages",
+      "label": "Клиент Messages API",
+      "groupId": "models",
+      "path": "app/llm_messages.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "llm_http",
+      "label": "Отправка запроса",
+      "groupId": "models",
+      "path": "app/llm_http.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
       "id": "llm_net",
-      "label": "Model network safety",
-      "groupId": "llm_hints",
+      "label": "Проверка адреса сервера",
+      "groupId": "models",
       "path": "app/llm_net.py",
       "shape": "box",
       "type": "component",
@@ -191,53 +440,53 @@
     },
     {
       "id": "model_traffic",
-      "label": "Model traffic accounting",
-      "groupId": "llm_hints",
+      "label": "Журнал обмена",
+      "groupId": "models",
       "path": "app/model_traffic.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "hub_defect_rules",
-      "label": "Hub defect rules",
-      "groupId": "hub_exchange",
-      "path": "app/hub_defects.py",
-      "shape": "box",
-      "type": "component",
-      "description": null
-    },
-    {
       "id": "hub_defect_routes",
-      "label": "Hub defect routes",
-      "groupId": "hub_exchange",
+      "label": "Дефект в Hub",
+      "groupId": "hub",
       "path": "app/routes/hub_defect_routes.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "hub_status_rules",
-      "label": "Hub status rules",
-      "groupId": "hub_exchange",
-      "path": "app/hub_status.py",
-      "shape": "box",
-      "type": "component",
-      "description": null
-    },
-    {
       "id": "hub_status_routes",
-      "label": "Hub status routes",
-      "groupId": "hub_exchange",
+      "label": "Статус в Hub",
+      "groupId": "hub",
       "path": "app/routes/hub_status_routes.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
+      "id": "hub_defect_rules",
+      "label": "Правила дефекта",
+      "groupId": "hub",
+      "path": "app/hub_defects.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "hub_status_rules",
+      "label": "Правила статуса",
+      "groupId": "hub",
+      "path": "app/hub_status.py",
+      "shape": "box",
+      "type": "component",
+      "description": null
+    },
+    {
       "id": "hub_sync",
-      "label": "Hub synchronisation",
-      "groupId": "hub_exchange",
+      "label": "Чтение из Hub",
+      "groupId": "hub",
       "path": "app/hub_sync.py",
       "shape": "box",
       "type": "component",
@@ -245,8 +494,8 @@
     },
     {
       "id": "hub_ops",
-      "label": "Queued Hub operations",
-      "groupId": "hub_exchange",
+      "label": "Очередь операций",
+      "groupId": "hub",
       "path": "app/hub_ops.py",
       "shape": "box",
       "type": "component",
@@ -254,37 +503,55 @@
     },
     {
       "id": "hub_worker",
-      "label": "Hub executor worker",
-      "groupId": "hub_exchange",
+      "label": "Исполнитель",
+      "groupId": "hub",
       "path": "deploy/hub-worker/hub_worker.py",
       "shape": "box",
       "type": "component",
       "description": null
     },
     {
-      "id": "main_app",
-      "label": "Application entrypoint",
-      "groupId": "platform_launch",
-      "path": "app/main.py",
-      "shape": "box",
+      "id": "github",
+      "label": "GitHub",
+      "groupId": null,
+      "path": null,
+      "shape": "circle",
       "type": "component",
       "description": null
     },
     {
-      "id": "app_config",
-      "label": "Runtime configuration",
-      "groupId": "platform_launch",
-      "path": "app/config.py",
-      "shape": "box",
+      "id": "postgres_server",
+      "label": "Сервер PostgreSQL",
+      "groupId": null,
+      "path": null,
+      "shape": "circle",
       "type": "component",
       "description": null
     },
     {
-      "id": "npm_launcher",
-      "label": "npx local-triage launcher",
-      "groupId": "platform_launch",
-      "path": "npm/cli.js",
-      "shape": "box",
+      "id": "osv_service",
+      "label": "OSV",
+      "groupId": null,
+      "path": null,
+      "shape": "circle",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "llm_service",
+      "label": "Сервер модели",
+      "groupId": null,
+      "path": null,
+      "shape": "circle",
+      "type": "component",
+      "description": null
+    },
+    {
+      "id": "hub_service",
+      "label": "AppSec.Hub",
+      "groupId": null,
+      "path": null,
+      "shape": "circle",
       "type": "component",
       "description": null
     }
@@ -292,104 +559,280 @@
   "edges": [
     {
       "from": "student",
+      "to": "npm_launcher",
+      "label": "вводит команду",
+      "style": "solid",
+      "evidencePath": "npm/README.md",
+      "description": null
+    },
+    {
+      "from": "student",
       "to": "browser_ui",
-      "label": "triages in browser",
+      "label": "разбирает находки",
       "style": "solid",
-      "evidencePath": "README.md",
+      "evidencePath": "app/templates/findings/card.html",
       "description": null
     },
     {
-      "from": "main_app",
-      "to": "app_config",
-      "label": "loads settings",
+      "from": "npm_launcher",
+      "to": "npm_window",
+      "label": "проверив Node.js",
       "style": "solid",
-      "evidencePath": "app/main.py",
+      "evidencePath": "npm/cli.js",
+      "description": null
+    },
+    {
+      "from": "npm_window",
+      "to": "npm_supervisor",
+      "label": "отдельный процесс",
+      "style": "solid",
+      "evidencePath": "npm/lib/window.js",
+      "description": null
+    },
+    {
+      "from": "npm_supervisor",
+      "to": "app_serve",
+      "label": "python -m app.serve",
+      "style": "solid",
+      "evidencePath": "npm/lib/supervisor.js",
+      "description": null
+    },
+    {
+      "from": "app_serve",
+      "to": "main_app",
+      "label": "вызывает create_app",
+      "style": "solid",
+      "evidencePath": "app/serve.py",
+      "description": null
+    },
+    {
+      "from": "npm_window",
+      "to": "browser_ui",
+      "label": "открывает адрес стенда",
+      "style": "solid",
+      "evidencePath": "npm/lib/window.js",
+      "description": null
+    },
+    {
+      "from": "browser_ui",
+      "to": "main_app",
+      "label": "HTTP, порт с 8765",
+      "style": "dashed",
+      "evidencePath": "app/serve.py",
+      "description": null
+    },
+    {
+      "from": "npm_window",
+      "to": "npm_doctor",
+      "label": "ключ --doctor",
+      "style": "solid",
+      "evidencePath": "npm/lib/window.js",
+      "description": null
+    },
+    {
+      "from": "npm_doctor",
+      "to": "npm_network",
+      "label": "ключ --network",
+      "style": "solid",
+      "evidencePath": "npm/lib/doctor.js",
+      "description": null
+    },
+    {
+      "from": "npm_supervisor",
+      "to": "npm_python",
+      "label": "ставит Python",
+      "style": "solid",
+      "evidencePath": "npm/lib/supervisor.js",
+      "description": null
+    },
+    {
+      "from": "npm_supervisor",
+      "to": "npm_pg",
+      "label": "запускает базу",
+      "style": "solid",
+      "evidencePath": "npm/lib/supervisor.js",
+      "description": null
+    },
+    {
+      "from": "npm_supervisor",
+      "to": "npm_server",
+      "label": "узнаёт, чья база",
+      "style": "solid",
+      "evidencePath": "npm/lib/supervisor.js",
+      "description": null
+    },
+    {
+      "from": "npm_pg",
+      "to": "postgres_server",
+      "label": "pg_ctl start",
+      "style": "solid",
+      "evidencePath": "npm/lib/pg.js",
       "description": null
     },
     {
       "from": "main_app",
       "to": "database",
-      "label": "opens database",
+      "label": "открывает базу",
       "style": "solid",
       "evidencePath": "app/main.py",
       "description": null
     },
     {
       "from": "main_app",
-      "to": "postgres_storage",
-      "label": "configures storage",
-      "style": "solid",
-      "evidencePath": "app/main.py",
-      "description": null
-    },
-    {
-      "from": "main_app",
-      "to": "local_state",
-      "label": "uses local state",
-      "style": "solid",
-      "evidencePath": "app/main.py",
-      "description": null
-    },
-    {
-      "from": "main_app",
-      "to": "llm_ollama",
-      "label": "wires Ollama client",
-      "style": "solid",
-      "evidencePath": "app/main.py",
-      "description": null
-    },
-    {
-      "from": "route_common",
-      "to": "database",
-      "label": "reads via db_of",
-      "style": "solid",
-      "evidencePath": "app/routes/common.py",
-      "description": null
-    },
-    {
-      "from": "route_common",
-      "to": "app_config",
-      "label": "gets settings",
-      "style": "solid",
-      "evidencePath": "app/routes/common.py",
-      "description": null
-    },
-    {
-      "from": "route_common",
-      "to": "view_context",
-      "label": "renders pages",
-      "style": "solid",
-      "evidencePath": "app/routes/common.py",
-      "description": null
-    },
-    {
-      "from": "route_common",
       "to": "triage_engine",
-      "label": "delegates triage",
+      "label": "запускает поток разбора",
       "style": "solid",
-      "evidencePath": "app/routes/common.py",
+      "evidencePath": "app/main.py",
       "description": null
     },
     {
-      "from": "route_common",
-      "to": "llm_core",
-      "label": "uses LLM client",
+      "from": "main_app",
+      "to": "project_routes",
+      "label": "адреса /projects",
       "style": "solid",
-      "evidencePath": "app/routes/common.py",
+      "evidencePath": "app/main.py",
       "description": null
     },
     {
-      "from": "route_common",
-      "to": "model_traffic",
-      "label": "records metrics",
+      "from": "main_app",
+      "to": "example_routes",
+      "label": "адрес /examples",
       "style": "solid",
-      "evidencePath": "app/routes/common.py",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "run_routes",
+      "label": "адреса /runs",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "sast_findings",
+      "label": "адреса /findings",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "sca_findings",
+      "label": "адреса /sca",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "component_routes",
+      "label": "адреса /components",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "vex_routes",
+      "label": "адрес /sca/vex",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "task_routes",
+      "label": "адрес /tasks",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "provider_routes",
+      "label": "адрес /settings/providers",
+      "style": "solid",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "hub_defect_routes",
+      "label": "адреса дефектов Hub",
+      "style": "dashed",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "main_app",
+      "to": "hub_status_routes",
+      "label": "адреса статусов Hub",
+      "style": "dashed",
+      "evidencePath": "app/main.py",
+      "description": null
+    },
+    {
+      "from": "example_routes",
+      "to": "examples_core",
+      "label": "скачать пример",
+      "style": "solid",
+      "evidencePath": "app/routes/examples.py",
+      "description": null
+    },
+    {
+      "from": "examples_core",
+      "to": "github",
+      "label": "исходники по HTTPS",
+      "style": "dashed",
+      "evidencePath": "app/examples.py",
+      "description": null
+    },
+    {
+      "from": "project_routes",
+      "to": "hub_import",
+      "label": "файл выгрузки",
+      "style": "solid",
+      "evidencePath": "app/routes/projects.py",
+      "description": null
+    },
+    {
+      "from": "project_routes",
+      "to": "database",
+      "label": "находки проекта",
+      "style": "solid",
+      "evidencePath": "app/routes/projects.py",
+      "description": null
+    },
+    {
+      "from": "task_routes",
+      "to": "task_list",
+      "label": "что сейчас идёт",
+      "style": "solid",
+      "evidencePath": "app/routes/tasks.py",
+      "description": null
+    },
+    {
+      "from": "task_list",
+      "to": "database",
+      "label": "прогоны и исследования",
+      "style": "solid",
+      "evidencePath": "app/tasks.py",
+      "description": null
+    },
+    {
+      "from": "run_routes",
+      "to": "triage_engine",
+      "label": "ставит в очередь",
+      "style": "solid",
+      "evidencePath": "app/routes/runs.py",
       "description": null
     },
     {
       "from": "sast_findings",
-      "to": "database",
-      "label": "reads findings",
+      "to": "triage_engine",
+      "label": "пересмотр вердикта",
       "style": "solid",
       "evidencePath": "app/routes/findings.py",
       "description": null
@@ -397,23 +840,15 @@
     {
       "from": "sast_findings",
       "to": "defect_domain",
-      "label": "builds defect text",
+      "label": "текст дефекта",
       "style": "solid",
       "evidencePath": "app/routes/findings.py",
       "description": null
     },
     {
       "from": "sast_findings",
-      "to": "defect_drafts",
-      "label": "loads drafts",
-      "style": "solid",
-      "evidencePath": "app/routes/findings.py",
-      "description": null
-    },
-    {
-      "from": "sast_findings",
-      "to": "hub_defect_rules",
-      "label": "prepares Hub defect",
+      "to": "database",
+      "label": "решение оператора",
       "style": "solid",
       "evidencePath": "app/routes/findings.py",
       "description": null
@@ -421,257 +856,289 @@
     {
       "from": "sca_findings",
       "to": "database",
-      "label": "reads components",
+      "label": "решение оператора",
       "style": "solid",
       "evidencePath": "app/routes/sca.py",
       "description": null
     },
     {
       "from": "sca_findings",
-      "to": "defect_domain",
-      "label": "builds SCA text",
+      "to": "feeds",
+      "label": "запись по номеру CVE",
       "style": "solid",
       "evidencePath": "app/routes/sca.py",
       "description": null
     },
     {
-      "from": "sca_findings",
-      "to": "hub_defect_rules",
-      "label": "prepares Hub defect",
+      "from": "component_routes",
+      "to": "research_kit",
+      "label": "комплект ZIP",
       "style": "solid",
-      "evidencePath": "app/routes/sca.py",
+      "evidencePath": "app/routes/components.py",
+      "description": null
+    },
+    {
+      "from": "research_kit",
+      "to": "answer_contract",
+      "label": "файл answer.json",
+      "style": "solid",
+      "evidencePath": "app/sca_research.py",
+      "description": null
+    },
+    {
+      "from": "component_routes",
+      "to": "research_net",
+      "label": "согласие получено",
+      "style": "solid",
+      "evidencePath": "app/routes/components.py",
+      "description": null
+    },
+    {
+      "from": "vex_routes",
+      "to": "vex_core",
+      "label": "решения по SCA",
+      "style": "solid",
+      "evidencePath": "app/routes/vex.py",
+      "description": null
+    },
+    {
+      "from": "provider_routes",
+      "to": "llm_link",
+      "label": "проверить связь",
+      "style": "solid",
+      "evidencePath": "app/routes/providers.py",
       "description": null
     },
     {
       "from": "triage_engine",
-      "to": "llm_service",
-      "label": "requests model hint",
+      "to": "code_context",
+      "label": "файл и строка",
+      "style": "solid",
+      "evidencePath": "app/triage.py",
+      "description": null
+    },
+    {
+      "from": "code_context",
+      "to": "masking",
+      "label": "код до отправки",
+      "style": "solid",
+      "evidencePath": "app/context.py",
+      "description": null
+    },
+    {
+      "from": "triage_engine",
+      "to": "prompts",
+      "label": "находка и срез",
+      "style": "solid",
+      "evidencePath": "app/triage.py",
+      "description": null
+    },
+    {
+      "from": "triage_engine",
+      "to": "executors",
+      "label": "профиль модели",
+      "style": "solid",
+      "evidencePath": "app/triage.py",
+      "description": null
+    },
+    {
+      "from": "triage_engine",
+      "to": "database",
+      "label": "вердикт модели",
+      "style": "solid",
+      "evidencePath": "app/triage.py",
+      "description": null
+    },
+    {
+      "from": "research_net",
+      "to": "osv",
+      "label": "имя и версия",
+      "style": "solid",
+      "evidencePath": "app/sca_research_net.py",
+      "description": null
+    },
+    {
+      "from": "osv",
+      "to": "osv_service",
+      "label": "HTTPS, api.osv.dev",
       "style": "dashed",
-      "evidencePath": "README.md",
+      "evidencePath": "app/osv.py",
+      "description": null
+    },
+    {
+      "from": "research_net",
+      "to": "answer_contract",
+      "label": "ответ модели",
+      "style": "solid",
+      "evidencePath": "app/sca_research_net.py",
+      "description": null
+    },
+    {
+      "from": "research_net",
+      "to": "llm_chat",
+      "label": "диалог с поиском",
+      "style": "solid",
+      "evidencePath": "app/sca_research_net.py",
+      "description": null
+    },
+    {
+      "from": "executors",
+      "to": "llm_ollama",
+      "label": "протокол Ollama",
+      "style": "solid",
+      "evidencePath": "app/executors.py",
+      "description": null
+    },
+    {
+      "from": "executors",
+      "to": "llm_chat",
+      "label": "чат-завершения",
+      "style": "solid",
+      "evidencePath": "app/executors.py",
+      "description": null
+    },
+    {
+      "from": "executors",
+      "to": "llm_messages",
+      "label": "Messages API",
+      "style": "solid",
+      "evidencePath": "app/executors.py",
+      "description": null
+    },
+    {
+      "from": "llm_link",
+      "to": "llm_chat",
+      "label": "список моделей",
+      "style": "solid",
+      "evidencePath": "app/llm_link.py",
+      "description": null
+    },
+    {
+      "from": "llm_ollama",
+      "to": "llm_http",
+      "label": "запрос",
+      "style": "solid",
+      "evidencePath": "app/llm_ollama.py",
       "description": null
     },
     {
       "from": "llm_chat",
-      "to": "llm_core",
-      "label": "uses client contract",
+      "to": "llm_http",
+      "label": "запрос",
       "style": "solid",
       "evidencePath": "app/llm_chat.py",
       "description": null
     },
     {
-      "from": "llm_chat",
+      "from": "llm_messages",
+      "to": "llm_chat",
+      "label": "общая обработка",
+      "style": "solid",
+      "evidencePath": "app/llm_messages.py",
+      "description": null
+    },
+    {
+      "from": "llm_http",
       "to": "llm_net",
-      "label": "uses safe transport",
+      "label": "адрес и соединение",
       "style": "solid",
-      "evidencePath": "app/llm_chat.py",
+      "evidencePath": "app/llm_http.py",
       "description": null
     },
     {
-      "from": "llm_chat",
+      "from": "llm_http",
       "to": "model_traffic",
-      "label": "records traffic",
+      "label": "запись обмена",
       "style": "solid",
-      "evidencePath": "app/llm_chat.py",
-      "description": null
-    },
-    {
-      "from": "llm_ollama",
-      "to": "llm_core",
-      "label": "implements client",
-      "style": "solid",
-      "evidencePath": "app/llm_ollama.py",
-      "description": null
-    },
-    {
-      "from": "llm_ollama",
-      "to": "llm_net",
-      "label": "uses safe transport",
-      "style": "solid",
-      "evidencePath": "app/llm_ollama.py",
-      "description": null
-    },
-    {
-      "from": "llm_ollama",
-      "to": "model_traffic",
-      "label": "records traffic",
-      "style": "solid",
-      "evidencePath": "app/llm_ollama.py",
-      "description": null
-    },
-    {
-      "from": "llm_ollama",
-      "to": "app_config",
-      "label": "reads model settings",
-      "style": "solid",
-      "evidencePath": "app/llm_ollama.py",
+      "evidencePath": "app/llm_http.py",
       "description": null
     },
     {
       "from": "llm_net",
-      "to": "llm_core",
-      "label": "uses shared errors",
-      "style": "solid",
+      "to": "llm_service",
+      "label": "HTTP или HTTPS",
+      "style": "dashed",
       "evidencePath": "app/llm_net.py",
       "description": null
     },
     {
-      "from": "llm_ollama",
-      "to": "llm_service",
-      "label": "calls provider API",
+      "from": "database",
+      "to": "postgres_storage",
+      "label": "запросы SQL",
+      "style": "solid",
+      "evidencePath": "app/db.py",
+      "description": null
+    },
+    {
+      "from": "postgres_storage",
+      "to": "postgres_server",
+      "label": "127.0.0.1",
       "style": "dashed",
-      "evidencePath": null,
+      "evidencePath": "npm/lib/env.js",
       "description": null
     },
     {
       "from": "hub_defect_routes",
       "to": "hub_defect_rules",
-      "label": "applies defect rules",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_defect_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_defect_routes",
-      "to": "defect_domain",
-      "label": "validates defect",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_defect_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_defect_routes",
-      "to": "defect_drafts",
-      "label": "uses draft text",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_defect_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_defect_routes",
-      "to": "database",
-      "label": "persists operations",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_defect_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_defect_routes",
-      "to": "hub_status_routes",
-      "label": "shares defect flow",
-      "style": "solid",
+      "label": "тело дефекта",
+      "style": "dashed",
       "evidencePath": "app/routes/hub_defect_routes.py",
       "description": null
     },
     {
       "from": "hub_status_routes",
       "to": "hub_status_rules",
-      "label": "applies status rules",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_status_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_status_routes",
-      "to": "hub_defect_rules",
-      "label": "checks defect state",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_status_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_status_routes",
-      "to": "hub_sync",
-      "label": "consults sync state",
-      "style": "solid",
-      "evidencePath": "app/routes/hub_status_routes.py",
-      "description": null
-    },
-    {
-      "from": "hub_status_routes",
-      "to": "database",
-      "label": "reads review state",
-      "style": "solid",
+      "label": "тип и статус",
+      "style": "dashed",
       "evidencePath": "app/routes/hub_status_routes.py",
       "description": null
     },
     {
       "from": "hub_defect_rules",
-      "to": "defect_domain",
-      "label": "uses defect model",
-      "style": "solid",
-      "evidencePath": "app/hub_defects.py",
-      "description": null
-    },
-    {
-      "from": "hub_defect_rules",
-      "to": "defect_drafts",
-      "label": "uses draft owner",
-      "style": "solid",
-      "evidencePath": "app/hub_defects.py",
-      "description": null
-    },
-    {
-      "from": "hub_defect_rules",
-      "to": "database",
-      "label": "marks entered Hub",
-      "style": "solid",
+      "to": "hub_ops",
+      "label": "операция",
+      "style": "dashed",
       "evidencePath": "app/hub_defects.py",
       "description": null
     },
     {
       "from": "hub_status_rules",
       "to": "hub_ops",
-      "label": "validates Hub request",
-      "style": "solid",
+      "label": "операция",
+      "style": "dashed",
       "evidencePath": "app/hub_status.py",
       "description": null
     },
     {
       "from": "hub_sync",
-      "to": "hub_defect_rules",
-      "label": "synchronises defects",
-      "style": "solid",
-      "evidencePath": "app/hub_sync.py",
-      "description": null
-    },
-    {
-      "from": "hub_sync",
-      "to": "hub_status_rules",
-      "label": "synchronises statuses",
-      "style": "solid",
-      "evidencePath": "app/hub_sync.py",
-      "description": null
-    },
-    {
-      "from": "hub_sync",
       "to": "hub_ops",
-      "label": "queues operations",
-      "style": "solid",
+      "label": "чтение списков",
+      "style": "dashed",
       "evidencePath": "app/hub_sync.py",
       "description": null
     },
     {
-      "from": "hub_sync",
-      "to": "database",
-      "label": "persists sync state",
-      "style": "solid",
-      "evidencePath": "app/hub_sync.py",
+      "from": "hub_status_routes",
+      "to": "hub_sync",
+      "label": "что уже прочитано",
+      "style": "dashed",
+      "evidencePath": "app/routes/hub_status_routes.py",
       "description": null
     },
     {
-      "from": "hub_ops",
-      "to": "hub_worker",
-      "label": "queues for executor",
-      "style": "solid",
-      "evidencePath": "app/hub_ops.py",
+      "from": "hub_worker",
+      "to": "hub_ops",
+      "label": "забирает задание",
+      "style": "dashed",
+      "evidencePath": "deploy/hub-worker/hub_worker.py",
       "description": null
     },
     {
       "from": "hub_worker",
       "to": "hub_service",
-      "label": "executes Hub request",
+      "label": "HTTPS",
       "style": "dashed",
-      "evidencePath": null,
+      "evidencePath": "deploy/hub-worker/hub_worker.py",
       "description": null
     }
   ]
