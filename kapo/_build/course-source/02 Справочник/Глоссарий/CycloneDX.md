@@ -1,25 +1,38 @@
 ---
-title: "CycloneDX"
+title: "CycloneDX – формат перечня компонентов"
 type: "glossary"
+aliases: ["CycloneDX", "ECMA-424"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# CycloneDX
+# CycloneDX – формат перечня компонентов
 
 ## Термин
-- English: CycloneDX
-- Русский вариант: стандарт Bill of Materials CycloneDX
+
+CycloneDX – стандарт описания состава систем.
 
 ## Определение
-CycloneDX — модульный и расширяемый стандарт Bill of Materials для представления компонентов, сервисов, зависимостей и отношений в цепочке поставки. В курсе он используется как один из базовых форматов SBOM/ППК и VEX/VDR-данных.
 
-## Источник
-- [CycloneDX Specification Overview](https://cyclonedx.org/specification/overview/)
+CycloneDX задаёт структуру сведений о компонентах, сервисах и связях между ними. Второе издание ECMA-424 описывает CycloneDX 1.7. Для документов версии 1.6 действует собственная схема.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+Подробнее: [[04 Инструменты/CycloneDX|CycloneDX на практике]].
+
+## Проверьте себя
+
+Заказчик требует CycloneDX 1.6 и дополнительные поля. Файл прошёл проверку по схеме 1.7. Можно передавать?
+
+> [!success]- Разбор
+> Рано. Посмотрите `specVersion` и проверьте файл по схеме версии 1.6. Дополнительные поля проверяют отдельно, схема их отсутствие не заметит.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[SPDX]] · [[CycloneDX-first]] · [[PURL]] · [[components]] · [[dependencies]]
+
+[[02 Справочник/Глоссарий/SPDX|SPDX]] · [[02 Справочник/Глоссарий/components|Массив components]] · [[02 Справочник/Глоссарий/bom-ref|bom-ref]] · [[02 Справочник/Глоссарий/ППК|ППК]]
+
+Где применяется: [[01 Курс/М03 Форматы SBOM CycloneDX, SPDX, SWID/00 Карта модуля|М03. Форматы SBOM: CycloneDX, SPDX, SWID]] · [[03 Практикум/П02. Чтение CycloneDX JSON руками|П02. Чтение CycloneDX JSON руками]] · [[03 Практикум/П34. SBOM quality gate|П34. Приёмка SBOM: схема и правила]].
+
+## Источники
+
+- [Ecma International, ECMA-424, 2-е издание](https://ecma-international.org/publications-and-standards/standards/ecma-424/)
+- [CycloneDX 1.6, справочник JSON](https://cyclonedx.org/docs/1.6/json/)

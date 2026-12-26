@@ -1,25 +1,36 @@
 ---
-title: "SCA-to-SOC"
+title: "Передача результатов SCA в SOC"
 type: "glossary"
+aliases: ["SCA-to-SOC", "SOC", "центр мониторинга"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# SCA-to-SOC
+# Передача результатов SCA в SOC
 
 ## Термин
-- English: SCA-to-SOC
-- Русский вариант: передача SCA-сигналов в SOC
 
-## Определение
-SCA-to-SOC — процесс передачи значимых результатов SCA в vulnerability management/SOC: KEV, эксплуатируемые CVE, вредоносные пакеты, supply chain incidents и нарушения policy. Важно передавать не сырые шумные findings, а нормализованные события с component identity, reachability, owner и recommended action.
+SCA-to-SOC – передача результатов анализа в центр мониторинга безопасности.
 
-## Источник
-- [OASIS, Common Security Advisory Framework Version 2.0](https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html)
+## Определение в курсе
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+В курсе это порядок передачи результатов SCA в центр мониторинга и реагирования на инциденты (SOC), когда нужны дополнительные наблюдения или проверка затронутых активов.
+
+## Проверьте себя
+
+CVE из KEV есть в развёрнутой сборке. Это уже инцидент?
+
+> [!success]- Разбор
+> Нет, это повод для проверки. Передайте в SOC идентификаторы продукта и компонента и напишите, что искать: признаки эксплуатации, затронутые узлы, период.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[Vulnerability triage]] · [[KEV]] · [[CSAF]] · [[malware]]
+
+[[02 Справочник/Глоссарий/KEV|KEV]] · [[02 Справочник/Глоссарий/Vulnerability triage|Разбор уязвимостей]] · [[02 Справочник/Глоссарий/SCA|SCA]]
+
+Где применяется: [[01 Курс/М06 Поиск уязвимостей и управление VDR VEX/00 Карта модуля|М06. Поиск уязвимостей и управление VDR/VEX]].
+
+## Основа учебного примера
+
+- [NIST SP 800-218, SSDF 1.1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf)
+- [CISA, Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)

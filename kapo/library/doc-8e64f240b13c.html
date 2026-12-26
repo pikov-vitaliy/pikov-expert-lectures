@@ -1,91 +1,108 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П09. VDR и VEX: различие факта и решения — КАПО · Пиков</title><meta name="description" content="П09. VDR и VEX: различие факта и решения. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-8e64f240b13c.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п09-vdr-и-vex-различие-факта-и-решения">П09. VDR и VEX: различие факта и решения</h1>
-<blockquote>
-<p>Контекст
-Эта практика без сканера. Её задача — научиться отличать <strong>VDR-факт</strong> (машинная связь «компонент ↔ CVE», которую выдал инструмент) от <strong>VEX-решения</strong> (человеческий вывод о применимости с обоснованием, issuer/владельцем и сроком). На проектах эти два слоя постоянно сваливают в одну кучу: «сканер сказал High — патчим». VEX превращает поток находок в управляемые статусы; кто выпускает VEX и какие evidence нужны, разобрано в <a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a>.</p>
-</blockquote>
-<h2 id="цель">Цель</h2>
-<p>Взять одну находку из VDR (полученного в <a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> или <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a>) и оформить поверх неё корректное VEX-решение <code>not_affected</code> в формате CycloneDX — с обоснованием из разрешённого списка <code>justification</code>, автором/issuer и ссылкой на evidence.</p>
-<p>Проверяемый результат: валидный VEX-фрагмент, где у находки заполнены <code>analysis.state</code>, <code>analysis.justification</code>, <code>analysis.detail</code> и <code>analysis.response</code>, а <code>affects[].ref</code> указывает на конкретный компонент. Автором решения должна быть ответственная за продукт сторона, а не база уязвимостей или сканер.</p>
-<h2 id="команда-или-действие">Команда или действие</h2>
-<p>Сначала вычленяем факт из VDR, затем дописываем поверх него решение. <code>jq</code> здесь — только просмотр, не сканер.</p>
-<pre><code class="language-bash"># 1. Достать из VDR один факт: id, severity, что затронуто
-jq '.vulnerabilities[] | {id, severity: .ratings[0].severity, affects}' vdr.cdx.json
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П09. VDR и VEX: различие факта и решения · Справочник КАПО</title>
+<meta name="description" content="В условии упражнения в отчёте присутствует semver 7.3.7 и CVE-2022-25883. Область использования пока неизвестна. Бюллетень указывает условие, которое нужно проверить при разборе входных данных."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-8e64f240b13c.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П09. VDR и VEX: различие факта и решения · Справочник КАПО"><meta property="og:description" content="В условии упражнения в отчёте присутствует semver 7.3.7 и CVE-2022-25883. Область использования пока неизвестна. Бюллетень указывает условие, которое нужно проверить при разборе входных данных.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-8e64f240b13c.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
 
-# 2. Оформить VEX-решение руками (это и есть содержание практики)
-cat &gt; vex.cdx.json &lt;&lt;'JSON'
-{
-  "bomFormat": "CycloneDX",
-  "specVersion": "1.5",
-  "version": 1,
-  "metadata": {
-    "authors": [{ "name": "Product Security / Организация" }],
-    "component": { "type": "application", "name": "my-product", "version": "1.0.0" }
-  },
-  "vulnerabilities": [
-    {
-      "id": "CVE-2022-25883",
-      "source": { "name": "NVD", "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-25883" },
-      "analysis": {
-        "state": "not_affected",
-        "justification": "code_not_reachable",
-        "detail": "semver вызывается только на доверенном вводе в build-time, в рантайме недостижим; evidence: build log + call graph + issue SEC-123",
-        "response": ["will_not_fix"]
-      },
-      "affects": [{ "ref": "pkg:npm/semver@7.3.7" }]
-    }
-  ]
-}
-JSON
-
-# 3. Самопроверка структуры
-jq '.metadata.authors[0].name as $issuer | .vulnerabilities[] | {issuer: $issuer, id, state: .analysis.state, just: .analysis.justification}' vex.cdx.json
-</code></pre>
-<blockquote>
-<p>Разрешённые значения, а не свободный текст
-<code>state</code> ∈ {<code>resolved</code>, <code>exploitable</code>, <code>in_triage</code>, <code>false_positive</code>, <code>not_affected</code>} (CycloneDX) либо {<code>affected</code>, <code>not_affected</code>, <code>fixed</code>, <code>under_investigation</code>} (модель OpenVEX/SSVC). <code>justification</code> для <code>not_affected</code> — из списка: <code>code_not_present</code>, <code>code_not_reachable</code>, <code>requires_configuration</code>, <code>requires_dependency</code>, <code>requires_environment</code>, <code>protected_by_compiler</code>, <code>protected_at_runtime</code>, <code>protected_at_perimeter</code>, <code>protected_by_mitigating_control</code>. Свободный текст идёт только в <code>detail</code>, не в <code>justification</code>.</p>
-</blockquote>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>Шаг 1 (факт из VDR) — без всякого решения:</p>
-<pre><code class="language-json">{ "id": "CVE-2022-25883", "severity": "high", "affects": [{ "ref": "pkg:npm/semver@7.3.7" }] }
-</code></pre>
-<p>Шаг 3 (решение поверх факта) — появился слой <code>analysis</code> и issuer:</p>
-<pre><code class="language-json">{ "issuer": "Product Security / Организация", "id": "CVE-2022-25883", "state": "not_affected", "just": "code_not_reachable" }
-</code></pre>
-<p>Ключевая разница, которую вы должны проговорить: в VDR нет поля <code>analysis</code> вообще — там только факты (id, ratings, affects). VEX добавляет именно <code>analysis</code> (state + justification + detail + response). Один и тот же факт допускает разные VEX в разных продуктах.</p>
-<blockquote>
-<p>Один факт — три решения
-<code>CVE-2021-44228</code> (Log4Shell) в <code>log4j-core 2.14.1</code>:
-- сервис, где класс не на classpath в рантайме → <code>not_affected</code>, <code>justification: code_not_reachable</code>;
-- сервис на периметре, ещё не обновлён → <code>affected</code> / <code>exploitable</code>, <code>response: ["update"]</code>, SLA по severity;
-- после обновления до 2.17.1 → <code>fixed</code> / <code>resolved</code>.
-Факт во всех трёх случаях один; различает их триаж.</p>
-</blockquote>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<blockquote>
-<p>Типичные ошибки
-- <strong><code>not_affected</code> без <code>justification</code>.</strong> Это не триаж, а отписка. CycloneDX и здравый смысл требуют обоснование из разрешённого списка; пустой <code>justification</code> = находка не разобрана.
-- <strong>Свободный текст в <code>justification</code>.</strong> <code>"мы посмотрели, не страшно"</code> — невалидно. Свободное описание идёт в <code>detail</code>; <code>justification</code> — только из перечня.
-- <strong><code>affects[].ref</code> не совпадает с <code>bom-ref</code>/PURL компонента.</strong> Решение «висит в воздухе»: формально VEX есть, но ни к какому компоненту не привязан. Сверьте ref с PURL из исходного SBOM.
-- <strong>Нет issuer или evidence.</strong> VEX без автора решения и доказательств превращается в ручное подавление finding. Укажите ответственную роль и evidence: SBOM, build log, reachability report, triage issue.
-- <strong>Просроченное <code>not_affected</code>.</strong> Обоснование приняли для версии 1.2, продукт уехал на 2.0. Решение надо пересмотреть — у <code>not_affected</code> тоже есть срок жизни.</p>
-</blockquote>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю:
-1. факт из VDR (шаг 1) и VEX-решение поверх него (шаг 3) — рядом, чтобы видна была разница слоёв;
-2. валидный <code>justification</code> из разрешённого списка и осмысленный <code>detail</code>;
-3. issuer решения и минимум одно evidence, подтверждающее применимость именно к вашему продукту;
-4. устно: почему один и тот же VDR-факт может дать разные VEX в разных продуктах;
-5. кто владелец этого решения и когда оно подлежит пересмотру (роль, не сканер).</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
-<p><a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a> · <a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a> · <a href="doc-9a74303c4069.html">CycloneDX ECMA-424</a> (VEX-расширение) · <a href="doc-7a6dec2d2bd5.html">OpenVEX</a> · <a href="doc-36b66b831249.html">CSAF</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (RV.2 — оценка и реагирование) · <a href="doc-597170ba5049.html">Политика управления уязвимостями компонентов</a> · <a href="doc-b26fb417c703.html">Регламент ретеста после исправления</a></p>
-<p>Смежные практики: <a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> · <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a> · <a href="doc-c01924770ece.html">П35. VEX triage</a> · <a href="doc-3138be8ff1ad.html">П10. БДУ ФСТЭК как национальный источник</a></p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html" aria-current="page"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>Уязвимости и статус продукта</span></nav>
+<article data-page="8e64f240b13c"><h1><span class="pos">П09</span> VDR и VEX: различие факта и решения</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">На бумаге</span><span class="tag">30 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8C%D1%82%D0%B5-%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D0%BD%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8">Проверьте утверждение о применимости</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%81%D0%BB%D1%83%D1%87%D0%B0%D0%B9">Контрольный случай</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B0%D1%82%D1%8C">Что сдать</a></li><li class="h2"><a href="#%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80-%D0%B8-%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Разбор и источники</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если готово всё из раздела «Что сдать».</p>
+<div class="text">
+<h2 id="проверьте-утверждение-о-применимости">Проверьте утверждение о применимости</h2>
+<p>В условии упражнения в отчёте присутствует semver 7.3.7 и CVE-2022-25883. Область использования пока неизвестна. <a class="ext" href="https://github.com/advisories/GHSA-c2qf-rxjj-qqgw" rel="noopener noreferrer" target="_blank">Бюллетень</a> указывает условие, которое нужно проверить при разборе входных данных.</p>
+<div aria-label="Таблица: Проверьте утверждение о применимости" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Дополнительное свидетельство</th>
+<th>Решение для обсуждения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Есть только lock-файл</td>
+<td>Расследование продолжается</td>
+</tr>
+<tr>
+<td>Для проверенной серверной сборки подтверждено отсутствие компонента, включая встроенные копии</td>
+<td>Обосновать отсутствие влияния на эту сборку, отдельно проверить среду сборки</td>
+</tr>
+<tr>
+<td>Затронутый код входит в продукт, условия воздействия подтверждены</td>
+<td>Сообщить о применимости, описать действие для получателя</td>
+</tr>
+<tr>
+<td>Исправление для этой уязвимости проверено в следующем выпуске</td>
+<td>Подтвердить устранение именно для нового выпуска</td>
+</tr>
+</tbody>
+</table></div>
+<p>Запишите результаты в терминологии <a class="ext" href="https://github.com/openvex/spec/blob/main/OPENVEX-SPEC.md" rel="noopener noreferrer" target="_blank">OpenVEX</a>. Затем найдите соответствующие значения <code>analysis.state</code> в <a class="ext" href="https://cyclonedx.org/docs/1.6/json/" rel="noopener noreferrer" target="_blank">CycloneDX 1.6</a>. Различайте решение по уязвимости и допустимость выпуска при согласованном риске.</p>
+<details class="callout success"><summary>Разбор</summary>
+<div aria-label="Таблица: Проверьте утверждение о применимости" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Свидетельство</th>
+<th>OpenVEX</th>
+<th>CycloneDX <code>analysis.state</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Есть только lock-файл</td>
+<td><code>under_investigation</code></td>
+<td><code>in_triage</code></td>
+</tr>
+<tr>
+<td>Компонента нет в проверенной сборке</td>
+<td><code>not_affected</code>, обоснование <code>component_not_present</code></td>
+<td><code>not_affected</code>, обоснование <code>code_not_present</code></td>
+</tr>
+<tr>
+<td>Код входит в продукт, условия подтверждены</td>
+<td><code>affected</code> и описание действия для получателя</td>
+<td><code>exploitable</code></td>
+</tr>
+<tr>
+<td>Исправлено в следующем выпуске</td>
+<td><code>fixed</code> для нового выпуска</td>
+<td><code>resolved</code> для нового выпуска</td>
+</tr>
+</tbody>
+</table></div>
+<p>Статус относится к названному продукту и версии. Для прежнего выпуска запись <code>affected</code> остаётся в силе и после выхода исправления.</p>
+</details>
+<h2 id="контрольный-случай">Контрольный случай</h2>
+<p>Владелец временно принимает риск, не меняя продукт. Где появится новая запись: в статусе уязвимости или в <a href="doc-f0ded133ff51.html">реестре исключений</a>? Почему это не <code>fixed</code>?</p>
+<details class="callout success"><summary>Разбор</summary>
+<p>Новая запись появится в реестре исключений: кто согласовал риск, для какой сборки и до какого срока. Статус уязвимости остаётся <code>affected</code>, потому что продукт не изменился. Значение <code>fixed</code> относится к выпуску, в котором уязвимость устранена.</p>
+</details>
+<h2 id="что-сдать">Что сдать</h2>
+<p>Таблицу с указанием продукта, версии, ссылки на источник, технического статуса, основания и действия.</p>
+<h2 id="разбор-и-источники">Разбор и источники</h2>
+<p><a href="doc-7a6dec2d2bd5.html">OpenVEX</a> · <a href="doc-22ba91fe9517.html">Кто и на каком основании выпускает VEX</a></p>
+<p><a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a> · <a href="doc-aa67003b585b.html">Карта практик</a> · <a href="doc-4dd67c415f11.html">Лаборатория проверки состава</a></p></div></article>
+<div class="done" data-done-box="П09" data-done-name="Работа П09" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-ebb5b655a8d2.html" rel="prev"><small>Назад</small><span>П08. Dependency-Track как портфель SBOM</span></a><a class="next" href="doc-c0ac54528525.html" rel="next"><small>Дальше</small><span>П10. Как сверить ведомость с БДУ ФСТЭК России</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span><small>Практика</small></a></li><li><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span><small>Практика</small></a></li><li><a href="doc-045cedd86027.html"><span class="no">М00</span><span>К какой сборке относится отчёт · конспект</span><small>Курс</small></a></li><li><a href="doc-ceda782bcd8c.html"><span class="no">М01</span><span>Термины, угрозы и границы SCA и OSA · карта модуля</span><small>Курс</small></a></li><li><a href="doc-2182c49d30bc.html"><span class="no">М01</span><span>От состава продукта к решению о поставке · конспект</span><small>Курс</small></a></li><li><a href="doc-c829cbdf7ba6.html"><span class="no">М01</span><span>Практическая работа. Что доказывает строка отчёта</span><small>Курс</small></a></li><li><a href="doc-cd2bdeca5d64.html"><span class="no">М06</span><span>Поиск уязвимостей и управление VDR/VEX · карта модуля</span><small>Курс</small></a></li><li><a href="doc-9fb248a3c6f2.html"><span class="no">М06</span><span>Конспект. Поиск уязвимостей и управление VDR/VEX</span><small>Курс</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8C%D1%82%D0%B5-%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D0%BD%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8">Проверьте утверждение о применимости</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%81%D0%BB%D1%83%D1%87%D0%B0%D0%B9">Контрольный случай</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B0%D1%82%D1%8C">Что сдать</a></li><li class="h2"><a href="#%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80-%D0%B8-%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Разбор и источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,87 +1,105 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М02. Конспект: SBOM и ППК как машинный источник фактов — КАПО · Пиков</title><meta name="description" content="М02. Конспект: SBOM и ППК как машинный источник фактов. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-8da280ad5b13.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#зачем-модуль">Зачем модуль</a></li>
-<li><a href="#ключевые-идеи">Ключевые идеи</a></li>
-<li><a href="#как-выглядит-на-практике">Как выглядит на практике</a></li>
-<li><a href="#связь-с-нормативкой">Связь с нормативкой</a></li>
-<li><a href="#что-уносим-в-работу">Что уносим в работу</a></li>
-</ul>
-</div>
-<h1 id="конспект-sbom-и-ппк-как-машинный-источник-фактов">Конспект: SBOM и ППК как машинный источник фактов</h1>
-<h2 id="зачем-модуль">Зачем модуль</h2>
-<p>Споры про безопасность ПО часто застревают на уровне «кажется, у нас где-то есть log4j, но какой версии — никто точно не знает». SBOM закрывает именно эту проблему: переводит вопрос «что у нас внутри» из устной легенды в <strong>машиночитаемый факт</strong>, который можно прочитать командой, а не созвоном. Но сам по себе факт ничего не решает — его легко перепутать с интерпретацией и с управленческим решением, и тогда SBOM либо игнорируют, либо превращают в свалку «красных» строк, которые невозможно закрыть. Модуль ставит навык: читать SBOM как доказательство, отделять его от выводов и понимать, зачем рядом с SBOM Организации нужен ППК.</p>
-<h2 id="ключевые-идеи">Ключевые идеи</h2>
-<p><strong>Минимальные элементы — это контракт на полноту.</strong> NTIA в 2021 году зафиксировала семь базовых элементов, CISA их развивает: автор данных SBOM, имя поставщика компонента (supplier), имя компонента, версия, прочие уникальные идентификаторы (<code>purl</code>, CPE), отношения зависимости (dependency relationship) и временная метка. Если в файле нет версии или нет <code>purl</code> — это не «мелкая недоработка», а пробитый контракт: такой компонент нельзя сопоставить с уязвимостью автоматически. Свежий пример развития того же принципа — G7-руководство 2026 года по SBOM для ИИ-систем: оно отдельно выделяет кластер метаданных (автор SBOM, версия, формат и его версия, цифровая подпись автора, имя и версия инструмента, контекст генерации «before build / build / after build», timestamp) — то есть данные о самом артефакте, отдельно от данных о компонентах.</p>
-<p><strong>Факт → интерпретация → решение.</strong> Это разделение — главный мыслительный инструмент модуля.
-- <em>Факт</em>: <code>pkg:npm/lodash@4.17.19</code> присутствует в сборке, хэш такой-то, источник — реестр такой-то. Это в SBOM.
-- <em>Интерпретация</em>: на эту версию есть CVE-2021-23337 (prototype pollution), severity high. Это получается сопоставлением SBOM с базой (OSV, NVD, БДУ ФСТЭК), и в SBOM это не записывают.
-- <em>Решение</em>: «обновляем до 4.17.21 до релиза» или «принимаем риск, путь не достижим» — с автором, датой и сроком пересмотра. Это вердикт человека или политики, и его место — в ППК и в реестре исключений, не в <code>bom.json</code>.</p>
-<p><strong>Почему ППК и SBOM дополняют друг друга.</strong> SBOM — одноразовый снимок одного коммита одним инструментом: он недолговечен, переснимается на каждой сборке и описывает только то, что увидел сканер. ППК (перечень программных компонентов в контролируемом репозитории Организации) — это долговечный учётный слой: дедуплицированный по <code>purl</code>, обогащённый владельцами компонентов, юридическими вердиктами по лицензиям, статусами уязвимостей и историей решений. SBOM отвечает на вопрос «что внутри этой сборки», ППК — «что мы вообще используем, кто за это отвечает и что мы про это решили». Поэтому в G7-документе прямо подчёркнуто: SBOM сам по себе безопасности не добавляет — он должен быть подключён к инструментам анализа уязвимостей. ППК и есть точка такого подключения на стороне Организации.</p>
-<h2 id="как-выглядит-на-практике">Как выглядит на практике</h2>
-<p>Минимальная проверка полноты прямо из CycloneDX JSON:</p>
-<pre><code class="language-bash"># сколько компонентов без purl — это «слепые» для сопоставления с CVE
-jq '[.components[] | select(.purl == null)] | length' bom.json
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М02. Как установить состав выпуска – Конспект · Справочник КАПО</title>
+<meta name="description" content="Запись pkg:npm/lodash@4.17.19 сообщает, какой пакет назван в описи. Подтверждение его присутствия в дистрибутиве потребует дополнительных сведений о сборке. На этом примере разберём, какие выводы можно сделать на каждом шаге."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-8da280ad5b13.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М02. Как установить состав выпуска – Конспект · Справочник КАПО"><meta property="og:description" content="Запись pkg:npm/lodash@4.17.19 сообщает, какой пакет назван в описи. Подтверждение его присутствия в дистрибутиве потребует дополнительных сведений о сборке. На этом примере разберём, какие выводы можно сделать на каждом шаге.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-8da280ad5b13.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
 
-# кто и чем сгенерировал SBOM (метаданные артефакта)
-jq '.metadata | {timestamp, tools: .tools, authors: .authors}' bom.json
-</code></pre>
-<div class="table-wrap"><table>
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><span class="grp">М02. SBOM и ППК как машинный источник фактов</span><ul><li data-done="М02"><a href="doc-97c8afb5a218.html"><span>Карта модуля</span></a></li><li><a href="doc-8da280ad5b13.html" aria-current="page"><span>Конспект</span></a></li><li><a href="doc-d599c1498108.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-672032012430.html"><span>Практическая работа</span></a></li><li><a href="doc-868e23421237.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-b24740789950.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М02. SBOM и ППК как машинный источник фактов</span></nav>
+<article data-page="8da280ad5b13"><h1><span class="pos">М02</span> Как установить состав выпуска</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Конспект</span><span class="tag"><span class="dots" aria-hidden="true">●○○</span>Сложность базовая</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BE%D0%BF%D0%B8%D1%81%D1%8C-%D0%B8-%D1%83%D1%87%D1%91%D1%82">Опись и учёт</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%B2%D1%8B%D0%B1%D1%80%D0%B0%D1%82%D1%8C-%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B8">Как выбрать критерии</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%B0%D0%BD%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0-%D1%83%D1%8F%D0%B7%D0%B2%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8">Пример анализа уязвимости</a></li><li class="h2"><a href="#%D0%B1%D1%8B%D1%81%D1%82%D1%80%D1%8B%D0%B9-%D0%BF%D1%80%D0%BE%D1%81%D0%BC%D0%BE%D1%82%D1%80">Быстрый просмотр</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Запись <code>pkg:npm/lodash@4.17.19</code> сообщает, какой пакет назван в описи. Подтверждение его присутствия в дистрибутиве потребует дополнительных сведений о сборке. На этом примере разберём, какие выводы можно сделать на каждом шаге.</p>
+<h2 id="опись-и-учёт">Опись и учёт</h2>
+<div aria-label="Таблица: Опись и учёт" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Минимальный элемент</th>
-<th>Где в CycloneDX</th>
-<th>Признак дефекта</th>
+<th>Объект</th>
+<th>Назначение</th>
+<th>Как проверить</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Имя + версия</td>
-<td><code>components[].name</code>, <code>.version</code></td>
-<td>пустая или <code>unknown</code> версия</td>
+<td>SBOM</td>
+<td>Описать компоненты и их связи для указанного объекта и этапа жизненного цикла</td>
+<td>Сопоставить заявленный охват с независимыми сведениями о сборке или поставке</td>
 </tr>
 <tr>
-<td>Идентификатор</td>
-<td><code>components[].purl</code> / <code>.cpe</code></td>
-<td><code>purl == null</code></td>
+<td>ППК</td>
+<td>Представить перечень программных компонентов с учётом применимой формы и состава данных</td>
+<td>Установить основание и проверить поля с учётом условий их обязательности</td>
 </tr>
 <tr>
-<td>Поставщик</td>
-<td><code>components[].supplier</code></td>
-<td>отсутствует у внешних пакетов</td>
-</tr>
-<tr>
-<td>Зависимости</td>
-<td><code>dependencies[]</code></td>
-<td>граф пустой при множестве компонентов</td>
-</tr>
-<tr>
-<td>Автор и timestamp</td>
-<td><code>metadata.authors</code>, <code>.timestamp</code></td>
-<td>нет — нельзя доказать происхождение</td>
+<td>Реестр организации</td>
+<td>Связать несколько выпусков с компонентами, владельцами, решениями и историей</td>
+<td>Из одной записи получить список затронутых выпусков и доказательства по каждому</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Слепые зоны именно этой темы
-- <strong>«SBOM есть» ≠ «SBOM полный».</strong> Файл присутствует, но половина компонентов без <code>purl</code> — анализатор находит подозрительно мало CVE, и это читают как хорошую новость.
-- <strong>Метаданные пустые.</strong> Нет автора, инструмента и timestamp — артефакт невозможно привязать к коммиту и сборке, на аудите он бесполезен.
-- <strong>Интерпретация просочилась в факт.</strong> В SBOM руками дописали <code>severity</code> или «принято» — теперь снимок состава нельзя пересоздать воспроизводимо.
-- <strong>SBOM перепутали с ППК.</strong> Каждую сборку складывают как новый файл, но никто не дедуплицирует и не ведёт владельцев — реестра Организации так и нет.</p>
-</blockquote>
-<h2 id="связь-с-нормативкой">Связь с нормативкой</h2>
+<p>Выпускать два файла нужно лишь тогда, когда это следует из разных требований. Например, приложение 1 к Методике ФСТЭК России от 12 мая 2026 года описывает ППК в CycloneDX JSON. Такой документ может одновременно служить SBOM. В реестре организации его удобно связывать с конкретной сборкой и результатами проверки.</p>
+<p>Не объединяйте записи только по PURL. Под одинаковыми координатами могут оказаться пересборки с разными хешами, исправлениями или условиями поставки. Сохраните сведения об исходном пакете, поставщике и отличиях.</p>
+<h2 id="как-выбрать-критерии">Как выбрать критерии</h2>
 <ul>
-<li><a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> и <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> — состав обязательных полей.</li>
-<li><a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> — требования к качеству SBOM, проверяемые поэлементно.</li>
-<li><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (PS.3.2) — хранить происхождение и данные о сторонних компонентах.</li>
-<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> и <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> — управляемость работ и модель ППК в контролируемом репозитории.</li>
-<li><a href="doc-3850f36a7630.html">G7 SBOM for AI Minimum Elements 2026</a> — расширение минимальных элементов на ИИ-системы.</li>
+<li>В докладе NTIA 2021 названы поставщик, имя и версия компонента, дополнительные идентификаторы, отношение зависимости, автор сведений SBOM и время формирования.</li>
+<li>В приложении A совместного руководства CISA от 29 июля 2026 года перечислено 17 элементов. Девять относятся к документу, включая подпись автора, контекст формирования, версии формата и инструмента. Восемь относятся к компоненту, включая производителя, значение хеша, алгоритм и лицензию. Поле «производитель» пришло на смену полю «поставщик» из доклада NTIA. Производитель создал компонент, поставщик передал его вам и может быть дистрибутором или сборщиком. В CycloneDX для них есть разные поля, <code>manufacturer</code> и <code>supplier</code>.</li>
+<li>Пункт 5.16.3.2 ГОСТ Р 56939-2024 предусматривает перечень заимствованных модулей с версиями и источником либо поставщиком. Для контроля актуальности, анализа и корректирующих действий пункты 5.16.3.3–5.16.3.5 описывают отдельные результаты.</li>
+<li>Таблицы П.1–П.8 приложения 1 к Методике ФСТЭК России от 12 мая 2026 года нужны при сертификационных испытаниях средств защиты информации и при внесении изменений в уже сертифицированные средства. Для внутренних процессов разработчика положения Методики рекомендованы (п. 1.3). Сроки перехода на новую редакцию разобраны в <a href="doc-ac75b53d6d54.html">отдельной заметке</a>.</li>
+<li>Если вы не сертифицируете средство защиты, ориентируйтесь на пункт 5.16.3.2 ГОСТ Р 56939-2024 и на условия заказчика. Проект ГОСТ Р по КАПО обязанности составлять ППК не создаёт.</li>
 </ul>
-<h2 id="что-уносим-в-работу">Что уносим в работу</h2>
+<p>Эти источники отвечают на разные вопросы. До измерения заполненности укажите выбранный профиль и набор условий. Для систем ИИ дополнительно пригодятся рекомендации G7 по моделям, данным и другим свойствам системы.</p>
+<h2 id="пример-анализа-уязвимости">Пример анализа уязвимости</h2>
 <ol>
-<li>Полнота SBOM измеряется не «есть файл / нет файла», а долей компонентов с <code>purl</code>, версией и поставщиком — это считается одной командой <code>jq</code>.</li>
-<li>В SBOM хранится только факт; severity, вердикты и принятие риска — в ППК и реестрах, не в <code>bom.json</code>.</li>
-<li>Метаданные (автор, инструмент, timestamp, контекст генерации) обязательны — без них артефакт недоказуем на аудите.</li>
-<li>ППК нужен отдельно от SBOM как долговечный обогащённый реестр; SBOM в него загружают и дедуплицируют.</li>
-<li>Закрепить минимум полей и порог качества в договорённостях: <a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a>, <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a>.</li>
+<li><strong>Наблюдение.</strong> В учебном файле указана версия 4.17.19 пакета <code>lodash</code>. Сверяем запись с фактической поставкой и ищем исправления поставщика.</li>
+<li><strong>Интерпретация.</strong> По бюллетеню GHSA-35jh-r3h4-6jhm эта версия входит в диапазон CVE-2021-23337. Речь идёт о внедрении команд через <code>template</code>. Для npm-пакета <code>lodash</code> в этом бюллетене исправлением названа версия 4.17.21. Останавливаться на ней нельзя. 1 апреля 2026 года вышел бюллетень <a class="ext" href="https://github.com/advisories/GHSA-r5fr-rjxr-66jc" rel="noopener noreferrer" target="_blank">GHSA-r5fr-rjxr-66jc</a> (CVE-2026-4800): прежняя правка <code>template</code> проверяла не все параметры, затронуты версии от 4.0.0 до 4.18.0, не включая 4.18.0. Сама 4.18.0 тоже не подходит: она затронута <a class="ext" href="https://github.com/advisories/GHSA-f23m-r3pf-42rh" rel="noopener noreferrer" target="_blank">GHSA-f23m-r3pf-42rh</a> (CVE-2026-2950) и помечена в npm как неудачный выпуск. На 26 декабря 2026 года в базе OSV нет записей об уязвимостях для версии 4.18.1. Перед обновлением сверьте бюллетени на текущую дату.</li>
+<li><strong>Решение.</strong> В учебном случае команда выбирает поддерживаемую версию с исправлением, проверяет совместимость и повторяет анализ. Для реального продукта требуется учесть остальные применимые бюллетени, результаты тестов и порядок допуска.</li>
 </ol>
-<p>Практика: <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>CycloneDX позволяет передавать сведения об уязвимостях. Если применяется профиль BSI TR-03183-2 версии 2.1.0, пункт 3.1 исключает такие сведения из SBOM. Для проекта удобно сохранять исходную опись, отдельные результаты анализа и историю решений так, чтобы их можно было связать между собой.</p>
+<h2 id="быстрый-просмотр">Быстрый просмотр</h2>
+<p>Пример для оболочки Bash и jq. Файл <code>bom.json</code> можно получить из практической работы этого модуля.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>jq '{bomFormat, specVersion, version, metadata}' bom.json
+jq '.components[]? | {name, version, purl, cpe, supplier}' bom.json</code></pre></div>
+<p>Этот запрос показывает только верхний массив компонентов. Дополнительно рассмотрите <code>metadata.component</code>, вложенные <code>components</code>, внешние ссылки, полноту графа и границы сборки. Незаполненное поле означает пробел в конкретном месте. Причину устанавливают сравнением с доступными входами генератора.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-97c8afb5a218.html">Карта модуля</a> · <a href="doc-d599c1498108.html">План занятия</a> · <a href="doc-672032012430.html">Практическая работа</a> · <a href="doc-868e23421237.html">Контрольные вопросы</a> · <a href="doc-b24740789950.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a> · <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a></p>
+<p><strong>Документы и рекомендации</strong></p>
+<p><a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> · <a href="doc-3850f36a7630.html">G7 SBOM for AI Minimum Elements 2026</a> · <a href="doc-ac75b53d6d54.html">Методика ФСТЭК России 2026 и состав ППК</a></p>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://www.cisa.gov/sites/default/files/2026-07/2026_cisa_sbom_minimum_elements_508c.pdf" rel="noopener noreferrer" target="_blank">CISA и партнёры. Минимальный состав SBOM, приложение A</a></li>
+<li><a class="ext" href="https://github.com/advisories/GHSA-35jh-r3h4-6jhm" rel="noopener noreferrer" target="_blank">GitHub Advisory Database. CVE-2021-23337, lodash</a></li>
+<li><a class="ext" href="https://github.com/advisories/GHSA-r5fr-rjxr-66jc" rel="noopener noreferrer" target="_blank">GitHub Advisory Database. CVE-2026-4800, lodash</a></li>
+<li><a class="ext" href="https://github.com/advisories/GHSA-f23m-r3pf-42rh" rel="noopener noreferrer" target="_blank">GitHub Advisory Database. CVE-2026-2950, lodash</a></li>
+<li><a href="doc-ac75b53d6d54.html">Методика ФСТЭК России, ссылки на выписку и сообщения о сроках</a></li>
+<li><a class="ext" href="https://cyclonedx.org/docs/1.6/json/" rel="noopener noreferrer" target="_blank">CycloneDX JSON 1.6</a></li>
+<li><a class="ext" href="https://meganorm.ru/Data/837/83777.pdf#page=23" rel="noopener noreferrer" target="_blank">ГОСТ Р 56939-2024, раздел 5.16. Копия издания</a></li>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">Справочник jq</a></li>
+</ul></div></article>
+<div class="done" data-done-box="М02" data-done-name="Модуль М02" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-97c8afb5a218.html" rel="prev"><small>Назад</small><span>М02. Карта модуля</span></a><a class="next" href="doc-d599c1498108.html" rel="next"><small>Дальше</small><span>М02. План занятия</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span><small>Практика</small></a></li><li><a href="doc-426b25f52131.html"><span>КАПО – композиционный анализ программного обеспечения</span><small>Разбор</small></a></li><li><a href="doc-5dc62f82060f.html"><span>Почему результаты генерации SBOM различаются</span><small>Разбор</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BE%D0%BF%D0%B8%D1%81%D1%8C-%D0%B8-%D1%83%D1%87%D1%91%D1%82">Опись и учёт</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%B2%D1%8B%D0%B1%D1%80%D0%B0%D1%82%D1%8C-%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B8">Как выбрать критерии</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%B0%D0%BD%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0-%D1%83%D1%8F%D0%B7%D0%B2%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8">Пример анализа уязвимости</a></li><li class="h2"><a href="#%D0%B1%D1%8B%D1%81%D1%82%D1%80%D1%8B%D0%B9-%D0%BF%D1%80%D0%BE%D1%81%D0%BC%D0%BE%D1%82%D1%80">Быстрый просмотр</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

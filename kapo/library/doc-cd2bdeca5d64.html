@@ -1,46 +1,65 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М06. М06. Поиск уязвимостей и управление VDR/VEX — КАПО · Пиков</title><meta name="description" content="М06. М06. Поиск уязвимостей и управление VDR/VEX. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-cd2bdeca5d64.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#зачем-этот-модуль">Зачем этот модуль</a></li>
-<li><a href="#карта-связей">Карта связей</a></li>
-<li><a href="#материалы-модуля">Материалы модуля</a></li>
-<li><a href="#связь-с-другими-модулями">Связь с другими модулями</a></li>
-<li><a href="#практики-модуля">Практики модуля</a></li>
-<li><a href="#нормативная-опора">Нормативная опора</a></li>
-<li><a href="#шаблоны">Шаблоны</a></li>
-</ul>
-</div>
-<h1 id="м06-поиск-уязвимостей-и-управление-vdrvex">М06. Поиск уязвимостей и управление VDR/VEX</h1>
-<blockquote>
-<p>О чём модуль
-Готовый SBOM сам по себе не содержит ни одной уязвимости — он описывает только состав. Уязвимости появляются в момент сопоставления координат компонента (PURL/CPE/версия) с базами CVE. Этот модуль учит превращать SBOM в управляемый поток находок: получить <strong>VDR</strong> (список фактов «такая-то CVE затрагивает такой-то компонент»), а затем для каждой находки принять <strong>VEX</strong>-решение (затронут продукт реально или нет, кто как производитель это утверждает и чем подтверждает).</p>
-</blockquote>
-<h2 id="зачем-этот-модуль">Зачем этот модуль</h2>
-<p>Между «сканер нашёл 142 CVE» и «нам нужно срочно патчить» лежит триаж. Без него команда либо тонет в шуме (большинство находок не эксплуатируемы в данном контексте), либо пропускает реальный риск. Модуль разделяет два артефакта, которые на проектах часто путают:</p>
-<ul>
-<li><strong>VDR (Vulnerability Disclosure Report)</strong> — машинный <em>факт</em>: компонент X версии Y связан с CVE-Z. Источник — сканер.</li>
-<li><strong>VEX (Vulnerability Exploitability eXchange)</strong> — человеческое <em>решение</em> о применимости: <code>not_affected</code> / <code>affected</code> / <code>fixed</code> / <code>under_investigation</code>, с обоснованием, владельцем и сроком.</li>
-</ul>
-<h2 id="карта-связей">Карта связей</h2>
-<figure class="diagram-original"><a href="../assets/course-diagrams/course-cd2bdeca5d64-0.svg" rel="noopener" target="_blank"><img alt="Схема: М06. М06. Поиск уязвимостей и управление VDR/VEX" loading="lazy" src="../assets/course-diagrams/course-cd2bdeca5d64-0.svg"/></a><figcaption>Схема из авторского курса. Нажмите, чтобы открыть в полном размере.</figcaption></figure>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М06. Поиск уязвимостей и управление VDR/VEX – Карта модуля · Справочник КАПО</title>
+<meta name="description" content="Как ответить получателю, затронут ли ваш продукт, и чем подтвердить ответ."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-cd2bdeca5d64.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М06. Поиск уязвимостей и управление VDR/VEX – Карта модуля · Справочник КАПО"><meta property="og:description" content="Как ответить получателю, затронут ли ваш продукт, и чем подтвердить ответ.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-cd2bdeca5d64.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><span class="grp">М06. Поиск уязвимостей и управление VDR/VEX</span><ul><li data-done="М06"><a href="doc-cd2bdeca5d64.html" aria-current="page"><span>Карта модуля</span></a></li><li><a href="doc-9fb248a3c6f2.html"><span>Конспект</span></a></li><li><a href="doc-77012f6d9ba9.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-eed1954f9e9f.html"><span>Практическая работа</span></a></li><li><a href="doc-39bfed3f2b66.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-d166e40c5995.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М06. Поиск уязвимостей и управление VDR/VEX</span></nav>
+<article data-page="cd2bdeca5d64"><h1><span class="pos">М06</span> Поиск уязвимостей и управление VDR/VEX</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Карта модуля</span><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%81%D0%B8%D1%82%D1%83%D0%B0%D1%86%D0%B8%D1%8F">Ситуация</a></li><li class="h2"><a href="#%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82-%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F">Результат занятия</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%B8">Если занимаетесь сами</a></li><li class="h2"><a href="#%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8F">Материалы модуля</a></li></ul></details>
+<div class="text">
+<p>Как ответить получателю, затронут ли ваш продукт, и чем подтвердить ответ.</p>
+<h2 id="ситуация">Ситуация</h2>
+<p>Для semver 7.3.7 опубликована CVE-2022-25883. Пакет найден в файле фиксации версий, его использует инструмент сборки. В готовый дистрибутив сервера инструменты сборки не входят. Попал ли туда сам semver, пока не проверено. Получатель просит статус VEX сегодня. Что ему ответить?</p>
+<h2 id="результат-занятия">Результат занятия</h2>
+<p>Вы оцениваете среду сборки и поставленный сервер отдельно, выбираете статус по имеющимся данным и пишете заявление в формате OpenVEX.</p>
+<h2 id="если-занимаетесь-сами">Если занимаетесь сами</h2>
+<p>Хватит текстового редактора. Grype нужен только для П06.</p>
+<ol>
+<li>10 минут. Прочитайте ситуацию и выпишите, что известно о semver и чего не хватает для статуса.</li>
+<li>25 минут. Разберите <a href="doc-9fb248a3c6f2.html">конспект</a>. По таблице статусов подберите значение для среды сборки и для сервера.</li>
+<li>25 минут. Заполните таблицу и напишите заявление в <a href="doc-eed1954f9e9f.html">практической работе</a>.</li>
+<li>15 минут. Выполните повторную проверку с подключаемым модулем и откройте разбор.</li>
+<li>15 минут. Ответьте на <a href="doc-39bfed3f2b66.html">вопросы</a> и сверьтесь с ответами.</li>
+</ol>
+<p>После этого пройдите по своему проекту с <a href="doc-d166e40c5995.html">проверочным листом</a>. Преподавателю пригодится <a href="doc-77012f6d9ba9.html">план занятия</a>.</p>
 <h2 id="материалы-модуля">Материалы модуля</h2>
-<ul>
-<li><a href="doc-9fb248a3c6f2.html">01 Конспект</a> — теория: сканеры, VDR vs VEX, состояния, источники, SLA.</li>
-<li><a href="doc-77012f6d9ba9.html">02 План занятия</a> — тайминг занятия на 90 минут.</li>
-<li><a href="doc-eed1954f9e9f.html">03 Практическая работа</a> — Grype + OSV-Scanner + Dependency-Track, оформление VEX.</li>
-<li><a href="doc-39bfed3f2b66.html">04 Контрольные вопросы</a> — проверка понимания + кейсы.</li>
-<li><a href="doc-d166e40c5995.html">05 Что проверять на проекте</a> — чек-лист аудитора.</li>
-<li><a href="doc-22ba91fe9517.html">VEX в процессе РБПО: откуда берется и как выпускать</a> — обязательная справка: кто выдает VEX, как проходит triage, какие evidence нужны и где хранить VEX.</li>
-</ul>
-<h2 id="связь-с-другими-модулями">Связь с другими модулями</h2>
-<ul>
-<li><a href="doc-4a0b7bceee7b.html">М04. Идентификаторы</a> — без качественных PURL/CPE сопоставление с CVE не работает (это вход для М06).</li>
-<li><a href="doc-1bca905af1a7.html">М05. Генерация SBOM</a> — SBOM, который мы здесь сканируем, приходит из М05.</li>
-<li><a href="doc-0c23b1ba214a.html">М08. Цепочка поставки и OSA</a> — VEX-обмен с соисполнителями.</li>
-</ul>
-<h2 id="практики-модуля">Практики модуля</h2>
-<p><a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> · <a href="doc-4ce78beb1257.html">П07. OSV-Scanner и lockfiles</a> · <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a> · <a href="doc-8e64f240b13c.html">П09. VDR и VEX различие факта и решения</a> · <a href="doc-3138be8ff1ad.html">П10. БДУ ФСТЭК как национальный источник</a> · <a href="doc-c01924770ece.html">П35. VEX triage</a></p>
-<p>Перед <a href="doc-8e64f240b13c.html">П09</a> слушатель читает <a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a>, чтобы отличать VEX как утверждение производителя от внешнего vulnerability feed. Перед <a href="doc-c01924770ece.html">П35</a> та же справка используется как критерий качества evidence.</p>
-<h2 id="нормативная-опора">Нормативная опора</h2>
-<p><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (RV.1/RV.2) · <a href="doc-9c5bd2624d9f.html">БДУ ФСТЭК</a> · <a href="doc-9a74303c4069.html">CycloneDX ECMA-424</a> (VEX-расширение) · <a href="doc-47ec0c98fe05.html">OWASP SCVS</a></p>
-<h2 id="шаблоны">Шаблоны</h2>
-<p><a href="doc-597170ba5049.html">Политика управления уязвимостями компонентов</a> · <a href="doc-620bbc0766f4.html">Порядок загрузки VDR из Dependency-Track</a> · <a href="doc-b26fb417c703.html">Регламент ретеста после исправления</a> · <a href="doc-c74101c1bf88.html">Порядок обновления БДУ</a></p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<ol>
+<li><a href="doc-9fb248a3c6f2.html">Конспект</a></li>
+<li><a href="doc-77012f6d9ba9.html">План занятия</a></li>
+<li><a href="doc-eed1954f9e9f.html">Практическая работа</a></li>
+<li><a href="doc-39bfed3f2b66.html">Контрольные вопросы</a></li>
+<li><a href="doc-d166e40c5995.html">Проверка проекта</a></li>
+</ol>
+<p><strong>Связанные модули</strong></p>
+<p><a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a> · <a href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a> · <a href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-8e64f240b13c.html">П09. VDR и VEX: различие факта и решения</a> · <a href="doc-c01924770ece.html">П35. VEX: пересмотр статуса</a> · <a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> · <a href="doc-4ce78beb1257.html">П07. OSV-Scanner и lockfiles</a> · <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a> · <a href="doc-c0ac54528525.html">П10. Как сверить ведомость с БДУ ФСТЭК России</a></p>
+<p><strong>Справочник</strong></p>
+<p><a href="doc-22ba91fe9517.html">Кто и на каком основании выпускает VEX</a> · <a href="doc-85da42595aeb.html">Какие сведения нужны к статусу not affected</a> · <a href="doc-7a6dec2d2bd5.html">OpenVEX</a> · <a href="doc-a4c337643b65.html">NVD</a> · <a href="doc-779067738f4e.html">БДУ ФСТЭК России</a></p>
+<p><a href="doc-1937718e2fd8.html">Карта курса</a></p></div></article>
+<div class="done" data-done-box="М06" data-done-name="Модуль М06" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-a014e316eb63.html" rel="prev"><small>Назад</small><span>М05. Что проверять на проекте</span></a><a class="next" href="doc-9fb248a3c6f2.html" rel="next"><small>Дальше</small><span>М06. Конспект</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span><small>Практика</small></a></li><li><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span><small>Практика</small></a></li><li><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span><small>Практика</small></a></li><li><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span><small>Практика</small></a></li><li><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span><small>Практика</small></a></li><li><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span><small>Практика</small></a></li><li><a href="doc-76e731c850ef.html"><span class="no">М00</span><span>Ориентация в курсе и карта решений · карта модуля</span><small>Курс</small></a></li><li><a href="doc-ceda782bcd8c.html"><span class="no">М01</span><span>Термины, угрозы и границы SCA и OSA · карта модуля</span><small>Курс</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%81%D0%B8%D1%82%D1%83%D0%B0%D1%86%D0%B8%D1%8F">Ситуация</a></li><li class="h2"><a href="#%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82-%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F">Результат занятия</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%B8">Если занимаетесь сами</a></li><li class="h2"><a href="#%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8F">Материалы модуля</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

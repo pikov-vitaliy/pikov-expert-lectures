@@ -1,120 +1,152 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М07. Практическая работа: классификация лицензий и реестр с вердиктами — КАПО · Пиков</title><meta name="description" content="М07. Практическая работа: классификация лицензий и реестр с вердиктами. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-96ce711643f5.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#входные-данные">Входные данные</a></li>
-<li><a href="#шаги">Шаги</a><ul>
-<li><a href="#шаг-1-извлечь-сырьё-evidence">Шаг 1. Извлечь сырьё (evidence)</a></li>
-<li><a href="#шаг-2-нормализовать-в-spdx-выражение">Шаг 2. Нормализовать в SPDX-выражение</a></li>
-<li><a href="#шаг-3-классифицировать">Шаг 3. Классифицировать</a></li>
-<li><a href="#шаг-4-вынести-вердикт-с-учётом-контекста">Шаг 4. Вынести вердикт с учётом контекста</a></li>
-<li><a href="#шаг-5-записать-в-реестр">Шаг 5. Записать в реестр</a></li>
-</ul>
-</li>
-<li><a href="#ожидаемый-результат">Ожидаемый результат</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-и-практическая-связка">Нормативная и практическая связка</a></li>
-</ul>
-</div>
-<h1 id="практическая-работа-классификация-лицензий-и-реестр-с-вердиктами">Практическая работа: классификация лицензий и реестр с вердиктами</h1>
-<h2 id="цель">Цель</h2>
-<p>Провести набор лицензий из реального SBOM через цепочку «evidence → нормализация → вердикт → запись в реестр» и собрать классификатор с таблицей обязательств. Проверяемый результат — заполненный реестр лицензий, где у каждого компонента есть SPDX-выражение, класс и вердикт.</p>
-<h2 id="входные-данные">Входные данные</h2>
-<ul>
-<li>SBOM в CycloneDX 1.6 (свой проект, согласованный фрагмент или учебный файл) с непустыми полями <code>licenses</code>.</li>
-<li>Публичная SPDX License List (spdx.org/licenses) — словарь для сверки идентификаторов.</li>
-<li>Зафиксируйте: источник SBOM, дату анализа, версию использованного детектора лицензий (если применялся).</li>
-</ul>
-<h2 id="шаги">Шаги</h2>
-<h3 id="шаг-1-извлечь-сырьё-evidence">Шаг 1. Извлечь сырьё (evidence)</h3>
-<p>Выгрузите из SBOM пары «компонент → исходная строка лицензии». Если строка свободная (<code>BSD-like</code>, <code>Apache 2</code>, пусто, <code>NOASSERTION</code>) — оставьте её как есть, это и есть evidence.</p>
-<pre><code class="language-bash"># извлечь компоненты и их лицензии из CycloneDX (jq)
-jq -r '.components[] | [.purl, (.licenses // [] | tostring)] | @tsv' sbom.cdx.json
-</code></pre>
-<h3 id="шаг-2-нормализовать-в-spdx-выражение">Шаг 2. Нормализовать в SPDX-выражение</h3>
-<p>Каждую строку приведите к каноничному SPDX-идентификатору или выражению. Учтите:
-- <code>GPL-2.0</code> → <code>GPL-2.0-only</code> или <code>GPL-2.0-or-later</code> (решите, что заявлено, и обоснуйте);
-- множественные лицензии → <code>(MIT OR Apache-2.0)</code> (выбор) либо <code>Apache-2.0 AND MIT</code> (оба);
-- лицензия с исключением → <code>GPL-2.0-only WITH Classpath-exception-2.0</code>;
-- нераспознанное → пометьте как <code>NOASSERTION</code> и в очередь на доразметку (не выдумывайте идентификатор).</p>
-<h3 id="шаг-3-классифицировать">Шаг 3. Классифицировать</h3>
-<p>Каждому выражению присвойте класс и обязательство:</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М07. Практическая работа. Лицензионная чистота и юридический workflow · Справочник КАПО</title>
+<meta name="description" content="Соберите сведения о лицензии пакета course-chart 3.0 и решите, что писать в ведомость."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-96ce711643f5.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М07. Практическая работа. Лицензионная чистота и юридический workflow · Справочник КАПО"><meta property="og:description" content="Соберите сведения о лицензии пакета course-chart 3.0 и решите, что писать в ведомость.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-96ce711643f5.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><span class="grp">М07. Лицензионная чистота и юридический workflow</span><ul><li data-done="М07"><a href="doc-2db02216b0fa.html"><span>Карта модуля</span></a></li><li><a href="doc-f9e11716c031.html"><span>Конспект</span></a></li><li><a href="doc-207e07efc6be.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-96ce711643f5.html" aria-current="page"><span>Практическая работа</span></a></li><li><a href="doc-35026e8da95a.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-4d66eba49077.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М07. Лицензионная чистота и юридический workflow</span></nav>
+<article data-page="96ce711643f5"><h1><span class="pos">М07</span> Практическая работа. Лицензионная чистота и юридический workflow</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Практическая работа</span><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Исходные данные</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Условия зачёта</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li></ul></details>
+<div class="text">
+<p>Соберите сведения о лицензии пакета course-chart 3.0 и решите, что писать в ведомость.</p>
+<h2 id="исходные-данные">Исходные данные</h2>
+<p>Пакет учебный, организация поставляет его в составе своего продукта в виде архива.</p>
+<div aria-label="Таблица: Исходные данные" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>purl</th>
-<th>evidence (raw)</th>
-<th>SPDX-выражение</th>
-<th>Класс</th>
-<th>Триггер copyleft</th>
-<th>Обязательство</th>
+<th>Файл в архиве</th>
+<th>Содержание</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>pkg:npm/a@1</td>
-<td><code>MIT</code></td>
-<td><code>MIT</code></td>
-<td>permissive</td>
-<td>—</td>
-<td>атрибуция</td>
+<td><code>package.json</code></td>
+<td><code>"license": "MIT"</code></td>
 </tr>
 <tr>
-<td>pkg:npm/b@2</td>
-<td><code>LGPL</code></td>
-<td><code>LGPL-3.0-only</code></td>
-<td>weak copyleft</td>
-<td>статическая линковка</td>
-<td>открыть изменения компонента</td>
+<td><code>LICENSE</code></td>
+<td>Тексты MIT и Apache-2.0. Первая строка: «You may choose either license»</td>
 </tr>
 <tr>
-<td>pkg:pypi/c@3</td>
-<td><code>GPL3</code></td>
-<td><code>GPL-3.0-only</code></td>
-<td>strong copyleft</td>
-<td>линковка в произведение</td>
-<td>открыть производный продукт</td>
-</tr>
-<tr>
-<td>pkg:npm/d@4</td>
-<td><code>Affero</code></td>
-<td><code>AGPL-3.0-only</code></td>
-<td>network copyleft</td>
-<td>использование по сети</td>
-<td>открыть исходники SaaS</td>
-</tr>
-<tr>
-<td>pkg:npm/e@5</td>
-<td>пусто</td>
-<td><code>NOASSERTION</code></td>
-<td>unknown</td>
-<td>?</td>
-<td>требуется заключение</td>
+<td><code>lib/scale.js</code></td>
+<td>В начале файла уведомление: «Copyright (c) Course Labs. Distributed under ISC»</td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="шаг-4-вынести-вердикт-с-учётом-контекста">Шаг 4. Вынести вердикт с учётом контекста</h3>
-<p>Для каждого компонента дайте один из вердиктов <strong>разрешено / условно (с обязательством) / блокер / требуется заключение</strong>, исходя из того, как продукт распространяется (закрытый бинарник, дистрибутив с исходниками, сетевой сервис). Зафиксируйте автора, дату, обоснование. Сценарий «network copyleft в SaaS» и любую проприетарную/<code>LicenseRef-*</code> лицензию ведите как блокер или заключение.</p>
-<h3 id="шаг-5-записать-в-реестр">Шаг 5. Записать в реестр</h3>
-<p>Сведите результат в реестр лицензий: компонент, выражение, класс, вердикт, обоснование, срок пересмотра. Кейсы-исключения (приняли риск осознанно) оформите отдельно.</p>
-<h2 id="ожидаемый-результат">Ожидаемый результат</h2>
-<ul>
-<li>Таблица из шага 3, заполненная по вашему SBOM (минимум 8 компонентов, среди них хотя бы один copyleft и один <code>NOASSERTION</code>).</li>
-<li>По каждому компоненту вынесен вердикт с обоснованием и контекстом распространения.</li>
-<li>Список <code>unknown</code>-лицензий с назначенным ответственным за доразметку.</li>
-</ul>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong>Все лицензии вышли <code>permissive</code></strong> — вероятно, читаете только метаданные пакета, а не файлы; настоящий copyleft часто прячется в исходниках (нужен посборочный детектор, <a href="doc-7bd470f91d5a.html">П11. ScanCode для лицензий</a>).</li>
-<li><strong><code>OR</code> посчитали как «обе действуют»</strong> — это выбор одной; перечитайте шаг 2.</li>
-<li><strong>Не отличили <code>*-only</code> от <code>*-or-later</code></strong> — это разные вердикты; если в evidence нет указания, фиксируйте сомнение, а не угадывайте.</li>
-<li><strong><code>NOASSERTION</code> записали как «ок»</strong> — это блокер готовности до доразметки, не «зелёный».</li>
-</ul>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю заполненный реестр, где: (1) для каждого компонента есть и evidence, и нормализованное SPDX-выражение; (2) проставлен класс и обязательство; (3) вынесен вердикт с учётом способа распространения; (4) все <code>unknown</code> имеют ответственного. Минимум один copyleft-кейс доведён до условного вердикта с конкретным обязательством.</p>
-<h2 id="нормативная-и-практическая-связка">Нормативная и практическая связка</h2>
-<ul>
-<li>Практики: <a href="doc-7bd470f91d5a.html">П11. ScanCode для лицензий</a> · <a href="doc-1e5ce9414ca8.html">П12. ORT и license policy</a> · <a href="doc-3fec9c1dc597.html">П26. Лицензионная классификация</a> · <a href="doc-98d59fd69bab.html">П27. Юридическое заключение и реестр лицензий</a> · <a href="doc-adce46441199.html">П30. Исключения и принятие риска</a>.</li>
-<li>Нормативка: <a href="doc-cf001a40d806.html">SPDX ISO/IEC 5962</a> · <a href="doc-348bb0ac58ac.html">OpenChain ISO/IEC 5230</a>.</li>
-<li>Шаблоны: <a href="doc-ab31bcfd34fb.html">Политика лицензионной чистоты</a> · <a href="doc-6ac4279797cf.html">Порядок работы с неизвестной лицензией</a> · <a href="doc-70e65566b066.html">Шаблон юридического заключения по лицензии</a> · <a href="doc-f0ded133ff51.html">Реестр исключений</a>.</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<h2 id="задание">Задание</h2>
+<ol>
+<li>Заполните таблицу. Сначала запишите только то, что видно из файлов.</li>
+<li>Составьте выражение SPDX для <code>licenseConcluded</code> на случай, если авторы подтвердят все три свидетельства.</li>
+<li>Напишите авторам пакета один вопрос.</li>
+<li>Назначьте, кто в организации выбирает вариант и кто следит за уведомлениями в поставке.</li>
+</ol>
+<div aria-label="Таблица: Задание" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Источник</th>
+<th>Файл</th>
+<th>На что распространяется</th>
+<th>Насколько подтверждено</th>
+<th>Открытый вопрос</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Метаданные</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LICENSE</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Уведомление в файле</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Кто выбирает вариант по <code>OR</code>: ______</p>
+<p>Кто сохраняет уведомления: ______</p>
+<h2 id="повторная-проверка">Повторная проверка</h2>
+<p>Тот же пакет нужен только для тестов. Какие его файлы, сгенерированный код или уведомления всё же могут войти в поставку и как это проверить?</p>
+<h2 id="условия-зачёта">Условия зачёта</h2>
+<p>Для каждого источника указан файл и область действия. В выражении верно стоят скобки. Вопрос авторам называет противоречие между двумя файлами. Выбор по <code>OR</code> закреплён за ролью, которая может решать от имени организации.</p>
+<details class="callout success"><summary>Разбор. Откройте после того, как заполните таблицу</summary>
+<div aria-label="Таблица: Условия зачёта" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Источник</th>
+<th>Файл</th>
+<th>На что распространяется</th>
+<th>Насколько подтверждено</th>
+<th>Открытый вопрос</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Метаданные</td>
+<td><code>package.json</code></td>
+<td>Заявлено для пакета целиком</td>
+<td>Расходится с LICENSE</td>
+<td>Почему указана одна лицензия</td>
+</tr>
+<tr>
+<td>LICENSE</td>
+<td><code>LICENSE</code></td>
+<td>Код авторов пакета</td>
+<td>Есть прямая фраза о выборе</td>
+<td>Входит ли в него <code>lib/scale.js</code></td>
+</tr>
+<tr>
+<td>Уведомление в файле</td>
+<td><code>lib/scale.js</code></td>
+<td>Этот файл</td>
+<td>Есть уведомление, текста ISC в архиве нет</td>
+<td>Откуда взят файл и менялся ли он</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Можно ли написать только MIT.</strong> Нет. До ответа авторов в <code>licenseConcluded</code> стоит <code>NOASSERTION</code>, в комментарии описаны три свидетельства.</p>
+<p><strong>Выражение.</strong> <code>(MIT OR Apache-2.0) AND ISC</code>. Без скобок получится другой смысл: одна MIT или пара Apache-2.0 и ISC.</p>
+<p><strong>Вопрос авторам.</strong> «В package.json версии 3.0 указана MIT, в LICENSE – MIT или Apache-2.0 на выбор, в lib/scale.js – ISC и правообладатель Course Labs. Подтвердите двойное лицензирование, назовите правообладателя остального кода и источник lib/scale.js».</p>
+<p><strong>Роли.</strong> Вариант выбирает организация, которая выпускает продукт, внутри неё – назначенный сотрудник, обычно вместе с юристом. Уведомления сохраняет тот, кто собирает поставку. В архив нужно добавить текст ISC.</p>
+<p><strong>Только для тестов.</strong> В поставку могут попасть тестовые данные и шаблоны, скопированный в исходники файл, сгенерированный код и заголовки. Запись в разделе <code>devDependencies</code> этого не исключает. Проверяют перечень файлов готового архива и ищут в нём строки уведомлений. Если ничего из пакета не вошло, его условия для поставки не применяют, а для внутренней сборки проверяют отдельно.</p>
+</details>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-2db02216b0fa.html">Карта модуля</a> · <a href="doc-f9e11716c031.html">Конспект</a> · <a href="doc-207e07efc6be.html">План занятия</a> · <a href="doc-35026e8da95a.html">Контрольные вопросы</a> · <a href="doc-4d66eba49077.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-7bd470f91d5a.html">П11. ScanCode для лицензий</a> · <a href="doc-1e5ce9414ca8.html">П12. ORT и правила допуска лицензий</a> · <a href="doc-7995e3acdb2a.html">П13. FOSSology: от находки до решения по лицензии</a> · <a href="doc-3fec9c1dc597.html">П26. Лицензионная классификация</a> · <a href="doc-98d59fd69bab.html">П27. Юридическое заключение и реестр лицензий</a></p></div></article>
+<div class="done" data-done-box="М07" data-done-name="Модуль М07" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-207e07efc6be.html" rel="prev"><small>Назад</small><span>М07. План занятия</span></a><a class="next" href="doc-35026e8da95a.html" rel="next"><small>Дальше</small><span>М07. Контрольные вопросы</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Исходные данные</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Условия зачёта</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

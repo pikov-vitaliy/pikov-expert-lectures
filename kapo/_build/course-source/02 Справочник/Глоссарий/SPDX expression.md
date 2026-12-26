@@ -1,25 +1,36 @@
 ---
-title: "SPDX expression"
+title: "Лицензионное выражение SPDX (SPDX expression)"
 type: "glossary"
+aliases: ["Лицензионное выражение SPDX", "SPDX expression"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# SPDX expression
+# Лицензионное выражение SPDX (SPDX expression)
 
 ## Термин
-- English: SPDX License Expression
-- Русский вариант: лицензионное выражение SPDX
+
+SPDX License Expression – лицензионное выражение SPDX.
 
 ## Определение
-SPDX expression — формальный способ записывать лицензионные условия, включая множественные лицензии, операторы `AND`/`OR` и exceptions. В SCA такие выражения позволяют машинно проверять license policy и различать dual-license от combined obligations.
 
-## Источник
-- [SPDX Specification 2.3, Annex D: SPDX License Expressions](https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/)
+В выражениях SPDX оператор `OR` обозначает выбор, `AND` требует учитывать оба условия, а `WITH` связывает лицензию с исключением. Скобки задают нужную группировку.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+## Проверьте себя
+
+Что выбирать и что соблюдать обязательно в выражении `(MIT OR Apache-2.0) AND BSD-3-Clause`?
+
+> [!success]- Разбор
+> Из MIT и Apache-2.0 выбирают одну, BSD-3-Clause соблюдают в любом случае. Без скобок выражение читалось бы иначе: `AND` связывает сильнее, чем `OR`.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[SPDX License List]] · [[declared license]] · [[license compatibility]]
+
+[[02 Справочник/Глоссарий/SPDX License List|Перечень лицензий SPDX]] · [[02 Справочник/Глоссарий/declared license|Заявленная лицензия]] · [[02 Справочник/Глоссарий/license compatibility|Совместимость лицензий]]
+
+Где применяется: [[01 Курс/М07 Лицензионная чистота и юридический workflow/00 Карта модуля|М07. Лицензионная чистота и юридический workflow]] · [[03 Практикум/П26. Лицензионная классификация|П26. Лицензионная классификация]].
+
+## Источники
+
+- [SPDX 2.3.1, приложение D](https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/)
+- [SPDX License List](https://spdx.org/licenses/)

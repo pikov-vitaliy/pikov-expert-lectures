@@ -1,98 +1,114 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П14. Подпись SBOM через Sigstore — КАПО · Пиков</title><meta name="description" content="П14. Подпись SBOM через Sigstore. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-dceb19980250.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п14-подпись-sbom-через-sigstore">П14. Подпись SBOM через Sigstore</h1>
-<blockquote>
-<p>Что именно решает эта практика
-SBOM сам по себе — обычный JSON-файл, который кто угодно может подменить между сборкой и проверкой. Подпись через Sigstore привязывает SBOM к конкретному образу как <strong>attestation</strong> (in-toto DSSE-конверт), фиксирует, <em>кто</em> и <em>в каком pipeline</em> его выпустил (OIDC-identity вместо приватного ключа), и заносит факт подписи в публичный transparency log Rekor. Без этого этапа любой downstream-потребитель доверяет SBOM «на слово».</p>
-</blockquote>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П14. Подпись SBOM через Sigstore · Справочник КАПО</title>
+<meta name="description" content="Проверьте два утверждения. Первое относится к неизменности подписанного файла SBOM. Второе связывает документ с конкретным образом. Для обоих заранее установите, чьё подтверждение вы готовы принять."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-dceb19980250.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П14. Подпись SBOM через Sigstore · Справочник КАПО"><meta property="og:description" content="Проверьте два утверждения. Первое относится к неизменности подписанного файла SBOM. Второе связывает документ с конкретным образом. Для обоих заранее установите, чьё подтверждение вы готовы принять.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-dceb19980250.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html" aria-current="page"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>Лицензии, происхождение и получение пакетов</span></nav>
+<article data-page="dceb19980250"><h1><span class="pos">П14</span> Подпись SBOM через Sigstore</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">Нужен Linux</span><span class="tag">40 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%BE%D0%BF%D1%8B%D1%82%D0%B0">Условия опыта</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%B8">Если занимаетесь сами</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B4%D0%BF%D0%B8%D1%81%D1%8C-%D1%84%D0%B0%D0%B9%D0%BB%D0%B0">Подпись файла</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BF%D1%80%D0%B8%D0%B2%D1%8F%D0%B7%D0%BA%D0%B8-%D0%BA-%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D1%83">Проверка привязки к образу</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Получить <strong>верифицируемую привязку</strong> CycloneDX SBOM к контейнерному образу: образ подписан keyless-подписью Sigstore, SBOM приложен как attestation типа <code>cyclonedx</code>, а <code>cosign verify-attestation</code> возвращает корректный DSSE-конверт с проверенным OIDC-identity и записью в Rekor. Проверяемый результат — это пара «образ + attestation», которую можно скачать из реестра на другой машине и заново верифицировать без секретов.</p>
-<h2 id="команда-или-действие">Команда или действие</h2>
-<p>Подготовка: образ уже в реестре (например, <code>ghcr.io/org/app@sha256:...</code>), SBOM сгенерирован (см. <a href="doc-49d0efc0865d.html">П38. Честный SBOM контейнерного образа</a>) в файл <code>bom.cdx.json</code>.</p>
-<pre><code class="language-bash"># 1. Авторизация в реестре (cosign использует те же креды, что docker)
-cosign login ghcr.io -u &lt;user&gt; --password-stdin &lt;&lt;&lt; "$GHCR_TOKEN"
+<p>Проверьте два утверждения. Первое относится к неизменности подписанного файла SBOM. Второе связывает документ с конкретным образом. Для обоих заранее установите, чьё подтверждение вы готовы принять.</p>
+<h2 id="условия-опыта">Условия опыта</h2>
+<p>Если занимаетесь сами, начните со следующего раздела: там всё берётся из открытого выпуска и ничего не публикуется. На занятии вариант без публикации использует предоставленные преподавателем учебный SBOM <code>bom.json</code>, подписанный комплект <code>bom.sigstore.json</code> и ожидаемые значения идентичности и издателя OIDC из независимого доверенного источника. Установите, какой сервис доверия настроен на учебном стенде.</p>
+<p>Публичный сценарий Sigstore может раскрыть сведения о подписанте и событии подписания в журнале прозрачности. Не используйте личную учётную запись, закрытые документы и рабочие образы. Если доступ к инфраструктуре не согласован, выполняйте только разбор материалов локального стенда.</p>
+<h2 id="если-занимаетесь-сами">Если занимаетесь сами</h2>
+<p>Проверьте подпись самой программы <a href="doc-14119a497720.html">cosign</a>. Нужен Linux на процессоре x86-64, около 450 МБ места и доступ в сеть: при проверке cosign обращается к корню доверия Sigstore. Ожидаемые значения подписанта и издателя возьмите из <a class="ext" href="https://docs.sigstore.dev/cosign/system_config/installation/" rel="noopener noreferrer" target="_blank">инструкции по установке</a>, а не из самого комплекта.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>mkdir -p ~/sca-lab/sign &amp;&amp; cd ~/sca-lab/sign
+B=https://github.com/sigstore/cosign/releases/download/v3.1.7
+f=cosign-linux-amd64
+curl -fLO "$B/$f"
+curl -fLO "$B/$f.sigstore.json"
+curl -fLO "$B/cosign_checksums.txt"
+grep " $f\$" cosign_checksums.txt | sha256sum -c - &amp;&amp; chmod +x "$f"
 
-# 2. Прикрепить SBOM как attestation. В cosign v2 keyless-режим включён по умолчанию:
-#    Fulcio выдаёт короткоживущий сертификат на OIDC-identity, Rekor логирует факт.
-cosign attest \
-  --predicate bom.cdx.json \
-  --type cyclonedx \
-  --yes \
-  ghcr.io/org/app@sha256:&lt;digest&gt;
-
-# 3. Проверка attestation с привязкой к ожидаемому identity и issuer
-GITHUB_REPOSITORY='&lt;github-owner&gt;/&lt;repository&gt;'
-EXPECTED_CERT_IDENTITY="^https:\/\/github\.com\/${GITHUB_REPOSITORY}\/.+$"
-
-cosign verify-attestation \
-  --type cyclonedx \
-  --certificate-identity-regexp "$EXPECTED_CERT_IDENTITY" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/org/app@sha256:&lt;digest&gt; | jq -r '.payload' | base64 -d | jq .
-</code></pre>
-<p><code>https://token.actions.githubusercontent.com</code> здесь не справочная страница, а значение OIDC issuer в сертификате Fulcio. Если нужно проверить саму конфигурацию issuer, смотрите <code>https://token.actions.githubusercontent.com/.well-known/openid-configuration</code>.</p>
-<blockquote>
-<p>Адресуйте образ по digest, а не по тегу
-Подпись и attestation в Sigstore привязываются к <strong>digest</strong> (<code>@sha256:...</code>), а не к тегу. Тег <code>:latest</code> можно переназначить на другой образ — и ваша подпись «отвалится». В CI всегда получайте digest сразу после push (<code>docker inspect --format '{{index .RepoDigests 0}}'</code>) и работайте с ним.</p>
-</blockquote>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>При <code>cosign attest</code> в терминал выводится подтверждение публикации в Rekor:</p>
-<pre><code>Generating ephemeral keys...
-Retrieving signed certificate...
-...
-tlog entry created with index: 148203715
-</code></pre>
-<p><code>cosign verify-attestation</code> сначала печатает блок верификации, затем выдаёт DSSE-конверт. После декодирования payload вы увидите in-toto statement с вашим SBOM внутри <code>predicate</code>:</p>
-<pre><code class="language-json">{
-  "_type": "https://in-toto.io/Statement/v0.1",
-  "predicateType": "https://cyclonedx.org/bom",
-  "subject": [
-    { "name": "ghcr.io/org/app", "digest": { "sha256": "&lt;digest&gt;" } }
-  ],
-  "predicate": {
-    "bomFormat": "CycloneDX",
-    "specVersion": "1.5",
-    "components": [
-      {
-        "type": "library",
-        "name": "zlib",
-        "version": "1.3.1"
-      }
-    ]
-  }
-}
-</code></pre>
-<p>Ключевой признак успеха в выводе verify: строки <code>Certificate subject</code>, соответствующие шаблону <code>^https:\/\/github\.com\/&lt;github-owner&gt;\/&lt;repository&gt;\/.+$</code>, и <code>Certificate issuer URL: https://token.actions.githubusercontent.com</code> — они подтверждают, что подписал именно ваш CI-pipeline, а не посторонний.</p>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<blockquote>
-<p>Типичные ошибки и как их распознать
-- <strong><code>Error: no matching attestations</code></strong> при verify — либо вы проверяете другой digest (тег уехал на новый образ), либо attestation так и не загрузился в реестр. Сверьте digest и убедитесь, что шаг <code>attest</code> отработал без ошибок.
-- <strong><code>error verifying certificate: ... no matching subject</code></strong> — <code>--certificate-identity-regexp</code>/<code>--certificate-oidc-issuer</code> не совпали с тем, кто реально подписал. Это <strong>не баг, а сработавшая проверка</strong>: либо ошиблись в regexp, либо образ подписан не тем pipeline. Никогда не «чините» это, убрав флаги identity — verify без них принимает любую подпись.
-- <strong><code>getting signer: getting key from Fulcio: ... 401</code></strong> — в CI нет валидного OIDC-токена (например, в GitLab не задан <code>id_tokens</code>/<code>SIGSTORE_ID_TOKEN</code>, в GitHub Actions не выставлен <code>permissions: id-token: write</code>). Keyless-подпись без OIDC невозможна.
-- <strong>Подпись прошла локально с браузерной авторизацией, но падает в CI</strong> — локально вы прошли interactive OIDC-flow, а в pipeline токена нет. Проверяйте именно CI-окружение, ради которого gate и делается.</p>
-</blockquote>
+RELEASE_IDENTITY=keyless@projectsigstore.iam.gserviceaccount.com
+RELEASE_ISSUER=https://accounts.google.com
+./"$f" verify-blob "$f" --bundle "$f.sigstore.json" \
+  --certificate-identity "$RELEASE_IDENTITY" \
+  --certificate-oidc-issuer "$RELEASE_ISSUER"; echo "код $?"</code></pre></div>
+<p>Затем допишите в копию один байт и проверьте её с тем же комплектом. Третий опыт – настоящий файл и чужой подписант.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>cp "$f" changed.bin; printf x &gt;&gt; changed.bin
+./"$f" verify-blob changed.bin --bundle "$f.sigstore.json" \
+  --certificate-identity "$RELEASE_IDENTITY" \
+  --certificate-oidc-issuer "$RELEASE_ISSUER"; echo "код $?"
+./"$f" verify-blob "$f" --bundle "$f.sigstore.json" \
+  --certificate-identity other@example.com \
+  --certificate-oidc-issuer "$RELEASE_ISSUER"; echo "код $?"</code></pre></div>
+<details class="callout success"><summary>Что получится</summary>
+<p>Первая проверка отвечает <code>Verified OK</code>, код 0. Вторая завершается с кодом 1 и сообщением <code>invalid signature</code>: файл изменился. Третья тоже даёт код 1, но причина другая: <code>no matching CertificateIdentity found</code>. Подпись настоящая, подписант не тот, кого вы ждали.</p>
+<p>Программа здесь проверяет сама себя, поэтому сначала сверяют её контрольную сумму. Сумма из того же выпуска ловит ошибку загрузки, но не подмену всего выпуска. В работе проверяющую программу получают из источника, которому уже доверяют.</p>
+</details>
+<p>Если первая проверка прошла, установите программу под именем <code>cosign</code>: так она вызывается в следующих разделах.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>sudo install -m 0755 "$f" /usr/local/bin/cosign
+cosign version</code></pre></div>
+<p>Разделы о подписи своего файла и о привязке к образу без учебной инфраструктуры разберите по тексту.</p>
+<h2 id="подпись-файла">Подпись файла</h2>
+<p>Здесь и дальше нужна программа <code>cosign</code>, её установка показана в предыдущем разделе. Работайте в папке <code>sca-lab/sign</code>. При наличии выделенной учебной инфраструктуры с согласованным режимом подписания возьмите ведомость из <a href="doc-4dd67c415f11.html">лаборатории</a> и создайте комплект. В остальных случаях положите в папку готовые <code>bom.json</code> и <code>bom.sigstore.json</code> и переходите к проверке.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>cp ../lab/bom.json .
+cosign sign-blob bom.json --bundle bom.sigstore.json</code></pre></div>
+<p>Для проверки задайте переменные <code>EXPECTED_IDENTITY</code> и <code>EXPECTED_ISSUER</code> согласно политике стенда. Значения <code>RELEASE_IDENTITY</code> и <code>RELEASE_ISSUER</code> из прошлого раздела сюда не подходят: они описывают подписанта самой программы cosign. Для Bash оператор <code>:?</code> не даст запустить команду с пустой переменной.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>cosign verify-blob bom.json --bundle bom.sigstore.json \
+  --certificate-identity "${EXPECTED_IDENTITY:?}" \
+  --certificate-oidc-issuer "${EXPECTED_ISSUER:?}"</code></pre></div>
+<p>В отдельной копии SBOM измените один байт, не трогая подписанный оригинал. Повторите проверку копии с прежним комплектом. Сравните коды завершения и причины отказа. Недоступность службы доверия и несовпадение содержимого нужно различать.</p>
+<h2 id="проверка-привязки-к-образу">Проверка привязки к образу</h2>
+<p>В <code>IMAGE_DIGEST_REF</code> задайте согласованную ссылку на учебный образ с <code>@sha256:</code> и полным дайджестом манифеста одной платформы. Дайджест общего индекса не подходит: Syft <a class="ext" href="https://oss.anchore.com/docs/guides/sbom/scan-targets/" rel="noopener noreferrer" target="_blank">по умолчанию</a> опишет из него только linux/amd64. Публикация аттестации возможна только в разрешённом учебном реестре. Если пример уже подготовлен, выполните только последнюю команду.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>syft "registry:${IMAGE_DIGEST_REF:?}" -o cyclonedx-json=image.cdx.json
+cosign attest --predicate image.cdx.json --type cyclonedx "${IMAGE_DIGEST_REF:?}"
+cosign verify-attestation --type cyclonedx \
+  --certificate-identity "${EXPECTED_IDENTITY:?}" \
+  --certificate-oidc-issuer "${EXPECTED_ISSUER:?}" "${IMAGE_DIGEST_REF:?}"</code></pre></div>
+<p>Файл <code>bom.json</code> из первой части и из лаборатории здесь не подходит: он описывает другое приложение. Cosign этого не заметит, он не сверяет содержимое ведомости с образом.</p>
+<p>Сопоставьте <code>subject</code> проверенного утверждения с дайджестом образа, а <code>predicate</code> с содержимым <code>image.cdx.json</code>. Для другого образа нельзя принять прежнее утверждение только потому, что совпадает тег.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю:
-1. Лог шага <code>cosign attest</code> с непустым <code>tlog entry created with index</code>.
-2. Вывод <code>cosign verify-attestation</code> с зелёной верификацией и видимыми <code>Certificate subject</code> + <code>Certificate issuer URL</code>.
-3. Декодированный in-toto statement, где <code>subject.digest.sha256</code> совпадает с digest проверяемого образа, а <code>predicateType</code> = <code>https://cyclonedx.org/bom</code>.
-4. Устно: почему verify с привязкой к identity/issuer — это контроль, а verify без них — фикция доверия.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
+<p>Покажите, к чему относится каждая подпись, откуда взяты ожидаемые ограничения и какой опыт отверг изменённый документ. В отчёте оставьте условные обозначения вместо идентификаторов людей. Проверка подписей не подтверждает полноту инвентаризации.</p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li><a href="doc-49ecd9f148fa.html">SLSA</a> — подпись и attestation образа покрывают требования provenance (build L2+); следующий шаг — <a href="doc-6b4e039ebebe.html">П15. SLSA и in-toto provenance</a>.</li>
-<li><a href="doc-094e43a07d21.html">in-toto</a> — attestation Sigstore хранится именно как in-toto DSSE-конверт; модель statement/predicate описана здесь.</li>
-<li><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> — PS.2 (защита целостности артефактов) и PO.3 (доверенная toolchain): keyless-подпись и Rekor — машинный evidence под эти практики.</li>
-<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> — управляемость и контролируемость артефактов цепочки поставки.</li>
-<li><a href="doc-9a74303c4069.html">CycloneDX ECMA-424</a> — формат SBOM, который мы подписываем; качество самого BOM проверяется в <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a>.</li>
-<li><a href="doc-9d81f3d4e106.html">Требования к CI security gate</a> — шаблон требований к gate, в который встраивается обязательная проверка подписи перед публикацией.</li>
-<li>Смежные практики: <a href="doc-49d0efc0865d.html">П38. Честный SBOM контейнерного образа</a> (откуда берём BOM), <a href="doc-ef5c54e15d75.html">П16. GitLab CI security gate</a> (где подпись становится обязательным шагом gate), <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a> (куда складываем верифицированные SBOM).</li>
-<li>Модуль: <a href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a>.</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://docs.sigstore.dev/cosign/signing/signing_with_blobs/" rel="noopener noreferrer" target="_blank">Sigstore. Подпись файла</a></li>
+<li><a class="ext" href="https://docs.sigstore.dev/cosign/verifying/verify/" rel="noopener noreferrer" target="_blank">Sigstore. Проверка подписей</a></li>
+<li><a class="ext" href="https://github.com/sigstore/cosign/blob/main/doc/cosign_attest.md" rel="noopener noreferrer" target="_blank">Cosign. Команда attest</a></li>
+<li><a class="ext" href="https://github.com/sigstore/cosign/blob/main/doc/cosign_verify-attestation.md" rel="noopener noreferrer" target="_blank">Cosign. Команда verify-attestation</a></li>
+<li><a class="ext" href="https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md" rel="noopener noreferrer" target="_blank">in-toto. Структура утверждения</a></li>
+</ul>
+<h2 id="связь-с-курсом">Связь с курсом</h2>
+<ul>
+<li><a href="doc-49ecd9f148fa.html">SLSA</a></li>
+<li><a href="doc-6b4e039ebebe.html">П15. SLSA и in-toto provenance</a></li>
+<li><a href="doc-094e43a07d21.html">in-toto</a></li>
+<li><a href="doc-0e548f119316.html">NIST SP 800-218. SSDF 1.1</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-9a74303c4069.html">CycloneDX и ECMA-424</a></li>
+<li><a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a></li>
+<li><a href="doc-9d81f3d4e106.html">Требования к проверке безопасности в CI</a></li>
+<li><a href="doc-49d0efc0865d.html">П38. Проверка полноты SBOM контейнерного образа</a></li>
+<li><a href="doc-ef5c54e15d75.html">П16. Три обязательные проверки в GitLab CI</a></li>
+<li><a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a></li>
+<li><a href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П14" data-done-name="Работа П14" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-7995e3acdb2a.html" rel="prev"><small>Назад</small><span>П13. FOSSology: от находки до решения по лицензии</span></a><a class="next" href="doc-6b4e039ebebe.html" rel="next"><small>Дальше</small><span>П15. SLSA и in-toto provenance</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span><small>Практика</small></a></li><li><a href="doc-f577eb7f9ccf.html"><span class="no">М03</span><span>Проверка форматов и передачи данных · что проверять на проекте</span><small>Курс</small></a></li><li><a href="doc-0c23b1ba214a.html"><span class="no">М08</span><span>Защита цепочки поставки и OSA · карта модуля</span><small>Курс</small></a></li><li><a href="doc-2290a17a3932.html"><span class="no">М08</span><span>Конспект. Защита цепочки поставки и OSA</span><small>Курс</small></a></li><li><a href="doc-52b66416aa18.html"><span class="no">М08</span><span>План занятия. Защита цепочки поставки и OSA</span><small>Курс</small></a></li><li><a href="doc-6197acc0fa2c.html"><span class="no">М08</span><span>Практическая работа. Защита цепочки поставки и OSA</span><small>Курс</small></a></li><li><a href="doc-6a3215ed3765.html"><span class="no">М13</span><span>Как связать пункт документа с результатом проверки · конспект</span><small>Курс</small></a></li><li><a href="doc-39cbce1c8684.html"><span>SBOMit</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%BE%D0%BF%D1%8B%D1%82%D0%B0">Условия опыта</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%B8">Если занимаетесь сами</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B4%D0%BF%D0%B8%D1%81%D1%8C-%D1%84%D0%B0%D0%B9%D0%BB%D0%B0">Подпись файла</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BF%D1%80%D0%B8%D0%B2%D1%8F%D0%B7%D0%BA%D0%B8-%D0%BA-%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D1%83">Проверка привязки к образу</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

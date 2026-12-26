@@ -86,7 +86,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
 @(
   'b876810b65c3ac2d64fee2a073ec7e8d85d8e0cfc8169b11f0c15b52f56fc598', # 5485-1: 24-slide author presentation; all rendered slides, text and attribution reviewed
   '7c1178b7ccadd333d128c2c7e7fc277124ae0a0b77cb905428edda705fbfbd46', # 5485-1: author lecture, 30 pages; text, private-reference scan and rendered pages reviewed
-  '9a46df9998a7b1c4e244e504f55ba10bcb3498d8a81f5b594cf9a50f2e5912b7', # KAPO: supplied first-edition draft; text, figures and source provenance reviewed
+  '1ae56bae929b9e80d846698c16b230b137c77a203b48753ad2d07f08bc8beb17', # KAPO: supplied first-edition draft; text, figures and source provenance reviewed
   '260b996af059c20744d6373482970aaede0a32cbdb11adf88a9fbc9fedf287c1', # DAST: aflpp_fuzzing_windows10_student.pdf
   '5abb71c1b4b54fb4a8739d61aaa52e524a8ee68c2f1a7b0c8e195e80e16d6daa', # DAST: dynamic-analysis-explanatory-note.pdf
   'fa5bacb49ac953d583fd0ec40ec75097df0d66e3e671c01839c75fe98a1d4801', # DAST: dynamic-analysis-national-standard-draft.pdf

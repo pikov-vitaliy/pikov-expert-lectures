@@ -1,72 +1,154 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М13. Практическая работа: одна строка матрицы end-to-end — КАПО · Пиков</title><meta name="description" content="М13. Практическая работа: одна строка матрицы end-to-end. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-dbfeea0b3ef5.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#что-понадобится">Что понадобится</a></li>
-<li><a href="#шаги">Шаги</a><ul>
-<li><a href="#шаг-1-выбрать-требование">Шаг 1. Выбрать требование</a></li>
-<li><a href="#шаг-2-привязать-практику-и-ssdf">Шаг 2. Привязать практику и SSDF</a></li>
-<li><a href="#шаг-3-получить-артефакт-и-проверить-конформность-по-bsi">Шаг 3. Получить артефакт и проверить конформность по BSI</a></li>
-<li><a href="#шаг-4-привязать-динамическую-часть-отдельно">Шаг 4. Привязать динамическую часть отдельно</a></li>
-<li><a href="#шаг-5-заполнить-строку-матрицы">Шаг 5. Заполнить строку матрицы</a></li>
-<li><a href="#шаг-6-проверить-воспроизводимость">Шаг 6. Проверить воспроизводимость</a></li>
-</ul>
-</li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="практическая-работа-одна-строка-матрицы-end-to-end">Практическая работа: одна строка матрицы end-to-end</h1>
-<h2 id="цель">Цель</h2>
-<p>Собрать и проверить <strong>одну полную строку</strong> доказательной матрицы <code>требование → практика → артефакт (evidence)</code> для конкретного релиза так, чтобы строка прошла аудит: была привязана к пункту требования, подтверждена конформным артефактом, имела владельца, место хранения и была воспроизводима.</p>
-<h2 id="что-понадобится">Что понадобится</h2>
-<ul>
-<li>один релиз (commit/tag) учебного проекта;</li>
-<li>доступ к артефактам этого релиза: SBOM (CycloneDX 1.6 JSON) и хотя бы один VEX/VDR;</li>
-<li>заготовка <a href="doc-91e9697aff8e.html">Матрица evidence для аудита</a>.</li>
-</ul>
-<h2 id="шаги">Шаги</h2>
-<h3 id="шаг-1-выбрать-требование">Шаг 1. Выбрать требование</h3>
-<p>Возьмите одно из пяти требований КАПО (<a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> / <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a>). Рекомендуется «Формирование перечня зависимостей (ППК/SBOM)» — для него evidence машинный и проверяемый. Запишите формулировку требования дословно.</p>
-<h3 id="шаг-2-привязать-практику-и-ssdf">Шаг 2. Привязать практику и SSDF</h3>
-<p>Найдите практику курса, которая реализует требование, и соответствующую практику SSDF. Для ППК это <a href="doc-4a0d55cda965.html">П03</a> (или <a href="doc-9176592b9170.html">П04</a> для C/C++) и SSDF <strong>PS.3.2</strong>. Зафиксируйте: репозиторий, commit/tag, инструмент, версию инструмента, дату.</p>
-<h3 id="шаг-3-получить-артефакт-и-проверить-конформность-по-bsi">Шаг 3. Получить артефакт и проверить конформность по BSI</h3>
-<p>Возьмите CycloneDX 1.6 JSON релиза и проверьте минимальные поля BSI TR-03183-2 (<a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a>):</p>
-<pre><code class="language-bash"># поля самого SBOM (§5.2.1): creator и timestamp
-jq '.metadata.timestamp, .metadata.authors, .metadata.tools' sbom.cdx.json
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М13. Практическая работа. Одна строка матрицы · Справочник КАПО</title>
+<meta name="description" content="Проверьте, есть ли в перечне зависимостей сведения, предусмотренные пунктом 5.16.3.2 ГОСТ Р 56939-2024. В учебной задаче пункт включён в условия приёмки. Остальные требования оценивайте отдельно."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-dbfeea0b3ef5.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М13. Практическая работа. Одна строка матрицы · Справочник КАПО"><meta property="og:description" content="Проверьте, есть ли в перечне зависимостей сведения, предусмотренные пунктом 5.16.3.2 ГОСТ Р 56939-2024. В учебной задаче пункт включён в условия приёмки. Остальные требования оценивайте отдельно.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-dbfeea0b3ef5.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
 
-# координаты компонентов (§5.2.2): имя, версия, purl
-jq -r '.components[] | [.name, .version, .purl] | @tsv' sbom.cdx.json | head
-
-# версия спецификации должна быть &gt;= 1.6
-jq '.specVersion' sbom.cdx.json
-</code></pre>
-<p>Убедитесь, что в SBOM <strong>нет</strong> блока уязвимостей (BSI §8.1.14 — это <code>MUST NOT</code>):</p>
-<pre><code class="language-bash">jq 'has("vulnerabilities")' sbom.cdx.json   # ожидаем false
-</code></pre>
-<h3 id="шаг-4-привязать-динамическую-часть-отдельно">Шаг 4. Привязать динамическую часть отдельно</h3>
-<p>Сведения об уязвимостях — отдельный артефакт. Возьмите VEX/VDR (<a href="doc-8e64f240b13c.html">П09</a>, <a href="doc-c01924770ece.html">П35</a>) и проверьте, что вердикт ссылается на конкретную версию компонента из SBOM шага 3.</p>
-<h3 id="шаг-5-заполнить-строку-матрицы">Шаг 5. Заполнить строку матрицы</h3>
-<p>В шаблоне заполните: требование (дословно) · практика (Пxx + SSDF ID) · норма BSI · артефакт · владелец (роль, не ФИО) · место хранения · дата · версия инструмента.</p>
-<h3 id="шаг-6-проверить-воспроизводимость">Шаг 6. Проверить воспроизводимость</h3>
-<p>Опишите, как получить тот же артефакт на следующем релизе одной командой/процедурой. Если воспроизвести нельзя — строка не зачтена.</p>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><span class="grp">М13. Как подтвердить выполнение требования</span><ul><li data-done="М13"><a href="doc-778f51173f56.html"><span>Карта модуля</span></a></li><li><a href="doc-6a3215ed3765.html"><span>Конспект</span></a></li><li><a href="doc-dfbca55c7ca9.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-dbfeea0b3ef5.html" aria-current="page"><span>Практическая работа</span></a></li><li><a href="doc-4917071395e7.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-84d448d200c1.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М13. Как подтвердить выполнение требования</span></nav>
+<article data-page="dbfeea0b3ef5"><h1><span class="pos">М13</span> Практическая работа. Одна строка матрицы</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Практическая работа</span><span class="tag"><span class="dots" aria-hidden="true">●●●</span>Сложность продвинутая</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%82-r7">Условный комплект R7</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B5%D0%BB%D0%B0%D1%82%D1%8C">Что сделать</a></li><li class="h2"><a href="#%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8-%D0%B2-%D0%BC%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B5">Вариант записи в матрице</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B5%D0%BD-cyclonedx">Если доступен CycloneDX</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D0%B5-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Условие зачёта</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Проверьте, есть ли в перечне зависимостей сведения, предусмотренные пунктом 5.16.3.2 ГОСТ Р 56939-2024. В учебной задаче пункт включён в условия приёмки. Остальные требования оценивайте отдельно.</p>
+<h2 id="условный-комплект-r7">Условный комплект R7</h2>
+<p>В документации выпуска R7 указаны две заимствованные библиотеки. В описи D7 есть следующие строки.</p>
+<div aria-label="Таблица: Условный комплект R7" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Компонент</th>
+<th>Версия</th>
+<th>Источник или поставщик</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>course-kit</td>
+<td>2.0</td>
+<td>Учебный репозиторий A, выпуск 2.0</td>
+</tr>
+<tr>
+<td>course-parser</td>
+<td>1.4</td>
+<td>Поле не заполнено</td>
+</tr>
+</tbody>
+</table></div>
+<p>Карточка поставки S7 содержит имя и версию <code>course-parser</code> и обозначение поставщика B. Она относится к R7. В исходной описи D7 нет ссылки на S7. Для занятия D7 считается полным представлением перечня, а S7 служит материалом для его исправления.</p>
+<h2 id="что-сделать">Что сделать</h2>
+<ol>
+<li>Укажите документ, редакцию, пункт и условие задачи. Определите, какой результат можно установить по D7 и чего он не доказывает.</li>
+<li>Проверьте каждую строку. Сопоставьте названия и версии с документацией. Запишите результат для D7.</li>
+<li>Подготовьте D7.1 с подтверждёнными сведениями о поставщике второй библиотеки. Соедините исправление с S7, повторите проверку, запишите результат.</li>
+<li>Рассмотрите другой случай. У вас сохранилось только сообщение «перечень отправлен», а доступа к D7 нет. Объясните, почему вывод изменится.</li>
+<li>Попросите другого участника повторить проверку. Если занимаетесь самостоятельно, вернитесь к матрице на следующий день и повторите проверку только по своим записям. Уточните, какие дополнительные данные нужны для PS.3.2 SSDF и для пункта 5.16.2.4 ГОСТ Р.</li>
+</ol>
+<h2 id="вариант-записи-в-матрице">Вариант записи в матрице</h2>
+<div aria-label="Таблица: Вариант записи в матрице" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Атрибут</th>
+<th>Содержание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Основание</td>
+<td>Условия учебной приёмки R7, ГОСТ Р 56939-2024, п. 5.16.3.2</td>
+</tr>
+<tr>
+<td>Проверка</td>
+<td>Для каждой из двух зависимостей сверить название, версию и источник или поставщика</td>
+</tr>
+<tr>
+<td>Наблюдение</td>
+<td>В D7 отсутствует источник или поставщик для course-parser 1.4</td>
+</tr>
+<tr>
+<td>Исправление</td>
+<td>По S7 указать поставщика B, сохранить связь с выпуском и источником изменения</td>
+</tr>
+<tr>
+<td>Повторная проверка</td>
+<td>В D7.1 заполнены обе строки. Подтверждён только проверенный состав сведений для этих двух компонентов</td>
+</tr>
+<tr>
+<td>Ответственная роль</td>
+<td>Специалист по приёмке ПО</td>
+</tr>
+<tr>
+<td>Что осталось</td>
+<td>Отдельная проверка полноты фактического состава, происхождения и анализа уязвимостей при сборке</td>
+</tr>
+</tbody>
+</table></div>
+<p>В альтернативном случае без доступа к перечню данных недостаточно для оценки содержимого. Отсутствующее обязательное значение в доступном полном перечне уже позволяет установить конкретное несоответствие.</p>
+<h2 id="если-доступен-cyclonedx">Если доступен CycloneDX</h2>
+<p>Для дополнительной проверки возьмите <code>bom.json</code> из практической работы М02. Понадобится программа <a class="ext" href="https://jqlang.org/download/" rel="noopener noreferrer" target="_blank">jq</a>. В Bash воспользуйтесь запросом для верхнего уровня компонентов.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>jq '{format: .bomFormat, schema: .specVersion, timestamp: .metadata.timestamp,
+     entries: [.components[]? | {name, version, supplier, externalReferences}],
+     vulnerability_section: has("vulnerabilities")}' bom.json</code></pre></div>
+<p>Для файла из М02 должно получиться:</p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
+  "format": "CycloneDX",
+  "schema": "1.6",
+  "timestamp": null,
+  "entries": [
+    {
+      "name": "lodash",
+      "version": "4.17.19",
+      "supplier": null,
+      "externalReferences": null
+    },
+    {
+      "name": "course-kit",
+      "version": "2.0",
+      "supplier": null,
+      "externalReferences": null
+    }
+  ],
+  "vulnerability_section": false
+}</code></pre></div>
+<p>Значения <code>null</code> здесь и есть результат: по этому файлу нельзя установить ни дату описи, ни поставщика. Вложенный <code>course-helper</code> в выборку не попал, потому что запрос читает только верхний уровень.</p>
+<p>Результат не учитывает подкомпоненты и другие документы. Пустое <code>supplier</code> не доказывает отсутствие данных об источнике. Отсутствие раздела <code>vulnerabilities</code> не доказывает выполнение всех требований BSI.</p>
+<h2 id="условие-зачёта">Условие зачёта</h2>
+<p>Проверяющий может повторить выводы по D7, D7.1 и случаю недоступного файла. В ответе отдельно названы материалы, без которых нельзя оценить фактический состав сборки и время анализа.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-778f51173f56.html">Карта модуля</a> · <a href="doc-6a3215ed3765.html">Конспект</a> · <a href="doc-dfbca55c7ca9.html">План занятия</a> · <a href="doc-4917071395e7.html">Контрольные вопросы</a> · <a href="doc-84d448d200c1.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-4a0d55cda965.html">П03. Генерация SBOM через Syft</a> · <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C/C++</a> · <a href="doc-8e64f240b13c.html">П09. VDR и VEX: различие факта и решения</a> · <a href="doc-c01924770ece.html">П35. VEX: пересмотр статуса</a> · <a href="doc-a505ea20ce92.html">П24. Какие поля PURL нельзя потерять при нормализации</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-91e9697aff8e.html">Матрица свидетельств для аудита</a> · <a href="doc-e65a39cb2dfa.html">Журнал событий и след решений</a></p>
+<p><strong>Документы и рекомендации</strong></p>
+<p><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> · <a href="doc-ac75b53d6d54.html">Методика ФСТЭК России 2026 и состав ППК</a></p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li><code>specVersion</code> = <code>"1.6"</code> (или выше), непустые <code>timestamp</code> и <code>tools/authors</code>;</li>
-<li>по компонентам — заполненные <code>name</code>, <code>version</code>, <code>purl</code>;</li>
-<li><code>has("vulnerabilities")</code> → <code>false</code>;</li>
-<li>VEX-вердикт, ссылающийся на purl/версию из SBOM;</li>
-<li>одну заполненную строку матрицы со всеми атрибутами трассировки.</li>
-</ul>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><code>timestamp</code>/<code>tools</code> пустые → инструмент сгенерировал неконформный SBOM; включите запись метаданных или поднимите версию генератора.</li>
-<li><code>purl</code> отсутствует у большинства компонентов → анализатор не идентифицировал координаты; см. <a href="doc-a505ea20ce92.html">П24</a>.</li>
-<li><code>has("vulnerabilities")</code> → <code>true</code> → файл смешивает статику и динамику; уязвимости вынести в отдельный VEX/CSAF.</li>
-<li>VEX ссылается на имя без версии → вердикт не трассируем до компонента, переделать.</li>
-</ul>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Преподавателю предъявляется одна строка матрицы, для которой выполнены <strong>все</strong> условия: привязка к пункту требования, конформный артефакт (поля BSI §5.2, без vuln-данных), отдельный VEX/VDR с привязкой к версии, владелец, место хранения, дата/версия инструмента и описанная процедура воспроизведения на следующем релизе.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
-<p><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-91e9697aff8e.html">Матрица evidence для аудита</a> · <a href="doc-e65a39cb2dfa.html">Журналирование и audit trail</a></p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64" rel="noopener noreferrer" target="_blank">Росстандарт. ГОСТ Р 56939-2024, карточка стандарта</a></li>
+<li><a class="ext" href="https://meganorm.ru/Data/837/83777.pdf#page=23" rel="noopener noreferrer" target="_blank">Копия текста ГОСТ Р 56939-2024 для чтения раздела 5.16, страница 23 файла</a></li>
+<li><a class="ext" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf" rel="noopener noreferrer" target="_blank">NIST SP 800-218, SSDF 1.1, таблица 1</a></li>
+<li><a class="ext" href="https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TR03183/BSI-TR-03183-2_v2_1_0.pdf?__blob=publicationFile&amp;v=6" rel="noopener noreferrer" target="_blank">BSI TR-03183-2, версия 2.1.0. Разделы 3–8</a></li>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">Справочник jq</a></li>
+</ul></div></article>
+<div class="done" data-done-box="М13" data-done-name="Модуль М13" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-dfbca55c7ca9.html" rel="prev"><small>Назад</small><span>М13. План занятия</span></a><a class="next" href="doc-4917071395e7.html" rel="next"><small>Дальше</small><span>М13. Контрольные вопросы</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%82-r7">Условный комплект R7</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B5%D0%BB%D0%B0%D1%82%D1%8C">Что сделать</a></li><li class="h2"><a href="#%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8-%D0%B2-%D0%BC%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B5">Вариант записи в матрице</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B5%D0%BD-cyclonedx">Если доступен CycloneDX</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D0%B5-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Условие зачёта</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -3,56 +3,72 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
-test('offline course applies the same link repairs while preserving captured source bytes',()=>{
- const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'kapo-handout-'));
- try {
-  const build=path.join(temporary,'_build'),source=path.join(build,'course-source');
-  fs.mkdirSync(source,{recursive:true});fs.mkdirSync(path.join(temporary,'downloads'));
-  const repairs=JSON.parse(read('kapo/_build/external-link-repairs.json'));
-  const [original,fix]=Object.entries(repairs)[0];
-  const markdown=`# Источник\r\n\r\n[Профиль TAdviser](${original})\r\n\r\n${original}\r\n`;
-  fs.writeFileSync(path.join(source,'lesson.md'),markdown);
-  fs.writeFileSync(path.join(build,'course-sources.json'),JSON.stringify([{path:'lesson.md',normalizedSha256:hash(markdown.replaceAll('\r\n','\n'))}]));
-  fs.writeFileSync(path.join(build,'external-link-repairs.json'),JSON.stringify(repairs));
-  fs.copyFileSync(path.join(root,'kapo/_build/build-package.py'),path.join(build,'build-package.py'));
-  for(const ext of ['pdf','docx'])fs.writeFileSync(path.join(temporary,'downloads/composition-analysis-national-standard-draft.'+ext),'fixture');
-  const result=spawnSync('python',['-X','utf8',path.join(build,'build-package.py')],{encoding:'utf8',windowsHide:true});
-  assert.equal(result.status,0,result.stderr||String(result.error));
-  const contents=spawnSync('python',['-X','utf8','-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(z.read("lesson.md").decode("utf-8"))',path.join(temporary,'downloads/sca-osa-course.zip')],{encoding:'utf8',windowsHide:true});
-  assert.equal(contents.status,0,contents.stderr);
-  assert.ok(!contents.stdout.includes(original),'Published handout still links to the confirmed missing page');
-  assert.ok(contents.stdout.includes(`[${fix.label}](${fix.url})`));
-  assert.equal(contents.stdout.split(fix.note).length-1,1);
-  assert.equal(fs.readFileSync(path.join(source,'lesson.md'),'utf8'),markdown,'Captured source must remain unchanged');
- } finally {
-  assert.equal(path.dirname(path.resolve(temporary)),path.resolve(os.tmpdir()));
-  assert.ok(path.basename(temporary).startsWith('kapo-handout-'));
-  fs.rmSync(temporary,{recursive:true,force:true});
+const python=(args)=>spawnSync('python',['-X','utf8',...args],{cwd:root,encoding:'utf8',windowsHide:true,maxBuffer:1<<26});
+const sources=()=>JSON.parse(read('kapo/_build/course-sources.json'));
+
+test('KAPO diagrams, pages and home page are built from the checked-in course texts',()=>{
+ for(const script of ['build-schemes.py','build-library.py','build-home.py']){
+  const result=python([`kapo/_build/${script}`,'--check']);
+  assert.equal(result.status,0,`${script}: ${result.stdout}${result.stderr}`);
  }
 });
-test('KAPO publishes the complete course and original figures without the former placeholders or institution branding',()=>{
+
+test('KAPO publishes the complete reference book and says the same numbers on the home page',()=>{
  const html=read('kapo/index.html');
  assert.doesNotMatch(html,/visual-placeholder|Московский авиационный|\bМАИ\b|mai-logo/i);
+ const counts=JSON.parse(read('kapo/_build/counts.json'));
  const library=JSON.parse(read('kapo/_build/library-index.json'));
- assert.equal(library.length,691);
- assert.equal(library.filter(x=>x.path.startsWith('03 Практикум/')).length,40);
- assert.equal(library.filter(x=>x.path.endsWith('/00 Карта модуля.md')).length,17);
+ // Числа записаны буквально: пропавший раздел должен остановить выпуск, а не уменьшить счётчик.
+ assert.deepEqual(
+  {modules:counts.modules,practices:counts.practices,labs:counts.labs,terms:counts.terms,tickets:counts.tickets,pages:counts.pages,schemes:counts.schemes},
+  {modules:18,practices:42,labs:1,terms:163,tickets:20,pages:763,schemes:7});
+ assert.equal(library.length,counts.pages);
  assert.deepEqual(JSON.parse(read('kapo/_build/unresolved-links.json')),[]);
  for(const r of library)assert.ok(fs.existsSync(path.join(root,'kapo/library',r.href)),r.href);
- for(let i=1;i<=4;i++){
-  assert.match(html,new RegExp(`src="assets/standard-figure-${i}\\.png"`));
-  const b=fs.readFileSync(path.join(root,`kapo/assets/standard-figure-${i}.png`));
-  assert.ok(b.length>10000);assert.equal(b.subarray(1,4).toString(),'PNG');
- }
- assert.equal((html.match(/<tr>/g)||[]).length,7);
+ const pages=fs.readdirSync(path.join(root,'kapo/library')).filter(x=>/^doc-.*\.html$/.test(x));
+ assert.equal(pages.length,library.length,'library contains a page that is not in the index');
  for(const file of ['composition-analysis-national-standard-draft.pdf','composition-analysis-national-standard-draft.docx'])assert.ok(fs.statSync(path.join(root,'kapo/downloads',file)).size>100000);
 });
+
+test('KAPO offers the Obsidian archive and the archive holds every course text',()=>{
+ const html=read('kapo/index.html');
+ assert.match(html,/href="#downloads"[^>]*>Скачать для Obsidian</);
+ assert.match(html,/href="downloads\/sca-osa-course\.zip"/);
+ const listing=python(['-c','import sys,zipfile,json;print(json.dumps({p:zipfile.ZipFile(p).namelist() for p in sys.argv[1:]}))','kapo/downloads/sca-osa-course.zip','kapo/downloads/sca-lab.zip']);
+ assert.equal(listing.status,0,listing.stderr);
+ const names=JSON.parse(listing.stdout);
+ const course=names['kapo/downloads/sca-osa-course.zip'];
+ assert.ok(sources().length>700);
+ // README.md в архиве получает дату редакции, поэтому сверяется только его наличие.
+ const same=python(['-c','import sys,zipfile,json,hashlib;z=zipfile.ZipFile(sys.argv[1]);l=json.load(open(sys.argv[2],encoding="utf-8"));print([s["path"] for s in l if s["path"]!="README.md" and ("SCA-and-OSA/"+s["path"] not in z.namelist() or hashlib.sha256(z.read("SCA-and-OSA/"+s["path"]).replace(b"\\r\\n",b"\\n")).hexdigest()!=s["sha256"])])','kapo/downloads/sca-osa-course.zip','kapo/_build/course-sources.json']);
+ assert.equal(same.status,0,same.stderr);
+ assert.equal(same.stdout.trim(),'[]','archive differs from the course texts');
+ assert.ok(course.includes('SCA-and-OSA/README.md'));
+ assert.ok(!course.some(x=>/workspace.*\.json$|\.trash\//.test(x)),'personal Obsidian state must not be published');
+ assert.equal(names['kapo/downloads/sca-lab.zip'].length,28);
+ const sums=read('kapo/downloads/SHA256SUMS.txt');
+ for(const file of ['sca-osa-course.zip','sca-lab.zip'])assert.ok(sums.includes(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'kapo/downloads',file))).digest('hex')),file);
+});
+
+test('KAPO keeps every address of the previous edition',()=>{
+ const rows=read('kapo/_build/redirects.csv').trim().split(/\r?\n/).slice(1).map(x=>x.split(';'));
+ assert.equal(rows.length,206);
+ const htaccess=read('kapo/.htaccess');
+ for(const [from,to] of rows){
+  assert.ok(!fs.existsSync(path.join(root,'kapo/library',from)),from);
+  assert.ok(fs.existsSync(path.join(root,'kapo/library',to)),to);
+  assert.ok(htaccess.includes(`Redirect 301 /library/${from} /library/${to}`),from);
+ }
+ assert.match(htaccess,/^ErrorDocument 404 \/404\.html$/m);
+ const sitemap=read('kapo/sitemap.xml');
+ for(const r of JSON.parse(read('kapo/_build/library-index.json')))assert.ok(sitemap.includes(`/library/${r.href}</loc>`),r.href);
+});
+
 test('GOST retains the exact eight original teaching screens and exposes nine current landings and preserves the original map privately',()=>{
  const html=read('gost56939/index.html');
  const screens=[...html.matchAll(/<section class="screen"[\s\S]*?<\/section>/g)].map(m=>hash(m[0].replace(/\r\n/g,'\n')));
@@ -70,13 +86,13 @@ test('GOST retains the exact eight original teaching screens and exposes nine cu
  assert.doesNotMatch(read("gost56939/sitemap.xml"),/process-map-original/);
 });
 test('Archify maps have real SVG nodes and course diagrams are present',()=>{
- for(const name of ['component-decision','facts-and-decisions']){
+ for(const name of ['component-decision','supply-acceptance']){
   const html=read(`kapo/diagrams/${name}.html`);
   assert.match(html,/<svg[\s>]/);assert.match(html,/viewBox=/);
   const spec=JSON.parse(read(`kapo/_build/diagrams/${name}.json`));
   assert.equal(spec.meta.quality_profile,'showcase');assert.ok(spec.nodes.length>=6);
  }
- assert.equal(fs.readdirSync(path.join(root,'kapo/assets/course-diagrams')).filter(x=>x.endsWith('.svg')).length,29);
+ assert.equal(fs.readdirSync(path.join(root,'kapo/assets/course-diagrams')).filter(x=>x.endsWith('.svg')).length,7);
 });
 
 test('GOST materials catalogue has one link per destination across header, cards and footer',()=>{

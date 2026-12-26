@@ -1,76 +1,127 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П21. Conan graph и package identity — КАПО · Пиков</title><meta name="description" content="П21. Conan graph и package identity. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-cf04954d5997.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п21-conan-graph-и-package-identity">П21. Conan graph и package identity</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П21. Как Conan различает сборки одного пакета · Справочник КАПО</title>
+<meta name="description" content="Получите два графа одного рецепта и проверьте, когда name/version остаётся прежним при разных package_id. Учебный рецепт не содержит исходников. Эксперимент проверяет расчёт конфигураций, поставляемую библиотеку здесь не создают."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-cf04954d5997.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П21. Как Conan различает сборки одного пакета · Справочник КАПО"><meta property="og:description" content="Получите два графа одного рецепта и проверьте, когда name/version остаётся прежним при разных package_id. Учебный рецепт не содержит исходников. Эксперимент проверяет расчёт конфигураций, поставляемую библиотеку здесь не создают.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-cf04954d5997.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html" aria-current="page"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>C/C++ и идентификация</span></nav>
+<article data-page="cf04954d5997"><h1><span class="pos">П21</span> Как Conan различает сборки одного пакета</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●●</span>Сложность продвинутая</span><span class="tag">Нужен Linux</span><span class="tag">45 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта». Вывод команд сверьте с разделом «Что вы должны увидеть».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Получить из Conan-проекта граф зависимостей в JSON и убедиться, что компоненты имеют устойчивую идентичность — <code>name/version</code>, из которой строится PURL <code>pkg:conan/...</code>, а не безымянный <code>pkg:generic/...</code>. Проверяемый результат: JSON-граф на диске и таблица «компонент → версия → PURL», где у каждой строки заполнены имя и версия.</p>
+<p>Получите два графа одного рецепта и проверьте, когда <code>name/version</code> остаётся прежним при разных <code>package_id</code>. Учебный рецепт не содержит исходников. Эксперимент проверяет расчёт конфигураций, поставляемую библиотеку здесь не создают.</p>
 <h2 id="команда-или-действие">Команда или действие</h2>
-<pre><code class="language-bash"># 1. граф зависимостей всего проекта в машинном виде (Conan 2.x)
-conan graph info . --format=json &gt; conan-graph.json
+<p>Понадобятся Linux, Bash, Conan 2 и jq, установка описана в <a href="doc-85ddbe5bccd7.html">П01</a>. Начните в новом пустом каталоге. Для обнаружения профиля нужен установленный компилятор. Команды создадут отдельный каталог <code>conan-home</code>. Параметр <code>--no-remote</code> ограничивает разрешение зависимостей локальным кешем. Рецепт на Python может выполнять код, поэтому в этой работе используйте только приведённый текст.</p>
+<p>Сохраните блок в файл <code>run.sh</code> и выполните <code>bash run.sh</code>. Строка <code>set -euo pipefail</code> останавливает сценарий на первой ошибке. Если вставить блок прямо в терминал, при ошибке закроется окно вместе с сообщением. Для повторного запуска возьмите новую папку: каталог <code>recipe</code> и профиль уже будут созданы.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>set -euo pipefail
+conan --version
+export CONAN_HOME="$PWD/conan-home"
+conan profile detect
+mkdir recipe
+cat &gt; recipe/conanfile.py &lt;&lt;'PY'
+from conan import ConanFile
 
-# 2. список узлов графа: ref (name/version), package_type
-#    (jq показывает ключи nodes; ref содержит идентичность пакета)
-jq '.graph.nodes | to_entries[] | {ref: .value.ref, type: .value.package_type}' conan-graph.json
-
-# 3. для одного пакета — проверить идентичность напрямую
-conan list "openssl/*" -r conancenter
-</code></pre>
-<blockquote>
-<p>Что Conan добавляет к C/C++
-Без пакетного менеджера у C/C++ библиотеки нет устойчивого ключа — генератор фактов вынужден ставить <code>pkg:generic/openssl</code> без гарантии версии. Conan хранит <code>name</code>, <code>version</code>, <code>user</code>, <code>channel</code> и <code>recipe revision</code>, поэтому из его графа выводится нормальный <code>pkg:conan/openssl@3.2.1</code>. Это и есть «package identity», ради которой делается практика.</p>
-</blockquote>
+class Demo(ConanFile):
+    name = "labdemo"
+    version = "1.0"
+    package_type = "static-library"
+    settings = "os", "arch", "compiler", "build_type"
+PY
+conan export recipe
+printf '%s\n' '[requires]' 'labdemo/1.0' &gt; conanfile.txt
+for mode in Release Debug; do
+  out="graph-$mode.json"
+  conan graph info . --no-remote -s:h build_type="$mode" --format=json &gt; "$out"
+  jq '.graph.nodes[] | {ref,context,name,version,package_id,rrev,prev,binary}' "$out"
+done
+jq -es '
+  [.[] | .graph.nodes[] | select(.name == "labdemo" and .context == "host")] as $n
+  | ($n | length == 2)
+  and ($n | all(.version == "1.0" and .rrev != null and .package_id != null))
+  and ($n[0].rrev == $n[1].rrev)
+  and ($n[0].package_id != $n[1].package_id)
+' graph-Release.json graph-Debug.json</code></pre></div>
+<p>Переменная <code>CONAN_HOME</code> внутри <code>run.sh</code> действует только на этот запуск, закрывать терминал не нужно. Для воспроизводимой сборки сохраняйте проверенные профили. <code>profile detect</code> зависит от обнаруженного окружения.</p>
 <h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>В <code>conan-graph.json</code> — узлы с заполненным <code>ref</code> (фрагмент после <code>jq</code>):</p>
-<pre><code class="language-json">[
-  { "ref": "myapp/1.0", "type": "application" },
-  { "ref": "openssl/3.2.1", "type": "shared-library" },
-  { "ref": "zlib/1.3.1", "type": "static-library" }
-]
-</code></pre>
-<p>Узел <code>0</code> всегда <code>conanfile</code> самого проекта; остальные — зависимости с <code>name/version</code>. Ориентир: число узлов с непустым <code>ref</code> равно числу записей в <code>requires</code>/<code>tool_requires</code> рецепта плюс их транзитивные зависимости (обычно 3–15 для тестового проекта).</p>
-<p>Из <code>ref</code> строится PURL для SBOM:</p>
-<div class="table-wrap"><table>
+<p>Сравните узлы <code>labdemo</code> в контексте <code>host</code>. Последний фильтр проверяет число найденных узлов, версию, наличие и равенство идентификаторов ревизии рецепта, а также различие идентификаторов конфигурации.</p>
+<div aria-label="Таблица: Что вы должны увидеть" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Компонент</th>
-<th>ref в Conan</th>
-<th>PURL</th>
+<th>Поле</th>
+<th>Как его читать</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>OpenSSL</td>
-<td><code>openssl/3.2.1</code></td>
-<td><code>pkg:conan/openssl@3.2.1</code></td>
+<td><code>ref</code>, <code>name</code>, <code>version</code></td>
+<td>Ссылка на рецепт и отдельные поля его имени и версии</td>
 </tr>
 <tr>
-<td>zlib</td>
-<td><code>zlib/1.3.1</code></td>
-<td><code>pkg:conan/zlib@1.3.1</code></td>
+<td><code>context</code></td>
+<td>Контекст зависимости. Отдельно проверяют инструменты сборки в <code>build</code></td>
+</tr>
+<tr>
+<td><code>rrev</code></td>
+<td>Ревизия рецепта. Здесь рецепт в обоих опытах один</td>
+</tr>
+<tr>
+<td><code>package_id</code></td>
+<td>Для этого рецепта в расчёт входит <code>build_type</code>. Собственные правила <code>package_id()</code> могут изменить расчёт</td>
+</tr>
+<tr>
+<td><code>prev</code>, <code>binary</code></td>
+<td>Ревизия бинарного пакета и состояние его разрешения. В чистом кеше есть только рецепт, отсутствие бинарного пакета ожидаемо</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Где приватные qualifiers
-Если в <code>ref</code> есть <code>user/channel</code> (например <code>openssl/3.2.1@mycorp/stable</code>), PURL получит приватные qualifiers (<code>?user=mycorp&amp;channel=stable</code>), которые ломают публичный матчинг. Это вход в <a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a>.</p>
-</blockquote>
+<p>Для обеих строк можно составить общий PURL <code>pkg:conan/labdemo@1.0</code>. Он теряет различие сборок. Сохраните исходные поля и параметры профиля. В <a href="doc-a505ea20ce92.html">П24</a> показано, как передать <code>build_type</code> в PURL и почему даже при этом стоит хранить идентификаторы Conan.</p>
 <h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong><code>ERROR: No such file or directory: conanfile</code>.</strong> В каталоге нет <code>conanfile.txt</code>/<code>conanfile.py</code> — проект не использует Conan. Это не ошибка студента, а сигнал: идентичность придётся восстанавливать бинарным анализом (<a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a>, <a href="doc-deff60ff9043.html">П23. Статическая линковка как слепая зона</a>).</li>
-<li><strong><code>conan graph info</code> ругается на профиль.</strong> Нужен профиль сборки: <code>conan profile detect</code> создаст дефолтный <code>~/.conan2/profiles/default</code>, после чего команда отработает.</li>
-<li><strong>Команды в стиле <code>conan info .</code> не работают.</strong> Это синтаксис Conan 1.x. В Conan 2.x команда — <code>conan graph info</code>, формат — <code>--format=json</code>. Проверьте версию: <code>conan --version</code>.</li>
-<li><strong><code>jq: command not found</code>.</strong> JSON можно открыть как текст; <code>jq</code> лишь удобнее. При необходимости: <code>apt-get install jq</code>.</li>
-<li><strong>Узел приходит с <code>ref: null</code>.</strong> Это сам <code>conanfile</code> проекта (узел 0) — у него нет внешней идентичности, и это нормально; учитывайте его как корень графа, а не как зависимость.</li>
-</ul>
+<p>Уточните версию Conan и проверьте, что <code>export</code> и оба вызова <code>graph info</code> видят один и тот же <code>CONAN_HOME</code>. Отсутствие рецепта в кеше помешает построить граф без сети. Если поля отличаются, сначала просмотрите <code>jq '.graph.nodes' graph-Release.json</code>. Для этого сравнения выберите зависимость по имени <code>labdemo</code> и контексту <code>host</code>, как в фильтре выше. Проверьте, что в каждом графе выбрана ровно одна такая запись.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: <code>conan-graph.json</code> и таблицу «компонент → version → PURL» минимум для трёх зависимостей, где видно, что Conan дал реальную версию и устойчивый <code>pkg:conan/...</code>. Отдельно отметить любой <code>ref</code> с <code>user/channel</code> как кандидата на нормализацию в <a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a>.</p>
+<p>Сдайте две строки с режимом сборки, <code>ref</code>, <code>rrev</code>, <code>package_id</code>, <code>prev</code> и выводом о наличии бинарного пакета. Для рабочих проектов из полного JSON сначала исключают локальные пути, адреса хранилищ и личные сведения. Объясните, какое следующее доказательство нужно для включения библиотеки в состав выпуска.</p>
 <h2 id="нормативная-связка">Нормативная связка</h2>
-<p>Устойчивая идентичность компонента (имя+версия+PURL) — это полнота идентификаторов SBOM по <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> и базовый элемент SBOM по <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a>. Без неё матчинг на уязвимости даёт false negative — см. модуль <a href="doc-4a0b7bceee7b.html">М04</a>. Управляемость состава — требование <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a>.
-Смежные практики модуля <a href="doc-fa808e147d8e.html">М09</a>: <a href="doc-a47c43e70b05.html">П20. CMake dependency graph</a>, <a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a>, <a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a>. Шаблон: <a href="doc-7b38c1b6c34b.html">Паспорт open source библиотеки</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>По п. 5.2.4 BSI TR-03183-2 v2.1.0 дополнительные идентификаторы указывают, если они существуют и удовлетворяют требованиям формата. Один идентификатор не заменяет проверку состава фактической поставки.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
+<ul>
+<li><a href="doc-4a0b7bceee7b.html">М04</a> · <a href="doc-fa808e147d8e.html">М09</a></li>
+<li><a href="doc-68e23af83949.html">П22. Как найти пакет по динамической зависимости ELF</a> · <a href="doc-deff60ff9043.html">П23. Как доказать включение кода из статического архива</a> · <a href="doc-a47c43e70b05.html">П20. Что показывает граф CMake</a></li>
+<li><a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-f5b27d7d4408.html">Как читать граф Conan 2</a> · <a href="doc-59d2d8170564.html">Как сопоставить пакет Conan с открытым проектом</a></li>
+<li><a href="doc-7b38c1b6c34b.html">Паспорт open source библиотеки</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://docs.conan.io/2/reference/commands/graph/info.html" rel="noopener noreferrer" target="_blank">Conan 2, graph info</a></li>
+<li><a class="ext" href="https://docs.conan.io/2/reference/commands/formatters/graph_info_json_formatter.html" rel="noopener noreferrer" target="_blank">Conan 2, формат JSON для графа</a></li>
+<li><a class="ext" href="https://docs.conan.io/2/reference/commands/profile.html" rel="noopener noreferrer" target="_blank">Conan 2, profile detect</a></li>
+<li><a class="ext" href="https://docs.conan.io/2/reference/environment.html" rel="noopener noreferrer" target="_blank">Conan 2, CONAN_HOME</a></li>
+<li><a class="ext" href="https://docs.conan.io/2/reference/commands/export.html" rel="noopener noreferrer" target="_blank">Conan 2, export</a></li>
+<li><a class="ext" href="https://docs.conan.io/2/reference/conanfile/methods/package_id.html" rel="noopener noreferrer" target="_blank">Conan 2, package_id</a></li>
+<li><a class="ext" href="https://raw.githubusercontent.com/package-url/purl-spec/main/types/conan-definition.json" rel="noopener noreferrer" target="_blank">Package URL, тип conan</a></li>
+<li><a class="ext" href="https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TR03183/BSI-TR-03183-2_v2_1_0.pdf?__blob=publicationFile&amp;v=6" rel="noopener noreferrer" target="_blank">BSI TR-03183-2 v2.1.0</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П21" data-done-name="Работа П21" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-a47c43e70b05.html" rel="prev"><small>Назад</small><span>П20. Что показывает граф CMake</span></a><a class="next" href="doc-68e23af83949.html" rel="next"><small>Дальше</small><span>П22. Как найти пакет по динамической зависимости ELF</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span><small>Практика</small></a></li><li><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span><small>Практика</small></a></li><li><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span><small>Практика</small></a></li><li><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span><small>Практика</small></a></li><li><a href="doc-fa808e147d8e.html"><span class="no">М09</span><span>Как восстановить состав приложения C и C++ · карта модуля</span><small>Курс</small></a></li><li><a href="doc-183968486ec7.html"><span class="no">М09</span><span>Практическая работа. Как восстановить состав приложения C и C++</span><small>Курс</small></a></li><li><a href="doc-6df02436591e.html"><span>Conan</span><small>Инструмент</small></a></li><li><a href="doc-41eb01248f66.html"><span>Package URL</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

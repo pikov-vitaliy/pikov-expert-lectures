@@ -1,51 +1,62 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>qmake и legacy Qt — КАПО · Пиков</title><meta name="description" content="qmake и legacy Qt. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-78db9de19a81.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>06 C C++ legacy</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Сборка старого проекта Qt с qmake – C и C++ · Справочник КАПО</title>
+<meta name="description" content="Файл проекта .pro может подключать модули Qt через QT, добавлять библиотеки через LIBS и задавать каталоги заголовков в INCLUDEPATH. Проверьте также подключённые файлы .pri и условия, которые действуют для целевой платформы."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-78db9de19a81.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Сборка старого проекта Qt с qmake – C и C++ · Справочник КАПО"><meta property="og:description" content="Файл проекта .pro может подключать модули Qt через QT, добавлять библиотеки через LIBS и задавать каталоги заголовков в INCLUDEPATH. Проверьте также подключённые файлы .pri и условия, которые действуют для целевой платформы.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-78db9de19a81.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li class="open"><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a><ul class="tree"><li><span class="grp">Сборка и её следы</span><ul><li><a href="doc-e70b62e31bd7.html"><span>Что фиксировать при компиляции и компоновке</span></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span></a></li><li><a href="doc-189e151e1830.html"><span>Какие зависимости задаёт target_link_libraries</span></a></li><li><a href="doc-78db9de19a81.html" aria-current="page"><span>Сборка старого проекта Qt с qmake</span></a></li><li><a href="doc-66a01da76fb0.html"><span>Как читать сведения pkg-config</span></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span></a></li><li><a href="doc-56d82ed22bd5.html"><span>Кросс-компиляция и целевая среда</span></a></li><li><a href="doc-2108962f12f7.html"><span>Как проверить параметры защитной сборки ELF</span></a></li></ul></li><li><span class="grp">Пакетные менеджеры и дистрибутивы</span><ul><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span></a></li><li><a href="doc-59d2d8170564.html"><span>Как сопоставить пакет Conan с открытым проектом</span></a></li><li><a href="doc-ca5f6bcbec0e.html"><span>Что фиксируют манифест и версии vcpkg</span></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span></a></li></ul></li><li><span class="grp">Готовые файлы и линковка</span><ul><li><a href="doc-16ebed4577b9.html"><span>Как установить версию динамической библиотеки</span></a></li><li><a href="doc-ae9d449dcb2c.html"><span>Как проверить включение кода из статического архива</span></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span></a></li><li><a href="doc-7770d940686f.html"><span>Как извлечь динамические записи ELF с помощью LIEF</span></a></li><li><a href="doc-c74d93ffd65c.html"><span>Как интерпретировать символы и отладочные данные</span></a></li><li><a href="doc-44ca67214176.html"><span>Как исследовать ELF после удаления символов</span></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span></a></li></ul></li><li><span class="grp">Сторонний код внутри проекта</span><ul><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span></a></li><li><a href="doc-0ea1c075e2df.html"><span>Как проверить содержимое third_party</span></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span></a></li><li><a href="doc-fd56cb075f09.html"><span>Как учитывать ответвление открытой библиотеки</span></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span></a></li></ul></li><li><span class="grp">Идентификаторы и доказательства</span><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span></a></li><li><a href="doc-9fa864f09c7c.html"><span>Как измерить точность и полноту инвентаризации</span></a></li></ul></li><li><span class="grp">Контейнеры</span><ul><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span></a></li><li><a href="doc-23ddb7fbc5e2.html"><span>Состав сборочной стадии и итогового образа</span></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span></a></li><li><a href="doc-a2c530fc1bbc.html"><span>Как сопоставить SBOM поставщика с образом</span></a></li></ul></li><li><span class="grp">Приёмка и учёт</span><ul><li><a href="doc-8333283e22d3.html"><span>Как принять подсистему от соисполнителя</span></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span></a></li></ul></li><li><span class="grp">Смежные темы</span><ul><li><a href="doc-afe63a32f59f.html"><span>Как сопоставить результаты CERT, MISRA и SCA</span></a></li><li><a href="doc-3cefc67b2b95.html"><span>Санитайзеры в проверках C и C++</span></a></li><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span></a></li><li><a href="doc-0c004a15c812.html"><span>Лицензии кода, весов модели и данных</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=06#s06">C и C++</a><span>Сборка и её следы</span></nav>
+<article data-page="78db9de19a81"><h1>Сборка старого проекта Qt с qmake</h1><div class="facts"><a class="tag" href="index.html?section=06#s06">C и C++</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D1%84%D1%80%D0%B0%D0%B3%D0%BC%D0%B5%D0%BD%D1%82%D0%B0-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0">Пример фрагмента проекта</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D1%81%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82%D1%8B">Как сверить результаты</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Файл проекта <code>.pro</code> может подключать модули Qt через <code>QT</code>, добавлять библиотеки через <code>LIBS</code> и задавать каталоги заголовков в <code>INCLUDEPATH</code>. Проверьте также подключённые файлы <code>.pri</code> и условия, которые действуют для целевой платформы.</p>
+<h2 id="пример-фрагмента-проекта">Пример фрагмента проекта</h2>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code>QT += core network
+LIBS += -L./lib -lcrypto
+INCLUDEPATH += ./include</code></pre></div>
+<p>Само объявление <code>network</code> не устанавливает номер версии библиотеки. В том же окружении запросите параметры выбранного исполняемого файла qmake и прочитайте записи готового ELF.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>qmake -query QT_VERSION
+qmake -query QT_INSTALL_LIBS
+readelf -dW ./app</code></pre></div>
+<h2 id="как-сверить-результаты">Как сверить результаты</h2>
+<p>Сопоставьте версию комплекта Qt, настройки целевой платформы, созданный Makefile, команду компоновки и фактически поставленные библиотеки. Отдельно учтите плагины, которые приложение загружает по конфигурации.</p>
+<p>Статус поддержки установите по документам поставщика конкретной ветки и условиям сопровождения. Номер основной версии сам по себе не показывает, получает ли эта сборка исправления через дистрибутив.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
 <ul>
-<li><a href="#почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</a></li>
-<li><a href="#как-это-проявляется">Как это проявляется</a></li>
-<li><a href="#слепая-зона-или-приём">Слепая зона или приём</a></li>
-<li><a href="#что-делать-на-проекте">Что делать на проекте</a></li>
-<li><a href="#связь">Связь</a></li>
+<li>Установка и короткая проверка: <a href="doc-143d4440b290.html">qmake</a></li>
+<li><a href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li>
+<li><a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring: сборка с Make, CMake и qmake</a> · <a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> · <a href="doc-68e23af83949.html">П22. Как найти пакет по динамической зависимости ELF</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a></li>
+<li><a href="doc-189e151e1830.html">Какие зависимости задаёт target_link_libraries</a> · <a href="doc-16ebed4577b9.html">Как установить версию динамической библиотеки</a> · <a href="doc-19fd6dae6997.html">Когда применять readelf, objdump и ldd</a> · <a href="doc-4bd8e3178892.html">Как проверить пакет Debian и его лицензионные сведения</a></li>
 </ul>
-</div>
-<h1 id="qmake-и-legacy-qt">qmake и legacy Qt</h1>
-<h2 id="почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</h2>
-<p>qmake — сборочная система старых Qt-проектов (<code>.pro</code>-файлы). Она прячет зависимости лучше, чем любая другая система в этом модуле: строка <code>QT += network sql</code> подтягивает целые библиотеки (<code>libQt5Network</code>, <code>libQt5Sql</code>) без единого упоминания версии, а <code>LIBS += -lfoo</code> — это просто сырые флаги линковщика. Ни версии, ни источника в <code>.pro</code>-файле нет в принципе. Какая версия Qt реально слинкуется, определяет не проект, а тот <code>qmake</code>, что стоит на сборочной машине: <code>qmake -query QT_VERSION</code>.</p>
-<p>Для SCA это критично сразу по двум причинам. Во-первых, Qt — крупная библиотека с собственной историей CVE, и «невидимая» версия означает невидимую поверхность уязвимостей. Во-вторых, legacy Qt — это часто Qt 4 или ранние Qt 5, у которых истёк срок поддержки; такой компонент рискован сам по себе, независимо от конкретных CVE.</p>
-<h2 id="как-это-проявляется">Как это проявляется</h2>
-<p><code>.pro</code>-файл декларирует модули, но не версии:</p>
-<pre><code class="language-pro">QT += core gui network          # тянет libQt5Core/Gui/Network транзитивно, без версии
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
-LIBS += -L/opt/lib -lcrypto     # сырые флаги: ни имени пакета, ни версии
-INCLUDEPATH += /opt/include
-</code></pre>
-<blockquote>
-<p>Версию знает хост, а не проект</p>
-</blockquote>
-<pre><code class="language-bash">qmake -query QT_VERSION        # 5.15.2  — фактическая версия на этой машине
-qmake -query QT_INSTALL_LIBS   # где лежат libQt5*.so
-ldd ./app | grep -i qt         # что реально слинковано в артефакт</code></pre>
-<blockquote>
-<p>Один и тот же <code>.pro</code> на двух машинах с разными Qt даст бинари с разной версией Qt и разным набором CVE. Источник истины — <code>ldd</code> готового артефакта плюс <code>qmake -query</code>, а не <code>.pro</code>.</p>
-</blockquote>
-<h2 id="слепая-зона-или-приём">Слепая зона или приём</h2>
-<p>Слепая зона двойная. Первая — <code>QT += ...</code> не несёт версии, поэтому генератор SBOM по исходникам в лучшем случае запишет «зависит от Qt» без координаты. Вторая — <code>LIBS += -l...</code> вообще не парсится большинством анализаторов как зависимость: это выглядит как произвольная опция. Плюс legacy-риск: Qt 4 и Qt 5.x за пределами LTS не получают исправлений, и это нужно отмечать явно.</p>
-<blockquote>
-<p>EOL важнее, чем кажется
-Зафиксируйте major.minor Qt (<code>qmake -query QT_VERSION</code>) и сверьтесь со статусом поддержки ветки. Qt 4 и не-LTS ветки Qt 5 — кандидаты в риск-реестр независимо от наличия конкретных CVE: для них исправлений не выпускают.</p>
-</blockquote>
-<h2 id="что-делать-на-проекте">Что делать на проекте</h2>
-<ol>
-<li>Снимите <code>qmake -query QT_VERSION</code> и <code>QT_INSTALL_LIBS</code> на сборочной машине — это фактическая версия Qt.</li>
-<li>Распарсите <code>.pro</code>: соберите модули из <code>QT += ...</code> и сырые библиотеки из <code>LIBS += -l...</code> — последние легко теряются.</li>
-<li>Прогоните <code>ldd</code> по артефакту и смаппьте <code>libQt5*.so</code>/прочие <code>.so</code> на пакеты дистрибутива (<code>dpkg -S</code>).</li>
-<li>Проверьте мажор Qt и статус поддержки ветки; EOL-версии Qt вносите в риск-реестр явно.</li>
-<li>Сырые <code>-l</code>-зависимости, по которым нет координаты, отправьте в worklist ручной доразметки.</li>
-<li>Если проект мигрируем — рассмотрите перевод на CMake (Qt 6 уже на CMake), это сразу делает зависимости видимее для анализа.</li>
-</ol>
-<h2 id="связь">Связь</h2>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-fa808e147d8e.html">М09. C/C++ legacy</a></li>
-<li>Практики: <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a> · <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a> · <a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a></li>
-<li>Нормативка: <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a></li>
-<li>Смежные заметки: <a href="doc-189e151e1830.html">CMake target_link_libraries</a> · <a href="doc-16ebed4577b9.html">динамическая линковка</a> · <a href="doc-19fd6dae6997.html">ldd/readelf/objdump</a> · <a href="doc-4bd8e3178892.html">dpkg/apt metadata</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://doc.qt.io/qt-6/qmake-overview.html" rel="noopener noreferrer" target="_blank">Qt 6, qmake Overview</a></li>
+<li><a class="ext" href="https://doc.qt.io/qt-6/qmake-environment-reference.html" rel="noopener noreferrer" target="_blank">Qt 6, qmake, параметры окружения</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/readelf.html" rel="noopener noreferrer" target="_blank">GNU Binutils, readelf</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man8/ld.so.8.html" rel="noopener noreferrer" target="_blank">Linux man-pages, ld.so(8)</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-189e151e1830.html" rel="prev"><small>Назад</small><span>Какие зависимости задаёт target_link_libraries</span></a><a class="next" href="doc-66a01da76fb0.html" rel="next"><small>Дальше</small><span>Как читать сведения pkg-config</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-143d4440b290.html"><span>qmake</span><small>Инструмент</small></a></li><li><a href="doc-c9e865c304e2.html"><span class="no">13</span><span>Идентификация пакетов Conan и vcpkg в проектах C/C++</span><small>Билет</small></a></li><li><a href="doc-b8eff647c9d5.html"><span>qmake – подготовка сборки проектов Qt</span><small>Термин</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D1%84%D1%80%D0%B0%D0%B3%D0%BC%D0%B5%D0%BD%D1%82%D0%B0-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0">Пример фрагмента проекта</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D1%81%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82%D1%8B">Как сверить результаты</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

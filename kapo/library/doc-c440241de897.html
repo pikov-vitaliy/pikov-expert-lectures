@@ -1,69 +1,165 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П32. CodeScoring offline architecture — КАПО · Пиков</title><meta name="description" content="П32. CodeScoring offline architecture. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-c440241de897.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п32-codescoring-offline-architecture">П32. CodeScoring offline architecture</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П32. CodeScoring в закрытом контуре · Справочник КАПО</title>
+<meta name="description" content="Опишите сетевые зависимости учебной установки и проверьте, какие функции доступны при отсутствии внешней сети. Размещение на собственном оборудовании и работа в изоляции требуют разных проверок."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-c440241de897.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П32. CodeScoring в закрытом контуре · Справочник КАПО"><meta property="og:description" content="Опишите сетевые зависимости учебной установки и проверьте, какие функции доступны при отсутствии внешней сети. Размещение на собственном оборудовании и работа в изоляции требуют разных проверок.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-c440241de897.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html" aria-current="page"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>Практики по вендорам</span></nav>
+<article data-page="c440241de897"><h1><span class="pos">П32</span> CodeScoring в закрытом контуре</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">На бумаге</span><span class="tag">45 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%B1%D1%83%D0%BC%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9-%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82">Бумажный вариант</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B0-%D1%81%D1%82%D0%B5%D0%BD%D0%B4%D0%B0">Подготовка стенда</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Зафиксировать <strong>фактическую</strong> архитектуру offline/on-premise-инсталляции CodeScoring в контуре Организации и доказать одно главное свойство: при работе в изолированном сегменте инсталляция не делает неучтённых внешних соединений, а база знаний об уязвимостях обновляется через контролируемый offline-пакет, а не «само из интернета». Проверяемый результат — карта компонентов развёртывания (приложение, PostgreSQL, Redis, том анализа), список сетевых потоков и подтверждённый способ доставки обновлений БДУ/NVD/OSV без выхода в сеть.</p>
+<p>Опишите сетевые зависимости учебной установки и проверьте, какие функции доступны при отсутствии внешней сети. Размещение на собственном оборудовании и работа в изоляции требуют разных проверок.</p>
+<p>Для опыта нужен стенд CodeScoring с администратором. Без него выполните бумажный вариант.</p>
+<h2 id="бумажный-вариант">Бумажный вариант</h2>
+<p>Откройте страницы <a class="ext" href="https://docs.codescoring.ru/admin-guide/offline" rel="noopener noreferrer" target="_blank">«Установка оффлайн-версии»</a> и <a class="ext" href="https://docs.codescoring.ru/user-guide/osa-proxy/" rel="noopener noreferrer" target="_blank">«OSA Proxy»</a>.</p>
+<ol>
+<li>Нарисуйте четыре узла внутри контура: клиент, OSA Proxy, платформа CodeScoring, Index API Offline. Снаружи поместите реестр пакетов и репозиторий обновлений базы.</li>
+<li>Подпишите каждую связь: кто начинает обмен и что передаётся.</li>
+<li>Закройте внешнюю сеть. Для каждой связи запишите, что перестанет работать сразу и что продолжит работать на старых данных.</li>
+<li>Ответьте, как пользователь отчёта узнает, что база устарела.</li>
+</ol>
+<details class="callout success"><summary>Самопроверка</summary>
+<div aria-label="Таблица: Бумажный вариант" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Связь</th>
+<th>Кто начинает и что передаёт</th>
+<th>Без внешней сети</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Клиент – OSA Proxy</td>
+<td>Пакетный менеджер запрашивает пакет</td>
+<td>Работает</td>
+</tr>
+<tr>
+<td>OSA Proxy – платформа</td>
+<td>Прокси отправляет сведения о пакете и получает результат проверки</td>
+<td>Работает</td>
+</tr>
+<tr>
+<td>Платформа – Index API Offline</td>
+<td>Платформа запрашивает сведения о пакетах и уязвимостях</td>
+<td>Работает на последней применённой версии базы</td>
+</tr>
+<tr>
+<td>OSA Proxy – внешний реестр</td>
+<td>Прокси запрашивает метаданные и файл пакета</td>
+<td>Не работает. Новый пакет не получить, если источником не назначен внутренний менеджер репозиториев</td>
+</tr>
+<tr>
+<td>Index API Offline – репозиторий обновлений</td>
+<td>Служба запрашивает следующий файл WAL</td>
+<td>Автоматическое обновление не работает. Файлы WAL можно внести вручную</td>
+</tr>
+</tbody>
+</table></div>
+<p>Проверить пакет по локальной базе и загрузить новый пакет – разные операции. Первая может работать без внешней сети, вторая нет.</p>
+<p>Опаснее всего то, что отчёт на старой базе выглядит успешным. По документации интерфейс показывает версию последнего загруженного файла WAL. Номер версии ещё не дата: когда выпущен этот файл, уточняют у администратора, сверяют с допустимой давностью и пишут в отчёте. Таблица составлена по документации, на установке она не проверялась.</p>
+</details>
+<h2 id="подготовка-стенда">Подготовка стенда</h2>
+<p>Используйте согласованный стенд с разрешённым перечнем сетевых направлений и синтетическим проектом. Вместе с администратором определите границы наблюдения, время эксперимента и источники журналов. В отчёте обозначайте системы условными кодами. Рабочие адреса, заголовки запросов, параметры авторизации и необработанные логи не включайте.</p>
+<p>Для автономного доступа к сведениям о пакетах и уязвимостях производитель описывает Index API Offline. В руководстве приведены полная база и обновления WAL. При автоматическом обновлении служба обращается к настроенному репозиторию. OSA Proxy отдельно обращается к источникам пакетов. Зафиксируйте, какие из этих сервисов задействованы в вашей схеме.</p>
 <h2 id="команда-или-действие">Команда или действие</h2>
-<p>Это не сканер-практика, а <strong>инфраструктурная приёмка</strong>. Действия — наблюдаемые и воспроизводимые:</p>
-<pre><code class="language-bash"># 1) Какие контейнеры подняты и какие порты они слушают (Docker Compose-вариант)
-docker compose ps
-docker compose config --services
-
-# 2) PostgreSQL и Redis как сервисы данных (версии из требований: PG &gt;= 15.x, Redis &gt;= 7.0)
-docker compose exec db psql -U postgres -c "select version();"
-
-# 3) Том анализа — где хранятся исходники/артефакты проектов
-docker volume ls
-docker volume inspect &lt;analysis-root-volume&gt;
-
-# 4) Главная проверка изоляции: реальные внешние соединения инсталляции
-sudo ss -tunp | grep -vE '127\.0\.0\.1|::1|&lt;внутренние-подсети&gt;'
-# или непрерывно во время одного полного скана:
-sudo tcpdump -ni any 'not net &lt;внутренние-подсети&gt; and not port 22' -c 200
-</code></pre>
-<p>Для Kubernetes-варианта аналогично: <code>kubectl get pods,svc -n codescoring</code>, а изоляцию проверяют через <code>NetworkPolicy</code> и egress-логи.</p>
-<blockquote>
-<p>Что именно считается «offline»
-Offline-режим CodeScoring подразумевает локальную базу-индекс (CodeScoring Index) с резервом диска <strong>от 300 ГБ</strong> под неё и дальнейшие обновления. Обновления знаний об уязвимостях приходят не из публичного интернета продакшен-сервера, а отдельным бандлом, который заносят в контур руками или через контролируемый шлюз. Задача практики — увидеть это в трафике, а не поверить документации на слово.</p>
-</blockquote>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p><code>docker compose ps</code> показывает связку сервисов — ориентир по составу:</p>
-<pre><code>NAME                    SERVICE     STATUS      PORTS
-codescoring-app-1       app         running     0.0.0.0:443-&gt;8443/tcp
-codescoring-db-1        db          running     5432/tcp
-codescoring-redis-1     redis       running     6379/tcp
-codescoring-worker-1    worker      running
-</code></pre>
-<p>Главный критерий — <strong>пустой или объяснимый</strong> список внешних соединений. На <code>ss</code>/<code>tcpdump</code> во время полного скана не должно быть исходящих сессий на публичные адреса обогащения (никаких обращений к внешним vuln-фидам в реальном времени). Допустимый ориентир:</p>
-<pre><code># Хорошо: только внутренние адреса контура и зеркало обновлений
-ESTAB  app -&gt; db:5432
-ESTAB  app -&gt; redis:6379
-# Подозрительно: исходящее на публичный IP во время скана
-ESTAB  app -&gt; 140.82.x.x:443   &lt;-- разобрать: что это и почему
-</code></pre>
-<p>База знаний после загрузки offline-бандла должна показывать <strong>свежую дату обновления</strong> в интерфейсе/служебном эндпоинте, а скан реального проекта — находить уязвимости из локальной базы, а не возвращать пусто.</p>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong>Во время скана видно исходящий трафик на публичные адреса.</strong> Это прямой блокер offline-приёмки. Признак: строки <code>ESTAB ... -&gt; &lt;публичный IP&gt;:443</code> в <code>ss</code>/<code>tcpdump</code>, не относящиеся к вашему зеркалу обновлений. Лечение: выяснить сервис-источник (обогащение? телеметрия? проверка лицензии?) и потребовать у поставщика письменного описания — занести в <a href="doc-949dbb3b3637.html">Данные которые покидают контур</a>.</li>
-<li><strong>БД-индекс не помещается / диск переполнился.</strong> Под offline-индекс нужно от 300 ГБ плюс запас под тома анализа (для VCS-проектов объём считают как размер репозитория × 3). Признак: падение воркера, ошибки записи. Лечение: пересчитать диск по фактическим репозиториям, см. <a href="doc-a9daaa0657cc.html">Offline и on-premise архитектура</a>.</li>
-<li><strong>PostgreSQL/Redis не той версии.</strong> Требования: PostgreSQL не ниже 15.x, Redis не ниже 7.0.0, shared memory PG от 4 ГБ. Признак: контейнер <code>db</code>/<code>redis</code> в <code>Restarting</code>. Лечение: привести версии и ресурсы (минимум приложения — 16 CPU / 32 ГБ RAM).</li>
-<li><strong>Обновления уязвимостей «протухли».</strong> В интерфейсе дата базы знаний старая, новых CVE/БДУ нет. Признак: известная уязвимость не находится. Лечение: проверить процедуру заноса offline-бандла — это управляемый ручной процесс, см. <a href="doc-3a36fbac7518.html">Требования к offline обновлениям</a> и <a href="doc-c74101c1bf88.html">Порядок обновления БДУ</a>.</li>
-</ul>
+<ol>
+<li>Нарисуйте путь от клиента до платформы и источников данных. Для каждой связи укажите инициатора, назначение, направление и границу сегмента. Выделите каналы обновлений отдельно от проверки зависимостей.</li>
+<li>Зафиксируйте версии сервисов и базы. Сопоставьте разрешённые правила сети с журналами контрольного интервала без заданий.</li>
+<li>Проверьте согласованный открытый пакет и локальный файл. Отметьте выполнение анализа, состояние источников и наблюдавшиеся соединения. Сопоставьте результат с контрольными данными учебного примера.</li>
+<li>На выделенной установке с администратором проверьте внесение подготовленного обновления по руководству вашей версии. Сравните идентификатор последней применённой версии и журнал. Повторите анализ тех же входов.</li>
+<li>Разберите недоступность источника обновлений на учебном сценарии или по предоставленному журналу отказа. Определите, кто заметит просрочку и как будет отмечен отчёт.</li>
+</ol>
+<div aria-label="Таблица: Команда или действие" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Операция</th>
+<th>Ожидаемые соединения</th>
+<th>Фактические наблюдения</th>
+<th>Что не удалось проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Фоновая работа</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Проверка пакета</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Проверка локального файла</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Обновление базы</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Недоступный репозиторий</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Предъявить преподавателю: (1) схему развёртывания — какие сервисы, порты, том анализа, БД (<code>docker compose ps</code> / <code>kubectl get</code>); (2) <strong>доказательство изоляции</strong> — фрагмент <code>ss</code>/<code>tcpdump</code>, снятый во время полного скана, с пометкой, что внешних соединений к публичным фидам нет либо они объяснены; (3) подтверждённый способ обновления базы знаний offline-бандлом с зафиксированной датой. Гейт — <strong>none</strong>: практика готовит исходные данные для управленческого решения on-premise vs Offline, а не блокирует сборку.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
+<p>Для бумажного варианта сдайте схему, таблицу связей и ответ на четвёртый вопрос. Для стенда представьте схему, заполненную таблицу и решение о пригодности проверенных режимов. Укажите длительность наблюдения и перечень доступных журналов. Отсутствие зафиксированных внешних соединений в этом интервале нельзя обобщать на все функции, активацию лицензии и последующие обновления.</p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-a69d6f30f09c.html">М12. CodeScoring и подготовка пилота</a></li>
-<li>Смежные практики: <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a> · <a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring сравнение по задаче</a> · <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a></li>
-<li>Источники пилота: <a href="doc-a9daaa0657cc.html">Offline и on-premise архитектура</a> · <a href="doc-949dbb3b3637.html">Данные которые покидают контур</a> · <a href="doc-52554dc4889b.html">eBPF права агента и ограничения</a></li>
-<li>Шаблоны: <a href="doc-3a36fbac7518.html">Требования к offline обновлениям</a> · <a href="doc-c74101c1bf88.html">Порядок обновления БДУ</a> · <a href="doc-956aadabef7b.html">Требования к controlled repository</a> · <a href="doc-f09f288cf2a1.html">Шаблон протокола пилота SCA инструмента</a></li>
-<li>Нормативка: <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (РБПО) · <a href="doc-a6189f5ab42c.html">NIST SP 800-161</a> (управление рисками цепочки поставки) · <a href="doc-515b8f930c7c.html">БДУ ФСТЭК</a> (offline-источник уязвимостей)</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://docs.codescoring.ru/admin-guide/offline" rel="noopener noreferrer" target="_blank">CodeScoring. Изолированная установка</a></li>
+<li><a class="ext" href="https://docs.codescoring.ru/user-guide/osa-proxy/" rel="noopener noreferrer" target="_blank">CodeScoring OSA Proxy. Принцип работы</a></li>
+<li><a class="ext" href="https://docs.codescoring.ru/user-guide/sca/" rel="noopener noreferrer" target="_blank">CodeScoring. Анализ компонентов</a></li>
+</ul>
+<h2 id="связь-с-курсом">Связь с курсом</h2>
+<ul>
+<li><a href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li>
+<li><a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring: сборка с Make, CMake и qmake</a></li>
+<li><a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring: сравнение по задаче</a></li>
+<li><a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a></li>
+<li><a href="doc-a9daaa0657cc.html">Локальная установка и работа без внешней сети</a></li>
+<li><a href="doc-949dbb3b3637.html">Как проверить передачу данных за границы стенда</a></li>
+<li><a href="doc-52554dc4889b.html">Права Johnny при проверке через eBPF</a></li>
+<li><a href="doc-3a36fbac7518.html">Требования к обновлениям без доступа к сети</a></li>
+<li><a href="doc-c74101c1bf88.html">Порядок обновления сведений БДУ ФСТЭК России</a></li>
+<li><a href="doc-956aadabef7b.html">Требования к контролируемому репозиторию</a></li>
+<li><a href="doc-f09f288cf2a1.html">Шаблон протокола пилота SCA инструмента</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-a6189f5ab42c.html">NIST SP 800-161</a></li>
+<li><a href="doc-ed7447654b0e.html">БДУ ФСТЭК России</a></li>
+</ul>
+<p><a href="doc-cf0410c38be1.html">CodeScoring</a> · <a href="doc-6b445ec9e26a.html">Сравнение на одном образце</a></p></div></article>
+<div class="done" data-done-box="П32" data-done-name="Работа П32" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-e77c8a828d52.html" rel="prev"><small>Назад</small><span>П31. Пилот CodeScoring: сборка с Make, CMake и qmake</span></a><a class="next" href="doc-ea3b2e743d82.html" rel="next"><small>Дальше</small><span>П33. AppSec и CodeScoring: сравнение по задаче</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span><small>Практика</small></a></li><li><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span><small>Практика</small></a></li><li><a href="doc-a69d6f30f09c.html"><span class="no">М12</span><span>Как проверить CodeScoring на учебном проекте · карта модуля</span><small>Курс</small></a></li><li><a href="doc-87dae8e7f6e4.html"><span class="no">М12</span><span>Практическая работа. Как проверить CodeScoring на учебном проекте</span><small>Курс</small></a></li><li><a href="doc-0e2dcd9e30c8.html"><span>CodeScoring</span><small>Инструмент</small></a></li><li><a href="doc-cf0410c38be1.html"><span>CodeScoring</span><small>Разбор продукта</small></a></li><li><a href="doc-949dbb3b3637.html"><span>Как проверить передачу данных за границы стенда</span><small>Разбор продукта</small></a></li><li><a href="doc-3a36fbac7518.html"><span>Требования к обновлениям без доступа к сети</span><small>Шаблон</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%B1%D1%83%D0%BC%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9-%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82">Бумажный вариант</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B0-%D1%81%D1%82%D0%B5%D0%BD%D0%B4%D0%B0">Подготовка стенда</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

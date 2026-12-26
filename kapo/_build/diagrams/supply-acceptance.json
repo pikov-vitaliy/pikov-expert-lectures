@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Приёмка поставки и возврат поставщику",
+    "locale": "ru",
+    "output": "supply-acceptance.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "return": {"href": "../index.html#maps"},
+    "legend": {"mode": "auto", "entries": {
+      "backend": {"label": "Проверка"}, "database": {"label": "Итог"},
+      "security": {"label": "Решение и возврат"}, "external": {"label": "Поставщик"}}}
+  },
+  "layout": {"mode": "auto"},
+  "lanes": [
+    {"id": "supply", "label": "Поставка"},
+    {"id": "review", "label": "Проверка"},
+    {"id": "release", "label": "Допуск"},
+    {"id": "back", "label": "Возврат", "variant": "exception"}
+  ],
+  "mainPath": ["step0", "step1", "step2", "step3", "step5"],
+  "nodes": [
+    {"id": "step0", "lane": "supply", "type": "external", "label": "Поставщик", "sublabel": "сборка и ведомость", "detail": "Передаёт сборку и её ведомость. Фиксирует версию и платформу."},
+    {"id": "step1", "lane": "review", "type": "backend", "label": "Инженер сборки", "sublabel": "состав, граф, источник", "detail": "Сверяет компоненты, граф и происхождение. Записывает пробелы."},
+    {"id": "step2", "lane": "review", "type": "backend", "label": "Аналитик", "sublabel": "лицензии, уязвимости", "detail": "Сопоставляет сведения о лицензиях и уязвимостях с выпуском."},
+    {"id": "step3", "lane": "release", "type": "security", "label": "Владелец выпуска", "sublabel": "основания, условия, сроки", "detail": "Проверяет основания, условия и сроки допуска."},
+    {"id": "step5", "lane": "release", "type": "database", "label": "Выпуск и наблюдение", "sublabel": "решение сохранено", "detail": "Сохранить решение. При изменении условий повторить оценку."},
+    {"id": "step4", "lane": "back", "type": "security", "label": "Возврат поставщику", "sublabel": "какого сведения нет", "detail": "Не хватает данных. Указать версию и требуемое свидетельство."}
+  ],
+  "edges": [
+    {"id": "route0", "from": "step0", "to": "step1", "label": "передал", "variant": "emphasis"},
+    {"id": "route1", "from": "step1", "to": "step2", "label": "состав сверен", "variant": "emphasis"},
+    {"id": "route2", "from": "step2", "to": "step3", "label": "оценка готова", "variant": "emphasis"},
+    {"id": "route4", "from": "step3", "to": "step5", "label": "допуск", "variant": "emphasis"},
+    {"id": "route3", "from": "step1", "to": "step4", "label": "пробел", "variant": "security", "role": "error"},
+    {"id": "route5", "from": "step3", "to": "step4", "label": "уточнить", "variant": "security", "role": "error"},
+    {"id": "route6", "from": "step4", "to": "step0", "label": "запрос", "variant": "dashed", "role": "return"}
+  ],
+  "cards": [
+    {"dot": "rose", "title": "Возврат – это запрос", "items": ["В нём названы версия и свидетельство, которого не хватает.", "Ответ поставщика проходит проверку с начала."]},
+    {"dot": "emerald", "title": "После допуска", "items": ["Решение хранится вместе с версией, к которой относится.", "Новый бюллетень или новая сборка – повод повторить оценку."]}
+  ]
+}

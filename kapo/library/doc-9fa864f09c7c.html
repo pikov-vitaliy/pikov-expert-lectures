@@ -1,45 +1,79 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>detection accuracy — КАПО · Пиков</title><meta name="description" content="detection accuracy. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-9fa864f09c7c.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>06 C C++ legacy</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Как измерить точность и полноту инвентаризации – C и C++ · Справочник КАПО</title>
+<meta name="description" content="Сначала определите, что считается совпадением. Для учебного теста используйте пару «компонент и версия» и сравнивайте одну сборку в одинаковых границах. Эталон подготовьте независимо по материалам сборки и проверенной описи."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-9fa864f09c7c.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Как измерить точность и полноту инвентаризации – C и C++ · Справочник КАПО"><meta property="og:description" content="Сначала определите, что считается совпадением. Для учебного теста используйте пару «компонент и версия» и сравнивайте одну сборку в одинаковых границах. Эталон подготовьте независимо по материалам сборки и проверенной описи.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-9fa864f09c7c.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li class="open"><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a><ul class="tree"><li><span class="grp">Сборка и её следы</span><ul><li><a href="doc-e70b62e31bd7.html"><span>Что фиксировать при компиляции и компоновке</span></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span></a></li><li><a href="doc-189e151e1830.html"><span>Какие зависимости задаёт target_link_libraries</span></a></li><li><a href="doc-78db9de19a81.html"><span>Сборка старого проекта Qt с qmake</span></a></li><li><a href="doc-66a01da76fb0.html"><span>Как читать сведения pkg-config</span></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span></a></li><li><a href="doc-56d82ed22bd5.html"><span>Кросс-компиляция и целевая среда</span></a></li><li><a href="doc-2108962f12f7.html"><span>Как проверить параметры защитной сборки ELF</span></a></li></ul></li><li><span class="grp">Пакетные менеджеры и дистрибутивы</span><ul><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span></a></li><li><a href="doc-59d2d8170564.html"><span>Как сопоставить пакет Conan с открытым проектом</span></a></li><li><a href="doc-ca5f6bcbec0e.html"><span>Что фиксируют манифест и версии vcpkg</span></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span></a></li></ul></li><li><span class="grp">Готовые файлы и линковка</span><ul><li><a href="doc-16ebed4577b9.html"><span>Как установить версию динамической библиотеки</span></a></li><li><a href="doc-ae9d449dcb2c.html"><span>Как проверить включение кода из статического архива</span></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span></a></li><li><a href="doc-7770d940686f.html"><span>Как извлечь динамические записи ELF с помощью LIEF</span></a></li><li><a href="doc-c74d93ffd65c.html"><span>Как интерпретировать символы и отладочные данные</span></a></li><li><a href="doc-44ca67214176.html"><span>Как исследовать ELF после удаления символов</span></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span></a></li></ul></li><li><span class="grp">Сторонний код внутри проекта</span><ul><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span></a></li><li><a href="doc-0ea1c075e2df.html"><span>Как проверить содержимое third_party</span></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span></a></li><li><a href="doc-fd56cb075f09.html"><span>Как учитывать ответвление открытой библиотеки</span></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span></a></li></ul></li><li><span class="grp">Идентификаторы и доказательства</span><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span></a></li><li><a href="doc-9fa864f09c7c.html" aria-current="page"><span>Как измерить точность и полноту инвентаризации</span></a></li></ul></li><li><span class="grp">Контейнеры</span><ul><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span></a></li><li><a href="doc-23ddb7fbc5e2.html"><span>Состав сборочной стадии и итогового образа</span></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span></a></li><li><a href="doc-a2c530fc1bbc.html"><span>Как сопоставить SBOM поставщика с образом</span></a></li></ul></li><li><span class="grp">Приёмка и учёт</span><ul><li><a href="doc-8333283e22d3.html"><span>Как принять подсистему от соисполнителя</span></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span></a></li></ul></li><li><span class="grp">Смежные темы</span><ul><li><a href="doc-afe63a32f59f.html"><span>Как сопоставить результаты CERT, MISRA и SCA</span></a></li><li><a href="doc-3cefc67b2b95.html"><span>Санитайзеры в проверках C и C++</span></a></li><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span></a></li><li><a href="doc-0c004a15c812.html"><span>Лицензии кода, весов модели и данных</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=06#s06">C и C++</a><span>Идентификаторы и доказательства</span></nav>
+<article data-page="9fa864f09c7c"><h1>Как измерить точность и полноту инвентаризации</h1><div class="facts"><a class="tag" href="index.html?section=06#s06">C и C++</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82-%D0%BD%D0%B0-%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%BC-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D0%B5">Расчёт на учебном примере</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BA%D0%B0%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%B0-%D0%BA%D0%BE%D0%BE%D1%80%D0%B4%D0%B8%D0%BD%D0%B0%D1%82">Проверка качества координат</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Сначала определите, что считается совпадением. Для учебного теста используйте пару «компонент и версия» и сравнивайте одну сборку в одинаковых границах. Эталон подготовьте независимо по материалам сборки и проверенной описи.</p>
+<h2 id="расчёт-на-учебном-примере">Расчёт на учебном примере</h2>
+<p>В эталоне четыре пары – <code>A@1</code>, <code>B@2</code>, <code>C@1</code> и <code>D@1</code>. Сканер вернул <code>A@1</code>, <code>B@3</code> и <code>C@1</code>. Совпали две пары (TP), лишней оказалась одна (FP), пропущены две (FN).</p>
+<div aria-label="Таблица: Расчёт на учебном примере" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Метрика</th>
+<th>Расчёт</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Точность, precision</td>
+<td>TP / (TP + FP)</td>
+<td>2 / 3, около 66,7 %</td>
+</tr>
+<tr>
+<td>Полнота, recall</td>
+<td>TP / (TP + FN)</td>
+<td>2 / 4, или 50 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>При сравнении только по имени результат будет другим. Версия B ошибочна, хотя имя найдено. Если эталон неизвестен, эти доли для проекта рассчитать нельзя.</p>
+<h2 id="проверка-качества-координат">Проверка качества координат</h2>
+<p>После проверки схемы CycloneDX запрос ниже считает записи верхнего уровня по признаку PURL. Это диагностика данных, без вывода о полноте обнаружения.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>jq '(.components // []) | {total: length,
+  generic: [.[] | select((.purl // "") | startswith("pkg:generic/"))] | length,
+  missing: [.[] | select((.purl // "") == "")] | length}' bom.json</code></pre></div>
+<p>Проверьте фильтр на компоненте без <code>purl</code> и компоненте с типом PURL <code>generic</code>. Они должны попасть в разные группы.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
 <ul>
-<li><a href="#почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</a></li>
-<li><a href="#как-это-проявляется">Как это проявляется</a></li>
-<li><a href="#слепая-зона-или-приём">Слепая зона или приём</a></li>
-<li><a href="#что-делать-на-проекте">Что делать на проекте</a></li>
-<li><a href="#связь">Связь</a></li>
+<li><a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a> · <a href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li>
+<li><a href="doc-deff60ff9043.html">П23. Как доказать включение кода из статического архива</a> · <a href="doc-a505ea20ce92.html">П24. Какие поля PURL нельзя потерять при нормализации</a> · <a href="doc-2c6bb1831ead.html">П25. Как проверить соответствие компонента записи CPE</a> · <a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a></li>
+<li><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-53c0c842e715.html">Когда уместен pkg:generic</a> · <a href="doc-6a7bdaaab195.html">Как сравнивать версии Debian и RPM</a> · <a href="doc-91fc18825af4.html">Где обнаружен компонент и как установлена его версия</a></li>
 </ul>
-</div>
-<h1 id="detection-accuracy">detection accuracy</h1>
-<h2 id="почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</h2>
-<p>В C/C++ точность обнаружения — это не «сколько уязвимостей нашли», а «какую долю реально присутствующих компонентов мы вообще увидели и верно скоординировали». Здесь два разных провала. Первый — компонент не попал в SBOM (статическая линковка, vendored-код, stripped-бинарь) — провал полноты (recall). Второй — компонент в SBOM есть, но координата битая (generic-PURL, не тот CPE-alias, ненормализованная версия) — провал точности координаты. Оба дают один и тот же видимый симптом: подозрительно мало findings. И оба опасны именно тем, что выглядят как «всё чисто».</p>
-<p>Самый дорогой исход в SCA — не false positive (его видно и можно отклонить), а false negative из-за невидимого компонента или битой координаты: уязвимость есть, а инструмент молчит. Поэтому «accuracy» здесь измеряют не точностью срабатываний, а способностью доказать, что нулю findings можно верить.</p>
-<h2 id="как-это-проявляется">Как это проявляется</h2>
-<p>Один и тот же проект под разными методами обнаружения даёт разный состав:</p>
-<pre><code class="language-text">метод обнаружения          OpenSSL  zlib(static)  внутр. форк  итог покрытия
-скан готового бинаря        cpe?       —             —          частично
-ldd / readelf -d (.so)      да         —             —          только динамика
-build-scan (перехват CC)    да         да            да         полно
-</code></pre>
-<p>Статически слинкованная <code>zlib</code> не видна ни в <code>ldd</code>, ни в готовом SBOM от позднего скана — её ловит только перехват вызовов компилятора на этапе сборки. То есть точность напрямую зависит от метода: поздний скан бинаря систематически недосчитывает статику и vendored-код.</p>
-<pre><code class="language-bash"># симптом провала полноты: cdxgen нашёл мало C/C++ компонентов
-$ jq '[.components[] | select(.purl|startswith("pkg:generic"))] | length' bom.json
-7     # семь generic — кандидаты на потерю матчинга
-$ jq '[.components[] | select(.purl==null)] | length' bom.json
-3     # три компонента вообще без координаты
-</code></pre>
-<h2 id="слепая-зона-или-приём">Слепая зона или приём</h2>
-<p>Слепая зона — измерять точность по числу findings. Малое число находок одинаково означает и «чисто», и «мы не туда смотрели». Приём: оценивать accuracy через прокси-метрики качества данных — доля компонентов с валидным PURL, доля с CPE, доля с evidence/высоким confidence, число <code>pkg:generic</code> и записей без координаты. Контрольный приём — намеренно сломать координату известного компонента и убедиться, что findings для него пропадает: это показывает, что матчинг вообще работает и насколько он хрупок.</p>
-<h2 id="что-делать-на-проекте">Что делать на проекте</h2>
-<ol>
-<li>Различать два провала: полнота (компонент не в SBOM) и точность координаты (компонент есть, координата битая) — лечатся они по-разному.</li>
-<li>Для полноты — переносить обнаружение на этап сборки (build-scan), а не на поздний скан бинаря; статику/vendored иначе не увидеть.</li>
-<li>Считать прокси-метрики: доля валидных PURL/CPE, число <code>generic</code> и записей без координаты, доля записей с evidence.</li>
-<li>Прогонять контрольный эксперимент «битая координата → пропавшие находки», чтобы доказать, что матчинг живой.</li>
-<li>Записи с низким confidence/без evidence держать в worklist доразметки, а не в итоговом «чистом» списке.</li>
-<li>Трактовать «ноль уязвимостей» как гипотезу, требующую доказательства полноты, а не как результат.</li>
-</ol>
-<h2 id="связь">Связь</h2>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a> (false negative из-за битой координаты), <a href="doc-fa808e147d8e.html">М09. C/C++ legacy</a> (полнота на этапе сборки).</li>
-<li>Практики: <a href="doc-deff60ff9043.html">П23. Статическая линковка как слепая зона</a> (провал полноты), <a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a> и <a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a> (провал точности координаты), <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a> (порог качества данных).</li>
-<li>Нормативка: <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (RV.1 — поиск уязвимостей), <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (полнота и точность SBOM), <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (доказательность РБПО).</li>
-<li>Смежные заметки: <a href="doc-53c0c842e715.html">PURL pkg generic fallback</a> (скрытый пропуск), <a href="doc-6a7bdaaab195.html">version normalization</a> (версия как источник пропуска), <a href="doc-91fc18825af4.html">SBOM evidence occurrences</a> (доказуемость записей).</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_fscore_support.html" rel="noopener noreferrer" target="_blank">scikit-learn, precision и recall</a></li>
+<li><a class="ext" href="https://cyclonedx.org/schema/bom-1.6.schema.json" rel="noopener noreferrer" target="_blank">Схема CycloneDX 1.6</a></li>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">jq, руководство</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-91fc18825af4.html" rel="prev"><small>Назад</small><span>Где обнаружен компонент и как установлена его версия</span></a><a class="next" href="doc-659dc2ec481f.html" rel="next"><small>Дальше</small><span>Слои образа и итоговая файловая система</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span><small>C и C++</small></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span><small>C и C++</small></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span><small>C и C++</small></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span><small>C и C++</small></a></li><li><a href="doc-a2c530fc1bbc.html"><span>Как сопоставить SBOM поставщика с образом</span><small>C и C++</small></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span><small>C и C++</small></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span><small>C и C++</small></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span><small>C и C++</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82-%D0%BD%D0%B0-%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%BC-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D0%B5">Расчёт на учебном примере</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BA%D0%B0%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%B0-%D0%BA%D0%BE%D0%BE%D1%80%D0%B4%D0%B8%D0%BD%D0%B0%D1%82">Проверка качества координат</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

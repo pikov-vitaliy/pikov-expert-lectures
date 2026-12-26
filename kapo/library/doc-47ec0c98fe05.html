@@ -1,83 +1,96 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OWASP SCVS — КАПО · Пиков</title><meta name="description" content="OWASP SCVS. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-47ec0c98fe05.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>05 Нормативка</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#о-документе">О документе</a></li>
-<li><a href="#ключевые-требования">Ключевые требования</a></li>
-<li><a href="#что-считать-evidence">Что считать evidence</a></li>
-<li><a href="#маппинг-на-практики-и-шаблоны">Маппинг на практики и шаблоны</a></li>
-<li><a href="#ограничение">Ограничение</a></li>
-</ul>
-</div>
-<h1 id="owasp-scvs">OWASP SCVS</h1>
-<h2 id="о-документе">О документе</h2>
-<blockquote>
-<p>Что это
-<strong>OWASP SCVS</strong> (Software Component Verification Standard) — открытый стандарт OWASP, формулирующий <strong>проверяемые требования к управлению компонентами цепочки поставки ПО</strong>. Это самый «прицельный» под SCA/OSA документ группы: он напрямую про инвентаризацию, SBOM, идентификацию компонентов и контроль происхождения. По духу — чек-лист требований с тремя уровнями строгости (L1–L3).</p>
-</blockquote>
-<p>SCVS структурирован по доменам: инвентаризация (V1), SBOM (V2), сборка и среда (V3), управление пакетами (V4), идентификация компонентов (V5), pedigree/provenance (V6). Уровни L1/L2/L3 позволяют наращивать строгость, не переписывая требования.</p>
-<h2 id="ключевые-требования">Ключевые требования</h2>
-<ul>
-<li><strong>Полная инвентаризация (V1).</strong> Все first-party и third-party компоненты, включая транзитивные зависимости, должны быть известны и учтены.</li>
-<li><strong>Машиночитаемый SBOM (V2).</strong> SBOM формируется автоматически, в стандартном формате (CycloneDX/SPDX), на каждый релиз, с точностью до версии.</li>
-<li><strong>Целостность среды сборки (V3).</strong> Сборка воспроизводима, артефакты собираются из контролируемых источников, build-pipeline защищён.</li>
-<li><strong>Контролируемое управление пакетами (V4).</strong> Зависимости подтягиваются из доверенного репозитория, версии зафиксированы (lockfiles), отсутствует «слепой» подтяг latest.</li>
-<li><strong>Однозначная идентификация (V5).</strong> Каждый компонент имеет корректный <code>purl</code>/<code>cpe</code> и проверяемую целостность (хэш/подпись).</li>
-<li><strong>Происхождение и pedigree (V6).</strong> Известно, откуда компонент получен, и есть подтверждение, что он не был подменён.</li>
-</ul>
-<h2 id="что-считать-evidence">Что считать evidence</h2>
-<blockquote>
-<p>Артефакты соответствия
-- SBOM на каждый релиз с метрикой покрытия транзитивных зависимостей (домен V1–V2).
-- CI-gate качества SBOM: процент компонентов с валидным <code>purl</code>, наличие версий и хэшей (V5).
-- Конфигурация controlled repository / proxy и lockfiles как доказательство V4.
-- Подпись SBOM/артефактов и проверка целостности — доказательство V3/V6.</p>
-</blockquote>
-<p>Матрица трассировки доменов SCVS на контроли и артефакты:</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>OWASP SCVS – документ · Справочник КАПО</title>
+<meta name="description" content="OWASP SCVS 1.0 позволяет разложить проверку компонентов на отдельные действия. В разделе V1 рассматривается инвентаризация, в V2 описаны требования к SBOM."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-47ec0c98fe05.html">
+<meta property="og:type" content="article"><meta property="og:title" content="OWASP SCVS – документ · Справочник КАПО"><meta property="og:description" content="OWASP SCVS 1.0 позволяет разложить проверку компонентов на отдельные действия. В разделе V1 рассматривается инвентаризация, в V2 описаны требования к SBOM.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-47ec0c98fe05.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li class="open"><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a><ul class="tree"><li><span class="grp">Российские документы и источники</span><ul><li><a href="doc-ac75b53d6d54.html"><span>Методика ФСТЭК России 2026 и состав ППК</span></a></li><li><a href="doc-9caaddd39675.html"><span>ГОСТ Р 56939-2024</span></a></li><li><a href="doc-9ed897f12463.html"><span>Композиционный анализ ПО. Проект ГОСТ Р</span></a></li><li><a href="doc-a62aa32c710a.html"><span>ГОСТ Р 58412-2019</span></a></li><li><a href="doc-ed7447654b0e.html"><span>Банк данных угроз ФСТЭК России</span></a></li></ul></li><li><span class="grp">Состав и форматы SBOM</span><ul><li><a href="doc-9a74303c4069.html"><span>CycloneDX и ECMA-424</span></a></li><li><a href="doc-cf001a40d806.html"><span>SPDX и ISO/IEC 5962:2026</span></a></li><li><a href="doc-8be3c2d9de59.html"><span>CISA и партнёры. Минимальный состав SBOM в 2026 году</span></a></li><li><a href="doc-f8e87801f278.html"><span>Минимальный состав SBOM по NTIA 2021</span></a></li><li><a href="doc-3c212b09f984.html"><span>BSI TR-03183-2 v2.1.0</span></a></li><li><a href="doc-3850f36a7630.html"><span>Минимальный состав SBOM для систем ИИ по рекомендациям G7</span></a></li></ul></li><li><span class="grp">Правовые акты и управление</span><ul><li><a href="doc-ce92680089dc.html"><span>Cyber Resilience Act. Регламент ЕС 2024/2847</span></a></li><li><a href="doc-e10d22d24de3.html"><span>США. Указ 14028 и федеральные закупки ПО</span></a></li><li><a href="doc-a6189f5ab42c.html"><span>NIST SP 800-161 Rev. 1 Update 1</span></a></li><li><a href="doc-0e548f119316.html"><span>NIST SP 800-218. SSDF 1.1</span></a></li><li><a href="doc-348bb0ac58ac.html"><span>OpenChain и ISO/IEC 5230:2020</span></a></li><li><a href="doc-b5856ada3679.html"><span>ISO/IEC 27001. Как обосновать решение по риску зависимости</span></a></li><li><a href="doc-c12f99e9a301.html"><span>ISO/IEC 27034. Как проверить меру безопасности приложения</span></a></li></ul></li><li><span class="grp">Происхождение и подмена компонентов</span><ul><li><a href="doc-49ecd9f148fa.html"><span>SLSA 1.2. Происхождение сборки</span></a></li><li><a href="doc-094e43a07d21.html"><span>in-toto. Как прочитать свидетельство о сборке</span></a></li><li><a href="doc-6445f24aa231.html"><span>OpenSSF Scorecard</span></a></li><li><a href="doc-eac11f61958e.html"><span>MITRE ATT&amp;CK</span></a></li></ul></li><li><span class="grp">Проверка приложений и кода</span><ul><li><a href="doc-47ec0c98fe05.html" aria-current="page"><span>OWASP SCVS</span></a></li><li><a href="doc-b25fe1c81583.html"><span>OWASP ASVS</span></a></li><li><a href="doc-68803af47f2f.html"><span>OWASP SAMM</span></a></li><li><a href="doc-c61d5e59cfbc.html"><span>OWASP Top 10. От A06:2021 к A03:2025</span></a></li><li><a href="doc-c55232b61d5d.html"><span>CWE Top 25</span></a></li><li><a href="doc-d90628b348e5.html"><span>Правила SEI CERT для C и C++</span></a></li><li><a href="doc-c1e10b3dd003.html"><span>Руководства MISRA C и MISRA C++</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=05#s05">Нормативка</a><span>Проверка приложений и кода</span></nav>
+<article data-page="47ec0c98fe05"><h1>OWASP SCVS</h1><div class="facts"><a class="tag" href="index.html?section=05#s05">Нормативка</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-sbom-%D0%BF%D0%BE-%D1%80%D0%B0%D0%B7%D0%B4%D0%B5%D0%BB%D1%83-v2">Проверка SBOM по разделу V2</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%BF%D1%80%D0%B8%D1%91%D0%BC%D0%BA%D0%B8">Пример приёмки</a></li><li class="h2"><a href="#%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B-%D0%BA%D1%83%D1%80%D1%81%D0%B0">Материалы курса</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>OWASP SCVS 1.0 позволяет разложить проверку компонентов на отдельные действия. В разделе V1 рассматривается инвентаризация, в V2 описаны требования к SBOM. Например, пункт 1.1 касается знания состава и версий прямых и транзитивных зависимостей к окончанию сборки.</p>
+<h2 id="проверка-sbom-по-разделу-v2">Проверка SBOM по разделу V2</h2>
+<div aria-label="Таблица: Проверка SBOM по разделу V2" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Домен SCVS</th>
-<th>Контроль SCA/OSA</th>
-<th>Подтверждающий артефакт</th>
+<th>Пункт</th>
+<th>С какого уровня</th>
+<th>Что проверяют</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>V1 Инвентаризация</td>
-<td>Портфельный учёт всех зависимостей</td>
-<td>SBOM с покрытием транзитивных зависимостей</td>
+<td>2.1</td>
+<td>L1</td>
+<td>Опись существует в структурированном машиночитаемом формате</td>
 </tr>
 <tr>
-<td>V2 SBOM</td>
-<td>Автогенерация SBOM на релиз</td>
-<td>CycloneDX/SPDX-документ + лог CI</td>
+<td>2.2</td>
+<td>L2</td>
+<td>Создание SBOM автоматизировано и воспроизводимо</td>
 </tr>
 <tr>
-<td>V4 Управление пакетами</td>
-<td>Controlled repository, lockfiles</td>
-<td>Конфигурация proxy, зафиксированные версии</td>
+<td>2.3</td>
+<td>L1</td>
+<td>У каждого документа есть уникальный идентификатор</td>
 </tr>
 <tr>
-<td>V5 Идентификация</td>
-<td><code>purl</code>/<code>cpe</code> + хэши</td>
-<td>Отчёт качества SBOM (доля валидных <code>purl</code>)</td>
+<td>2.4</td>
+<td>L2</td>
+<td>SBOM подписан издателем, поставщиком или удостоверяющей стороной</td>
 </tr>
 <tr>
-<td>V6 Provenance</td>
-<td>Подпись артефактов/SBOM</td>
-<td>Provenance-attestation, проверка подписи</td>
+<td>2.5</td>
+<td>L2</td>
+<td>Предусмотрена возможность проверить подпись</td>
+</tr>
+<tr>
+<td>2.6</td>
+<td>L3</td>
+<td>Проверка подписи фактически выполняется</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="маппинг-на-практики-и-шаблоны">Маппинг на практики и шаблоны</h2>
+<h2 id="пример-приёмки">Пример приёмки</h2>
+<p>Поставщик передал подписанную опись, у получателя установлено средство проверки. В журнале приёмки нет результата проверки этой поставки. Выясните, применимо ли средство к данному формату и подписи. Наличие работающего механизма помогает подтвердить пункт 2.5. Для 2.6 запросите протокол с указанием конкретного документа и результата.</p>
+<p>В отдельном тесте используйте заведомо изменённую копию учебного документа. При отрицательном результате проверки подписи убедитесь, что процедура приёмки действительно останавливает использование такого документа. Способ реакции задаёт политика проекта. Для заявления об уровне SCVS пройдите остальные применимые требования этого уровня.</p>
+<h2 id="материалы-курса">Материалы курса</h2>
+<p><strong>Курс</strong></p>
+<p><a href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a> · <a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a> · <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a> · <a href="doc-dceb19980250.html">П14. Подпись SBOM через Sigstore</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a> · <a href="doc-7b38c1b6c34b.html">Паспорт open source библиотеки</a> · <a href="doc-7001d4a35f2f.html">Политика приёмки сторонних компонентов</a></p>
+<p><strong>Для сравнения</strong></p>
+<p><a href="doc-b25fe1c81583.html">OWASP ASVS</a></p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Качество SBOM как gate (V2/V5): <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a>.</li>
-<li>Портфель SBOM и контроль покрытия (V1): <a href="doc-ebb5b655a8d2.html">П08. Dependency-Track как портфель SBOM</a>.</li>
-<li>Целостность и происхождение (V3/V6): <a href="doc-dceb19980250.html">П14. Подпись SBOM через Sigstore</a>.</li>
-<li>Шаблоны: <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a>, <a href="doc-7b38c1b6c34b.html">Паспорт open source библиотеки</a>, <a href="doc-7001d4a35f2f.html">Политика приемки сторонних компонентов</a>.</li>
-<li>Контекст модулей: <a href="doc-97c8afb5a218.html">М02. SBOM как источник фактов</a> и <a href="doc-4a0b7bceee7b.html">М04. Идентификаторы</a>.</li>
-</ul>
-<h2 id="ограничение">Ограничение</h2>
-<blockquote>
-<p>Это учебная карточка
-Карточка пересказывает структуру SCVS под курс и не воспроизводит официальный текст. Точные формулировки требований и привязку к уровням L1–L3 для аудита сверять с актуальной редакцией OWASP SCVS и регламентами Организации.</p>
-</blockquote></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://owasp.org/projects/software-component-verification-standard" rel="noopener noreferrer" target="_blank">OWASP SCVS. Проект и доступ к спецификации</a></li>
+<li><a class="ext" href="https://scvs.owasp.org/scvs/v1-inventory/" rel="noopener noreferrer" target="_blank">SCVS. V1, инвентаризация</a></li>
+<li><a class="ext" href="https://scvs.owasp.org/scvs/v2-software-bill-of-materials/" rel="noopener noreferrer" target="_blank">SCVS. V2, требования к SBOM и уровни</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-eac11f61958e.html" rel="prev"><small>Назад</small><span>MITRE ATT&amp;CK</span></a><a class="next" href="doc-b25fe1c81583.html" rel="next"><small>Дальше</small><span>OWASP ASVS</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-b25fe1c81583.html"><span>OWASP ASVS</span><small>Нормативка</small></a></li><li><a href="doc-c61d5e59cfbc.html"><span>OWASP Top 10. От A06:2021 к A03:2025</span><small>Нормативка</small></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span><small>C и C++</small></a></li><li><a href="doc-e6347f4cd6c7.html"><span>Матрица соответствия требованиям</span><small>Шаблон</small></a></li><li><a href="doc-7001d4a35f2f.html"><span>Политика приёмки сторонних компонентов</span><small>Шаблон</small></a></li><li><a href="doc-bf3827cc407c.html"><span>Реестр неопознанных библиотек</span><small>Шаблон</small></a></li><li><a href="doc-6975e3770695.html"><span>Соглашение о качестве данных SBOM</span><small>Шаблон</small></a></li><li><a href="doc-93a5f31bcb72.html"><span>Чек-лист качества CycloneDX</span><small>Шаблон</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-sbom-%D0%BF%D0%BE-%D1%80%D0%B0%D0%B7%D0%B4%D0%B5%D0%BB%D1%83-v2">Проверка SBOM по разделу V2</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%BF%D1%80%D0%B8%D1%91%D0%BC%D0%BA%D0%B8">Пример приёмки</a></li><li class="h2"><a href="#%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B-%D0%BA%D1%83%D1%80%D1%81%D0%B0">Материалы курса</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,74 +1,80 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М08. План занятия: Защита цепочки поставки и OSA — КАПО · Пиков</title><meta name="description" content="М08. План занятия: Защита цепочки поставки и OSA. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-52b66416aa18.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цели-занятия">Цели занятия</a></li>
-<li><a href="#материалы">Материалы</a></li>
-<li><a href="#ход-занятия">Ход занятия</a></li>
-<li><a href="#контрольная-точка">Контрольная точка</a></li>
-<li><a href="#домашнее-задание">Домашнее задание</a></li>
-</ul>
-</div>
-<h1 id="план-занятия-защита-цепочки-поставки-и-osa">План занятия: Защита цепочки поставки и OSA</h1>
-<p><strong>Длительность:</strong> 90 минут. <strong>Формат:</strong> лекция + демонстрация + практическая работа в парах.</p>
-<h2 id="цели-занятия">Цели занятия</h2>
-<p>К концу занятия слушатель умеет:
-- классифицировать атаку на цепочку поставки по трём классам (вредоносный пакет / путаница в именах / подрыв апстрима) и назвать контроль под каждый;
-- объяснить разницу между OSA (контроль доступа на входе) и SCA (контроль состава), не сводя одно к другому;
-- описать архитектуру OSA-контура: блокирующий режим (плагин к менеджеру артефактов) vs сканирующий, OSA Proxy, карантин, политики;
-- спроектировать заготовку политики controlled repository с этапами warmup → monitoring → blocking.</p>
-<h2 id="материалы">Материалы</h2>
-<ul>
-<li><a href="doc-2290a17a3932.html">Конспект модуля</a>;</li>
-<li>стенд с пакетным менеджером (npm или pip) и доступом к OSA-proxy либо демо-инсталляции;</li>
-<li>заготовка таблицы политики (условие → действие) для практики;</li>
-<li><a href="doc-418ea5a194a4.html">П17. OSA controlled repository policy</a>, <a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a>;</li>
-<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> — раздел про защиту цепочки поставки.</li>
-</ul>
-<h2 id="ход-занятия">Ход занятия</h2>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М08. План занятия. Защита цепочки поставки и OSA · Справочник КАПО</title>
+<meta name="description" content="План рассчитан на группу. Для самостоятельной работы есть порядок на карте модуля."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-52b66416aa18.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М08. План занятия. Защита цепочки поставки и OSA · Справочник КАПО"><meta property="og:description" content="План рассчитан на группу. Для самостоятельной работы есть порядок на карте модуля.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-52b66416aa18.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><span class="grp">М08. Защита цепочки поставки и OSA</span><ul><li data-done="М08"><a href="doc-0c23b1ba214a.html"><span>Карта модуля</span></a></li><li><a href="doc-2290a17a3932.html"><span>Конспект</span></a></li><li><a href="doc-52b66416aa18.html" aria-current="page"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-6197acc0fa2c.html"><span>Практическая работа</span></a></li><li><a href="doc-4a0e44d76868.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-1c8c3a336bf1.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М08. Защита цепочки поставки и OSA</span></nav>
+<article data-page="52b66416aa18"><h1><span class="pos">М08</span> План занятия. Защита цепочки поставки и OSA</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">План занятия</span><span class="tag">Преподавателю</span><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">90 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B0">Подготовка</a></li><li class="h2"><a href="#%D0%BF%D0%BB%D0%B0%D0%BD-%D0%BD%D0%B0-90-%D0%BC%D0%B8%D0%BD%D1%83%D1%82">План на 90 минут</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BE%D1%86%D0%B5%D0%BD%D0%B8%D1%82%D1%8C">Что оценить</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li></ul></details><p class="hint">Это план для того, кто ведёт занятие. Занимаетесь сами? Эту страницу можно пропустить.</p>
+<div class="text">
+<p>План рассчитан на группу. Для самостоятельной работы есть порядок на <a href="doc-0c23b1ba214a.html">карте модуля</a>.</p>
+<h2 id="подготовка">Подготовка</h2>
+<p>Раздайте две записи о сборках из <a href="doc-6197acc0fa2c.html">практической работы</a> и таблицу П17. Программы для основной части не нужны. Учебный прокси понадобится только для П18. Как проверить стенд: <a href="doc-85ddbe5bccd7.html">П01. Стенд: WSL2, Docker и базовая гигиена</a>.</p>
+<h2 id="план-на-90-минут">План на 90 минут</h2>
+<div aria-label="Таблица: План на 90 минут" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align: right;">Мин</th>
-<th>Блок</th>
-<th>Что происходит</th>
+<th>Минуты</th>
+<th>Задание</th>
+<th>Что должно получиться</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;">0–8</td>
-<td><strong>Вводный кейс</strong></td>
-<td>Разбираем червь Shai-Hulud: <code>install</code> → локальный поиск секретов → публикация → самораспространение в пакеты жертвы. Вопрос аудитории: на каком шаге SCA уже бессилен? (Ответ: SCA смотрит собранное, а нагрузка выполнилась на <code>install</code>.)</td>
+<td>0–10</td>
+<td>Сравнить, что подтверждают имя пакета, адрес получения и хеш файла</td>
+<td>По каждому признаку назван пример, когда он обманывает</td>
 </tr>
 <tr>
-<td style="text-align: right;">8–28</td>
-<td><strong>Лекция: таксономия атак</strong></td>
-<td>Три класса атак с примерами: вредоносный пакет (кража env, бэкдор); путаница в именах (typosquatting <code>djngo</code>, combosquatting, brandjacking <code>aws-…</code>, slopsquatting / LLM-галлюцинации); подрыв апстрима (XZ, protestware <code>node-ipc</code>/<code>colors</code>/<code>faker</code>). Под каждый класс — контрмера.</td>
+<td>10–30</td>
+<td>Разобрать таблицу сценариев и опыт с кешем в <a href="doc-2290a17a3932.html">конспекте</a></td>
+<td>Объяснено, почему при заполненном кеше прокси не видит запроса</td>
 </tr>
 <tr>
-<td style="text-align: right;">28–48</td>
-<td><strong>Лекция: OSA-контур</strong></td>
-<td>OSA на входе vs SCA по составу. Архитектура: плагин к Nexus/JFrog (блокирующий режим) vs OSA Proxy (без привязки к хранилищу) vs сканирующий режим (Harbor, GitLab Registry). Карантин «молодых» версий, dependency confusion и приоритет индексов. Разбор mermaid-потока из конспекта.</td>
+<td>30–55</td>
+<td>Выполнить <a href="doc-418ea5a194a4.html">П17</a> в варианте без стенда: заполнить шесть строк таблицы. Отдельно разобрать строку «Клиент уже хранит копию»: какой запрос дойдёт до прокси, а какой нет, и где тогда сверить контрольную сумму файла</td>
+<td>Шесть решений с указанием, где виден результат</td>
 </tr>
 <tr>
-<td style="text-align: right;">48–63</td>
-<td><strong>Демонстрация</strong></td>
-<td>Преподаватель показывает запрос пакета через OSA-proxy: «чистый» пакет проходит, заблокированный (typosquat / из stop-list) — отказ, «молодая» версия — карантин. Показать фрагмент политики «условие → действие». Параллельно — построение SBOM на проверяемый Docker-образ через OSA.</td>
+<td>55–75</td>
+<td>Заполнить таблицу точек в практической работе и выполнить повторную проверку</td>
+<td>Названа точка, где правило обошли</td>
 </tr>
 <tr>
-<td style="text-align: right;">63–85</td>
-<td><strong>Практическая работа (в парах)</strong></td>
-<td>Слушатели проектируют политику controlled repository для своей экосистемы: этапы warmup/monitoring/blocking, 4–6 правил «условие → действие», правила карантина, процедура исключений и audit trail. См. <a href="doc-6197acc0fa2c.html">Практическая работа</a>.</td>
-</tr>
-<tr>
-<td style="text-align: right;">85–90</td>
-<td><strong>Рефлексия и контрольная точка</strong></td>
-<td>Каждая пара называет: какое правило точно сломает разработку без процедуры исключений, и чем подтверждается решение при аудите.</td>
+<td>75–90</td>
+<td>Ответить на <a href="doc-4a0e44d76868.html">вопросы</a> без подсказки, затем открыть разбор</td>
+<td>Исправленные ответы</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="контрольная-точка">Контрольная точка</h2>
-<p>Слушатель должен:
-1. на конкретной атаке показать, почему OSA ловит то, что SCA пропускает;
-2. различить блокирующий и сканирующий режимы и сказать, какой нужен для критичного потока;
-3. предъявить заготовку политики с этапами warmup → monitoring → blocking и процедурой исключений.</p>
-<h2 id="домашнее-задание">Домашнее задание</h2>
-<p>Достроить политику до состояния, пригодного для регламента Организации, по чек-листу из <a href="doc-1c8c3a336bf1.html">05 Что проверять на проекте</a>; свериться с <a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a> на предмет границ применимости proxy-режима.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<h2 id="что-оценить">Что оценить</h2>
+<p>Слушатель показывает, в каком месте пути проверяется хеш, и отделяет совпадение байтов от допустимости пакета. Если группа считает журнал прокси полным, предложите ей случай с заполненным кешем.</p>
+<p>Для самостоятельной работы допишите политику из П17: порядок карантина и исключений. Если есть учебный прокси, выполните <a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a> и повторите запрос с заполненным кешем. Для <a href="doc-dceb19980250.html">П14. Подпись SBOM через Sigstore</a> нужен стенд или готовый подписанный комплект.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-0c23b1ba214a.html">Карта модуля</a> · <a href="doc-2290a17a3932.html">Конспект</a> · <a href="doc-6197acc0fa2c.html">Практическая работа</a> · <a href="doc-4a0e44d76868.html">Контрольные вопросы</a> · <a href="doc-1c8c3a336bf1.html">Проверка проекта</a></p></div></article>
+<div class="done" data-done-box="М08" data-done-name="Модуль М08" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-2290a17a3932.html" rel="prev"><small>Назад</small><span>М08. Конспект</span></a><a class="next" href="doc-6197acc0fa2c.html" rel="next"><small>Дальше</small><span>М08. Практическая работа</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B0">Подготовка</a></li><li class="h2"><a href="#%D0%BF%D0%BB%D0%B0%D0%BD-%D0%BD%D0%B0-90-%D0%BC%D0%B8%D0%BD%D1%83%D1%82">План на 90 минут</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BE%D1%86%D0%B5%D0%BD%D0%B8%D1%82%D1%8C">Что оценить</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

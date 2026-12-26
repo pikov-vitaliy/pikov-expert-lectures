@@ -1,118 +1,229 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П31. Пилот CodeScoring: make CMake qmake — КАПО · Пиков</title><meta name="description" content="П31. Пилот CodeScoring: make CMake qmake. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-e77c8a828d52.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п31-пилот-codescoring-make-cmake-qmake">П31. Пилот CodeScoring: make CMake qmake</h1>
-<h2 id="цель">Цель</h2>
-<p>На реальной (или тестовой) C/C++ сборке прогнать build scan агента CodeScoring и получить <strong>проверяемый</strong> результат: машинный отчёт со списком распознанных компонентов и отдельный файл unresolved-библиотек. Зачёт строится не на самом факте запуска, а на том, что вы можете предъявить три разных исхода по трём системам сборки: make, CMake и qmake — с явной отметкой, где сборка прозрачна для агента, а где библиотека не разрешилась в компонент. Это и есть момент истины пилота: SCA по исходникам у C/C++ почти всегда неполон, а build scan ловит то, что реально линкуется.</p>
-<h2 id="команда-или-действие">Команда или действие</h2>
-<p>Build scan агента перехватывает вызовы компилятора и линковщика во время сборки, поэтому запускается <strong>поверх</strong> вашей обычной команды сборки. Конфигурация сборки описывается в <code>buildConfig.json</code> (что именно собирать и какой командой), а сам прогон делается так:</p>
-<pre><code class="language-bash"># 1) Обычный build scan (агент оборачивает сборку)
-./johnny scan build ./buildConfig.json \
-  --output result-make.json \
-  --unresolved-file unresolved-make.json \
-  --branch-or-tag refs/heads/pilot \
-  --commit "$(git rev-parse HEAD)"
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П31. Пилот CodeScoring: сборка с Make, CMake и qmake · Справочник КАПО</title>
+<meta name="description" content="Сопоставьте состав одной учебной программы при сборке с Make, CMake и qmake. Для каждого варианта разделите обнаружение библиотеки, установление версии и доказательство её включения в конкретный результат."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-e77c8a828d52.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П31. Пилот CodeScoring: сборка с Make, CMake и qmake · Справочник КАПО"><meta property="og:description" content="Сопоставьте состав одной учебной программы при сборке с Make, CMake и qmake. Для каждого варианта разделите обнаружение библиотеки, установление версии и доказательство её включения в конкретный результат.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-e77c8a828d52.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
 
-# 2) Тот же прогон через eBPF (перехват вызовов линковщика на уровне ядра Linux)
-./johnny scan build ebpf ./buildConfig.json \
-  --output result-make-ebpf.json \
-  --unresolved-file unresolved-make-ebpf.json
-</code></pre>
-<p>Минимальный <code>buildConfig.json</code> под три системы сборки (по очереди подставляйте свою цель):</p>
-<pre><code class="language-json">{
-  "build_command": "cmake -S . -B build &amp;&amp; cmake --build build -j",
-  "build_result": "./build"
-}
-</code></pre>
-<p>Повторите прогон трижды, меняя <code>build_command</code> и имена выходных файлов:</p>
-<div class="table-wrap"><table>
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html" aria-current="page"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>Практики по вендорам</span></nav>
+<article data-page="e77c8a828d52"><h1><span class="pos">П31</span> Пилот CodeScoring: сборка с Make, CMake и qmake</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●●</span>Сложность продвинутая</span><span class="tag">Нужен Linux</span><span class="tag">60 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%B8%D1%82%D1%8C">Что подготовить</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h3"><a href="#%D0%BE%D1%82%D1%87%D1%91%D1%82-johnny">Отчёт Johnny</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C">Что проверить</a></li><li class="h2"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BE%D1%82%D1%87%D1%91%D1%82-%D0%B5%D1%81%D0%BB%D0%B8-johnny-%D0%BD%D0%B5%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B5%D0%BD">Учебный отчёт, если Johnny недоступен</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта».</p>
+<div class="text">
+<h2 id="цель">Цель</h2>
+<p>Сопоставьте состав одной учебной программы при сборке с Make, CMake и qmake. Для каждого варианта разделите обнаружение библиотеки, установление версии и доказательство её включения в конкретный результат. Проекты, журнал и карту компоновки можно получить на обычном Linux. Для отчёта Johnny нужны CodeScoring и отдельная машина с правами <code>root</code>. Без них работайте с учебным отчётом, он приведён ниже.</p>
+<h2 id="что-подготовить">Что подготовить</h2>
+<p>Проект берётся из <a href="doc-4378a07f26a0.html">П19</a> и <a href="doc-a47c43e70b05.html">П20</a>, выполните их заранее. Работайте в папке <code>sca-lab/p31</code>. Сохраните в ней три файла, которые напечатаны ниже: <code>main.c</code>, <code>Makefile</code> и <code>app.pro</code>. Если вы скачали архив практикума, они там уже есть. Затем разложите их по папкам <code>make</code>, <code>cmake</code> и <code>qmake</code> командами из конца раздела.</p>
+<p><strong><code>main.c</code></strong> общий для всех вариантов. Теперь программа вызывает ещё и функцию <code>cos</code> из системной библиотеки <code>libm</code>.</p>
+<div class="code"><div class="code-head"><span>c</span></div><pre tabindex="0"><code>#include &lt;math.h&gt;
+#include "demo.h"
+int main(int argc, char **argv) {
+    (void)argv;
+    return demo() != 7 || cos((double)argc) &gt; 2.0;
+}</code></pre></div>
+<p><strong><code>Makefile</code></strong> для варианта Make. По сравнению с П19 добавлены цели <code>all</code> и <code>clean</code> и ключ <code>-lm</code>.</p>
+<div class="code"><div class="code-head"><span>make</span></div><pre tabindex="0"><code>.PHONY: all clean
+all: app
+app: main.o libdemo.a ; gcc main.o -L. -ldemo -lm -Wl,-Map=app.map -o app
+libdemo.a: demo.o ; ar rcs libdemo.a demo.o
+main.o: main.c demo.h ; gcc -MMD -c main.c -o main.o
+demo.o: demo.c demo.h ; gcc -MMD -c demo.c -o demo.o
+clean: ; rm -f app app.map libdemo.a *.o *.d</code></pre></div>
+<p><strong><code>app.pro</code></strong> для варианта qmake. Файл составлен по справочнику qmake, сборка проверена в Debian 12 с qmake6 и Qt 6.4.2.</p>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code>TEMPLATE = app
+CONFIG -= qt
+SOURCES += main.c
+LIBS += -L$$PWD -ldemo -lm
+QMAKE_LFLAGS += -Wl,-Map=app.map</code></pre></div>
+<p>Разложите файлы по папкам. Если П19 и П20 вы делали не в <code>sca-lab/p19</code> и <code>sca-lab/p20</code>, поправьте пути.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>cd ~/sca-lab/p31
+mkdir make cmake qmake
+cp ../p19/demo.c ../p19/demo.h main.c Makefile make/
+cp -r ../p20/include ../p20/demo.c ../p20/CMakeLists.txt main.c cmake/
+sed -i -e 's/(demo PRIVATE headers)/(demo PUBLIC headers)/' \
+  -e 's/(app PRIVATE demo)/(app PRIVATE demo m)/' cmake/CMakeLists.txt
+grep target_link_libraries cmake/CMakeLists.txt
+make -C make all
+cp make/main.c make/demo.h make/libdemo.a app.pro qmake/</code></pre></div>
+<p>Каталог <code>build</code> из П20 не копируется: CMake хранит в нём абсолютные пути. Команда <code>grep</code> должна показать строки <code>target_link_libraries(demo PUBLIC headers)</code> и <code>target_link_libraries(app PRIVATE demo m)</code>. Первая важна, если вы делали дополнительный опыт П20 прямо в проекте: с <code>PRIVATE</code> файл <code>main.c</code> не найдёт <code>demo.h</code>, и сборка остановится.</p>
+<p>Эталон для всех трёх вариантов одинаков: локальный архив <code>libdemo.a</code>, версия которого неизвестна, и системные <code>libm</code> и <code>libc</code>. В Debian и Ubuntu обе системные библиотеки входят в пакет <code>libc6</code>. Его версию покажет <code>dpkg-query -W libc6</code>. Перед опытом запишите хеш архива, версию компилятора и архитектуру.</p>
+<h2 id="команда-или-действие">Команда или действие</h2>
+<p>Сначала соберите каждый вариант сами и сохраните журнал и карту компоновки. Вариант Make:</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>cd ~/sca-lab/p31/make
+make clean
+make all 2&gt;&amp;1 | tee build.log
+./app; echo "код $?"
+readelf -dW app | grep NEEDED
+grep -F 'libdemo.a(' app.map</code></pre></div>
+<p>Программа должна вернуть 0. Среди строк <code>NEEDED</code> есть <code>libm.so.6</code> и <code>libc.so.6</code>, а <code>libdemo.a</code> видна только в журнале и карте.</p>
+<p>Для CMake ожидаемый результат тот же, карта лежит в каталоге сборки:</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>cd ~/sca-lab/p31/cmake
+cmake -S . -B build
+cmake --build build --verbose 2&gt;&amp;1 | tee build.log
+./build/app; echo "код $?"
+readelf -dW build/app | grep NEEDED
+grep -F 'libdemo.a(' build/app.map</code></pre></div>
+<h3 id="отчёт-johnny">Отчёт Johnny</h3>
+<p>Johnny поставляется вместе с локальной установкой CodeScoring, исполняемый файл скачивают с неё. По руководству для <code>scan build ebpf</code> требуются Linux семейства Debian или RPM, ядро не ниже 5.8 с поддержкой eBPF, права <code>root</code> и доступ к интерфейсам трассировки. Запускайте анализ только на отдельной учебной машине. Не расширяйте права общего Runner и не выполняйте чужие сценарии сборки в привилегированной среде.</p>
+<p>В корне проекта <code>make</code> сохраните <code>build-config.json</code> (в архиве практикума он лежит в <code>p31</code>, скопируйте его оттуда). Первая команда очищает сборку. Без неё на собранном проекте Make ответит <code>Nothing to be done</code>, компилятор не запустится и наблюдать будет нечего.</p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
+  "commands": [
+    {"command": "make", "flags_and_args": "clean"},
+    {"command": "make", "flags_and_args": "all", "do_analyze": true}
+  ]
+}</code></pre></div>
+<p>Для CMake каталог <code>build</code> уже подготовлен при контрольной сборке. В конфигурации укажите <code>cmake</code> с аргументами <code>--build build --target clean</code>, затем <code>cmake</code> с аргументами <code>--build build</code> и признаком <code>do_analyze</code>. Для qmake сначала выполните <code>qmake app.pro</code>, проверьте в созданном <code>Makefile</code> цели <code>clean</code> и <code>all</code> и возьмите конфигурацию для Make. Полноту анализа CMake и qmake документация не подтверждает, это и проверяет опыт.</p>
+<p>Если консольный клиент доступен в пути поиска, выполните команды в каждом каталоге по отдельности. Перед запуском сопоставьте параметры со справкой установленной версии.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>johnny scan build ebpf --help
+sudo "$(command -v johnny)" scan build ebpf ./build-config.json \
+  --unresolved-file unresolved-first.json \
+  --bom-path bom-first.json
+echo "код $?"</code></pre></div>
+<p>Анализ требует прав <code>root</code>, поэтому и команды сборки из <code>build-config.json</code> выполнятся от его имени. Коды возврата по <a class="ext" href="https://docs.codescoring.ru/user-guide/agent/scan-build" rel="noopener noreferrer" target="_blank">руководству</a>: 0 – анализ завершён, блокирующие политики не сработали; 1 – сработала блокирующая политика; 2 – анализ не выполнен из-за ошибки; 3 – артефакты не найдены, если параметр <code>--block-on-empty-result</code> имеет значение <code>true</code>.</p>
+<p>Сверьте фактические вызовы компилятора и компоновщика с контрольной сборкой. Если в отчёте есть локальная библиотека без установленной версии, проверьте её исходники, ревизию и сведения в <code>.pc</code>. В режиме с ручным уточнением версии используйте <code>--lib-versions</code>, только если он доступен для выбранной команды. В качестве входа возьмите копию соответствующей записи из файла неразрешённых версий и укажите только подтверждённые сведения. Повторите чистую сборку с новыми именами выходных файлов.</p>
+<h2 id="что-проверить">Что проверить</h2>
+<div aria-label="Таблица: Что проверить" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Сборка</th>
-<th><code>build_command</code></th>
-<th>output / unresolved</th>
+<th>Вариант</th>
+<th>Вызовы сборки видны</th>
+<th>Компоненты из эталона</th>
+<th>Не определена версия</th>
+<th>Что внесено вручную</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>make</td>
-<td><code>make -j</code></td>
-<td><code>result-make.json</code> / <code>unresolved-make.json</code></td>
+<td>Make</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
 <td>CMake</td>
-<td><code>cmake -S . -B build &amp;&amp; cmake --build build -j</code></td>
-<td><code>result-cmake.json</code> / <code>unresolved-cmake.json</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>qmake</td>
-<td><code>qmake &amp;&amp; make -j</code></td>
-<td><code>result-qmake.json</code> / <code>unresolved-qmake.json</code></td>
+<td>qmake и Make</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Сборка должна быть полной и «чистой»
-Агент видит только то, что реально компилируется и линкуется в этом прогоне. Перед запуском удалите кэш сборки (<code>rm -rf build/</code>, <code>make clean</code>), иначе инкрементальная сборка пропустит часть вызовов компилятора и компоненты «исчезнут» из отчёта не по вине инструмента. qmake — главная цель пилота: по материалам поставщика make/CMake обсуждались, а qmake прямо не подтверждён, поэтому его прогон фиксируем особенно тщательно.</p>
-</blockquote>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>Команда завершается с <strong>кодом возврата</strong>, который и есть первый машинный сигнал результата:</p>
-<ul>
-<li><code>0</code> — анализ выполнен, политики не нарушены;</li>
-<li><code>1</code> — анализ выполнен, <strong>есть нарушения политик</strong> (для manual-гейта это ожидаемо);</li>
-<li><code>2</code> — анализ упал (сборка не прошла / агент не перехватил вызовы);</li>
-<li><code>3</code> — пустой результат (если включён <code>--block-on-empty-result</code>).</li>
-</ul>
-<p>Проверьте код сразу:</p>
-<pre><code class="language-bash">./johnny scan build ./buildConfig.json --output result-cmake.json ; echo "exit=$?"
-</code></pre>
-<p>В <code>result-*.json</code> — перечень распознанных компонентов с координатами. Ориентир по содержанию (структура, не дословный дамп):</p>
-<pre><code class="language-json">{
-  "components": [
-    {
-      "name": "zlib",
-      "version": "1.2.13",
-      "purl": "pkg:generic/zlib@1.2.13",
-      "evidence": "linker",
-      "scope": "required"
-    },
-    {
-      "name": "openssl",
-      "version": "3.0.11",
-      "purl": "pkg:deb/debian/libssl3@3.0.11"
-    }
-  ]
-}
-</code></pre>
-<p>В <code>unresolved-*.json</code> — то, что агент увидел при линковке, но <strong>не смог</strong> сопоставить с компонентом (внутренний форк, vendored-исходник, приватная <code>.a</code>/<code>.so</code> без метаданных):</p>
-<pre><code class="language-json">{
-  "unresolved": [
-    { "path": "/opt/src/third_party/libfoo.a", "reason": "no metadata / no PURL" }
-  ]
-}
-</code></pre>
-<p>Ориентир по числу: на честной C/C++ сборке <strong>unresolved почти никогда не пуст</strong>. Пустой <code>unresolved</code> на legacy-проекте — повод не радоваться, а перепроверить, что сборка была полной. Сравните три прогона: число компонентов и unresolved у make/CMake/qmake должно различаться — это и есть данные для протокола.</p>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong><code>exit=2</code>, отчёт пустой или почти пустой.</strong> Скорее всего сборка не запустилась под агентом или была инкрементальной. Признак: в логе агента нет перехваченных вызовов <code>gcc</code>/<code>clang</code>/<code>ld</code>. Лечение: <code>make clean</code> / <code>rm -rf build</code>, проверить, что <code>build_command</code> реально собирает проект в чистом дереве.</li>
-<li><strong>eBPF-режим не стартует (<code>Operation not permitted</code>).</strong> Для перехвата на уровне ядра агенту нужны привилегии (<code>CAP_BPF</code>/<code>CAP_SYS_ADMIN</code>) и поддерживающее ядро. На Astra/Debian это частый стоп. Признак: ошибка при загрузке BPF-программы. Лечение: запустить обычный <code>scan build</code> без <code>ebpf</code> и зафиксировать ограничение прав как пункт протокола — см. <a href="doc-52554dc4889b.html">eBPF права агента и ограничения</a>.</li>
-<li><strong>qmake собрался, но компонентов почти нет.</strong> qmake тянет Qt-модули и системные библиотеки иначе, чем CMake. Если <code>result-qmake.json</code> подозрительно беднее CMake-прогона — это и есть искомый результат пилота: фиксируем как «частично, требует подтверждения», а не как успех. См. <a href="doc-ecda758e9fc0.html">C C++ build scan make cmake qmake</a>.</li>
-<li><strong>Всё в unresolved.</strong> Значит сборка использует только внутренние/форкнутые библиотеки без метаданных — это не сбой инструмента, а сигнал завести <a href="doc-bf3827cc407c.html">Реестр unresolved libraries</a> и <a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a>.</li>
-</ul>
+<p>Если файл неразрешённых версий не создан, сначала проверьте успех анализа и полноту самого SBOM. В руководстве производителя отсутствие такого файла допускается, когда неразрешённых версий не осталось.</p>
+<h2 id="учебный-отчёт-если-johnny-недоступен">Учебный отчёт, если Johnny недоступен</h2>
+<p>Таблица составлена для задания. Это не вывод программы. Представьте, что такой отчёт получен для проекта <code>make</code> на Ubuntu 24.04. Сравните его со своим журналом, картой и эталоном.</p>
+<div aria-label="Таблица: Учебный отчёт, если Johnny недоступен" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Имя</th>
+<th>PURL в отчёте</th>
+<th>Версия</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>libm</td>
+<td><code>pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64</code></td>
+<td>2.39-0ubuntu8.12</td>
+</tr>
+<tr>
+<td>libc</td>
+<td><code>pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64</code></td>
+<td>2.39-0ubuntu8.12</td>
+</tr>
+<tr>
+<td>libdemo</td>
+<td>нет</td>
+<td>не определена</td>
+</tr>
+<tr>
+<td>zlib</td>
+<td><code>pkg:generic/zlib@1.3.1</code></td>
+<td>1.3.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Какие записи подтверждены? Какую нельзя принять без проверки? Что записать в версию <code>libdemo</code>? В столбце «Вызовы сборки видны» опирайтесь на свой журнал. Режимы CMake и qmake, которые вы не запускали, отметьте «не проверено».</p>
+<details class="callout success"><summary>Разбор</summary>
+<div aria-label="Таблица: Учебный отчёт, если Johnny недоступен" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Вариант</th>
+<th>Вызовы сборки видны</th>
+<th>Компоненты из эталона</th>
+<th>Не определена версия</th>
+<th>Что внесено вручную</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Make</td>
+<td>В журнале два вызова компиляции, <code>ar</code> и компоновка</td>
+<td><code>libdemo.a</code>, <code>libm</code>, <code>libc</code></td>
+<td><code>libdemo</code></td>
+<td>Ничего</td>
+</tr>
+</tbody>
+</table></div>
+<p>Записи <code>libm</code> и <code>libc</code> указывают на один пакет <code>libc6</code>, поэтому пакет считают один раз. <code>libdemo</code> подтверждена картой: в ней есть <code>libdemo.a(demo.o)</code>. Версию оставляют пустой, пока её не подтвердит источник архива.</p>
+<p>Записи <code>zlib</code> нет ни в журнале, ни в карте, ни в <code>NEEDED</code>. Её возвращают на проверку: возможно, отчёт относится к другой сборке. Для блокирующего правила такой отчёт не годится, пока расхождение не объяснено.</p>
+</details>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Предъявить преподавателю <strong>три пары файлов</strong> (<code>result-*</code> + <code>unresolved-*</code>) по make, CMake и qmake с зафиксированными кодами возврата, плюс короткий вывод (3–5 строк): где сборка прозрачна, где агент потерял компоненты, и какой режим (<code>scan build</code> или <code>scan build ebpf</code>) реально отработал в вашей среде. Минимум один компонент в unresolved должен быть разобран до решения (опознан вручную либо отправлен в worklist). Решение по гейту — <strong>manual</strong>: на основании результатов сформулировать, можно ли блокировать сборку автоматически или пока только предупреждать.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
+<p>Без Johnny сдайте журнал, карту компоновки и ответы по учебному отчёту. Если стенд есть, для каждого доступного режима представьте журнал, SBOM, связь с эталоном и сведения о нераспознанных компонентах. Объясните, почему нельзя заполнять пропущенную версию по похожему имени библиотеки. Отдельно укажите, можно ли использовать полученные данные в блокирующем правиле.</p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-a69d6f30f09c.html">М12. CodeScoring и подготовка пилота</a></li>
-<li>Смежные практики: <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C C++</a> · <a href="doc-c440241de897.html">П32. CodeScoring offline architecture</a> · <a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring сравнение по задаче</a></li>
-<li>Источники пилота: <a href="doc-ecda758e9fc0.html">C C++ build scan make cmake qmake</a> · <a href="doc-135282a613dc.html">Статическая линковка и форки</a> · <a href="doc-dd4ac51e3d11.html">Приемочные сценарии пилота</a></li>
-<li>Шаблоны: <a href="doc-f09f288cf2a1.html">Шаблон протокола пилота SCA инструмента</a> · <a href="doc-bf3827cc407c.html">Реестр unresolved libraries</a> · <a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a></li>
-<li>Нормативка: <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (РБПО, доказуемость работ) · <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> (композиционный анализ) · <a href="doc-0e548f119316.html">NIST SSDF</a> (PW.4 — управление сторонними компонентами)</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://docs.codescoring.ru/user-guide/agent/scan-build" rel="noopener noreferrer" target="_blank">Johnny. Анализ сборки</a></li>
+<li><a class="ext" href="https://docs.codescoring.ru/tutorials/c-cpp-build-scan" rel="noopener noreferrer" target="_blank">CodeScoring. Пример анализа сборки C/C++</a></li>
+<li><a class="ext" href="https://docs.codescoring.ru/user-guide/agent/" rel="noopener noreferrer" target="_blank">CodeScoring. Консольный агент Johnny</a></li>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/manual/cmake.1.html" rel="noopener noreferrer" target="_blank">CMake. Запуск подготовленной сборки</a></li>
+<li><a class="ext" href="https://doc.qt.io/qt-6/qmake-running.html" rel="noopener noreferrer" target="_blank">Qt. Режимы работы qmake</a></li>
+<li><a class="ext" href="https://doc.qt.io/qt-6/qmake-variable-reference.html" rel="noopener noreferrer" target="_blank">Qt. Переменные qmake</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/readelf.html" rel="noopener noreferrer" target="_blank">GNU Binutils. Анализ формата ELF с помощью readelf</a></li>
+</ul>
+<h2 id="связь-с-курсом">Связь с курсом</h2>
+<ul>
+<li><a href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li>
+<li><a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C/C++</a></li>
+<li><a href="doc-c440241de897.html">П32. CodeScoring в закрытом контуре</a></li>
+<li><a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring: сравнение по задаче</a></li>
+<li><a href="doc-ecda758e9fc0.html">Состав C/C++ при сборке с Make, CMake и qmake</a></li>
+<li><a href="doc-135282a613dc.html">Статическая библиотека и локальная модификация</a></li>
+<li><a href="doc-dd4ac51e3d11.html">Сценарии приёмки на учебном стенде</a></li>
+<li><a href="doc-f09f288cf2a1.html">Шаблон протокола пилота SCA инструмента</a></li>
+<li><a href="doc-bf3827cc407c.html">Реестр неопознанных библиотек</a></li>
+<li><a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-9ed897f12463.html">Композиционный анализ ПО. Проект ГОСТ Р</a></li>
+<li><a href="doc-0e548f119316.html">NIST SSDF</a></li>
+</ul>
+<p><a href="doc-cf0410c38be1.html">CodeScoring</a> · <a href="doc-6b445ec9e26a.html">Сравнение на одном образце</a></p></div></article>
+<div class="done" data-done-box="П31" data-done-name="Работа П31" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-adce46441199.html" rel="prev"><small>Назад</small><span>П30. Исключения и принятие риска</span></a><a class="next" href="doc-c440241de897.html" rel="next"><small>Дальше</small><span>П32. CodeScoring в закрытом контуре</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span><small>Практика</small></a></li><li><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span><small>Практика</small></a></li><li><a href="doc-a69d6f30f09c.html"><span class="no">М12</span><span>Как проверить CodeScoring на учебном проекте · карта модуля</span><small>Курс</small></a></li><li><a href="doc-87dae8e7f6e4.html"><span class="no">М12</span><span>Практическая работа. Как проверить CodeScoring на учебном проекте</span><small>Курс</small></a></li><li><a href="doc-c6a99c0dee86.html"><span>CMake</span><small>Инструмент</small></a></li><li><a href="doc-0e2dcd9e30c8.html"><span>CodeScoring</span><small>Инструмент</small></a></li><li><a href="doc-6df02436591e.html"><span>Conan</span><small>Инструмент</small></a></li><li><a href="doc-143d4440b290.html"><span>qmake</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%B8%D1%82%D1%8C">Что подготовить</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h3"><a href="#%D0%BE%D1%82%D1%87%D1%91%D1%82-johnny">Отчёт Johnny</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C">Что проверить</a></li><li class="h2"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BE%D1%82%D1%87%D1%91%D1%82-%D0%B5%D1%81%D0%BB%D0%B8-johnny-%D0%BD%D0%B5%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF%D0%B5%D0%BD">Учебный отчёт, если Johnny недоступен</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

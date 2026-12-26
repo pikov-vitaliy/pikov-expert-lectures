@@ -1,57 +1,62 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>containerized build — КАПО · Пиков</title><meta name="description" content="containerized build. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-23ddb7fbc5e2.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>06 C C++ legacy</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</a></li>
-<li><a href="#как-это-проявляется">Как это проявляется</a></li>
-<li><a href="#слепая-зона-или-приём">Слепая зона или приём</a></li>
-<li><a href="#что-делать-на-проекте">Что делать на проекте</a></li>
-<li><a href="#связь">Связь</a></li>
-</ul>
-</div>
-<h1 id="containerized-build">containerized build</h1>
-<h2 id="почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</h2>
-<p>Сборка C/C++ в контейнере с multi-stage Dockerfile создаёт характерную ловушку для SCA: то, что формировало бинарь, и то, что попадает в финальный образ, — это разные множества. В стадии сборки ставятся <code>-dev</code>-пакеты (<code>libssl-dev</code>, <code>zlib1g-dev</code>, заголовки, статические <code>.a</code>), компилятор, кодогенераторы. В рантайм-образ через <code>COPY --from=build</code> переезжает только готовый бинарь и, может быть, рантайм-<code>.so</code>. Если генерировать SBOM по финальному образу, всё, что было в build-стадии, исчезает — а именно оно определило версии слинкованного кода.</p>
-<p>Особенно остро это со статической линковкой: <code>libfoo-dev</code> дал <code>.a</code>, код вкомпилировался в бинарь, а сам пакет в финальном образе отсутствует. Скан рантайм-образа покажет «чистый» бинарь без зависимости, которая физически в нём есть.</p>
-<h2 id="как-это-проявляется">Как это проявляется</h2>
-<p>Классический multi-stage Dockerfile прячет состав на стыке стадий:</p>
-<pre><code class="language-dockerfile">FROM debian:12 AS build
-RUN apt-get update &amp;&amp; apt-get install -y libssl-dev zlib1g-dev g++ cmake   # сформировали бинарь
-COPY . /src
-RUN cmake -S /src -B /b &amp;&amp; cmake --build /b
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Состав сборочной стадии и итогового образа – C и C++ · Справочник КАПО</title>
+<meta name="description" content="В многостадийной сборке из первой стадии можно передать только часть файлов. Компилятор и пакет с заголовками могут остаться там, а выбранный код статической библиотеки попасть в программу."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-23ddb7fbc5e2.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Состав сборочной стадии и итогового образа – C и C++ · Справочник КАПО"><meta property="og:description" content="В многостадийной сборке из первой стадии можно передать только часть файлов. Компилятор и пакет с заголовками могут остаться там, а выбранный код статической библиотеки попасть в программу.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-23ddb7fbc5e2.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
 
-FROM debian:12-slim                      # чистый рантайм
-COPY --from=build /b/app /usr/bin/app    # переехал только бинарь
-# libssl-dev/zlib1g-dev здесь НЕТ — но их код в app
-</code></pre>
-<blockquote>
-<p>Снимите состав в build-стадии, а не в финале</p>
-</blockquote>
-<pre><code class="language-bash"># внутри build-стадии (target):
-docker build --target build -t app:build .
-docker run --rm app:build dpkg -l &gt; build-stage-packages.txt   # полный список -dev пакетов
-# сравните с финалом:
-docker run --rm app:final dpkg -l &gt; runtime-packages.txt</code></pre>
-<blockquote>
-<p><code>build-stage-packages.txt</code> содержит <code>libssl-dev 3.0.13</code>, которого нет в <code>runtime-packages.txt</code>, — это и есть пропавшая зависимость.</p>
-</blockquote>
-<h2 id="слепая-зона-или-приём">Слепая зона или приём</h2>
-<p>Слепая зона — SBOM рантайм-образа выдают за SBOM продукта. Build-стадия с её <code>-dev</code>-пакетами и статическими библиотеками не отражается в финальном образе, и поздний скан её не восстановит. Дополнительный риск — образ может содержать удалённые на вид артефакты (секреты, исходники) в нижних слоях, но для состава главное именно потеря build-стадии.</p>
-<blockquote>
-<p>SBOM продукта собирается из build-стадии
-Снимайте инвентарь пакетов и команды компилятора в той стадии, где формировался бинарь (<code>--target build</code>), и объединяйте с инвентарём рантайм-образа. SBOM только финального образа систематически недосчитывает того, что слинковано статически.</p>
-</blockquote>
-<h2 id="что-делать-на-проекте">Что делать на проекте</h2>
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li class="open"><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a><ul class="tree"><li><span class="grp">Сборка и её следы</span><ul><li><a href="doc-e70b62e31bd7.html"><span>Что фиксировать при компиляции и компоновке</span></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span></a></li><li><a href="doc-189e151e1830.html"><span>Какие зависимости задаёт target_link_libraries</span></a></li><li><a href="doc-78db9de19a81.html"><span>Сборка старого проекта Qt с qmake</span></a></li><li><a href="doc-66a01da76fb0.html"><span>Как читать сведения pkg-config</span></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span></a></li><li><a href="doc-56d82ed22bd5.html"><span>Кросс-компиляция и целевая среда</span></a></li><li><a href="doc-2108962f12f7.html"><span>Как проверить параметры защитной сборки ELF</span></a></li></ul></li><li><span class="grp">Пакетные менеджеры и дистрибутивы</span><ul><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span></a></li><li><a href="doc-59d2d8170564.html"><span>Как сопоставить пакет Conan с открытым проектом</span></a></li><li><a href="doc-ca5f6bcbec0e.html"><span>Что фиксируют манифест и версии vcpkg</span></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span></a></li></ul></li><li><span class="grp">Готовые файлы и линковка</span><ul><li><a href="doc-16ebed4577b9.html"><span>Как установить версию динамической библиотеки</span></a></li><li><a href="doc-ae9d449dcb2c.html"><span>Как проверить включение кода из статического архива</span></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span></a></li><li><a href="doc-7770d940686f.html"><span>Как извлечь динамические записи ELF с помощью LIEF</span></a></li><li><a href="doc-c74d93ffd65c.html"><span>Как интерпретировать символы и отладочные данные</span></a></li><li><a href="doc-44ca67214176.html"><span>Как исследовать ELF после удаления символов</span></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span></a></li></ul></li><li><span class="grp">Сторонний код внутри проекта</span><ul><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span></a></li><li><a href="doc-0ea1c075e2df.html"><span>Как проверить содержимое third_party</span></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span></a></li><li><a href="doc-fd56cb075f09.html"><span>Как учитывать ответвление открытой библиотеки</span></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span></a></li></ul></li><li><span class="grp">Идентификаторы и доказательства</span><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span></a></li><li><a href="doc-9fa864f09c7c.html"><span>Как измерить точность и полноту инвентаризации</span></a></li></ul></li><li><span class="grp">Контейнеры</span><ul><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span></a></li><li><a href="doc-23ddb7fbc5e2.html" aria-current="page"><span>Состав сборочной стадии и итогового образа</span></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span></a></li><li><a href="doc-a2c530fc1bbc.html"><span>Как сопоставить SBOM поставщика с образом</span></a></li></ul></li><li><span class="grp">Приёмка и учёт</span><ul><li><a href="doc-8333283e22d3.html"><span>Как принять подсистему от соисполнителя</span></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span></a></li></ul></li><li><span class="grp">Смежные темы</span><ul><li><a href="doc-afe63a32f59f.html"><span>Как сопоставить результаты CERT, MISRA и SCA</span></a></li><li><a href="doc-3cefc67b2b95.html"><span>Санитайзеры в проверках C и C++</span></a></li><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span></a></li><li><a href="doc-0c004a15c812.html"><span>Лицензии кода, весов модели и данных</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=06#s06">C и C++</a><span>Контейнеры</span></nav>
+<article data-page="23ddb7fbc5e2"><h1>Состав сборочной стадии и итогового образа</h1><div class="facts"><a class="tag" href="index.html?section=06#s06">C и C++</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B8">Пример границы поставки</a></li><li class="h2"><a href="#%D1%81%D0%BE%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5">Сопоставление</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>В многостадийной сборке из первой стадии можно передать только часть файлов. Компилятор и пакет с заголовками могут остаться там, а выбранный код статической библиотеки попасть в программу.</p>
+<h2 id="пример-границы-поставки">Пример границы поставки</h2>
+<p>Фрагмент финальной стадии Dockerfile. Предполагается, что определена стадия <code>build</code> и для неё подготовлен файл <code>/b/app</code>. Значение базового образа в примере условно. В повторяемой сборке используйте проверенный дайджест.</p>
+<div class="code"><div class="code-head"><span>dockerfile</span></div><pre tabindex="0"><code>FROM debian:12-slim
+COPY --from=build /b/app /usr/bin/app</code></pre></div>
+<p>Этот фрагмент показывает передачу одного файла. Он не подтверждает наличие всех требуемых библиотек в конечной среде и не доказывает работоспособность программы.</p>
+<h2 id="сопоставление">Сопоставление</h2>
 <ol>
-<li>Стройте build-стадию отдельно (<code>docker build --target build</code>) и снимайте в ней <code>dpkg -l</code>/<code>rpm -qa</code> — это состав сборочного окружения.</li>
-<li>Снимите реальные команды компиляции/линковки внутри build-стадии (build-scan, <code>VERBOSE=1</code>), чтобы поймать статические <code>.a</code>.</li>
-<li>Сгенерируйте SBOM отдельно для build-стадии и для рантайм-образа; объедините, отметив, что слинковано статически.</li>
-<li>Зафиксируйте базовые образы с дайджестом (<code>debian:12@sha256:...</code>), а не по тегу — иначе состав плывёт.</li>
-<li>Прогоните <code>ldd</code> по бинарю внутри финального образа: динамические зависимости видны, статические — нет, их добирайте из build-стадии.</li>
-<li>Проверьте нижние слои образа на лишние артефакты сборки (см. смежные заметки про слои и обфускацию).</li>
+<li>Для стадии сборки сохраните версии инструментов, зависимостей, команды и карту компоновки. Найдите модули, которые были выбраны из архивов.</li>
+<li>Для целевого образа определите платформу, перечень слоёв, поставленные файлы и прямые динамические зависимости.</li>
+<li>Проверьте, где предоставляются разделяемые библиотеки и загружаемые модули. Для недостающих файлов укажите внешний источник либо ошибку комплектования.</li>
 </ol>
-<h2 id="связь">Связь</h2>
+<p>Не объединяйте списки пакетов двух стадий без указания роли каждого элемента. По одному факту установки пакета разработки нельзя определить, какая его часть использована.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
 <ul>
-<li>Модуль: <a href="doc-fa808e147d8e.html">М09. C/C++ legacy</a></li>
-<li>Практики: <a href="doc-43129979e613.html">П37. Контейнерный образ слои секреты и удаленные файлы</a> · <a href="doc-49d0efc0865d.html">П38. Честный SBOM контейнерного образа</a> · <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a></li>
-<li>Нормативка: <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a></li>
-<li>Смежные заметки: <a href="doc-659dc2ec481f.html">container image layers</a> · <a href="doc-e4a620b9b139.html">container image obfuscation</a> · <a href="doc-a2c530fc1bbc.html">honest SBOM</a> · <a href="doc-ae9d449dcb2c.html">статическая линковка</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li>
+<li><a href="doc-43129979e613.html">П37. Контейнерный образ: слои, секреты, удалённые файлы</a> · <a href="doc-49d0efc0865d.html">П38. Проверка полноты SBOM контейнерного образа</a> · <a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a></li>
+<li><a href="doc-659dc2ec481f.html">Слои образа и итоговая файловая система</a> · <a href="doc-e4a620b9b139.html">Как проверить образ с неполными метаданными</a> · <a href="doc-a2c530fc1bbc.html">Как сопоставить SBOM поставщика с образом</a> · <a href="doc-ae9d449dcb2c.html">Как проверить включение кода из статического архива</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://docs.docker.com/build/building/multi-stage/" rel="noopener noreferrer" target="_blank">Docker, многостадийная сборка</a></li>
+<li><a class="ext" href="https://github.com/opencontainers/image-spec/blob/v1.1.1/manifest.md" rel="noopener noreferrer" target="_blank">OCI Image Spec 1.1.1, Image Manifest</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/ld/Options.html" rel="noopener noreferrer" target="_blank">GNU ld, Options</a></li>
+<li><a class="ext" href="https://docs.docker.com/build/building/secrets/" rel="noopener noreferrer" target="_blank">Docker, секреты сборки</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-659dc2ec481f.html" rel="prev"><small>Назад</small><span>Слои образа и итоговая файловая система</span></a><a class="next" href="doc-e4a620b9b139.html" rel="next"><small>Дальше</small><span>Как проверить образ с неполными метаданными</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span><small>C и C++</small></a></li><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span><small>C и C++</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B8">Пример границы поставки</a></li><li class="h2"><a href="#%D1%81%D0%BE%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5">Сопоставление</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

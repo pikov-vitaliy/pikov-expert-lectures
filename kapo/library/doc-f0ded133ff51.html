@@ -1,110 +1,133 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Реестр исключений — КАПО · Пиков</title><meta name="description" content="Реестр исключений. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-f0ded133ff51.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>08 Шаблоны</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#назначение">Назначение</a></li>
-<li><a href="#когда-применяется">Когда применяется</a></li>
-<li><a href="#структура-реестра">Структура реестра</a><ul>
-<li><a href="#значения-полей">Значения полей</a></li>
-</ul>
-</li>
-<li><a href="#правила-ведения">Правила ведения</a></li>
-<li><a href="#связь-с-курсом">Связь с курсом</a></li>
-</ul>
-</div>
-<h1 id="реестр-исключений">Реестр исключений</h1>
-<h2 id="назначение">Назначение</h2>
-<p>Единый реестр действующих и закрытых исключений — по уязвимостям (принятие риска) и по лицензиям. Он отвечает на вопрос «какие отклонения от политик сейчас допущены, кем, на каком основании и до какой даты». Это центральный артефакт контроля просроченных решений.</p>
-<h2 id="когда-применяется">Когда применяется</h2>
-<ul>
-<li>При оформлении любого решения по <a href="doc-3449932010c8.html">Порядок принятия риска</a> или <a href="doc-0f961e723919.html">Порядок исключения лицензии</a>.</li>
-<li>На еженедельном triage — проверка приближающихся и просроченных дат пересмотра.</li>
-<li>При формировании релизного evidence: CI gate сверяет открытые блокеры с действующими исключениями реестра.</li>
-</ul>
-<h2 id="структура-реестра">Структура реестра</h2>
-<p>Колонки фиксированы; одна строка = одно исключение. ID не переиспользуется.</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Реестр исключений – шаблон · Справочник КАПО</title>
+<meta name="description" content="Для каждого отступления от внутренней политики создайте отдельную запись. Разделите технический риск и условия использования материалов. Исключение из правила организации не изменяет прав на программу."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-f0ded133ff51.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Реестр исключений – шаблон · Справочник КАПО"><meta property="og:description" content="Для каждого отступления от внутренней политики создайте отдельную запись. Разделите технический риск и условия использования материалов. Исключение из правила организации не изменяет прав на программу.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-f0ded133ff51.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li class="open"><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a><ul class="tree"><li><span class="grp">Правила и порядки</span><ul><li><a href="doc-e8c524b20a2a.html"><span>Регламент композиционного анализа ПО</span></a></li><li><a href="doc-1c549d7c25fb.html"><span>Матрица ответственности RACI</span></a></li><li><a href="doc-f128f5e5f309.html"><span>Роли при проверке состава и допуске выпуска</span></a></li><li><a href="doc-7001d4a35f2f.html"><span>Политика приёмки сторонних компонентов</span></a></li><li><a href="doc-597170ba5049.html"><span>Политика управления уязвимостями компонентов</span></a></li><li><a href="doc-ab31bcfd34fb.html"><span>Политика лицензионной чистоты</span></a></li><li><a href="doc-c74101c1bf88.html"><span>Порядок обновления сведений БДУ ФСТЭК России</span></a></li><li><a href="doc-620bbc0766f4.html"><span>Порядок выгрузки VDR из Dependency-Track</span></a></li><li><a href="doc-3449932010c8.html"><span>Порядок принятия риска</span></a></li><li><a href="doc-0f961e723919.html"><span>Порядок исключения из лицензионной политики</span></a></li><li><a href="doc-6ac4279797cf.html"><span>Порядок работы с неизвестной лицензией</span></a></li><li><a href="doc-e452b14f0cd3.html"><span>Порядок работы с неопознанной библиотекой</span></a></li><li><a href="doc-b26fb417c703.html"><span>Регламент ретеста после исправления</span></a></li><li><a href="doc-fcb53dbf39b6.html"><span>Регламент приёмки контейнерного образа</span></a></li><li><a href="doc-e65a39cb2dfa.html"><span>Журнал событий и след решений</span></a></li><li><a href="doc-cbf5cec693a9.html"><span>Схема хранения исходных артефактов</span></a></li></ul></li><li><span class="grp">Условия для поставщика и среды</span><ul><li><a href="doc-c0bb41adb645.html"><span>Контракт поставки SBOM от соисполнителя</span></a></li><li><a href="doc-6975e3770695.html"><span>Соглашение о качестве данных SBOM</span></a></li><li><a href="doc-0cc54b9609f7.html"><span>Минимальный набор полей ППК</span></a></li><li><a href="doc-20d025140594.html"><span>Какие документы запросить у поставщика SCA-инструмента</span></a></li><li><a href="doc-9d81f3d4e106.html"><span>Требования к проверке безопасности в CI</span></a></li><li><a href="doc-956aadabef7b.html"><span>Требования к контролируемому репозиторию</span></a></li><li><a href="doc-3a36fbac7518.html"><span>Требования к обновлениям без доступа к сети</span></a></li></ul></li><li><span class="grp">Паспорта и реестры</span><ul><li><a href="doc-7b38c1b6c34b.html"><span>Паспорт open source библиотеки</span></a></li><li><a href="doc-51fdcb300d4b.html"><span>Паспорт риска компонента</span></a></li><li><a href="doc-bf3827cc407c.html"><span>Реестр неопознанных библиотек</span></a></li><li><a href="doc-f0ded133ff51.html" aria-current="page"><span>Реестр исключений</span></a></li><li><a href="doc-e6347f4cd6c7.html"><span>Матрица соответствия требованиям</span></a></li><li><a href="doc-91e9697aff8e.html"><span>Матрица свидетельств для аудита</span></a></li></ul></li><li><span class="grp">Чек-листы</span><ul><li><a href="doc-93a5f31bcb72.html"><span>Чек-лист качества CycloneDX</span></a></li><li><a href="doc-407c56d0fd20.html"><span>Чек-лист качества SPDX</span></a></li><li><a href="doc-d964f98ca155.html"><span>Чек-лист ZIP поставки</span></a></li><li><a href="doc-c07a2034e54b.html"><span>Чек-лист полноты SBOM контейнерного образа</span></a></li><li><a href="doc-e6205d386762.html"><span>Чек-лист SBOM для системы ИИ</span></a></li><li><a href="doc-5dd89f8de514.html"><span>Проверка устойчивости процесса SCA</span></a></li></ul></li><li><span class="grp">Протоколы, отчёты и заключения</span><ul><li><a href="doc-36dd0b0a43fe.html"><span>Протокол проверки AppSec.Track и AppSec.Hub</span></a></li><li><a href="doc-f09f288cf2a1.html"><span>Шаблон протокола пилота SCA инструмента</span></a></li><li><a href="doc-05b61c497caa.html"><span>Шаблон отчёта по компоненту</span></a></li><li><a href="doc-8e9fc48d965c.html"><span>Шаблон отчёта по соисполнителю</span></a></li><li><a href="doc-be65de548d56.html"><span>Шаблон управленческой сводки готовности</span></a></li><li><a href="doc-70e65566b066.html"><span>Шаблон юридического заключения по лицензии</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=08#s08">Шаблоны</a><span>Паспорта и реестры</span></nav>
+<article data-page="f0ded133ff51"><h1>Реестр исключений</h1><div class="facts"><a class="tag" href="index.html?section=08#s08">Шаблоны</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%80%D0%B5%D0%B5%D1%81%D1%82%D1%80-%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D0%B9-%D0%BE%D0%B1-%D0%B8%D1%81%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D1%8F%D1%85">Реестр решений об исключениях</a></li><li class="h2"><a href="#%D1%80%D0%B5%D0%B5%D1%81%D1%82%D1%80">Реестр</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<blockquote>
+<p>Учебная форма. Роли, сроки и номера в примерах условные. Перед применением впишите роли своей организации, а сроки возьмите из своей политики или договора. Кто обычно ведёт форму: руководитель направления безопасной разработки (учебная роль).</p>
+</blockquote>
+<h2 id="реестр-решений-об-исключениях">Реестр решений об исключениях</h2>
+<p>Для каждого отступления от внутренней политики создайте отдельную запись. Разделите технический риск и условия использования материалов. Исключение из правила организации не изменяет прав на программу.</p>
+<ol>
+<li>Установите, кто вправе согласовать отступление и какие требования его исключают. Свяжите решение с конкретной версией продукта, пакетом и правилом.</li>
+<li>Запишите обоснование, компенсирующую меру и результат её испытания. Для лицензионного вопроса приложите правовое основание использования. Если его нет, исключение не решает вопрос.</li>
+<li>Определите событие досрочного отзыва и предельную дату. Не продлевайте исключение без новой оценки и отдельного решения. Сохраните историю отменённых и истёкших записей.</li>
+</ol>
+<h2 id="реестр">Реестр</h2>
+<div aria-label="Таблица: Реестр" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>ID</th>
-<th>Тип</th>
-<th>Компонент@версия (PURL)</th>
-<th>Основание (CVE/БДУ / лицензия SPDX)</th>
-<th>Severity / класс</th>
-<th>Решение</th>
-<th>Компенсирующие меры</th>
-<th>Владелец (роль)</th>
-<th>Выдано</th>
-<th>Срок пересмотра</th>
-<th>Статус</th>
-<th>Evidence</th>
+<th>Номер и вид</th>
+<th>Выпуск и объект</th>
+<th>Пункт политики</th>
+<th>Основание и мера</th>
+<th>Утвердившая роль</th>
+<th>Начало (включительно) и конец (не включая), часовой пояс</th>
+<th>Событие досрочного отзыва</th>
+<th>Статус и ссылка</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>EXC-0001</td>
-<td>риск</td>
-<td><code>pkg:npm/lib@1.2.3</code></td>
-<td>CVE-2025-XXXXX</td>
-<td>High / CVSS 7.8</td>
-<td>риск принят</td>
-<td>сегментация + мониторинг</td>
-<td>владелец продукта</td>
-<td>2026-06-17</td>
-<td>2026-09-15</td>
-<td>действует</td>
-<td><a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>EXC-0002</td>
-<td>лицензия</td>
-<td><code>pkg:pypi/lib@2.0</code></td>
-<td>GPL-3.0-only</td>
-<td>сильный copyleft</td>
-<td>допущено с условием</td>
-<td>только динамическая линковка</td>
-<td>комплаенс</td>
-<td>2026-06-17</td>
-<td>2026-12-17</td>
-<td>действует</td>
-<td><a href="doc-70e65566b066.html">Шаблон юридического заключения по лицензии</a></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>EXC-0003</td>
-<td>лицензия</td>
-<td><code>pkg:cargo/lib@0.9</code></td>
-<td>NOASSERTION</td>
-<td>unknown</td>
-<td>заблокировано</td>
-<td>замена компонента</td>
-<td>комплаенс</td>
-<td>2026-06-10</td>
-<td>—</td>
-<td>закрыто</td>
-<td>worklist</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="значения-полей">Значения полей</h3>
-<ul>
-<li><strong>Тип:</strong> <code>риск</code> | <code>лицензия</code>.</li>
-<li><strong>Решение:</strong> <code>риск принят</code> | <code>допущено с условием</code> | <code>заблокировано</code> | <code>на пересмотре</code>.</li>
-<li><strong>Статус:</strong> <code>действует</code> | <code>на пересмотре</code> | <code>просрочено</code> | <code>закрыто</code>.</li>
-</ul>
-<blockquote>
-<p>Просроченное исключение = нарушение
-Если текущая дата позже срока пересмотра и статус не <code>закрыто</code>, исключение помечается <code>просрочено</code> и блокирует релиз так же, как отсутствие исключения. Реестр должен подсвечивать такие строки на каждом triage.</p>
-<p>Реестр как источник для дашборда
-Поля реестра напрямую питают <a href="doc-faa8e4b65ca3.html">readiness-дашборд</a>: число действующих исключений, ближайшие даты пересмотра, доля просроченных — управленческие метрики готовности.</p>
-</blockquote>
-<h2 id="правила-ведения">Правила ведения</h2>
-<ul>
-<li>Любое исключение в реестре ссылается на свой первичный артефакт (<a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a> или <a href="doc-70e65566b066.html">юр.заключение</a>).</li>
-<li>Закрытие — только с указанием, как риск устранён (обновление версии / замена / истечение применимости).</li>
-<li>ID монотонно растёт и не используется повторно после закрытия.</li>
-</ul>
+<p><strong>Учебный пример.</strong> Данные условные, в свою форму строку не переносите.</p>
+<div aria-label="Таблица: Реестр" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Номер и вид</th>
+<th>Выпуск и объект</th>
+<th>Пункт политики</th>
+<th>Основание и мера</th>
+<th>Утвердившая роль</th>
+<th>Начало (включительно) и конец (не включая), часовой пояс</th>
+<th>Событие досрочного отзыва</th>
+<th>Статус и ссылка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ИСК-01, технический риск</td>
+<td>Сборка demo-A</td>
+<td><code>policy-A</code></td>
+<td>Исправление готовится. Функция отключена в настройках, проверено тестом</td>
+<td>Ответственный за выпуск</td>
+<td>С 02.01.2026 00:00 до 04.01.2026 00:00, UTC</td>
+<td>Изменились настройки сборки или вышло исправление</td>
+<td>Действует, решение РШ-01</td>
+</tr>
+</tbody>
+</table></div>
+<p>Проверка реестра. Возьмите соседнюю версию продукта, затем момент окончания срока. В обоих случаях прежнее исключение не действует, и правило проверяют так, как если бы записи не было. Если запись всё же сработала, ищите ошибку в условии поиска или в границе срока. Для другой версии и для продления нужны новая оценка и отдельная запись.</p>
 <h2 id="связь-с-курсом">Связь с курсом</h2>
 <ul>
-<li>Модуль: <a href="doc-e29be6710c8d.html">М14. Политики, исключения и принятие риска</a></li>
-<li>Практики: <a href="doc-adce46441199.html">П30. Исключения и принятие риска</a> · <a href="doc-faa8e4b65ca3.html">П29. Readiness dashboard</a></li>
-<li>Нормативка: <a href="doc-b5856ada3679.html">ISO IEC 27001</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
-<li>Связанные шаблоны: <a href="doc-3449932010c8.html">Порядок принятия риска</a> · <a href="doc-0f961e723919.html">Порядок исключения лицензии</a> · <a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><strong>Модули:</strong> <a href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li>
+<li><strong>Практика:</strong> <a href="doc-faa8e4b65ca3.html">П29. Сводка готовности и честный знаменатель</a> · <a href="doc-adce46441199.html">П30. Исключения и принятие риска</a></li>
+<li><strong>Нормы:</strong> <a href="doc-b5856ada3679.html">ISO/IEC 27001. Как обосновать решение по риску зависимости</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><strong>Соседние формы:</strong> <a href="doc-3449932010c8.html">Порядок принятия риска</a> · <a href="doc-0f961e723919.html">Порядок исключения из лицензионной политики</a> · <a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a> · <a href="doc-70e65566b066.html">Шаблон юридического заключения по лицензии</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext url" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf" rel="noopener noreferrer" target="_blank">nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf</a></li>
+<li><a class="ext url" href="https://openchainproject.org/licensecompliancespecification" rel="noopener noreferrer" target="_blank">openchainproject.org/licensecompliancespecification</a></li>
+<li><a class="ext url" href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" rel="noopener noreferrer" target="_blank">cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-bf3827cc407c.html" rel="prev"><small>Назад</small><span>Реестр неопознанных библиотек</span></a><a class="next" href="doc-e6347f4cd6c7.html" rel="next"><small>Дальше</small><span>Матрица соответствия требованиям</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span><small>Практика</small></a></li><li><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span><small>Практика</small></a></li><li><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span><small>Практика</small></a></li><li><a href="doc-1c8c3a336bf1.html"><span class="no">М08</span><span>Что проверять на проекте. Защита цепочки поставки и OSA</span><small>Курс</small></a></li><li><a href="doc-e29be6710c8d.html"><span class="no">М14</span><span>Как ограничить исключение по версии и времени · карта модуля</span><small>Курс</small></a></li><li><a href="doc-f956f24f0b58.html"><span class="no">М14</span><span>Конспект. Как ограничить исключение по версии и времени</span><small>Курс</small></a></li><li><a href="doc-70b05208ac5e.html"><span class="no">М14</span><span>Практическая работа. Как ограничить исключение по версии и времени</span><small>Курс</small></a></li><li><a href="doc-a5f15872107c.html"><span class="no">М14</span><span>Контрольные вопросы. Как ограничить исключение по версии и времени</span><small>Курс</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%80%D0%B5%D0%B5%D1%81%D1%82%D1%80-%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D0%B9-%D0%BE%D0%B1-%D0%B8%D1%81%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D1%8F%D1%85">Реестр решений об исключениях</a></li><li class="h2"><a href="#%D1%80%D0%B5%D0%B5%D1%81%D1%82%D1%80">Реестр</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

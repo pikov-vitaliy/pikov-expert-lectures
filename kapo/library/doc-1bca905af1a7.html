@@ -1,43 +1,65 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М05. М05. Инструменты генерации SBOM — КАПО · Пиков</title><meta name="description" content="М05. М05. Инструменты генерации SBOM. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-1bca905af1a7.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#зачем-этот-модуль">Зачем этот модуль</a></li>
-<li><a href="#ключевые-понятия">Ключевые понятия</a></li>
-<li><a href="#миникарта-модуля">Миникарта модуля</a></li>
-<li><a href="#нормативная-опора">Нормативная опора</a></li>
-<li><a href="#материалы-модуля">Материалы модуля</a></li>
-<li><a href="#связанные-практики">Связанные практики</a></li>
-<li><a href="#связь-с-другими-модулями">Связь с другими модулями</a></li>
-<li><a href="#практический-результат">Практический результат</a></li>
-</ul>
-</div>
-<h1 id="м05-инструменты-генерации-sbom">М05. Инструменты генерации SBOM</h1>
-<h2 id="зачем-этот-модуль">Зачем этот модуль</h2>
-<p>SBOM не «получается» нажатием одной кнопки — то, что попадёт в <code>bom.json</code>, целиком определяется тем, какой инструмент запустили, на каком входе и в каком режиме. Syft, Trivy и cdxgen смотрят на проект под разными углами: один читает манифесты и lock-файлы, другой умеет залезть в собранный образ и бинарь, третий вытягивает граф из системы сборки. Запусти три инструмента на одном репозитории — получишь три разных SBOM с разным числом компонентов, разной полнотой PURL и разным набором лицензий. Этот модуль учит понимать, <strong>что именно видит и чего не видит каждый генератор</strong>, осознанно выбирать инструмент под экосистему и фиксировать вход так, чтобы результат был воспроизводим.</p>
-<p>Отдельный фокус модуля — C/C++, где ни один генератор не отдаёт полный состав сам: cdxgen восстанавливает часть графа из системы сборки, а недостающие факты (динамические библиотеки, маппинг на DEB) дотягивает обогащение «генератором фактов». Глубокий разбор C/C++ — в <a href="doc-fa808e147d8e.html">М09</a>; здесь мы разбираем инструменты как таковые.</p>
-<h2 id="ключевые-понятия">Ключевые понятия</h2>
-<ul>
-<li><strong>Манифест-скан vs бинарь-скан</strong>: чтение <code>package-lock.json</code>/<code>requirements.txt</code>/<code>go.sum</code> против анализа собранного образа, слоёв и ELF-файлов. Разный охват, разные слепые зоны.</li>
-<li><strong>Что видит инструмент</strong>: Syft — пакеты в файловой системе и образах; Trivy — то же плюс встроенный сканер уязвимостей; cdxgen — граф из системы сборки для множества экосистем, включая C/C++.</li>
-<li><strong>Фиксация версии инструмента и входа</strong>: SBOM без зафиксированных tool version, commit/tag и параметров запуска нельзя воспроизвести и нельзя сравнивать во времени.</li>
-<li><strong>Обогащение результата</strong>: сырой cdxgen-SBOM для C/C++ дополняется бинарным анализом ELF и маппингом библиотек на пакеты — этим занимается отдельная enrichment-утилита («генератор фактов»).</li>
-</ul>
-<h2 id="миникарта-модуля">Миникарта модуля</h2>
-<figure class="diagram-original"><a href="../assets/course-diagrams/course-1bca905af1a7-0.svg" rel="noopener" target="_blank"><img alt="Схема: М05. М05. Инструменты генерации SBOM" loading="lazy" src="../assets/course-diagrams/course-1bca905af1a7-0.svg"/></a><figcaption>Схема из авторского курса. Нажмите, чтобы открыть в полном размере.</figcaption></figure>
-<h2 id="нормативная-опора">Нормативная опора</h2>
-<p><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (PS.3.2 — формировать и сохранять SBOM) · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (требования к качеству SBOM) · <a href="doc-9a74303c4069.html">CycloneDX ECMA-424</a> (формат) · <a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></p>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М05. Инструменты генерации SBOM – Карта модуля · Справочник КАПО</title>
+<meta name="description" content="Как сравнить два генератора, если каждый показывает своё число компонентов."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-1bca905af1a7.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М05. Инструменты генерации SBOM – Карта модуля · Справочник КАПО"><meta property="og:description" content="Как сравнить два генератора, если каждый показывает своё число компонентов.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-1bca905af1a7.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><span class="grp">М05. Инструменты генерации SBOM</span><ul><li data-done="М05"><a href="doc-1bca905af1a7.html" aria-current="page"><span>Карта модуля</span></a></li><li><a href="doc-ee6246d98242.html"><span>Конспект</span></a></li><li><a href="doc-95938deacc47.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-2b037a836052.html"><span>Практическая работа</span></a></li><li><a href="doc-b0a55403aaf2.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-a014e316eb63.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М05. Инструменты генерации SBOM</span></nav>
+<article data-page="1bca905af1a7"><h1><span class="pos">М05</span> Инструменты генерации SBOM</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Карта модуля</span><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%81%D0%B8%D1%82%D1%83%D0%B0%D1%86%D0%B8%D1%8F">Ситуация</a></li><li class="h2"><a href="#%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82-%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F">Результат занятия</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%B8">Если занимаетесь сами</a></li><li class="h2"><a href="#%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8F">Материалы модуля</a></li></ul></details>
+<div class="text">
+<p>Как сравнить два генератора, если каждый показывает своё число компонентов.</p>
+<h2 id="ситуация">Ситуация</h2>
+<p>Анализатор исходников показал 120 компонентов, анализатор образа – 80. Руководитель хочет выбрать более точный инструмент. Каких данных ему не хватает?</p>
+<h2 id="результат-занятия">Результат занятия</h2>
+<p>Вы считаете точность и полноту отчёта по независимому эталону, раскладываете расхождения на лишние и пропущенные строки и отделяете влияние инструмента от влияния входа.</p>
+<h2 id="если-занимаетесь-сами">Если занимаетесь сами</h2>
+<p>Достаточно бумаги или Python 3. Для П03 нужны Syft и jq.</p>
+<ol>
+<li>10 минут. Прочитайте ситуацию и запишите, что могло дать 120 и 80, если оба инструмента исправны.</li>
+<li>20 минут. Разберите <a href="doc-ee6246d98242.html">конспект</a>. Пересчитайте пример с A, B и C сами, затем строку о версии.</li>
+<li>25 минут. Посчитайте показатели двух средств в <a href="doc-2b037a836052.html">практической работе</a>.</li>
+<li>20 минут. Выполните повторную проверку: генератор и образ изменились в один день.</li>
+<li>15 минут. Ответьте на <a href="doc-b0a55403aaf2.html">вопросы</a> и сверьтесь с ответами.</li>
+</ol>
+<p>После этого пройдите по своему проекту с <a href="doc-a014e316eb63.html">проверочным листом</a>. Преподавателю пригодится <a href="doc-95938deacc47.html">план занятия</a>.</p>
 <h2 id="материалы-модуля">Материалы модуля</h2>
-<ul>
-<li><a href="doc-ee6246d98242.html">01 Конспект</a> — что видит каждый генератор, манифест vs бинарь, роль обогащения для C/C++.</li>
-<li><a href="doc-95938deacc47.html">02 План занятия</a> — 90 минут: теория, демо трёх инструментов, практика-сравнение.</li>
-<li><a href="doc-2b037a836052.html">03 Практическая работа</a> — сгенерировать SBOM тремя инструментами и сравнить охват.</li>
-<li><a href="doc-b0a55403aaf2.html">04 Контрольные вопросы</a> — вопросы и кейс-задачи.</li>
-<li><a href="doc-a014e316eb63.html">05 Что проверять на проекте</a> — чек-лист аудитора по генерации SBOM.</li>
-</ul>
-<h2 id="связанные-практики">Связанные практики</h2>
-<p><a href="doc-4a0d55cda965.html">П03. Генерация SBOM через Syft</a> · <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C C++</a> · <a href="doc-33711e2633c5.html">П05. Trivy как генератор и сканер</a></p>
-<h2 id="связь-с-другими-модулями">Связь с другими модулями</h2>
-<ul>
-<li>Вперёд: <a href="doc-fa808e147d8e.html">М09</a> — детальный разбор C/C++, ELF, DEB-маппинга и обогащения, на которые здесь только указано.</li>
-</ul>
-<h2 id="практический-результат">Практический результат</h2>
-<p>Слушатель умеет: выбрать генератор под экосистему; запустить Syft, Trivy и cdxgen с зафиксированными версией и входом; прочитать <code>bom.json</code> и оценить, что вошло в SBOM, а что осталось слепой зоной; объяснить, зачем сырой C/C++ SBOM отдают на обогащение «генератору фактов».</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<ol>
+<li><a href="doc-ee6246d98242.html">Конспект</a></li>
+<li><a href="doc-95938deacc47.html">План занятия</a></li>
+<li><a href="doc-2b037a836052.html">Практическая работа</a></li>
+<li><a href="doc-b0a55403aaf2.html">Контрольные вопросы</a></li>
+<li><a href="doc-a014e316eb63.html">Проверка проекта</a></li>
+</ol>
+<p><strong>Связанные модули</strong></p>
+<p><a href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a> · <a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a> · <a href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a> · <a href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-4a0d55cda965.html">П03. Генерация SBOM через Syft</a> · <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C/C++</a> · <a href="doc-33711e2633c5.html">П05. Trivy как генератор и сканер</a> · <a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a></p>
+<p><strong>Справочник</strong></p>
+<p><a href="doc-e0e63f957dcf.html">Syft</a> · <a href="doc-2c326e169620.html">Trivy</a> · <a href="doc-35e5f81f86fe.html">cdxgen</a> · <a href="doc-99f947cfe158.html">Как проверять обновление генератора</a> · <a href="doc-5dc62f82060f.html">Почему результаты генерации SBOM различаются</a></p>
+<p><a href="doc-1937718e2fd8.html">Карта курса</a></p></div></article>
+<div class="done" data-done-box="М05" data-done-name="Модуль М05" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-5ee92be8feb6.html" rel="prev"><small>Назад</small><span>М04. Что проверять на проекте</span></a><a class="next" href="doc-ee6246d98242.html" rel="next"><small>Дальше</small><span>М05. Конспект</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span><small>Практика</small></a></li><li><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span><small>Практика</small></a></li><li><a href="doc-97c8afb5a218.html"><span class="no">М02</span><span>SBOM и ППК как машинный источник фактов · карта модуля</span><small>Курс</small></a></li><li><a href="doc-1648d69d5029.html"><span class="no">М03</span><span>Форматы SBOM: CycloneDX, SPDX, SWID · карта модуля</span><small>Курс</small></a></li><li><a href="doc-56a30b9cf17c.html"><span class="no">М03</span><span>План занятия на 90 минут</span><small>Курс</small></a></li><li><a href="doc-4a0b7bceee7b.html"><span class="no">М04</span><span>Идентификаторы компонентов и уязвимостей · карта модуля</span><small>Курс</small></a></li><li><a href="doc-c6a99c0dee86.html"><span>CMake</span><small>Инструмент</small></a></li><li><a href="doc-6df02436591e.html"><span>Conan</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%81%D0%B8%D1%82%D1%83%D0%B0%D1%86%D0%B8%D1%8F">Ситуация</a></li><li class="h2"><a href="#%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82-%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F">Результат занятия</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%B8">Если занимаетесь сами</a></li><li class="h2"><a href="#%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8F">Материалы модуля</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,83 +1,83 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М12. Конспект: CodeScoring и подготовка пилота — КАПО · Пиков</title><meta name="description" content="М12. Конспект: CodeScoring и подготовка пилота. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-0caeb3e35545.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#зачем-модуль">Зачем модуль</a></li>
-<li><a href="#ключевые-идеи">Ключевые идеи</a></li>
-<li><a href="#как-выглядит-на-практике">Как выглядит на практике</a></li>
-<li><a href="#связь-с-нормативкой">Связь с нормативкой</a></li>
-<li><a href="#что-уносим-в-работу">Что уносим в работу</a></li>
-</ul>
-</div>
-<h1 id="конспект-codescoring-и-подготовка-пилота">Конспект: CodeScoring и подготовка пилота</h1>
-<h2 id="зачем-модуль">Зачем модуль</h2>
-<p>Организация формирует закупку SCA/OSA-системы по собственному ТЗ, и кандидат — CodeScoring (включён в Единый реестр российских программ). Соблазн прост: поставщик отвечает «да» почти на каждый пункт, а закупка фиксирует «полное соответствие». Проблема в том, что ТЗ написано как единый список, а продукт состоит из <strong>разных режимов с разными границами</strong>: OSA Proxy (firewall пакетных менеджеров), плагины к Nexus/JFrog, CLI/агент сборочного анализа, IDE-плагины. Одно и то же требование может быть закрыто в одном режиме и невозможно в другом. Если этого не разделить, ТЗ начинает требовать от Proxy того, что умеет только агент, и приёмка спотыкается уже после оплаты.</p>
-<p>Второй движок модуля — профиль самой Организации: преобладают C/C++ legacy-сборки (make, CMake, qmake), статическая линковка, внутренние форки, отсутствие или неполнота манифестов. Именно здесь любой SCA-инструмент проверяется на честность, и именно сюда нужно целить пилот.</p>
-<h2 id="ключевые-идеи">Ключевые идеи</h2>
-<p><strong>1. Методика «требование → evidence → статус».</strong> Каждое требование ТЗ разбирается на три типа подтверждения и один из четырёх статусов:</p>
-<ul>
-<li><strong>Evidence</strong>: (а) официальная публичная документация продукта; (б) материалы поставки — опросник, бюджетная оценка, протокол демо; (в) устный ответ поставщика на демонстрации.</li>
-<li><strong>Статус</strong>: <code>соответствует</code> · <code>частично / требует подтверждения</code> · <code>не подтверждено</code> · <code>риск несоответствия</code>.</li>
-</ul>
-<p>Правило консервативности: если возможность не закрыта документацией или материалами поставки, она <strong>не считается закрытой</strong> — переводится в сценарий пилота или в запрос письменной гарантии.</p>
-<p><strong>2. Спорные зоны называются поимённо, а не «есть нюансы».</strong> Для разбираемого кандидата это:</p>
-<ul>
-<li><strong>OSA Proxy ≠ все пакетные менеджеры.</strong> Документация Proxy подтверждает Maven, NPM, PyPI, NuGet V3, Go, Debian, Alpine/APK, RPM, Docker Registry. А ТЗ дополнительно требует Conan, Conda, RubyGems в режиме Firewall — в proxy-режиме это не подтверждено (закрывается частично через плагины к Nexus/JFrog, что не то же самое). Статус: <strong>риск несоответствия</strong>.</li>
-<li><strong>C/C++ без пакетного менеджера.</strong> Build scan через агент/eBPF на GCC/Clang, CMake и make заявлен и обсуждался на демо; <strong>qmake прямо не подтверждён</strong>. Статус: частично, нужна демонстрация.</li>
-<li><strong>Готовые бинарники.</strong> Архивы (<code>.jar</code>, <code>.whl</code>, <code>.nupkg</code>, <code>.tar.gz</code> и пр.) и контейнеры — да; полноценная идентификация stripped-бинарей, <code>.a</code>/<code>.so</code> без сборочного контекста — ненадёжна (поставщик заявил это прямо). Статус: частично, граница термина «binary analysis» должна быть зафиксирована.</li>
-<li><strong>Reachability</strong> (проверка релевантности уязвимостей анализом вызовов) только Java/Python/Go; IDE-плагины — VS Code и IntelliJ-based, <strong>Qt Creator не покрыт</strong>.</li>
-<li><strong>Требования к исполнителю</strong> (лицензия ФСТЭК, ISO 9001, опыт, ИБ-подразделение) техникой не закрываются — это <strong>документы участника конкурса</strong>, их выносят в отдельный чек-лист.</li>
-</ul>
-<h2 id="как-выглядит-на-практике">Как выглядит на практике</h2>
-<p>Фрагмент рабочей матрицы (тот же приём, что в <a href="doc-765d7f069356.html">Матрица соответствия требованиям OSA SCA</a>):</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М12. Конспект. Как проверить CodeScoring на учебном проекте · Справочник КАПО</title>
+<meta name="description" content="В ведомости компонентов (SBOM) учебного проекта указана библиотека, установленная через пакетный менеджер. Вторая библиотека вошла в программу статически."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-0caeb3e35545.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М12. Конспект. Как проверить CodeScoring на учебном проекте · Справочник КАПО"><meta property="og:description" content="В ведомости компонентов (SBOM) учебного проекта указана библиотека, установленная через пакетный менеджер. Вторая библиотека вошла в программу статически.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-0caeb3e35545.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><span class="grp">М12. Как проверить CodeScoring на учебном проекте</span><ul><li data-done="М12"><a href="doc-a69d6f30f09c.html"><span>Карта модуля</span></a></li><li><a href="doc-0caeb3e35545.html" aria-current="page"><span>Конспект</span></a></li><li><a href="doc-ba8777c826f8.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-87dae8e7f6e4.html"><span>Практическая работа</span></a></li><li><a href="doc-a41c57d062ad.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-82c96b5af89a.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М12. Как проверить CodeScoring на учебном проекте</span></nav>
+<article data-page="0caeb3e35545"><h1><span class="pos">М12</span> Конспект. Как проверить CodeScoring на учебном проекте</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Конспект</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%81%D0%BD%D0%B0%D1%87%D0%B0%D0%BB%D0%B0-%D1%81%D1%84%D0%BE%D1%80%D0%BC%D1%83%D0%BB%D0%B8%D1%80%D1%83%D0%B9%D1%82%D0%B5-%D0%BD%D0%B0%D0%B1%D0%BB%D1%8E%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5">Сначала сформулируйте наблюдение</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%BB%D0%BE%D0%B6%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D0%B8-%D0%BE%D1%82%D1%80%D0%B8%D1%86%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C">Положительный и отрицательный контроль</a></li><li class="h2"><a href="#%D0%BE%D1%82%D0%B4%D0%B5%D0%BB%D0%B8%D1%82%D0%B5-%D0%BE%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BC%D0%B5%D1%82%D0%BE%D0%B4%D0%B0-%D0%BE%D1%82-%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">Отделите ограничение метода от ошибки</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B0%D1%82%D1%8C-%D0%B2-%D0%BE%D1%82%D1%87%D1%91%D1%82">Что записать в отчёт</a></li><li class="h2"><a href="#%D0%B4%D0%BB%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8">Для проверки</a></li></ul></details>
+<div class="text">
+<p>В ведомости компонентов (SBOM) учебного проекта указана библиотека, установленная через пакетный менеджер. Вторая библиотека вошла в программу статически. Первую можно увидеть при получении пакета, вторую – только при анализе исходников или сборки. Испытание нужно, чтобы подтвердить это на своей версии продукта.</p>
+<h2 id="сначала-сформулируйте-наблюдение">Сначала сформулируйте наблюдение</h2>
+<p>Подготовьте собственный небольшой проект с известным составом. Для эксперимента нужны перечень ожидаемых компонентов, карта компоновки, неизменная версия исходников и описание сборочного окружения. Если нет стенда, спроектируйте испытание и укажите, что проверка не выполнена.</p>
+<div aria-label="Таблица: Сначала сформулируйте наблюдение" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Требование ТЗ</th>
-<th>Тип evidence</th>
-<th>Подтверждение</th>
-<th>Статус</th>
+<th>Проверка</th>
+<th>Какое действие наблюдать</th>
+<th>Какой документ приложить</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Firewall для Conan/Conda/RubyGems</td>
-<td>документация Proxy</td>
-<td>в proxy-режиме не подтверждено; возможно через плагин Nexus/JFrog</td>
-<td>риск несоответствия</td>
+<td>Получение пакета</td>
+<td>Запрос через OSA Proxy по конкретному протоколу</td>
+<td>Версия прокси, правило и журнал его применения</td>
 </tr>
 <tr>
-<td>Build scan C/C++ на qmake</td>
-<td>устно на демо</td>
-<td>make/CMake обсуждались, qmake — нет</td>
-<td>частично → пилот</td>
+<td>Анализ исходного дерева</td>
+<td>Найденные имена и версии на входе</td>
+<td>Список проверенных файлов и отчёт</td>
 </tr>
 <tr>
-<td>SBOM CycloneDX/SPDX в JSON</td>
-<td>документация</td>
-<td>форматы поддержаны, импорт/экспорт</td>
-<td>соответствует</td>
+<td>Анализ сборки</td>
+<td>Обнаружение использованного архива</td>
+<td>Карта компоновки и привязка результата к цели</td>
 </tr>
 <tr>
-<td>Анализ stripped <code>.a</code>/<code>.so</code></td>
-<td>устно на демо</td>
-<td>поставщик: надёжно не решается</td>
-<td>частично → зафиксировать границу</td>
+<td>Импорт ведомости</td>
+<td>Сохранились ли координаты и связи</td>
+<td>Сравнение до и после импорта</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Слепые зоны именно этой темы
-- <strong>«Поддерживается» без указания режима.</strong> Поддержка Conan в SCA-манифестах не равна Conan в OSA Proxy Firewall — это разные подсистемы.
-- <strong>«Поддержка языка» ≠ «SCA-экосистема».</strong> ТЗ перечисляет Bash, Perl, SQL/PLSQL/PGSQL в одном списке с пакетными экосистемами. SCA анализирует зависимости и пакеты, а не произвольный синтаксис — требование надо уточнить, иначе статус заведомо «не подтверждено».
-- <strong>Offline vs on-premise.</strong> Опросник может быть заполнен как Offline, а ТЗ требует on-premise; в бюджетной оценке оба варианта. Это управленческий выбор, а не дефект — но не разрешив его, нельзя считать поставку соответствующей.
-- <strong>Демо-«да» без артефакта.</strong> Устный ответ — слабейший тип evidence; его нельзя оставлять как финальный статус по обязательному требованию.</p>
-</blockquote>
-<h2 id="связь-с-нормативкой">Связь с нормативкой</h2>
-<p>Пилот — это не «потрогать продукт», а доказательная процедура. <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (РБПО) и <a href="doc-0e548f119316.html">NIST SSDF</a> (практики PW.4, RV.1) требуют использования и проверки инструментов анализа состава и происхождения компонентов; <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> прямо адресует композиционный анализ. Источники уязвимостей из ТЗ (NVD, GitHub Security Advisory, OSS Index, OSV, <a href="doc-9c5bd2624d9f.html">БДУ ФСТЭК</a>) тоже проверяются как evidence, а не принимаются на слово.</p>
-<h2 id="что-уносим-в-работу">Что уносим в работу</h2>
-<ol>
-<li>Разобрать ТЗ по строкам и расставить статусы по четырёхзначной шкале — без «в целом соответствует».</li>
-<li>Каждое <code>частично</code>/<code>риск</code> превратить в конкретный сценарий пилота: <a href="doc-dd4ac51e3d11.html">Приемочные сценарии пилота</a>.</li>
-<li>Спорные C/C++ зоны проверять сборкой, а не исходниками: <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a>, <a href="doc-ecda758e9fc0.html">C C++ build scan make cmake qmake</a>.</li>
-<li>Сравнение с альтернативой вести по своей боли (C/C++ build-level), а не по красоте витрины: <a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring сравнение по задаче</a>.</li>
-<li>Требования к исполнителю и комплект поставки оформить отдельно: <a href="doc-5ec5df90d2dc.html">Документы поставщика для закупки</a>, <a href="doc-f09f288cf2a1.html">Шаблон протокола пилота SCA инструмента</a>.</li>
-</ol></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>Сверьте условия испытаний со <a class="ext" href="https://docs.codescoring.ru/user-guide/osa-proxy/protocols" rel="noopener noreferrer" target="_blank">списком поддерживаемых протоколов</a> и <a class="ext" href="https://docs.codescoring.ru/user-guide/agent/scan-build" rel="noopener noreferrer" target="_blank">руководством по сканированию сборки C/C++</a>. Для анализа сборки нужны права root, поэтому запускайте его на отдельном разрешённом стенде и только для своего проекта.</p>
+<h2 id="положительный-и-отрицательный-контроль">Положительный и отрицательный контроль</h2>
+<p>Положительный контроль – случай, где средство обязано сработать. Отрицательный – случай, где срабатывать оно не должно. Если средство молчит в обоих случаях или срабатывает в обоих, его результату верить нельзя.</p>
+<p>Пример с правилом прокси. Запрос запрещённого пакета – положительный контроль, ожидается отказ. Запрос разрешённого – отрицательный, пакет должен загрузиться. Оба запроса делают при пустом клиентском кэше: пакет из кэша до прокси не дойдёт, и правило не сработает по другой причине.</p>
+<p>Ожидание записывают до запуска. Если сначала посмотреть на отчёт, легко принять его за эталон.</p>
+<h2 id="отделите-ограничение-метода-от-ошибки">Отделите ограничение метода от ошибки</h2>
+<p>Если локальная копия библиотеки вошла в проект без обращения к прокси, её отсутствие в журнале запросов ожидаемо. Проверять её наличие нужно на другом входе. Противоположный случай тоже возможен: пакет получен для тестов, но в дистрибутив не вошёл.</p>
+<p>По <a class="ext" href="https://docs.codescoring.ru/tutorials/c-cpp-build-scan" rel="noopener noreferrer" target="_blank">сценарию CodeScoring для C/C++</a> агент Johnny анализирует вызовы компилятора и компоновщика вместе с их параметрами. Архив, который передан компоновщику, но не дал в программу ни одного объекта, тоже виден в параметрах. Попадёт ли он в отчёт, проверьте на своей версии и сравните с картой компоновки.</p>
+<p>Результат одной сборочной системы нельзя автоматически переносить на другую. Повторите опыт с другим способом сборки при неизменном эталоне. При расхождении проверьте, совпадают ли цели, параметры оптимизации и фактически использованные объекты.</p>
+<h2 id="что-записать-в-отчёт">Что записать в отчёт</h2>
+<p>Версию продукта и агента, вход, ожидание, наблюдение, ссылку на журнал и дату. Если испытания не было, в графе наблюдения пишут «не проверялось», а в основании – ссылку на документацию с её версией.</p>
+<h2 id="для-проверки">Для проверки</h2>
+<p><a href="doc-dd4ac51e3d11.html">Сценарии приёмки на учебном стенде</a> · <a href="doc-dbc3a2e1423b.html">Что можно доказать по готовому файлу</a> · <a href="doc-8eaf185d9ca1.html">Почему имя библиотеки определить проще, чем версию</a></p>
+<p><a href="doc-a69d6f30f09c.html">Карта модуля</a> · <a href="doc-1937718e2fd8.html">Карта курса</a></p></div></article>
+<div class="done" data-done-box="М12" data-done-name="Модуль М12" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-a69d6f30f09c.html" rel="prev"><small>Назад</small><span>М12. Карта модуля</span></a><a class="next" href="doc-ba8777c826f8.html" rel="next"><small>Дальше</small><span>М12. План занятия</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%81%D0%BD%D0%B0%D1%87%D0%B0%D0%BB%D0%B0-%D1%81%D1%84%D0%BE%D1%80%D0%BC%D1%83%D0%BB%D0%B8%D1%80%D1%83%D0%B9%D1%82%D0%B5-%D0%BD%D0%B0%D0%B1%D0%BB%D1%8E%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5">Сначала сформулируйте наблюдение</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%BB%D0%BE%D0%B6%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D0%B8-%D0%BE%D1%82%D1%80%D0%B8%D1%86%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C">Положительный и отрицательный контроль</a></li><li class="h2"><a href="#%D0%BE%D1%82%D0%B4%D0%B5%D0%BB%D0%B8%D1%82%D0%B5-%D0%BE%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BC%D0%B5%D1%82%D0%BE%D0%B4%D0%B0-%D0%BE%D1%82-%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">Отделите ограничение метода от ошибки</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B0%D1%82%D1%8C-%D0%B2-%D0%BE%D1%82%D1%87%D1%91%D1%82">Что записать в отчёт</a></li><li class="h2"><a href="#%D0%B4%D0%BB%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8">Для проверки</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

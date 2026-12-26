@@ -1,92 +1,135 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М03. Конспект: форматы SBOM — CycloneDX, SPDX, SWID — КАПО · Пиков</title><meta name="description" content="М03. Конспект: форматы SBOM — CycloneDX, SPDX, SWID. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-e84ddfeeb864.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#зачем-модуль">Зачем модуль</a></li>
-<li><a href="#ключевые-идеи">Ключевые идеи</a></li>
-<li><a href="#как-выглядит-на-практике">Как выглядит на практике</a></li>
-<li><a href="#связь-с-нормативкой">Связь с нормативкой</a></li>
-<li><a href="#что-уносим-в-работу">Что уносим в работу</a></li>
-</ul>
-</div>
-<h1 id="конспект-форматы-sbom-cyclonedx-spdx-swid">Конспект: форматы SBOM — CycloneDX, SPDX, SWID</h1>
-<h2 id="зачем-модуль">Зачем модуль</h2>
-<p>Заголовок «CycloneDX, SPDX, SWID» провоцирует ошибку: считать это тремя взаимозаменяемыми форматами SBOM и выбирать «по вкусу». На практике задачи у них разные. CycloneDX вырос из AppSec-сообщества OWASP и заточен под безопасность и обмен данными об уязвимостях. SPDX вырос из Linux Foundation и исторически заточен под лицензионный комплаенс. SWID (ISO/IEC 19770-2) вообще не контейнер для SBOM — это тег идентификации установленного продукта, который в SBOM играет роль одного из ключей компонента. Если этого не различать, легко принять решение «генерируем SWID-теги» и обнаружить, что ни один регулятор не примет это как SBOM.</p>
-<h2 id="ключевые-идеи">Ключевые идеи</h2>
-<p><strong>1. Что считается форматом SBOM по BSI.</strong> <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (раздел 4) допускает только два формата: CycloneDX версии 1.6 и выше и SPDX версии 3.0.1 и выше, в JSON или XML. SWID в стандарте упоминается лишь как тип значения поля «Other unique identifiers». То есть SWID-тег живёт <em>внутри</em> компонента CycloneDX/SPDX, а не заменяет SBOM.</p>
-<p><strong>2. Назначение и сильные стороны.</strong> CycloneDX компактен, имеет нативные блоки <code>vulnerabilities</code>, <code>compositions</code>, поддержку VEX и подпись через <code>signature</code>; его сериализуют в JSON, XML и Protobuf, и он удобен для портфельных инструментов (например, Dependency-Track принимает именно CycloneDX). SPDX 3.0 — это граф элементов и связей (<code>Relationship</code> с <code>relationshipType</code> вроде <code>contains</code>, <code>dependsOn</code>, <code>hasDeclaredLicense</code>), он точнее описывает происхождение, разделяет пакеты и файлы и сильнее в лицензионном комплаенсе; сериализуется в JSON, XML, RDF, YAML. SWID отвечает на вопрос «что установлено на машине», это XML-тег продукта по ISO/IEC 19770-2, и он хорошо ложится на инвентаризацию активов, но не описывает дерево зависимостей. Выбор формата — это выбор задачи: безопасность и обмен — CycloneDX, лицензии и provenance — SPDX, инвентарь активов — SWID как идентификатор.</p>
-<p><strong>3. Три категории лицензий BSI.</strong> Стандарт намеренно вводит свои термины поверх форматных: <em>original licence</em> (что назначил автор), <em>distribution licence</em> (под чем компонент можно использовать получателю) и <em>effective licence</em> (под чем его использует создатель данного SBOM). В CycloneDX это <code>licenses[].acknowledgement</code> со значениями <code>declared</code> / <code>concluded</code> плюс свойство <code>bsi:component:effectiveLicense</code>; в SPDX — отношения <code>hasDeclaredLicense</code> / <code>hasConcludedLicense</code>. См. <a href="doc-2db02216b0fa.html">М07 Лицензионная чистота и юридический workflow</a>.</p>
-<p><strong>4. Машиночитаемость и потери при конвертации.</strong> Структуры форматов не изоморфны: SPDX разделяет <code>software_Package</code> и <code>software_File</code> и связывает их через <code>Relationship</code>, CycloneDX использует единый <code>component</code> с полем <code>type</code> и отдельный блок <code>dependencies</code>. Из-за этого одно и то же утверждение «файл X входит в пакет Y» кодируется по-разному, а часть полей BSI ни один формат не имеет нативно — executable / archive / structured property приходится кодировать через property-taxonomy <code>bsi:component:*</code> (CycloneDX) или <code>software_additionalPurpose</code> (SPDX). Поэтому автоматическая конвертация CycloneDX↔SPDX почти всегда теряет данные: чаще всего исчезают hash deployable-компонента, различие declared/concluded и пользовательские свойства. Отдельно BSI требует не смешивать в одном файле SBOM и информацию об уязвимостях: SBOM статичен, а уязвимости динамичны, и их распространение внутри SBOM засоряет всю цепочку поставки — для уязвимостей предусмотрен CSAF/VEX (см. <a href="doc-cd2bdeca5d64.html">М06 Поиск уязвимостей и управление VDR VEX</a>).</p>
-<h2 id="как-выглядит-на-практике">Как выглядит на практике</h2>
-<p>Один и тот же компонент в трёх «языках» (для SWID — как идентификатор, а не как SBOM):</p>
-<pre><code class="language-jsonc">// CycloneDX 1.6 — компонент
-{ "type": "library", "name": "zlib", "version": "1.3.1",
-  "purl": "pkg:generic/zlib@1.3.1",
-  "swid": { "tagId": "zlib-1.3.1", "name": "zlib" },
-  "licenses": [{ "expression": "Zlib", "acknowledgement": "concluded" }],
-  "hashes": [{ "alg": "SHA-512", "content": "..." }] }
-</code></pre>
-<pre><code class="language-jsonc">// SPDX 3.0.1 — пакет + идентификатор SWID
-{ "type": "software_Package", "name": "zlib",
-  "software_packageVersion": "1.3.1",
-  "externalIdentifiers": [
-    { "externalIdentifierType": "packageURL", "identifier": "pkg:generic/zlib@1.3.1" },
-    { "externalIdentifierType": "swid", "identifier": "zlib-1.3.1" } ] }
-</code></pre>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М03. Как сравнивать CycloneDX, SPDX и SWID – Конспект · Справочник КАПО</title>
+<meta name="description" content="Получатель просит опись в виде JSON. Этого недостаточно для выбора формата. Нужны название спецификации, номер версии и договорённость о том, какие объекты и связи импортируются."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-e84ddfeeb864.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М03. Как сравнивать CycloneDX, SPDX и SWID – Конспект · Справочник КАПО"><meta property="og:description" content="Получатель просит опись в виде JSON. Этого недостаточно для выбора формата. Нужны название спецификации, номер версии и договорённость о том, какие объекты и связи импортируются.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-e84ddfeeb864.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><span class="grp">М03. Форматы SBOM: CycloneDX, SPDX, SWID</span><ul><li data-done="М03"><a href="doc-1648d69d5029.html"><span>Карта модуля</span></a></li><li><a href="doc-e84ddfeeb864.html" aria-current="page"><span>Конспект</span></a></li><li><a href="doc-56a30b9cf17c.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-9a2fe0e73a66.html"><span>Практическая работа</span></a></li><li><a href="doc-262684eaab32.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-f577eb7f9ccf.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М03. Форматы SBOM: CycloneDX, SPDX, SWID</span></nav>
+<article data-page="e84ddfeeb864"><h1><span class="pos">М03</span> Как сравнивать CycloneDX, SPDX и SWID</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Конспект</span><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BE%D0%BF%D0%B8%D1%81%D1%8B%D0%B2%D0%B0%D1%8E%D1%82-%D1%81%D0%BF%D0%B5%D1%86%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8">Что описывают спецификации</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%BC%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D0%BA%D0%B8-%D1%84%D1%81%D1%82%D1%8D%D0%BA-%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B8-%D0%BE%D1%82-12-%D0%BC%D0%B0%D1%8F-2026-%D0%B3%D0%BE%D0%B4%D0%B0">Условия Методики ФСТЭК России от 12 мая 2026 года</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-bsi-tr-03183-2-%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D0%B8-210">Условия BSI TR-03183-2 версии 2.1.0</a></li><li class="h2"><a href="#%D1%82%D1%80%D0%B8-%D1%81%D0%BC%D1%8B%D1%81%D0%BB%D0%B0-%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D0%B8">Три смысла лицензии</a></li><li class="h2"><a href="#%D1%81%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BE-%D1%84%D0%B0%D0%B9%D0%BB%D0%B5">Сведения о файле</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Получатель просит опись в виде JSON. Этого недостаточно для выбора формата. Нужны название спецификации, номер версии и договорённость о том, какие объекты и связи импортируются.</p>
+<h2 id="что-описывают-спецификации">Что описывают спецификации</h2>
+<div aria-label="Таблица: Что описывают спецификации" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Критерий</th>
-<th>CycloneDX 1.6+</th>
-<th>SPDX 3.0.1+</th>
-<th>SWID (19770-2)</th>
+<th>Спецификация</th>
+<th>Объекты и связи</th>
+<th>На что смотреть</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Это формат SBOM по BSI</td>
-<td>да</td>
-<td>да</td>
-<td>нет (только идентификатор)</td>
+<td>CycloneDX</td>
+<td>Компоненты, сервисы, зависимости и другие элементы</td>
+<td><a href="doc-3f27eb205aec.html"><code>bom-ref</code></a> связывает записи внутри документа. Проверьте разделы <code>dependencies</code> и <code>compositions</code></td>
 </tr>
 <tr>
-<td>Профиль задачи</td>
-<td>безопасность, VEX</td>
-<td>лицензии, provenance</td>
-<td>инвентаризация активов</td>
+<td>SPDX 2.x</td>
+<td>Документ, пакеты, файлы и отношения</td>
+<td>Названия полей зависят от представления. В записи пакета различайте объявленную лицензию и заключение составителя</td>
 </tr>
 <tr>
-<td>Модель</td>
-<td>один <code>component</code> + <code>type</code></td>
-<td>граф <code>Package</code>/<code>File</code> + <code>Relationship</code></td>
-<td>XML-тег продукта</td>
+<td>SPDX 3.x</td>
+<td>Граф элементов и отношений с профилями для разных задач</td>
+<td>Класс Package профиля Software описывает пакет, в JSON он записан как <code>software_Package</code>. В профиле Security есть класс <code>Vulnerability</code></td>
 </tr>
 <tr>
-<td>Уязвимости нативно</td>
-<td>да (<code>vulnerabilities</code>)</td>
-<td>нет</td>
-<td>нет</td>
-</tr>
-<tr>
-<td>Сериализация</td>
-<td>JSON, XML, Protobuf</td>
-<td>JSON, XML, RDF, YAML</td>
-<td>XML</td>
+<td>SWID по ISO/IEC 19770-2</td>
+<td>Структурированные метаданные для идентификации программного продукта</td>
+<td>Проверьте, достаточно ли идентификации установленного ПО для задачи получателя</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Слепые зоны именно этой темы
-- «Сгенерировали SWID — значит, есть SBOM» — нет, SWID не SBOM по BSI.
-- SBOM в CycloneDX 1.4/1.5 или SPDX 2.x формально не проходит BSI v2.1.0 (нужны 1.6 / 3.0.1).
-- Поля executable/archive/structured нет в форматах — без <code>bsi:component:*</code> SBOM «формально валиден, но не полон по BSI».
-- Конвертация «на автомате» теряет различие declared/concluded/effective licence.</p>
-</blockquote>
-<h2 id="связь-с-нормативкой">Связь с нормативкой</h2>
-<p><a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (разделы 4, 5.2, 6.1, 8.2) — версии, обязательные поля, лицензии, маппинг. <a href="doc-9a74303c4069.html">CycloneDX ECMA-424</a> и <a href="doc-cf001a40d806.html">SPDX ISO IEC 5962</a> — сами спецификации. <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> и <a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> — минимальный набор для рынка США; <a href="doc-ce92680089dc.html">EU Cyber Resilience Act</a> делает SBOM обязательным.</p>
-<h2 id="что-уносим-в-работу">Что уносим в работу</h2>
+<p>Второе издание ECMA-424 от декабря 2025 года описывает CycloneDX 1.7. ISO/IEC 5962:2026 соответствует SPDX V3.0. Карточка ISO/IEC 5962:2021 для V2.2.1 отмечена как отозванная. В технических условиях BSI отдельно указана минимальная версия SPDX <strong>3.0.1</strong>. Один номер стандарта ISO не даёт ответа, поддерживает ли инструмент этот выпуск.</p>
+<p>В наборе NTIA 2021 упоминались теги SWID. В приложении B руководства CISA 2026 отражено исключение SWID из списка форматов. Назначение тегов для инвентаризации установленных продуктов при этом сохраняется.</p>
+<h2 id="условия-методики-фстэк-россии-от-12-мая-2026-года">Условия Методики ФСТЭК России от 12 мая 2026 года</h2>
+<p>Для испытаний средств защиты информации перечень программных компонентов сдают в CycloneDX JSON. В поле <code>specVersion</code> допустимы значения <code>1.6</code> и <code>1.7</code> (приложение 1, таблица П.1). Документ SPDX или теги SWID эту форму не заменяют. Кроме общих полей CycloneDX у компонента проверяют <code>purl</code>, <code>externalReferences</code> и свойства <code>GOST:attack_surface</code> и <code>GOST:security_function</code> (таблицы П.5–П.8). Обычная схема CycloneDX их отсутствие не заметит. Исключения и сроки: <a href="doc-ac75b53d6d54.html">состав ППК</a>.</p>
+<h2 id="условия-bsi-tr-03183-2-версии-210">Условия BSI TR-03183-2 версии 2.1.0</h2>
 <ul>
-<li>Закрепить в Организации, что «SBOM» = CycloneDX ≥ 1.6 или SPDX ≥ 3.0.1 (см. <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a>).</li>
-<li>Выбирать формат по задаче, а не по привычке инструмента; SWID использовать только как идентификатор.</li>
-<li>Проверять обязательные поля компонента по BSI (раздел 5.2.2) — <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a>, <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a>.</li>
-<li>Не смешивать SBOM и уязвимости в одном файле.</li>
+<li>По разделу 4 предусмотрены JSON или XML в рамках официально выпущенных спецификаций CycloneDX от 1.6 или SPDX от 3.0.1. Не каждая версия спецификации предоставляет оба представления. Примеры сопоставления в разделе 8.2 относятся к JSON.</li>
+<li>По пункту 3.1 сведения об уязвимостях не входят в SBOM этого профиля. Пояснение в 8.1.14 рекомендует для них CSAF, включая профиль VEX.</li>
+<li>По пункту 5.1 компоненты поставки раскрывают рекурсивно до первого компонента вне поставки включительно. Для ссылки на другой SBOM указывают также создателя, имя и версию компонента по 3.2.5. Отправитель отвечает за доступность связанного документа.</li>
+<li>Пункт 5.2.1 требует данные создателя описи и метку времени. Проверяйте отдельно форму идентификации и полноту описания каждого компонента. Таблица 3 относится к полному описанию. Правила для логического, идентифицированного и ссылочного компонентов уточняют в пунктах 3.2 и 5.1.</li>
 </ul>
-<p>Практики: <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a> · <a href="doc-4a0d55cda965.html">П03. Генерация SBOM через Syft</a> · <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a> · <a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<h2 id="три-смысла-лицензии">Три смысла лицензии</h2>
+<p>В таблице показано предложенное BSI сопоставление из раздела 8.2. Это соглашение профиля. При переводе данных из другого источника сначала установите смысл исходных сведений.</p>
+<div aria-label="Таблица: Три смысла лицензии" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>По BSI</th>
+<th>CycloneDX 1.6</th>
+<th>SPDX 3.0.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original. Какие лицензии назначил создатель</td>
+<td><code>acknowledgement</code> со значением <code>declared</code></td>
+<td>Связь <code>hasDeclaredLicense</code></td>
+</tr>
+<tr>
+<td>Distribution. На каких условиях получатель вправе использовать компонент в данной поставке</td>
+<td><code>acknowledgement</code> со значением <code>concluded</code></td>
+<td>Связь <code>hasConcludedLicense</code></td>
+</tr>
+<tr>
+<td>Effective. На каком основании компонент использует составитель данной описи</td>
+<td>Свойство <code>bsi:component:effectiveLicense</code></td>
+<td>Связь <code>other</code> с комментарием <code>hasEffectiveLicense</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Для полного описания лицензии распространения входят в таблицу 3. Исходные лицензии относятся к дополнительным сведениям с условиями пункта 5.2.4, фактически выбранная лицензия описывается отдельно как необязательная. При объединении описей выбор лицензии новым составителем нужно оценить заново. По разделу 6.1 при отсутствии подходящего идентификатора в списке SPDX предусмотрен порядок присвоения идентификатора. Одна строка текста лицензии не заменяет идентификатор.</p>
+<h2 id="сведения-о-файле">Сведения о файле</h2>
+<p>Файл поставки и пакет могут быть разными объектами. В CycloneDX сопоставление BSI использует свойства <code>bsi:component:filename</code>, <code>bsi:component:executable</code>, <code>bsi:component:archive</code> и <code>bsi:component:structured</code>. В предложенном представлении SPDX 3.0.1 от пакета идут к файлу по связи <code>hasDistributionArtifact</code>. У файла проверяют имя, <code>verifiedUsing</code> и <code>software_additionalPurpose</code> с учётом правил сопоставления.</p>
+<p>Сравнивайте документы по объектам и отношениям. Если один генератор не показал SHA-512 развёртываемого файла, выясните, получил ли он этот файл и проверяете ли вы нужный элемент графа. По отсутствующему значению ещё нельзя судить о выразительности формата.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-1648d69d5029.html">Карта модуля</a> · <a href="doc-56a30b9cf17c.html">План занятия</a> · <a href="doc-9a2fe0e73a66.html">Практическая работа</a> · <a href="doc-262684eaab32.html">Контрольные вопросы</a> · <a href="doc-f577eb7f9ccf.html">Проверка проекта</a></p>
+<p><strong>Связанные модули</strong></p>
+<p><a href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a> · <a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a> · <a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a> · <a href="doc-4a0d55cda965.html">П03. Генерация SBOM через Syft</a> · <a href="doc-a505ea20ce92.html">П24. Какие поля PURL нельзя потерять при нормализации</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a></p>
+<p><strong>Документы и рекомендации</strong></p>
+<p><a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-9a74303c4069.html">CycloneDX, ECMA-424</a> · <a href="doc-cf001a40d806.html">SPDX, ISO/IEC 5962</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> · <a href="doc-ce92680089dc.html">EU Cyber Resilience Act</a> · <a href="doc-ac75b53d6d54.html">Методика ФСТЭК России 2026 и состав ППК</a></p>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TR03183/BSI-TR-03183-2_v2_1_0.pdf?__blob=publicationFile&amp;v=6" rel="noopener noreferrer" target="_blank">BSI TR-03183-2, версия 2.1.0. Разделы 3–8</a></li>
+<li><a class="ext" href="https://github.com/BSI-Bund/tr-03183-cyclonedx-property-taxonomy" rel="noopener noreferrer" target="_blank">BSI. Свойства CycloneDX в профиле TR-03183-2</a></li>
+<li><a class="ext" href="https://csrc.nist.gov/Projects/Software-Identification-SWID/guidelines" rel="noopener noreferrer" target="_blank">NIST. Назначение тегов SWID</a></li>
+<li><a class="ext" href="https://spdx.github.io/spdx-spec/v3.0.1/model/Security/Classes/Vulnerability/" rel="noopener noreferrer" target="_blank">SPDX 3.0.1. Объект Vulnerability</a></li>
+<li><a class="ext" href="https://spdx.github.io/spdx-spec/v3.0.1/model/Software/Properties/packageVersion/" rel="noopener noreferrer" target="_blank">SPDX 3.0.1. Свойство packageVersion</a></li>
+<li><a class="ext" href="https://cyclonedx.org/docs/1.6/json/" rel="noopener noreferrer" target="_blank">CycloneDX JSON 1.6</a></li>
+<li><a class="ext" href="https://ecma-international.org/publications-and-standards/standards/ecma-424/" rel="noopener noreferrer" target="_blank">Ecma International. ECMA-424, 2-е издание</a></li>
+<li><a class="ext" href="https://www.iso.org/standard/93810.html" rel="noopener noreferrer" target="_blank">ISO. ISO/IEC 5962:2026</a></li>
+<li><a class="ext" href="https://www.iso.org/standard/81870.html" rel="noopener noreferrer" target="_blank">ISO. ISO/IEC 5962:2021, статус издания</a></li>
+<li><a href="doc-ac75b53d6d54.html">Методика ФСТЭК России, ссылки на выписку и сообщения</a></li>
+<li><a class="ext" href="https://www.cisa.gov/sites/default/files/2026-07/2026_cisa_sbom_minimum_elements_508c.pdf" rel="noopener noreferrer" target="_blank">CISA и партнёры. Минимальный состав SBOM, приложение A</a></li>
+</ul></div></article>
+<div class="done" data-done-box="М03" data-done-name="Модуль М03" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-1648d69d5029.html" rel="prev"><small>Назад</small><span>М03. Карта модуля</span></a><a class="next" href="doc-56a30b9cf17c.html" rel="next"><small>Дальше</small><span>М03. План занятия</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%BE%D0%BF%D0%B8%D1%81%D1%8B%D0%B2%D0%B0%D1%8E%D1%82-%D1%81%D0%BF%D0%B5%D1%86%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8">Что описывают спецификации</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%BC%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D0%BA%D0%B8-%D1%84%D1%81%D1%82%D1%8D%D0%BA-%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B8-%D0%BE%D1%82-12-%D0%BC%D0%B0%D1%8F-2026-%D0%B3%D0%BE%D0%B4%D0%B0">Условия Методики ФСТЭК России от 12 мая 2026 года</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-bsi-tr-03183-2-%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D0%B8-210">Условия BSI TR-03183-2 версии 2.1.0</a></li><li class="h2"><a href="#%D1%82%D1%80%D0%B8-%D1%81%D0%BC%D1%8B%D1%81%D0%BB%D0%B0-%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D0%B8">Три смысла лицензии</a></li><li class="h2"><a href="#%D1%81%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BE-%D1%84%D0%B0%D0%B9%D0%BB%D0%B5">Сведения о файле</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

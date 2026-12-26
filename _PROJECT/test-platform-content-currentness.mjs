@@ -48,7 +48,9 @@ const astraIntro = plain(read("astralinux01/index.html"));
 const astraTermsHtml = read("astralinux02/index.html");
 const astraTerms = plain(astraTermsHtml);
 const certification = plain(read("cert/index.html"));
-const composition = plain(read("kapo/index.html"));
+// причина: справочник пересобран по новой редакции курса, связь ППК и SBOM теперь объясняет страница словаря, а не главная.
+const composition = plain(read("kapo/library/doc-64ac549e4034.html"));
+const compositionHome = plain(read("kapo/index.html"));
 
 check("Windows password guidance separates the international baseline from local compliance", () => {
   includesAll(windows, [
@@ -202,11 +204,13 @@ check("RBPO terminology and PPK-to-SBOM relationship are precise", () => {
   assert.ok(!certification.includes("БРПО"), "obsolete БРПО abbreviation remains");
   assert.ok(certification.includes("РБПО"), "РБПО abbreviation is missing");
   includesAll(composition, [
-    "В проекте ППК — машиночитаемый документ о составе.",
-    "сопоставим по назначению с SBOM",
-    "не является универсальным синонимом любого SBOM",
+    "Машиночитаемый документ со сведениями о программных компонентах",
+    "по назначению сопоставим с SBOM",
+    "не любой SBOM годится как ППК",
   ]);
-  assert.ok(!composition.includes("Отечественный аналог SBOM"), "oversimplified PPK/SBOM equivalence remains");
+  for (const text of [composition, compositionHome]) {
+    assert.doesNotMatch(text, /отечественный аналог SBOM/i, "oversimplified PPK/SBOM equivalence remains");
+  }
 });
 
 check("edited sources retain basic HTML integrity", () => {

@@ -1,118 +1,175 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П33. AppSec и CodeScoring: сравнение по задаче — КАПО · Пиков</title><meta name="description" content="П33. AppSec и CodeScoring: сравнение по задаче. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-ea3b2e743d82.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п33-appsec-и-codescoring-сравнение-по-задаче">П33. AppSec и CodeScoring: сравнение по задаче</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П33. AppSec и CodeScoring: сравнение по задаче · Справочник КАПО</title>
+<meta name="description" content="Сравните, какие сведения о составе C/C++ можно получить через AppSec.Hub с подключённым инструментом и через CodeScoring. В качестве общей задачи используйте программу без полного манифеста пакетного менеджера."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-ea3b2e743d82.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П33. AppSec и CodeScoring: сравнение по задаче · Справочник КАПО"><meta property="og:description" content="Сравните, какие сведения о составе C/C++ можно получить через AppSec.Hub с подключённым инструментом и через CodeScoring. В качестве общей задачи используйте программу без полного манифеста пакетного менеджера.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-ea3b2e743d82.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html" aria-current="page"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>Сравнение и защита проекта</span></nav>
+<article data-page="ea3b2e743d82"><h1><span class="pos">П33</span> AppSec и CodeScoring: сравнение по задаче</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">На бумаге</span><span class="tag">30 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%B1%D1%83%D0%BC%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9-%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82">Бумажный вариант</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B8%D0%B7%D0%B2%D0%B5%D1%81%D1%82%D0%BD%D0%BE-%D0%B4%D0%BE-%D0%B8%D1%81%D0%BF%D1%8B%D1%82%D0%B0%D0%BD%D0%B8%D0%B9">Что известно до испытаний</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D0%BE%D1%81%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Как посчитать результат</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B4%D0%BE%D0%BF%D0%BE%D0%BB%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Дополнительные материалы</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Научиться сравнивать два класса инструментов <strong>не по маркетинговой таблице фич, а по одной конкретной боли Организации</strong> — достоверной инвентаризации C/C++ legacy-сборок без полной дисциплины пакетного менеджера. Проверяемый результат — заполненная решающая таблица, где по каждому критерию указано не «есть/нет», а <strong>тип evidence</strong> (документация / устно на демо / не подтверждено) и кто является <em>первичным источником данных</em> о составе C/C++ продукта. Зачёт — обоснованный вывод «кого берём в пилот как основного кандидата и почему», который выдержит вопрос «а это где подтверждено?».</p>
-<h2 id="команда-или-действие">Команда или действие</h2>
-<p>Это аналитическая практика без запуска инструмента (<code>tools: []</code>). «Действие» — структурированная процедура из четырёх шагов:</p>
-<ol>
-<li><strong>Сформулировать решающий вопрос одной строкой.</strong> Не «какой инструмент лучше», а «кто является первичным источником истины о составе C/C++ продукта там, где нет Conan/манифеста». Всё, что не отвечает на этот вопрос, идёт во второстепенные критерии.</li>
-<li><strong>Развести классы инструментов.</strong> ASPM/ASOC-платформа (оркестрация и корреляция результатов чужих сканеров, дашборды, дефекты, Jira) — это <strong>надстройка над данными</strong>. SCA/OSA с build-level анализом — это <strong>источник данных</strong>. Платформа-агрегатор не восстановит C/C++ компоненты, если первичный сканер их не извлёк.</li>
-<li><strong>Заполнить таблицу с колонкой evidence.</strong> По каждому критерию: что заявлено, чем подтверждено (публичная документация / устно на демо / не подтверждено), и статус по четырёхзначной шкале модуля.</li>
-<li><strong>Вынести вердикт по своей боли</strong>, а не по сумме галочек.</li>
-</ol>
-<p>Заготовка решающей таблицы (заполнять по фактическим материалам, обезличенно):</p>
-<div class="table-wrap"><table>
+<p>Сравните, какие сведения о составе C/C++ можно получить через AppSec.Hub с подключённым инструментом и через CodeScoring. В качестве общей задачи используйте программу без полного манифеста пакетного менеджера.</p>
+<p>Сравнение продуктов требует стенда с обоими средствами. Без него выполните бумажный вариант: он учит считать результат на готовых данных.</p>
+<h2 id="бумажный-вариант">Бумажный вариант</h2>
+<p>Числа и отчёты придуманы для задания и к продуктам не относятся. Единица учёта – одна библиотека в составе программы.</p>
+<div aria-label="Таблица: Бумажный вариант" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Критерий</th>
-<th>Инструмент-агрегатор (ASPM + OSA/SCA)</th>
-<th>Инструмент build-level (кандидат пилота)</th>
-<th>Тип evidence</th>
-<th>Вывод по нашей боли</th>
+<th>Эталон</th>
+<th>Отчёт 1</th>
+<th>Отчёт 2</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>C/C++ <strong>без</strong> пакетного менеджера</td>
-<td>фактически сведено к Conan; build-level не подтверждён</td>
-<td>заявлен build scan через агент/eBPF</td>
-<td>устно на демо / документация</td>
-<td>ключевое для нас</td>
+<td><code>libssl3</code> 3.0.13</td>
+<td><code>libssl3</code> 3.0.13</td>
+<td><code>libssl3</code> 3.0.13</td>
 </tr>
 <tr>
-<td>Legacy make/CMake/qmake</td>
-<td>без манифеста источник слаб</td>
-<td>подход через анализ сборки, требует пилота</td>
-<td>устно / требует пилота</td>
-<td>проверять <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a></td>
+<td><code>libc6</code> 2.39</td>
+<td><code>libc6</code> 2.39</td>
+<td><code>libc6</code> 2.39</td>
 </tr>
 <tr>
-<td>Готовые бинарники (<code>.a</code>/<code>.so</code>, stripped)</td>
-<td>не подтверждено</td>
-<td>ограничено, акцент на сборке</td>
-<td>не подтверждено / устно</td>
-<td>риск у обоих</td>
+<td><code>libdemo</code>, версия неизвестна</td>
+<td>записи нет</td>
+<td><code>libdemo</code> без версии</td>
 </tr>
 <tr>
-<td>Кто первичный источник данных</td>
-<td>надстройка над чужими сканерами</td>
-<td>сам извлекает состав из CI/CD</td>
-<td>—</td>
-<td>решающий критерий</td>
+<td><code>libwork</code> 1.0, изменённая копия</td>
+<td><code>libwork</code> 1.0</td>
+<td><code>libwork</code> 1.0</td>
 </tr>
 <tr>
-<td>SBOM CycloneDX/SPDX</td>
-<td>есть</td>
-<td>есть, импорт/экспорт + граф</td>
-<td>документация</td>
-<td>паритет</td>
-</tr>
-<tr>
-<td>Политики/блокировки</td>
-<td>сильная сторона</td>
-<td>есть в CI/CD</td>
-<td>документация</td>
-<td>паритет</td>
-</tr>
-<tr>
-<td>Единая витрина (ASPM)</td>
-<td>сильная сторона</td>
-<td>не основной акцент</td>
-<td>документация</td>
-<td>агрегатор как будущая надстройка</td>
-</tr>
-<tr>
-<td>Контроль качества/авторства (TQI)</td>
-<td>не профильно</td>
-<td>отдельный модуль</td>
-<td>документация</td>
-<td>плюс кандидата по расширенному ТЗ</td>
+<td>нет</td>
+<td><code>zlib</code> 1.2.13</td>
+<td>нет</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Самая частая ошибка сравнения
-Сравнивать по числу «закрытых» фич в таблице. Платформа-агрегатор закроет много строк — но если она живёт <strong>поверх</strong> результатов других сканеров, то по C/C++ без манифеста источник данных у неё остаётся слабым, сколько бы галочек ни стояло. Один правильно поставленный критерий («кто первичный источник истины о составе») весит больше, чем десять второстепенных совпадений.</p>
-</blockquote>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>Заполненная таблица, в которой <strong>видно расслоение evidence</strong>: часть критериев подтверждена публичной документацией, часть — только устным «да» на демо, часть — не подтверждена. Ключевой строкой должна стать «C/C++ без пакетного менеджера»: именно здесь два класса инструментов расходятся. Вывод формулируется в один абзац примерно так (ориентир, не шаблон для копирования):</p>
-<blockquote>
-<p>Основной кандидат на пилот — инструмент с build-level анализом, потому что наша боль не агрегация чужих отчётов, а первичное извлечение состава C/C++ из сборки; агрегатор-платформу оставляем как возможную будущую надстройку ASPM, но не как первичное решение, пока build-level анализ без обязательного Conan не подтверждён пилотом.</p>
-</blockquote>
-<p>Признак, что практика выполнена правильно: в выводе <strong>нет ни одного «лучше вообще»</strong> — каждое утверждение привязано к конкретной задаче и к типу подтверждения.</p>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong>Таблица «инструмент A vs инструмент B» без колонки evidence.</strong> Это сравнение маркетинга, а не задачи. Признак: все клетки — «да/нет». Лечение: добавить колонку «чем подтверждено» и пересмотреть, сколько строк держится только на устном демо.</li>
-<li><strong>Вывод звучит как «оба хороши, берём то, что зрелее».</strong> Значит, не сформулирован решающий вопрос. Лечение: вернуться к шагу 1 и свести всё к одному критерию первичного источника данных по C/C++.</li>
-<li><strong>Перепутаны классы инструментов.</strong> ASPM/агрегатор сравнивается с build-сканером по фичам платформы (дашборды, дефекты) — и «выигрывает». Признак: вывод хвалит витрину, а не данные. Лечение: явно отметить, что надстройка не решает проблему источника данных — см. <a href="doc-ed246e9adf3a.html">Критерии Go No-Go после пилота</a>.</li>
-<li><strong>Расширенные требования ТЗ выпали из таблицы.</strong> TQI (качество/авторство кода) и secrets профильны не у всех классов. Лечение: добавить строки и отметить, где это отдельный модуль, а где не основной профиль.</li>
-</ul>
+<p>Рассчитайте полноту и точность по имени. Формулы даны ниже, в разделе «Как посчитать результат». Затем укажите, что скрывают хорошие числа второго отчёта.</p>
+<details class="callout success"><summary>Разбор</summary>
+<p>Отчёт 1: найдено четыре записи, верных по имени три. Полнота 3/4, точность 3/4. Пропущена <code>libdemo</code>, лишняя запись – <code>zlib</code>.</p>
+<p>Отчёт 2: найдено четыре, верных четыре. Полнота и точность равны 4/4. Но у <code>libdemo</code> нет версии, поэтому искать для неё уязвимости по этой записи нельзя.</p>
+<p>Оба отчёта не сообщили, что <code>libwork</code> изменена. Уязвимость версии 1.0 в ней может быть уже исправлена, а сама правка могла внести новую. Поэтому строку «Отличие изменённой копии» оценивают отдельно, а рядом с долями пишут, что именно считали совпадением. Эталон из четырёх библиотек мал: один пропуск снижает полноту на 25 процентных пунктов.</p>
+</details>
+<h2 id="что-известно-до-испытаний">Что известно до испытаний</h2>
+<p>В документации AppSec.Hub описаны конвейеры и интеграция с AppSec.Track в роли SCA. Для OSA предусмотрены фильтры импорта компонентов. CodeScoring документирует отдельный режим Johnny для наблюдения сборки C/C++ через eBPF. Сопоставить результаты можно, только если в каждом варианте известен источник данных.</p>
+<p>Перед сравнением откройте <a href="doc-0ab07e3e2c2d.html">памятку совместимости Track и Hub</a>. Убедитесь, что результат сканера доходит до Hub. В руководстве Hub 2026.4 в списке средств Hub Engine отдельно указаны AppSec.Track и CodeScoring. Если оба подключены на учебном стенде, можно сопоставить их исходные отчёты с представлением каждого в одном Hub. Пропуски при импорте учитывайте отдельно от ошибок распознавания.</p>
+<p>Для тренировки на небольшом примере выполните <a href="doc-d6f01217a17f.html">П41. AppSec.Track и две версии SBOM</a> и <a href="doc-82cd788c6376.html">П42. AppSec.Hub от импорта до решения</a>. В них используется npm. По этим работам нельзя судить о поддержке анализа сборки C/C++.</p>
+<h2 id="команда-или-действие">Команда или действие</h2>
+<ol>
+<li>Зафиксируйте версии, состав модулей и доступные права. Укажите, какой компонент непосредственно обнаружил библиотеку, какой принял готовый отчёт и какой сформировал решение.</li>
+<li>Подготовьте независимый эталон из <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring: сборка с Make, CMake и qmake</a>. Системный пакет и локальная статическая библиотека в этом проекте уже есть. Для изменённого варианта сделайте копию проекта, замените в <code>demo.c</code> тело функции на <code>{ volatile int v = 7; return v; }</code> и пересоберите архив. Имя архива останется прежним, версия у обеих копий неизвестна, а хеш <code>libdemo.a</code> станет другим. Опыт показывает, отличает ли инструмент два архива без версии. Случай с одинаковой заявленной версией и другим содержимым разобран в бумажном варианте на строке <code>libwork</code>, на стенде его проверяют отдельно. Для каждой позиции сохраните свидетельство включения.</li>
+<li>Разделите общее сравнение и дополнительные режимы. В первом случае дайте обоим вариантам одинаковые доступные входы. Во втором изучите специальные режимы сборки и отметьте дополнительные права, подготовку и ручные действия.</li>
+<li>Повторите испытание с другим порядком вариантов и сопоставимым состоянием кэша. Сохраните исходные результаты отдельно от отображения в интерфейсе. Объясните влияние фильтров импорта.</li>
+<li>Для каждого расхождения определите, где исчез компонент. Возможные этапы – обнаружение, экспорт, передача, импорт или отображение. Если нужного режима нет на стенде, зафиксируйте отсутствие данных о нём.</li>
+</ol>
+<div aria-label="Таблица: Команда или действие" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>Вариант А и свидетельство</th>
+<th>Вариант Б и свидетельство</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Источник первичных данных</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Состав без пакетного менеджера</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Подтверждение статической линковки</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Отличие изменённой копии</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Точность версии и происхождение</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Потери при передаче результата</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Работа при недоступном источнике</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Права и ручные операции</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="как-посчитать-результат">Как посчитать результат</h2>
+<p>Сначала определите, что считать совпадением. Совпадение имени без установленной версии отделяйте от точного совпадения. Для заранее заданной единицы учёта полнота равна числу правильно найденных объектов, делённому на число эталонных. Точность равна числу правильно найденных, делённому на число найденных. При нулевом знаменателе показатель не определён.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Предъявить преподавателю заполненную решающую таблицу (минимум 6 критериев, обязательно строка «C/C++ без пакетного менеджера» и «кто первичный источник данных») с колонкой типа evidence по каждому пункту, и вердикт в один абзац: кто берётся основным кандидатом на пилот и какие 2–3 приёмочных риска остаются открытыми. Вывод должен опираться на задачу Организации, а не на общую зрелость продукта. Гейт — <strong>none</strong>: это решение перед пилотом, а не CI-проверка.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
+<p>Для бумажного варианта сдайте оба расчёта и объяснение. Для стенда выберите подход для указанной задачи или объясните, почему данных для выбора недостаточно. Допустим вывод о совместном применении, если показано, что один инструмент даёт недостающие данные или независимый контроль. Подкрепите решение наблюдениями и перечислите незакрытые вопросы.</p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-a69d6f30f09c.html">М12. CodeScoring и подготовка пилота</a></li>
-<li>Смежные практики: <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a> · <a href="doc-c440241de897.html">П32. CodeScoring offline architecture</a> · <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C C++</a></li>
-<li>Источники пилота: <a href="doc-ed246e9adf3a.html">Критерии Go No-Go после пилота</a> · <a href="doc-dd4ac51e3d11.html">Приемочные сценарии пилота</a> · <a href="doc-491e7f05d546.html">TQI как дополнительный контур</a></li>
-<li>Шаблоны: <a href="doc-e6347f4cd6c7.html">Матрица соответствия требованиям</a> · <a href="doc-91e9697aff8e.html">Матрица evidence для аудита</a> · <a href="doc-be65de548d56.html">Шаблон управленческой сводки готовности</a></li>
-<li>Нормативка: <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (РБПО) · <a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a> (композиционный анализ как процесс) · <a href="doc-0e548f119316.html">NIST SSDF</a> (PW.4, RV.1)</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://docs.appsec-hub.ru/2026.4/ug/security_pipelines/" rel="noopener noreferrer" target="_blank">AppSec.Hub. Конвейеры анализа</a></li>
+<li><a class="ext" href="https://docs.appsec-hub.ru/2026.4/aag/integration_with_ast_tools/" rel="noopener noreferrer" target="_blank">AppSec.Hub. Интеграции с анализаторами</a></li>
+<li><a class="ext" href="https://docs.codescoring.ru/user-guide/sca/" rel="noopener noreferrer" target="_blank">CodeScoring. Анализ компонентов</a></li>
+<li><a class="ext" href="https://docs.codescoring.ru/user-guide/agent/scan-build" rel="noopener noreferrer" target="_blank">Johnny. Анализ сборки</a></li>
+</ul>
+<h2 id="связь-с-курсом">Связь с курсом</h2>
+<ul>
+<li><a href="doc-6b445ec9e26a.html#%D0%BA%D0%B0%D0%BA-%D0%BE%D1%86%D0%B5%D0%BD%D0%B8%D1%82%D1%8C-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D1%83">Сравнение на одном образце и шкала защиты</a>.</li>
+<li><a href="doc-7fac93ee3b68.html">AppSec Solutions</a> · <a href="doc-1f5d048b2641.html">М17</a> · <a href="doc-d6f01217a17f.html">П41</a> и <a href="doc-82cd788c6376.html">П42</a> · <a href="doc-c7a9b9d0d60d.html">Расчёт метрик пилота</a>.</li>
+<li><a href="doc-cf0410c38be1.html">CodeScoring</a> · <a href="doc-a69d6f30f09c.html">М12</a> · <a href="doc-e77c8a828d52.html">П31</a> и <a href="doc-c440241de897.html">П32</a> · <a href="doc-765d7f069356.html">Матрица пилота</a>.</li>
+</ul>
+<h2 id="дополнительные-материалы">Дополнительные материалы</h2>
+<ul>
+<li><a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C/C++</a></li>
+<li><a href="doc-ed246e9adf3a.html">Как принять решение по итогам пилота</a></li>
+<li><a href="doc-dd4ac51e3d11.html">Сценарии приёмки на учебном стенде</a></li>
+<li><a href="doc-491e7f05d546.html">Как интерпретировать результаты CodeScoring.TQI</a></li>
+<li><a href="doc-e6347f4cd6c7.html">Матрица соответствия требованиям</a></li>
+<li><a href="doc-91e9697aff8e.html">Матрица свидетельств для аудита</a></li>
+<li><a href="doc-be65de548d56.html">Шаблон управленческой сводки готовности</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-9ed897f12463.html">Композиционный анализ ПО. Проект ГОСТ Р</a></li>
+<li><a href="doc-0e548f119316.html">NIST SSDF</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П33" data-done-name="Работа П33" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-c440241de897.html" rel="prev"><small>Назад</small><span>П32. CodeScoring в закрытом контуре</span></a><a class="next" href="doc-1aa79ca94146.html" rel="next"><small>Дальше</small><span>П34. Приёмка SBOM: схема и правила</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span><small>Практика</small></a></li><li><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span><small>Практика</small></a></li><li><a href="doc-a69d6f30f09c.html"><span class="no">М12</span><span>Как проверить CodeScoring на учебном проекте · карта модуля</span><small>Курс</small></a></li><li><a href="doc-ba8777c826f8.html"><span class="no">М12</span><span>План занятия. Как проверить CodeScoring на учебном проекте</span><small>Курс</small></a></li><li><a href="doc-87dae8e7f6e4.html"><span class="no">М12</span><span>Практическая работа. Как проверить CodeScoring на учебном проекте</span><small>Курс</small></a></li><li><a href="doc-1f5d048b2641.html"><span class="no">М17</span><span>AppSec.Track и AppSec.Hub · карта модуля</span><small>Курс</small></a></li><li><a href="doc-0ea556e0aadb.html"><span class="no">М17</span><span>Почему из отчёта исчезла уязвимость · конспект</span><small>Курс</small></a></li><li><a href="doc-5be2b99fb15b.html"><span class="no">М17</span><span>План занятия на 90 минут</span><small>Курс</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%B1%D1%83%D0%BC%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9-%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82">Бумажный вариант</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B8%D0%B7%D0%B2%D0%B5%D1%81%D1%82%D0%BD%D0%BE-%D0%B4%D0%BE-%D0%B8%D1%81%D0%BF%D1%8B%D1%82%D0%B0%D0%BD%D0%B8%D0%B9">Что известно до испытаний</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D0%BE%D1%81%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Как посчитать результат</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B4%D0%BE%D0%BF%D0%BE%D0%BB%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Дополнительные материалы</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

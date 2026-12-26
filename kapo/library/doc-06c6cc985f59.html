@@ -1,52 +1,82 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>unresolved libraries — КАПО · Пиков</title><meta name="description" content="unresolved libraries. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-06c6cc985f59.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>06 C C++ legacy</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Что делать с неопознанной библиотекой – C и C++ · Справочник КАПО</title>
+<meta name="description" content="Вопрос о библиотеке может остаться открытым на нескольких этапах. Сохраните конкретное наблюдение и укажите, какого подтверждения не хватает. В П31 такой перечень создаёт Johnny."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-06c6cc985f59.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Что делать с неопознанной библиотекой – C и C++ · Справочник КАПО"><meta property="og:description" content="Вопрос о библиотеке может остаться открытым на нескольких этапах. Сохраните конкретное наблюдение и укажите, какого подтверждения не хватает. В П31 такой перечень создаёт Johnny.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-06c6cc985f59.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li class="open"><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a><ul class="tree"><li><span class="grp">Сборка и её следы</span><ul><li><a href="doc-e70b62e31bd7.html"><span>Что фиксировать при компиляции и компоновке</span></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span></a></li><li><a href="doc-189e151e1830.html"><span>Какие зависимости задаёт target_link_libraries</span></a></li><li><a href="doc-78db9de19a81.html"><span>Сборка старого проекта Qt с qmake</span></a></li><li><a href="doc-66a01da76fb0.html"><span>Как читать сведения pkg-config</span></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span></a></li><li><a href="doc-56d82ed22bd5.html"><span>Кросс-компиляция и целевая среда</span></a></li><li><a href="doc-2108962f12f7.html"><span>Как проверить параметры защитной сборки ELF</span></a></li></ul></li><li><span class="grp">Пакетные менеджеры и дистрибутивы</span><ul><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span></a></li><li><a href="doc-59d2d8170564.html"><span>Как сопоставить пакет Conan с открытым проектом</span></a></li><li><a href="doc-ca5f6bcbec0e.html"><span>Что фиксируют манифест и версии vcpkg</span></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span></a></li></ul></li><li><span class="grp">Готовые файлы и линковка</span><ul><li><a href="doc-16ebed4577b9.html"><span>Как установить версию динамической библиотеки</span></a></li><li><a href="doc-ae9d449dcb2c.html"><span>Как проверить включение кода из статического архива</span></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span></a></li><li><a href="doc-7770d940686f.html"><span>Как извлечь динамические записи ELF с помощью LIEF</span></a></li><li><a href="doc-c74d93ffd65c.html"><span>Как интерпретировать символы и отладочные данные</span></a></li><li><a href="doc-44ca67214176.html"><span>Как исследовать ELF после удаления символов</span></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span></a></li></ul></li><li><span class="grp">Сторонний код внутри проекта</span><ul><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span></a></li><li><a href="doc-0ea1c075e2df.html"><span>Как проверить содержимое third_party</span></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span></a></li><li><a href="doc-fd56cb075f09.html"><span>Как учитывать ответвление открытой библиотеки</span></a></li><li><a href="doc-06c6cc985f59.html" aria-current="page"><span>Что делать с неопознанной библиотекой</span></a></li></ul></li><li><span class="grp">Идентификаторы и доказательства</span><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span></a></li><li><a href="doc-9fa864f09c7c.html"><span>Как измерить точность и полноту инвентаризации</span></a></li></ul></li><li><span class="grp">Контейнеры</span><ul><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span></a></li><li><a href="doc-23ddb7fbc5e2.html"><span>Состав сборочной стадии и итогового образа</span></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span></a></li><li><a href="doc-a2c530fc1bbc.html"><span>Как сопоставить SBOM поставщика с образом</span></a></li></ul></li><li><span class="grp">Приёмка и учёт</span><ul><li><a href="doc-8333283e22d3.html"><span>Как принять подсистему от соисполнителя</span></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span></a></li></ul></li><li><span class="grp">Смежные темы</span><ul><li><a href="doc-afe63a32f59f.html"><span>Как сопоставить результаты CERT, MISRA и SCA</span></a></li><li><a href="doc-3cefc67b2b95.html"><span>Санитайзеры в проверках C и C++</span></a></li><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span></a></li><li><a href="doc-0c004a15c812.html"><span>Лицензии кода, весов модели и данных</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=06#s06">C и C++</a><span>Сторонний код внутри проекта</span></nav>
+<article data-page="06c6cc985f59"><h1>Что делать с неопознанной библиотекой</h1><div class="facts"><a class="tag" href="index.html?section=06#s06">C и C++</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BD%D0%B0%D1%87%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%81%D0%BF%D0%B8%D1%81%D0%BE%D0%BA-%D0%B4%D0%BB%D1%8F-%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80%D0%B0">Начальный список для разбора</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Вопрос о библиотеке может остаться открытым на нескольких этапах. Сохраните конкретное наблюдение и укажите, какого подтверждения не хватает. В <a href="doc-e77c8a828d52.html">П31</a> такой перечень создаёт Johnny. Имя файла задаёт параметр <code>--unresolved-file</code>, в первом запуске это <code>unresolved-first.json</code>.</p>
+<div aria-label="Таблица" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Наблюдение</th>
+<th>Следующая проверка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>В команде есть <code>-lfoo</code></td>
+<td>По карте определите выбранный файл и включённые модули</td>
+</tr>
+<tr>
+<td>В ELF есть <code>NEEDED</code> с именем <code>libfoo.so.2</code></td>
+<td>Проверьте правила поиска и библиотеку целевой среды</td>
+</tr>
+<tr>
+<td>Файл найден, пакет неизвестен</td>
+<td>Проверьте базу владельцев и документы поставщика</td>
+</tr>
+<tr>
+<td>Пакет известен, версия спорна</td>
+<td>Сопоставьте исходную ревизию, изменения и контрольную сумму</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="начальный-список-для-разбора">Начальный список для разбора</h2>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>jq -r '.components[]? | select((.purl // "") == "") |
+  [.name, .version, ."bom-ref"] | @tsv' bom.json</code></pre></div>
+<p>Команда выбирает верхнеуровневые записи без значения PURL. Это лишь один индикатор. Компонент без PURL может иметь проверенный источник и версию, а ошибочный PURL может скрывать несовпадение. Компонент, пропущенный генератором полностью, в такой список не попадёт.</p>
+<p>Для каждого открытого вопроса зафиксируйте сборку, основание, ответственного и срок. Сверяйте перечень с картой и содержимым поставки независимо от результатов фильтра.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
 <ul>
-<li><a href="#почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</a></li>
-<li><a href="#как-это-проявляется">Как это проявляется</a></li>
-<li><a href="#слепая-зона-или-приём">Слепая зона или приём</a></li>
-<li><a href="#что-делать-на-проекте">Что делать на проекте</a></li>
-<li><a href="#связь">Связь</a></li>
+<li><a href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a> · <a href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li>
+<li><a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a> · <a href="doc-2c6bb1831ead.html">П25. Как проверить соответствие компонента записи CPE</a> · <a href="doc-68e23af83949.html">П22. Как найти пакет по динамической зависимости ELF</a></li>
+<li><a href="doc-3c212b09f984.html">BSI TR-03183-2</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+<li><a href="doc-a2c530fc1bbc.html">Как сопоставить SBOM поставщика с образом</a> · <a href="doc-dc314b2d790a.html">Что подтверждает хеш файла</a> · <a href="doc-9fa864f09c7c.html">Как измерить точность и полноту инвентаризации</a> · <a href="doc-8333283e22d3.html">Как принять подсистему от соисполнителя</a> · <a href="doc-53c0c842e715.html">Когда уместен pkg:generic</a></li>
 </ul>
-</div>
-<h1 id="unresolved-libraries">unresolved libraries</h1>
-<h2 id="почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</h2>
-<p>Unresolved libraries — это компоненты, которые сборка точно использует, но генератор фактов не смог привязать к устойчивому идентификатору: есть <code>.so</code>, который <code>ldd</code> показал, но <code>dpkg -S</code> не нашёл; есть <code>.a</code>, который слинкован, но непонятно, какой это пакет и версия; есть <code>libfoo</code>, упомянутая в <code>-l</code>, но не сопоставленная ни с одним системным пакетом. Ключевая идея темы — <strong>такой компонент нельзя ни молча выкинуть, ни молча выдать за разрешённый</strong>. Молчаливый пропуск превращает неполный SBOM в формально «зелёный», и именно в этом провале живут невидимые уязвимости.</p>
-<p>Честная обработка unresolved — это маркер зрелости процесса. SBOM, который явно говорит «вот эти N компонентов я не смог опознать», полезнее SBOM, который делает вид, что их нет: первый даёт worklist и измеримое покрытие, второй создаёт ложную уверенность.</p>
-<h2 id="как-это-проявляется">Как это проявляется</h2>
-<p>Unresolved появляется на стыке шагов: библиотека видна в одном инструменте, но проваливается на сопоставлении в другом.</p>
-<pre><code class="language-bash"># .so есть в зависимостях бинаря...
-readelf -d ./app | grep NEEDED
-#   0x0000000000000001 (NEEDED) Shared library: [libfoo.so.2]
-
-# ...но система не знает, какому пакету он принадлежит
-dpkg -S "$(ldconfig -p | awk '/libfoo\.so\.2/{print $NF; exit}')"
-#   dpkg-query: no path found matching pattern *libfoo.so.2*   ← unresolved
-
-# Статическая библиотека слинкована, но идентичность не установлена
-ar t third_party/lib/libbar.a | head     # объектники есть, версии/пакета нет
-</code></pre>
-<p>В CycloneDX это компонент с непустым <code>name</code>, но <code>purl == null</code> (или <code>pkg:generic/...</code> без версии). Подсчёт таких записей и есть метрика покрытия:</p>
-<pre><code class="language-bash">jq -r '.components[] | select(.purl == null) | .name' bom.json | sort -u   # → worklist
-jq '[.components[] | select(.purl==null)] | length' bom.json               # → число unresolved
-</code></pre>
-<h2 id="слепая-зона-или-приём">Слепая зона или приём</h2>
-<p>Слепая зона возникает не от самого наличия unresolved, а от их <strong>тихого исчезновения</strong>. Если генератор просто не добавляет то, что не смог опознать, разрыв между «слинковано» и «учтено в SBOM» не виден никому. Приём — превратить unresolved в явный, считаемый и адресуемый артефакт: отдельный список <code>unresolved.json</code>, число в метриках покрытия, пониженный confidence на записи.</p>
-<blockquote>
-<p>Приём: unresolved как первоклассный артефакт поставки
-Делайте <code>unresolved.json</code> обязательной частью поставки наравне с <code>bom.json</code> и build-логами. Тогда приёмка проверяет не только «есть ли SBOM», но и «насколько он полон». Компонент без идентификатора — это не «нет компонента», а «компонент есть, идентичность не доказана» (см. <a href="doc-a2c530fc1bbc.html">honest SBOM</a>).</p>
-</blockquote>
-<h2 id="что-делать-на-проекте">Что делать на проекте</h2>
-<ol>
-<li>Сопоставьте список линковки (<code>readelf -d</code>, <code>-l</code> из логов, входные <code>.a</code>) с тем, что реально опознано в SBOM; разница и есть unresolved.</li>
-<li>Выгрузите unresolved в отдельный <code>unresolved.json</code> с полями: имя, путь occurrences, хеш, источник (динамика/статика/каталог).</li>
-<li>По каждому пункту проведите доразметку: <code>dpkg -S</code>/<code>rpm -qf</code>, поиск по хешу, сверка с upstream-релизом (см. <a href="doc-dc314b2d790a.html">hash-based identification</a>).</li>
-<li>Считайте покрытие как (всего − unresolved) / всего и выводите его в gate качества SBOM (см. <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a>).</li>
-<li>На записи, оставшиеся без идентификатора, ставьте пониженный confidence — не выдавайте их за чистые.</li>
-<li>Передавайте worklist ответственному (для своей сборки — команде, для чужой — соисполнителю).</li>
-</ol>
-<h2 id="связь">Связь</h2>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-fa808e147d8e.html">М09. C/C++ legacy без дисциплины пакетного менеджера</a>; приёмка чужого — <a href="doc-3235e84d3a49.html">М10. Много исполнителей</a>.</li>
-<li>Практики: <a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a> (доразметка неопознанного), <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a> (покрытие как gate), <a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a>.</li>
-<li>Нормативка: <a href="doc-3c212b09f984.html">BSI TR-03183-2</a> (полнота и качество SBOM), <a href="doc-8be3c2d9de59.html">CISA Minimum Elements</a> (known unknowns), <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a>.</li>
-<li>Смежные 06: <a href="doc-a2c530fc1bbc.html">honest SBOM</a>, <a href="doc-9fa864f09c7c.html">detection accuracy</a>, <a href="doc-8333283e22d3.html">поставка от соисполнителя</a>, <a href="doc-53c0c842e715.html">PURL pkg generic fallback</a>.</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/ld/Options.html" rel="noopener noreferrer" target="_blank">GNU ld, Options</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man8/ld.so.8.html" rel="noopener noreferrer" target="_blank">Linux man-pages, ld.so(8)</a></li>
+<li><a class="ext" href="https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html" rel="noopener noreferrer" target="_blank">Debian, dpkg-query(1)</a></li>
+<li><a class="ext" href="https://cyclonedx.org/schema/bom-1.6.schema.json" rel="noopener noreferrer" target="_blank">Схема CycloneDX 1.6</a></li>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">jq, руководство</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-fd56cb075f09.html" rel="prev"><small>Назад</small><span>Как учитывать ответвление открытой библиотеки</span></a><a class="next" href="doc-18ad3858fbbc.html" rel="next"><small>Дальше</small><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span><small>Практика</small></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span><small>C и C++</small></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span><small>C и C++</small></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span><small>C и C++</small></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span><small>C и C++</small></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span><small>C и C++</small></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span><small>C и C++</small></a></li><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span><small>C и C++</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BD%D0%B0%D1%87%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%81%D0%BF%D0%B8%D1%81%D0%BE%D0%BA-%D0%B4%D0%BB%D1%8F-%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80%D0%B0">Начальный список для разбора</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

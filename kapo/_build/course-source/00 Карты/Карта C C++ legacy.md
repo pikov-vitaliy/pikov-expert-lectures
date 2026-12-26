@@ -1,49 +1,88 @@
----
-title: "Карта C C++ legacy"
-type: "moc"
-tags: [карта, c-cpp]
-updated: 2026-06-17
----
-
 # Карта C/C++ legacy
 
-- [[06 C C++ legacy/include не равен зависимости]]
-- [[06 C C++ legacy/компиляция и линковка]]
-- [[06 C C++ legacy/динамическая линковка]]
-- [[06 C C++ legacy/статическая линковка]]
-- [[06 C C++ legacy/ELF и разделы dynamic]]
-- [[06 C C++ legacy/ldd readelf objdump]]
-- [[06 C C++ legacy/LIEF как программный анализ ELF]]
-- [[06 C C++ legacy/pkg-config и файлы pc]]
-- [[06 C C++ legacy/dpkg apt metadata]]
-- [[06 C C++ legacy/Conan recipe package id graph]]
-- [[06 C C++ legacy/vcpkg manifests]]
-- [[06 C C++ legacy/CMake target_link_libraries]]
-- [[06 C C++ legacy/qmake и legacy Qt]]
-- [[06 C C++ legacy/ручные third_party каталоги]]
-- [[06 C C++ legacy/vendored source]]
-- [[06 C C++ legacy/форки open source библиотек]]
-- [[06 C C++ legacy/копипаста кода]]
-- [[06 C C++ legacy/stripped binaries]]
-- [[06 C C++ legacy/debug symbols как evidence]]
-- [[06 C C++ legacy/cross-compilation]]
-- [[06 C C++ legacy/Astra Debian RPM среды]]
-- [[06 C C++ legacy/containerized build]]
-- [[06 C C++ legacy/unresolved libraries]]
-- [[06 C C++ legacy/CPE alias для libssl3]]
-- [[06 C C++ legacy/PURL pkg generic fallback]]
-- [[06 C C++ legacy/private Conan qualifiers]]
-- [[06 C C++ legacy/version normalization]]
-- [[06 C C++ legacy/hash-based identification]]
-- [[06 C C++ legacy/detection accuracy]]
-- [[06 C C++ legacy/SBOM evidence occurrences]]
-- [[06 C C++ legacy/secure compiler flags]]
-- [[06 C C++ legacy/sanitizers in CI]]
-- [[06 C C++ legacy/CERT MISRA рядом с SCA]]
-- [[06 C C++ legacy/build logs как аудиторский артефакт]]
-- [[06 C C++ legacy/поставка от соисполнителя]]
-- [[06 C C++ legacy/container image layers]]
-- [[06 C C++ legacy/container image obfuscation]]
-- [[06 C C++ legacy/honest SBOM]]
-- [[06 C C++ legacy/AI model dependencies]]
-- [[06 C C++ legacy/dataset license]]
+Начните с модуля [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. Как восстановить состав приложения C и C++]]. Затем пройдите [[П19. C C++ make build inventory]], [[П22. ELF dynamic dependencies]] и [[П23. Статическая линковка как слепая зона]].
+
+Если читаете только справочные статьи, возьмите четыре по порядку: [[06 C C++ legacy/компиляция и линковка|компиляция и компоновка]], [[06 C C++ legacy/динамическая линковка|динамическая библиотека]], [[06 C C++ legacy/статическая линковка|статический архив]], [[06 C C++ legacy/build logs как аудиторский артефакт|журналы сборки]]. Остальные открывайте по вопросу.
+
+## Сборка и её следы
+
+Что запускалось при сборке и какие параметры задавал проект.
+
+- [[06 C C++ legacy/компиляция и линковка|Компиляция и компоновка]]
+- [[06 C C++ legacy/build logs как аудиторский артефакт|Журналы сборки как свидетельство для аудита]]
+- [[06 C C++ legacy/CMake target_link_libraries|Зависимости цели CMake]]
+- [[06 C C++ legacy/qmake и legacy Qt|Сборка старого проекта Qt с qmake]]
+- [[06 C C++ legacy/pkg-config и файлы pc|Сведения из файлов pkg-config]]
+- [[06 C C++ legacy/include не равен зависимости|Что можно установить по #include]]
+- [[06 C C++ legacy/cross-compilation|Кросс-компиляция и целевая среда]]
+- [[06 C C++ legacy/secure compiler flags|Параметры защитной сборки ELF]]
+
+## Пакетные менеджеры и дистрибутивы
+
+Имя, версия и вариант пакета, если их хранит менеджер или база дистрибутива.
+
+- [[06 C C++ legacy/Conan recipe package id graph|Граф зависимостей Conan 2]]
+- [[06 C C++ legacy/private Conan qualifiers|Закрытая сборка пакета Conan и открытый проект]]
+- [[06 C C++ legacy/vcpkg manifests|Манифест и версии vcpkg]]
+- [[06 C C++ legacy/Astra Debian RPM среды|Пакет по пути библиотеки в DEB- и RPM-средах]]
+- [[06 C C++ legacy/dpkg apt metadata|Пакет Debian и сведения о его лицензии]]
+- [[06 C C++ legacy/version normalization|Сравнение версий Debian и RPM]]
+
+## Готовые файлы и линковка
+
+Что видно в исполняемом файле, когда исходников или журнала сборки нет.
+
+- [[06 C C++ legacy/динамическая линковка|Версия динамической библиотеки]]
+- [[06 C C++ legacy/статическая линковка|Код из статического архива]]
+- [[06 C C++ legacy/ELF и разделы dynamic|Динамические записи ELF и поиск библиотек]]
+- [[06 C C++ legacy/ldd readelf objdump|Когда применять readelf, objdump и ldd]]
+- [[06 C C++ legacy/LIEF как программный анализ ELF|Разбор ELF на Python с помощью LIEF]]
+- [[06 C C++ legacy/debug symbols как evidence|Символы и отладочные данные]]
+- [[06 C C++ legacy/stripped binaries|ELF после удаления символов]]
+- [[06 C C++ legacy/hash-based identification|Что подтверждает хеш файла]]
+
+## Сторонний код внутри проекта
+
+Библиотека лежит в дереве проекта или скопирована по частям.
+
+- [[06 C C++ legacy/vendored source|Сторонние исходники в дереве проекта]]
+- [[06 C C++ legacy/ручные third_party каталоги|Содержимое каталога third_party]]
+- [[06 C C++ legacy/копипаста кода|Заимствованный фрагмент кода]]
+- [[06 C C++ legacy/форки open source библиотек|Ответвление открытой библиотеки]]
+- [[06 C C++ legacy/unresolved libraries|Неопознанная библиотека]]
+
+## Идентификаторы и доказательства
+
+Как записать компонент в SBOM и чем подтвердить запись.
+
+- [[06 C C++ legacy/CPE alias для libssl3|libssl.so.3, пакет и запись CPE]]
+- [[06 C C++ legacy/PURL pkg generic fallback|Когда уместен pkg:generic]]
+- [[06 C C++ legacy/SBOM evidence occurrences|Где обнаружен компонент и как установлена версия]]
+- [[06 C C++ legacy/detection accuracy|Точность и полнота инвентаризации]]
+
+## Контейнеры
+
+Слои, сборочные стадии и образ без пакетной базы.
+
+- [[06 C C++ legacy/container image layers|Слои образа и итоговая файловая система]]
+- [[06 C C++ legacy/containerized build|Состав сборочной стадии и итогового образа]]
+- [[06 C C++ legacy/container image obfuscation|Образ с неполными метаданными]]
+- [[06 C C++ legacy/honest SBOM|Сверка SBOM поставщика с образом]]
+
+## Приёмка и учёт
+
+Что запросить у соисполнителя и где хранить результат.
+
+- [[06 C C++ legacy/поставка от соисполнителя|Приёмка подсистемы от соисполнителя]]
+- [[06 C C++ legacy/Где хранить факты о сборке и решения о выпуске|Где хранить факты о сборке и решения о выпуске]]
+
+## Смежные темы
+
+Проверки кода рядом с SCA, модели ИИ и данные.
+
+- [[06 C C++ legacy/CERT MISRA рядом с SCA|Правила CERT и MISRA рядом с SCA]]
+- [[06 C C++ legacy/sanitizers in CI|Санитайзеры в проверках C и C++]]
+- [[06 C C++ legacy/AI model dependencies|Зависимости моделей ИИ]]
+- [[06 C C++ legacy/dataset license|Лицензии кода, весов модели и данных]]
+
+[[README|В начало]] · [[Навигатор курса SCA OSA|Все разделы]]

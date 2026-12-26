@@ -1,52 +1,49 @@
 ---
-title: "CMake target_link_libraries"
+title: "Какие зависимости задаёт target_link_libraries"
 type: "cpp-handbook"
 tags: [c-cpp, legacy, справочник, cmake, сборка]
 status: ready
-updated: 2026-06-17
+updated: 2026-12-26
 ---
 
-# CMake target_link_libraries
+# Какие зависимости задаёт target_link_libraries
 
-## Почему это важно для SCA/OSA
-`target_link_libraries` — это место, где в CMake-проекте фиксируется факт линковки, но почти никогда не фиксируется версия и источник библиотеки. Команда `target_link_libraries(app PRIVATE ssl crypto z)` говорит линковщику «подключи `-lssl -lcrypto -lz`», а откуда возьмутся эти `.so` — решает уже поисковый путь линковщика на конкретной сборочной машине. Для SCA это значит, что текст `CMakeLists.txt` сам по себе не отвечает на главный вопрос композиционного анализа: какая именно версия OpenSSL и zlib попала в артефакт. Имя в `target_link_libraries` — это evidence-«identity по имени», но не координата компонента.
+CMake принимает имена целей, абсолютные пути, простые имена библиотек и другие допустимые элементы. Если `ssl` не обозначает цель, на обычной платформе GNU/Linux оно может превратиться в `-lssl`. Конкретный файл зависит от окружения и параметров компоновки.
 
-Вторая причина — ключевые слова видимости `PRIVATE` / `PUBLIC` / `INTERFACE`. Они управляют тем, протекает ли зависимость дальше по графу к потребителям таргета. Неверно поставленная видимость либо прячет реальную транзитивную зависимость от анализа, либо, наоборот, раздувает граф фантомными связями, которых нет в бинаре.
+## Найденные библиотеки
 
-## Как это проявляется
-Сравните две формы записи — для SCA это разные миры:
+Фрагмент для проекта с уже созданной целью `app`. У OpenSSL и zlib разные модули поиска.
 
-| Запись | Что несёт | Видно ли версию |
-|--------|-----------|------------------|
-| `target_link_libraries(app PRIVATE ssl z)` | сырые флаги `-lssl -lz`, резолв по `find_library`/пути линковщика | нет |
-| `target_link_libraries(app PRIVATE OpenSSL::SSL ZLIB::ZLIB)` | imported targets от `find_package(OpenSSL)` | косвенно, через `OpenSSL_VERSION` |
+```cmake
+find_package(OpenSSL REQUIRED COMPONENTS SSL)
+find_package(ZLIB REQUIRED)
+target_link_libraries(app PRIVATE OpenSSL::SSL ZLIB::ZLIB)
+```
 
-Стандартный приём «снять граф CMake» вскрывает ровно ту самую слепую зону:
+`PRIVATE` задаёт связь для самой цели, `PUBLIC` также передаёт требования потребителям, `INTERFACE` относится к интерфейсу для потребителей. У статических библиотек даже закрытая зависимость может понадобиться при окончательной компоновке. Эти слова не определяют способ распространения кода и лицензию.
 
-> [!example] Граф CMake показывает таргеты, а не `.so`
-> ```bash
-> cmake -S . -B build
-> cmake --build build --target app -- VERBOSE=1   # увидеть реальную команду линковки
-> cmake --graphviz=deps.dot build                  # граф CMake-таргетов
-> ```
-> `deps.dot` нарисует связи между CMake-таргетами (`app -> OpenSSL::SSL`), но он не знает, что `OpenSSL::SSL` на этой машине разрешился в `/usr/lib/x86_64-linux-gnu/libssl.so.3` из пакета `libssl3`. Эту последнюю связь даёт только `ldd build/app` плюс `dpkg -S`, а не граф CMake.
+## Сверка с результатом
 
-## Слепая зона или приём
-Граф CMake обрывается на границе imported target. Если зависимость подключена «сырым» именем (`ssl`, `z`), CMake вообще не считает её узлом графа — это просто строка флагов, которую увидит только разбор команды линковки (`VERBOSE=1`) или `ldd` готового бинаря. Поэтому опираться на `cmake --graphviz` как на источник состава нельзя: он отражает намерение разработчика, а не разрешённые версии.
+```bash
+cmake -S . -B build --graphviz=deps.dot
+cmake --build build --target app --verbose
+```
 
-> [!tip] Перехват вызовов компилятора надёжнее графа
-> Сгенерируйте `compile_commands.json` (`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`) и снимите реальные команды сборки через build-scan-обёртку. Так фиксируются фактические `-l`, `-L`, `-I` и абсолютные пути к `.a`/`.so`, а не декларации из `CMakeLists.txt`.
+Сопоставьте граф целей, выбранную конфигурацию, значения импортированных целей и журнал компоновки. Затем проверьте карту компоновки и динамический раздел полученного ELF. Запишите отдельно, какой файл использовали при сборке и какой предоставляется в целевой среде.
 
-## Что делать на проекте
-1. Соберите проект с `VERBOSE=1` и сохраните команду линковки таргета — это первичное evidence по линковке.
-2. Включите `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, заберите `compile_commands.json` как артефакт сборки.
-3. Снимите `cmake --graphviz=deps.dot` — но трактуйте его как карту намерений, а не как состав.
-4. Для каждого imported target (`Foo::Bar`) найдите, из какого `find_package`/`.cmake`-модуля он пришёл и какую версию подтянул (`message(STATUS "${OPENSSL_VERSION}")`).
-5. Прогоните `ldd` по готовому артефакту и смаппьте `.so` на DEB/RPM-пакеты — это закрывает разрыв между CMake-таргетом и реальной библиотекой.
-6. Отдельно отметьте «сырые» имена в `target_link_libraries` (без `::`) — по ним версия не доказана, запись идёт в worklist доразметки.
+## Связанные материалы
 
-## Связь
-- Модуль: [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. C/C++ legacy]]
-- Практики: [[П20. CMake dependency graph]] · [[П19. C C++ make build inventory]] · [[П31. Пилот CodeScoring make CMake qmake]]
-- Нормативка: [[05 Нормативка/ГОСТ Р 56939-2024]] · [[05 Нормативка/BSI TR-03183-2 v2.1.0]] · [[05 Нормативка/NIST SP 800-218 SSDF]]
-- Смежные заметки: [[06 C C++ legacy/компиляция и линковка|компиляция и линковка]] · [[06 C C++ legacy/динамическая линковка|динамическая линковка]] · [[06 C C++ legacy/ldd readelf objdump|ldd/readelf/objdump]] · [[06 C C++ legacy/Conan recipe package id graph|Conan package id graph]]
+- Установка и короткая проверка: [[04 Инструменты/CMake|CMake]]
+- [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. Как восстановить состав приложения C и C++]]
+- [[03 Практикум/П20. CMake dependency graph|П20. Что показывает граф CMake]] · [[03 Практикум/П19. C C++ make build inventory|П19. От заголовка до библиотеки в GNU make]] · [[03 Практикум/П31. Пилот CodeScoring make CMake qmake|П31. Пилот CodeScoring: сборка с Make, CMake и qmake]]
+- [[05 Нормативка/ГОСТ Р 56939-2024|ГОСТ Р 56939-2024]] · [[05 Нормативка/BSI TR-03183-2 v2.1.0|BSI TR-03183-2 v2.1.0]] · [[05 Нормативка/NIST SP 800-218 SSDF|NIST SP 800-218 SSDF]]
+- [[06 C C++ legacy/компиляция и линковка|Что фиксировать при компиляции и компоновке]] · [[06 C C++ legacy/динамическая линковка|Как установить версию динамической библиотеки]] · [[06 C C++ legacy/ldd readelf objdump|Когда применять readelf, objdump и ldd]] · [[06 C C++ legacy/Conan recipe package id graph|Как читать граф Conan 2]]
+
+## Источники
+
+- [CMake, target_link_libraries](https://cmake.org/cmake/help/latest/command/target_link_libraries.html)
+- [CMake, FindOpenSSL](https://cmake.org/cmake/help/latest/module/FindOpenSSL.html)
+- [CMake, FindZLIB](https://cmake.org/cmake/help/latest/module/FindZLIB.html)
+- [CMake, интерфейс командной строки](https://cmake.org/cmake/help/latest/manual/cmake.1.html)
+- [CMake, CMAKE_EXPORT_COMPILE_COMMANDS](https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html)
+- [GNU ld, Options](https://sourceware.org/binutils/docs/ld/Options.html)

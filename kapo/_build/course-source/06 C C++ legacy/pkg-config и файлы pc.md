@@ -1,62 +1,45 @@
 ---
-title: "pkg-config и файлы pc"
+title: "Как читать сведения pkg-config"
 type: "cpp-handbook"
 tags: [c-cpp, legacy, справочник, pkg-config, сборка]
 status: ready
-updated: 2026-06-17
+updated: 2026-12-26
 ---
 
-# pkg-config и файлы pc
+# Как читать сведения pkg-config
 
-## Почему это важно для SCA/OSA
-`pkg-config` и его `.pc`-файлы — это слой, через который Autotools-, Meson- и многие CMake-проекты узнают, как линковаться с библиотекой. `.pc`-файл — текстовый, читаемый и содержит ровно те поля, которых не хватает SCA: `Version:`, `Requires:`, `Libs:`, `Cflags:`. Для аудитора это не слепая зона, а наоборот — готовый источник evidence: по `Version:` и `Requires:` можно восстановить и версию компонента, и его прямые зависимости, не разбирая бинарь.
+Файл `.pc` сообщает параметры, с которыми потребитель может использовать библиотеку. Это данные о модуле в выбранном окружении. Для вывода о конкретной сборке нужны также команды компилятора и компоновщика.
 
-Но есть две тонкости. Поле `Version:` проставляет упаковщик дистрибутива вручную, и оно не обязано совпадать с реальной версией кода библиотеки (особенно у форков и пропатченных пакетов). И `.pc` различает `Requires:` и `Requires.private:` — второе нужно только при статической линковке, и его легко пропустить.
+## Пример для libssl
 
-## Как это проявляется
-Типичный `.pc`-файл — это структурированное evidence:
+При наличии соответствующего модуля сравните два набора параметров.
 
-```ini
-# /usr/lib/x86_64-linux-gnu/pkgconfig/libssl.pc
-Name: OpenSSL-libssl
-Version: 3.0.13
-Requires.private: libcrypto
-Libs: -L${libdir} -lssl
-Cflags: -I${includedir}
+```bash
+pkg-config --modversion libssl
+pkg-config --variable=pcfiledir libssl
+pkg-config --print-requires libssl
+pkg-config --print-requires-private libssl
+pkg-config --cflags --libs libssl
+pkg-config --static --libs libssl
 ```
 
-> [!example] Как достать поля программно
-> ```bash
-> pkg-config --modversion libssl        # 3.0.13  — версия из .pc
-> pkg-config --print-requires libssl    # прямые Requires
-> pkg-config --print-requires-private --static libssl   # Requires.private (для .a)
-> pkg-config --variable=pcfiledir libssl
-> ```
-> `PKG_CONFIG_PATH` управляет тем, какой `.pc` найдётся первым, — на сборочной машине это может быть не системный, а вендоренный `.pc` из `third_party/`.
+`Version` относится к выбранному описанию модуля. `Requires` перечисляет требуемые модули, а `Requires.private` и `Libs.private` могут добавлять зависимости и параметры для статической компоновки. Запрос `--static` изменяет вывод pkg-config и сам по себе не переключает компоновщик в статический режим.
 
-| Поле `.pc` | Что даёт SCA | Подвох |
-|------------|--------------|--------|
-| `Version:` | версия компонента | проставлена упаковщиком, может не совпадать с кодом |
-| `Requires:` | прямые зависимости (динамика и статика) | — |
-| `Requires.private:` | зависимости только для статической линковки | теряется без `--static` |
-| `Libs.private:` | флаги линковки для статики | то же |
+## Как исключить ошибку окружения
 
-## Слепая зона или приём
-Здесь скорее приём, чем слепая зона: `.pc` — это harvestable-источник, который часто игнорируют. Но есть и риск — `Version:` из `.pc` нельзя принимать на веру для пропатченных и форкнутых пакетов: упаковщик мог оставить апстрим-версию, добавив свои патчи. И `Requires.private:` без флага `--static` не виден, а именно он закрывает транзитивные зависимости статически слинкованного кода.
+Зафиксируйте путь к прочитанному `.pc`, значения `PKG_CONFIG_PATH` и `PKG_CONFIG_LIBDIR` и настройки целевой платформы. Если два каталога содержат разные описания одного модуля, повторите запрос с окружением действительной сборки. Версию библиотеки подтвердите по файлу и происхождению пакета.
 
-> [!tip] Снимайте Requires вместе с Requires.private
-> Всегда запрашивайте и публичные, и приватные зависимости (`--static`). Версию из `.pc` сверяйте с реальным источником (changelog пакета, `dpkg -s`), особенно если библиотека пришла из вендоренного каталога, а не из дистрибутива.
+## Связанные материалы
 
-## Что делать на проекте
-1. Найдите все `.pc`-файлы в путях `PKG_CONFIG_PATH` и в дереве сборки; вендоренные `.pc` из `third_party/` отметьте отдельно.
-2. Соберите по каждому `Version:`, `Requires:`, `Requires.private:` — это evidence по версии и прямым зависимостям.
-3. Запросы делайте с `--static`, иначе потеряете `Requires.private` статической линковки.
-4. Сверьте `Version:` с реальной версией кода для форков/пропатченных пакетов; расхождение — повод понизить confidence.
-5. Смаппьте имена из `.pc` на пакеты дистрибутива (`dpkg -S`/`rpm -qf` по пути `.pc`-файла).
-6. Поля `.pc` используйте как дополнение к `ldd`/`readelf`, а не вместо них: `.pc` отражает намерение сборки, бинарь — результат.
+- Установка и короткая проверка: [[04 Инструменты/pkg-config|pkg-config]]
+- [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. Как восстановить состав приложения C и C++]]
+- [[03 Практикум/П19. C C++ make build inventory|П19. От заголовка до библиотеки в GNU make]] · [[03 Практикум/П22. ELF dynamic dependencies|П22. Как найти пакет по динамической зависимости ELF]] · [[03 Практикум/П20. CMake dependency graph|П20. Что показывает граф CMake]]
+- [[05 Нормативка/ГОСТ Р 56939-2024|ГОСТ Р 56939-2024]] · [[05 Нормативка/BSI TR-03183-2 v2.1.0|BSI TR-03183-2 v2.1.0]] · [[05 Нормативка/NIST SP 800-218 SSDF|NIST SP 800-218 SSDF]]
+- [[06 C C++ legacy/ldd readelf objdump|Когда применять readelf, objdump и ldd]] · [[06 C C++ legacy/dpkg apt metadata|Как проверить пакет Debian и его лицензионные сведения]] · [[06 C C++ legacy/статическая линковка|Как проверить включение кода из статического архива]] · [[06 C C++ legacy/ручные third_party каталоги|Как проверить содержимое third_party]]
 
-## Связь
-- Модуль: [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. C/C++ legacy]]
-- Практики: [[П19. C C++ make build inventory]] · [[П22. ELF dynamic dependencies]] · [[П20. CMake dependency graph]]
-- Нормативка: [[05 Нормативка/ГОСТ Р 56939-2024]] · [[05 Нормативка/BSI TR-03183-2 v2.1.0]] · [[05 Нормативка/NIST SP 800-218 SSDF]]
-- Смежные заметки: [[06 C C++ legacy/ldd readelf objdump|ldd/readelf/objdump]] · [[06 C C++ legacy/dpkg apt metadata|dpkg/apt metadata]] · [[06 C C++ legacy/статическая линковка|статическая линковка]] · [[06 C C++ legacy/ручные third_party каталоги|ручные third_party каталоги]]
+## Источники
+
+- [Debian, pkg-config(1)](https://manpages.debian.org/bookworm/pkgconf/pkg-config.1.en.html)
+- [freedesktop.org, pkg-config](https://wiki.freedesktop.org/Software/pkg-config/)
+- [GCC, Directory Options](https://gcc.gnu.org/onlinedocs/gcc/Directory-Options.html)
+- [GNU ld, Options](https://sourceware.org/binutils/docs/ld/Options.html)
