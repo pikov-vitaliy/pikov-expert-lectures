@@ -43,6 +43,8 @@ function link(href, label) {
     const download = /\.(zip|md)$/.test(local) ? ' download' : '';
     return `<a href="${escapeHtml(local)}"${download}>${label}</a>`;
   }
+  // Адрес учебного стенда открывается только у того, кто его запустил: на сайте это текст, а не ссылка.
+  if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?=[:/]|$)/.test(href)) return `<code>${escapeHtml(href)}</code>`;
   return `<a href="${escapeHtml(href)}" rel="noreferrer">${label}</a>`;
 }
 
