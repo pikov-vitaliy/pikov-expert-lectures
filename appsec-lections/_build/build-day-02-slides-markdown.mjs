@@ -39,7 +39,6 @@ const lines = [
   '# День 2 — веб-слайды: AppSec, SSDLC и ИИ',
   '',
   '**Всего:** ' + slideCount + ' HTML-слайдов.',
-  '**Статус:** самостоятельная редакторская веб-версия для чтения, показа, поиска и копирования; исходные изображения слайдов и личный сертификат участника в неё не входят.',
   '',
   '> Важно: SSRF — A10:2021 (Server-Side Request Forgery). В OWASP Top 10:2025 A10 посвящена некорректной обработке исключительных ситуаций. Историческая лабораторная тема и актуальная таксономия в этой колоде явно разделены.',
   ''
@@ -61,18 +60,20 @@ for (const block of deck.blocks) {
       '**Слушателю.** ' + note.student,
       '',
       '**Преподавателю.** ' + note.teacher,
-      '',
-      '**Основание.** ' + slide.source,
       ''
     );
   }
 }
 
-lines.push(
-  '## Границы публикации',
-  '',
-  'Публикуется только авторская текстовая веб-редакция. Рабочие транскрипты, документы подгрупп, изображения слайдов, личный сертификат участника и файловые метаданные не входят в этот Markdown-файл и в публичные ZIP-пакеты.'
-);
-
-fs.writeFileSync(outputFile, lines.join('\n') + '\n', 'utf8');
-console.log('Сформирован ' + path.relative(root, outputFile) + ': ' + slideCount + ' HTML-слайдов, заметки перенесены.');
+const text = lines.join('\n').trimEnd() + '\n';
+if (process.argv.includes('--check')) {
+  if (fs.readFileSync(outputFile, 'utf8').replace(/\r\n/g, '\n') !== text) {
+    console.error(outputFile + ' устарел. Соберите заново: node _build/build-day-02-slides-markdown.mjs');
+    process.exit(1);
+  }
+  console.log('Совпадает с колодой: ' + slideCount + ' слайдов');
+} else {
+  fs.writeFileSync(outputFile + '.tmp', text, 'utf8');
+  fs.renameSync(outputFile + '.tmp', outputFile);
+  console.log('Сформирован ' + path.relative(root, outputFile) + ': ' + slideCount + ' HTML-слайдов, заметки перенесены.');
+}

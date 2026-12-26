@@ -1,8 +1,8 @@
 # Контрольные суммы SHA-256 — материалы первого дня
 
-> Значения относятся к ZIP-пакетам, собранным из опубликованного набора. Все текстовые материалы внутри архива стенограммы и пересказов представлены в Markdown.
+> Суммы относятся к двум архивам дня 1. Все тексты внутри архивов – в формате Markdown.
 
 ```text
-DDF85B20CA59CBC1A517F581E500D6D2502385728F186075BBCE6C7197E5F817  day-01-edited-transcript-and-summaries.zip  58934 bytes
-6449B40D1FB57DEFB0E5BFD9B63F2EA3A77A27C3A86139026465B5B9AD6C6694  day-01-canonical-safe-package.zip  106355 bytes
+1A65DC68342580B74289F46130FF317B489D639AD80B401A2E8CCBDD8E3323CB  day-01-edited-transcript-and-summaries.zip  47385 bytes
+81F706924D94C659110D2B03E4D6322D2C120A4E137EA6DDF96AF1499A193B6F  day-01-canonical-safe-package.zip  99174 bytes
 ```

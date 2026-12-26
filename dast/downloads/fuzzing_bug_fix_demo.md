@@ -93,24 +93,43 @@ size_t copy_size = std::min<size_t>({
 
 ## 5. Как фаззер показывает проблему
 
+Команды ниже выполняйте в папке проекта из методички [AFL++](https://dast.pikov.expert/practice/aflpp_fuzzing_windows10_student.html): в ней должны быть `src/main.cpp`, `in/` и `build/`. Нужен исходный вариант `src/main.cpp` с ошибкой.
+
+Если вы его уже исправили, не заменяйте свой файл, а распакуйте архив ещё раз в отдельную папку. Архив должен лежать в `~/fuzzing-lab`; если его там нет, скопируйте его, как в разделе 4 той же методички.
+
+```bash
+mkdir -p ~/fuzzing-lab/bug-demo
+cd ~/fuzzing-lab/bug-demo
+unzip -n ../my-first-python-project-v02.zip
+cd my-first-python-project
+mkdir -p build
+```
+
 Сборка с AFL++ и AddressSanitizer:
 
 ```bash
 AFL_USE_ASAN=1 afl-clang-fast++ -g -O1 src/main.cpp -o build/demo_afl_asan
 ```
 
-Запуск фаззера:
+Запуск фаззера, каталог результатов – в переменной `OUT`:
 
 ```bash
+OUT=out_afl_asan_demo
 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 AFL_SKIP_CPUFREQ=1 \
-afl-fuzz -i in -o out_afl_asan_demo -- build/demo_afl_asan @@
+afl-fuzz -i in -o "$OUT" -- build/demo_afl_asan @@
 ```
+
+Когда в поле `saved crashes` появится 1 или больше, нажмите `Ctrl+C`. Если AFL++ пишет `Output directory cleanup failed`, в каталоге лежат образцы из прежней версии архива: в первой строке команды замените `OUT=out_afl_asan_demo` на `OUT=out_my` и повторите запуск.
 
 Воспроизведение найденного падения:
 
 ```bash
-build/demo_afl_asan out_afl_asan_demo/default/crashes/id*
+CRASH=$(ls "$OUT"/default/crashes/id:* | head -n 1)
+echo "Файл: $CRASH"
+[ -f "$CRASH" ] && build/demo_afl_asan "$CRASH"
 ```
+
+Программа принимает только один файл, поэтому команда берёт первый. Если после слова «Файл:» пусто, падений в этом каталоге нет.
 
 Типичный результат:
 

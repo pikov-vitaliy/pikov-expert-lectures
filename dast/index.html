@@ -3,16 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Тема до отрисовки: 20:00–07:00 тёмная, днём светлая; ручной выбор действует до ближайшей смены дня и ночи.
+  (function () {
+    var n = new Date(), b = new Date(n), h = n.getHours(), theme = (h >= 20 || h < 7) ? 'dark' : 'light';
+    if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0);
+    try {
+      var s = JSON.parse(localStorage.getItem('theme') || 'null');
+      if (s && s.until > Date.now() && s.until <= b.getTime() && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
 <title>Технологии динамического анализа ПО — проект национального стандарта (ТК 362)</title>
-<meta name="description" content="Разбор проекта национального стандарта ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа. Общие требования»: область применения, три уровня тестирования, восемь технологий динамического анализа, требования к инструментам и специалистам.">
+<meta name="description" content="Разбор проекта национального стандарта ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа программного обеспечения. Общие требования»: область применения, три уровня тестирования, восемь технологий динамического анализа, требования к инструментам и специалистам.">
 <style>
 :root{
-  --bg:#f5f7fb; --card:#ffffff; --ink:#0f1e2e; --ink2:#4a5c70; --ink3:#7286a0;
+  --bg:#f5f7fb; --card:#ffffff; --ink:#0f1e2e; --ink2:#4a5c70; --ink3:#5b6b80;
   --line:#dde6f0; --line2:#eaf0f7;
   --brand:#0f2f52; --brand2:#1b4f86; --accent:#2f80ed; --accent-soft:#eaf2fe;
   --warn:#b45309; --warn-soft:#fff7ed; --ok:#15803d; --ok-soft:#f0fdf4;
   --bad:#b42318; --bad-soft:#fef3f2; --radius:14px;
   --shadow:0 1px 2px rgba(15,47,82,.06), 0 8px 24px rgba(15,47,82,.06);
+  --topbar:rgba(255,255,255,.92); --code-bg:#eef3f9; --pre-bg:#0f2f52; --pre-ink:#e8f1fb;
+  --head-bg:#eef4fb; --row-alt:#fafcfe; --panel:#fdfefe; --accent-line:#bcd6f5;
+  --num-bg:#1b4f86; --num-ink:#ffffff; --tag-bg:#f4f8fd; --tag-lvl-line:#cfe0f3; --tag-proc-line:#cdecd9;
+}
+/* Тёмная палитра – та же, что на sast.pikov.expert. Только для экрана: печать всегда светлая. */
+@media screen{
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0b1120; --card:#111827; --ink:#f9fafb; --ink2:#cbd5e1; --ink3:#94a3b8;
+    --line:#374151; --line2:#1f2937;
+    --brand:#dbeafe; --brand2:#93c5fd; --accent:#60a5fa; --accent-soft:#1a2940;
+    --warn:#fbbf24; --warn-soft:#2d2c27; --ok:#34d399; --ok-soft:#152e35;
+    --bad:#f87171; --bad-soft:#2d2330; --shadow:0 1px 2px rgba(0,0,0,.4);
+    --topbar:rgba(11,17,32,.94); --code-bg:#1f2937; --pre-bg:#0f172a; --pre-ink:#e2e8f0;
+    --head-bg:#1f2937; --row-alt:#0f172a; --panel:#0f172a; --accent-line:#3b5b85;
+    --num-bg:#1d4ed8; --num-ink:#ffffff; --tag-bg:#1f2937; --tag-lvl-line:#3b5b85; --tag-proc-line:#1f5a50;
+  }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth; scroll-padding-top:76px}
@@ -27,7 +56,7 @@ a:hover{color:var(--accent)}
 
 /* ---------- верхняя панель ---------- */
 .topbar{
-  position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92);
+  position:sticky; top:0; z-index:50; background:var(--topbar);
   backdrop-filter:saturate(180%) blur(10px); border-bottom:1px solid var(--line);
 }
 .topbar .wrap{display:flex; align-items:center; gap:14px; height:60px}
@@ -83,7 +112,7 @@ section{padding:44px 0 8px; border-top:1px solid var(--line)}
 section:first-of-type{border-top:0}
 h2{font-size:27px; line-height:1.25; margin:0 0 6px; color:var(--brand); letter-spacing:-.3px; display:flex; align-items:baseline; gap:12px}
 h2 .num{
-  flex:0 0 auto; font-size:14px; font-weight:700; color:#fff; background:var(--brand2);
+  flex:0 0 auto; font-size:14px; font-weight:700; color:var(--num-ink); background:var(--num-bg);
   border-radius:8px; padding:3px 9px; letter-spacing:.02em;
 }
 h3{font-size:19px; margin:26px 0 8px; color:var(--brand)}
@@ -94,11 +123,11 @@ ul,ol{margin:9px 0 9px 22px; padding:0}
 li{margin:5px 0}
 code, .mono{
   font-family:"Cascadia Mono",Consolas,"Liberation Mono",monospace; font-size:.92em;
-  background:#eef3f9; border:1px solid var(--line); border-radius:6px; padding:1px 5px;
+  background:var(--code-bg); border:1px solid var(--line); border-radius:6px; padding:1px 5px;
 }
 pre{
   font-family:"Cascadia Mono",Consolas,"Liberation Mono",monospace; font-size:13.5px;
-  background:#0f2f52; color:#e8f1fb; border-radius:12px; padding:14px 16px; overflow:auto;
+  background:var(--pre-bg); color:var(--pre-ink); border-radius:12px; padding:14px 16px; overflow:auto;
   line-height:1.5;
 }
 pre code{background:none;border:0;padding:0;color:inherit}
@@ -117,8 +146,8 @@ pre code{background:none;border:0;padding:0;color:inherit}
 
 table{width:100%; border-collapse:collapse; margin:12px 0; background:var(--card); font-size:14.8px}
 th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
-th{background:#eef4fb; color:var(--brand); font-weight:600}
-tbody tr:nth-child(even) td{background:#fafcfe}
+th{background:var(--head-bg); color:var(--brand); font-weight:600}
+tbody tr:nth-child(even) td{background:var(--row-alt)}
 .tbl-wrap{overflow-x:auto; border-radius:12px}
 
 .callout{border-radius:12px; padding:13px 16px; margin:14px 0; border:1px solid var(--line); border-left-width:5px; background:var(--card)}
@@ -136,12 +165,14 @@ tbody tr:nth-child(even) td{background:#fafcfe}
 .tech .h b{font-size:17px; color:var(--brand)}
 .tech .cl{font-size:12.5px; color:var(--ink3); font-family:"Cascadia Mono",Consolas,monospace}
 .tech p{margin:2px 0; font-size:14.8px; color:var(--ink2)}
-.tag{display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:#f4f8fd; color:var(--ink2)}
-.tag.lvl{background:#eef4fb; color:var(--brand2); border-color:#cfe0f3}
-.tag.proc{background:#f2fbf5; color:var(--ok); border-color:#cdecd9}
+.tag{display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:var(--tag-bg); color:var(--ink2)}
+.tag.lvl{background:var(--head-bg); color:var(--brand2); border-color:var(--tag-lvl-line)}
+.tag.proc{background:var(--ok-soft); color:var(--ok); border-color:var(--tag-proc-line)}
 
 figure{margin:18px 0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:12px; box-shadow:var(--shadow)}
 figure img{width:100%; height:auto; display:block; border-radius:8px}
+figure img[hidden]{display:none}
+[data-theme="dark"] figure img{background:#fff}
 figcaption{color:var(--ink2); font-size:14px; margin-top:9px; padding:0 4px}
 
 details{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:9px 0}
@@ -155,14 +186,14 @@ details p, details ul{margin-top:8px}
 .dl{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 .dl a{display:flex; gap:12px; align-items:flex-start; background:var(--card); border:1px solid var(--line);
   border-radius:12px; padding:14px 16px; text-decoration:none; box-shadow:var(--shadow)}
-.dl a:hover{border-color:#bcd6f5; background:#fbfdff}
+.dl a:hover{border-color:var(--accent-line); background:var(--panel)}
 .dl .ico{flex:0 0 auto; width:38px; height:38px; border-radius:10px; background:var(--accent-soft); color:var(--brand2);
   display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px}
 .dl b{display:block; color:var(--brand); font-size:15px}
 .dl span{display:block; color:var(--ink2); font-size:13.5px}
 
 .note{color:var(--ink2); font-size:14.5px}
-footer{border-top:1px solid var(--line); background:#fff; padding:26px 0 34px; color:var(--ink2); font-size:14.5px}
+footer{border-top:1px solid var(--line); background:var(--card); padding:26px 0 34px; color:var(--ink2); font-size:14.5px}
 footer .wrap{display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between}
 .kv{display:grid; grid-template-columns:180px 1fr; gap:2px 14px; font-size:15px}
 .kv dt{color:var(--ink3)} .kv dd{margin:0}
@@ -183,52 +214,53 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 .gl-count{font-size:13px;font-weight:600;color:var(--ink3)}
 
 /* интерактив */
-.imap{border:1px solid var(--line);border-radius:16px;background:#fdfefe;padding:14px 16px 4px;box-shadow:var(--shadow)}
+.imap{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px 16px 4px;box-shadow:var(--shadow)}
 .imap-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
 .imap-stats .stat{box-shadow:none;border:0;background:transparent;padding:4px 0}
 .imap-stats .stat b{font-size:24px}
 .imap-canvas svg{width:100%;height:auto;display:block}
 .link{fill:none;stroke-width:1.4;opacity:.55}
-.link-proc{stroke:#15803d}
-.link-lvl{stroke:#b45309;stroke-dasharray:5 5}
+.link-proc{stroke:var(--ok)}
+.link-lvl{stroke:var(--warn);stroke-dasharray:5 5}
 .link.hl{opacity:1;stroke-width:2.4;filter:drop-shadow(0 0 3px rgba(47,128,237,.55))}
 .node{cursor:pointer}
-.node circle{fill:#fff;stroke-width:1.8;transition:stroke-width .15s,filter .15s}
+.node circle{fill:var(--card);stroke-width:1.8;transition:stroke-width .15s,filter .15s}
 .node-tech circle{stroke:var(--brand2)}
-.node-proc circle{stroke:#15803d;fill:#f0fdf4}
-.node-lvl circle{stroke:#b45309;fill:#fff7ed}
+.node-proc circle{stroke:var(--ok);fill:var(--ok-soft)}
+.node-lvl circle{stroke:var(--warn);fill:var(--warn-soft)}
 .node .node-num{font:600 14px "Cascadia Mono",Consolas,monospace;text-anchor:middle;fill:var(--brand)}
 .node .node-title{font:600 12.5px var(--body);fill:var(--ink)}
 .node:hover circle,.node.hl circle{stroke-width:3;filter:drop-shadow(0 0 4px rgba(47,128,237,.5))}
 .node.dim{opacity:.35}
-.imap-dialog{position:fixed;inset:0;z-index:90;background:rgba(15,47,82,.45);display:flex;align-items:center;justify-content:center;padding:20px}
-.imap-dialog .dlg{background:#fff;border-radius:16px;max-width:640px;width:100%;padding:22px 24px;box-shadow:0 24px 60px rgba(15,47,82,.35)}
+.imap-dialog{position:fixed;inset:0;z-index:90;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:rgba(15,47,82,.45);color:inherit;display:flex;align-items:center;justify-content:center;padding:20px}
+.imap-dialog::backdrop{background:transparent}
+.imap-dialog .dlg{background:var(--card);border-radius:16px;max-width:640px;width:100%;padding:22px 24px;box-shadow:0 24px 60px rgba(15,47,82,.35)}
 .imap-dialog .dlg h4{margin:0 0 4px;font-size:20px;color:var(--brand)}
 .imap-dialog .dlg .dlg-meta{color:var(--ink3);font-size:13px;margin-bottom:10px}
 .imap-dialog .dlg p{margin:6px 0;font-size:15px}
-.imap-dialog .dlg button{margin-top:12px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;font-size:14px}
+.imap-dialog .dlg button{margin-top:12px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
 .imap-dialog .dlg button:hover{background:var(--accent-soft)}
-.board{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fdfefe;box-shadow:var(--shadow)}
+.board{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--panel);box-shadow:var(--shadow)}
 .board-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .board-head h3{margin:0;font-size:18px}
 .board-controls{display:flex;gap:8px}
-.board-controls button{padding:8px 14px;border:1px solid #a8c0b4;border-radius:8px;background:#fff;color:var(--brand);font-size:13.5px;cursor:pointer}
+.board-controls button{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--brand);font-size:13.5px;cursor:pointer}
 .board-controls button:hover{background:var(--accent-soft)}
 .board-controls button:disabled{opacity:.45;cursor:default}
 .board-progress{height:6px;border-radius:4px;background:var(--line2);margin:14px 0;overflow:hidden}
 .board-bar{height:100%;width:14%;background:linear-gradient(90deg,#2f80ed,#57c2ff);border-radius:4px;transition:width .45s ease}
-.board-steps .step{border-left:4px solid var(--accent);background:#fff;border-radius:10px;padding:12px 16px;margin:10px 0}
+.board-steps .step{border-left:4px solid var(--accent);background:var(--card);border-radius:10px;padding:12px 16px;margin:10px 0}
 .board-steps .step h4{margin:2px 0 4px;font-size:17px;color:var(--brand)}
 .board-steps .step p{margin:5px 0;font-size:14.6px}
-.board .step-num{font:600 11px "Cascadia Mono",Consolas,monospace;color:var(--accent);letter-spacing:.08em}
+.board .step-num{font:600 11px "Cascadia Mono",Consolas,monospace;color:var(--brand2);letter-spacing:.08em}
 .board-std b,.board-practice b{color:var(--brand)}
 .board-std{color:var(--ink2)} .board-practice{color:var(--ink2)}
-.board-branch{margin-top:8px;border:1px dashed #b45309;border-radius:10px;padding:10px 12px;background:#fffaf3}
-.board-branch button{border:0;background:none;color:#b45309;font-size:14px;cursor:pointer;padding:0;border-bottom:1px dashed #b45309}
+.board-branch{margin-top:8px;border:1px dashed var(--warn);border-radius:10px;padding:10px 12px;background:var(--warn-soft)}
+.board-branch button{border:0;background:none;color:var(--warn);font-size:14px;cursor:pointer;padding:0;border-bottom:1px dashed var(--warn)}
 .board-branch p{margin:8px 0 0}
 .board-announce{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fig-interactive .fig-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.fig-tools button,.fig-tools a.btn-mini{font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--brand2);cursor:pointer;text-decoration:none}
+.fig-tools button,.fig-tools a.btn-mini{font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--brand2);cursor:pointer;text-decoration:none}
 .fig-tools button:hover,.fig-tools a.btn-mini:hover{background:var(--accent-soft)}
 .fig-frame{margin-top:10px}
 .fig-frame iframe{width:100%;height:72vh;min-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -261,6 +293,36 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 @media(max-width:700px){.resource-grid{grid-template-columns:1fr}.topbar .wrap{gap:8px}.topbar nav{min-width:0}.hero h1{font-size:30px}.wrap{padding:0 16px}.publication-nav{font-size:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.publication-nav,.skip-link,.resource-links,.cta{display:none!important}.resource-grid{display:block}.resource-card{break-inside:avoid;margin:12px 0}.download-strip{break-inside:avoid}.fig-interactive img[hidden]{display:block!important}.fig-frame{display:none!important}}
+/* Кнопка темы, блок для самостоятельной работы, словарь, меню */
+.theme-toggle{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.publication-nav .wrap{align-items:center}
+.solo{margin:26px 0 0;padding:22px 24px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow)}
+.solo h2{font-size:23px;margin:0 0 12px}
+.solo dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 18px;margin:0}
+.solo dt{font-weight:600;color:var(--brand)}.solo dd{margin:0}
+.solo-route{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
+.solo-route [aria-current]{font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:1px 7px}
+h3.h-sub{font-size:16px;margin:18px 0 6px;color:var(--brand2)}
+.words{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px 18px;margin:14px 0}
+.words dt{font-weight:600;color:var(--brand)}.words dd{margin:0}
+.topbar nav{min-width:0}
+.topbar nav a[aria-current]{background:var(--accent-soft);color:var(--brand2);font-weight:600}
+.zoom-hint{color:var(--ink3)}
+.to-top{position:fixed;right:16px;bottom:16px;z-index:60;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;font-size:14px}
+.to-top[hidden]{display:none}
+@media(max-width:640px){
+  .solo{padding:18px}.solo dl,.words{grid-template-columns:minmax(0,1fr);gap:2px}
+  .solo dd,.words dd{margin-bottom:10px}
+}
+@media screen and (max-width:640px){
+  #glossary thead{display:none}
+  #glossary table,#glossary tbody,#glossary tr,#glossary td{display:block;width:100%}
+  #glossary details{padding:12px}
+  #glossary .gl-num::before{content:"Пункт "}
+  .tbl-wrap.wide::before{content:"Таблица прокручивается вбок";display:block;position:sticky;left:0;font-size:12px;color:var(--ink3);padding:6px 12px}
+  .imap-canvas{overflow-x:auto}.imap-canvas svg{min-width:760px;max-width:none}
+}
+@media print{.theme-toggle,.to-top,.zoom-hint{display:none!important}details>summary{list-style:none}h2,h3,h4,summary{break-after:avoid}}
 </style>
 <meta name="author" content="Пиков Виталий Александрович">
 <link rel="canonical" href="https://dast.pikov.expert/">
@@ -272,12 +334,13 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Динамический анализ ПО: проект стандарта и практика", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script></head>
 <body>
-<a class="skip-link" href="#main-content">Перейти к содержанию</a><div class="publication-nav"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">← pikov.expert · каталог материалов</a><span>Авторские материалы · Виталий Пиков</span><a href="practice.html">Практика для студентов →</a></div></div>
+<a class="skip-link" href="#main-content">Перейти к содержанию</a><div class="publication-nav"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">← pikov.expert · каталог материалов</a><span>Авторские материалы · Виталий Пиков</span><a href="practice.html">Практика для студентов →</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button></div></div>
 
 <div class="topbar">
   <div class="wrap">
     <div class="brand" title="Проект национального стандарта по динамическому анализу">ПНС&nbsp;· ТК&nbsp;362</div>
     <nav aria-label="Разделы лекции">
+      <a href="#practice">Практикум</a>
       <a href="#glossary">Термины</a>
       <a href="#about">О стандарте</a>
       <a href="#why">Зачем</a>
@@ -291,9 +354,9 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <a href="#tools">Инструменты</a>
       <a href="#people">Специалисты</a>
       <a href="#board">Интерактив</a>
-      <a href="#practice">Практикум</a>
       <a href="#remarks">Замечания</a>
       <a href="#sources">Источники</a>
+      <a href="#faq">Вопросы и ответы</a>
     </nav>
   </div>
 </div>
@@ -303,13 +366,18 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     <div class="eyebrow"><i></i> Проект национального стандарта · первая редакция</div>
     <h1>
       Технологии динамического анализа программного обеспечения
-      <small>ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа. Общие требования»</small>
+      <small>ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа программного обеспечения. Общие требования»</small>
     </h1>
     <p class="lead">
       Документ устанавливает общие требования к технологиям динамического анализа, к внедрению и регулярному
       выполнению процессов разработки безопасного ПО, в которых эти технологии применяются, а также требования
       к инструментам и специалистам. Стандарт дополняет и уточняет ГОСТ Р 56939-2024 в части тестирования ПО
       в режиме функционирования — то есть в динамике.
+    </p>
+    <p class="lead">
+      Страница для тех, кто пишет или сопровождает ПО и впервые берётся за фаззинг. Порядок: паспорт проекта,
+      раздел о фаззинге, методичка AFL++, затем libFuzzer. Нужны базовые знания C++ и компьютер с Linux
+      или с Windows и WSL2.
     </p>
     <div class="chips">
       <span class="chip">Разработан: ФСТЭК России · ИСП РАН</span>
@@ -328,13 +396,26 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 </header>
 
 <main class="wrap" id="main-content">
-<div class="reading-route"><h2>От требований к воспроизводимому результату</h2><p>Изучите технологии и требования проекта, затем пройдите практикум: найдите сбой, объясните причину, исправьте код и сохраните результаты повторной проверки.</p><p><a href="#glossary">Начать с терминов</a> · <a href="#student-materials">Методички и примеры</a> · <a href="#standard-download">Полный текст проекта стандарта</a></p></div>
+<div class="reading-route"><h2>От требований к воспроизводимому результату</h2><p>Изучите технологии и требования проекта, затем пройдите практикум: найдите сбой, объясните причину, исправьте код и сохраните результаты повторной проверки.</p><p><a href="#about">Начать с паспорта проекта</a> · <a href="#glossary">Словарь терминов</a> · <a href="#student-materials">Методички и примеры</a> · <a href="#standard-download">Полный текст проекта стандарта</a></p></div>
+
+<section class="solo" id="solo" aria-labelledby="solo-h">
+  <h2 id="solo-h">Если занимаетесь самостоятельно</h2>
+  <dl>
+    <dt>Время</dt><dd>Примерно 9–10 часов за два дня. Коротко – около 3 часов: раздел 08 о фаззинге и методичка AFL++.</dd>
+    <dt>Понадобится</dt><dd>Умение читать код на C++, терминал, Ubuntu 24.04 или Windows с WSL2.</dd>
+    <dt>Начните здесь</dt><dd><a href="#fuzz">Раздел 08</a>, затем <a href="practice/aflpp_fuzzing_windows10_student.html">AFL++</a>, <a href="practice/libfuzzer_main_cpp_student.html">libFuzzer</a> и <a href="practice/fuzzing_bug_fix_demo.html">разбор исправления</a>. Полный текст проекта стандарта нужен, если вы готовите документы.</dd>
+    <dt>Готово, когда</dt><dd>Вы воспроизвели сбой, нашли строку по отчёту ASan, исправили её, и повторный запуск проходит без ошибки. Ответы на контрольные вопросы есть в конце каждой из двух методичек.</dd>
+    <dt>Дальше</dt><dd><a href="https://ppk.pikov.expert/">ppk.pikov.expert</a> – перечень программных компонентов и поверхность атаки.</dd>
+  </dl>
+  <p class="solo-route">Весь порядок: <a href="https://sast.pikov.expert/">sast</a>, <a href="https://local-triage.pikov.expert/">local-triage</a>, <a href="https://kapo.pikov.expert/">kapo</a>, <span aria-current="page">dast</span>, <a href="https://ppk.pikov.expert/">ppk</a>, <a href="https://appsec-lections.pikov.expert/">appsec-lections</a>, <a href="https://p19.pikov.expert/">p19</a>. Все курсы – на <a href="https://pikov.expert/course-map.html">карте</a>.</p>
+</section>
 
 <!-- ============ ТЕРМИНЫ (расширенный глоссарий) ============ -->
 <section id="glossary">
   <h2><span class="num">01</span> Термины и определения</h2>
-  <p class="sub">Занятие начинаем с терминологии: три стандарта используют близкие слова в разных значениях.
-  Ниже — определения по текстам документов, дословно, с указанием пункта.</p>
+  <p class="sub">Начнём с терминов: три стандарта используют близкие слова в разных значениях. Ниже – определения по текстам документов с указанием пункта. Часть примечаний и ссылок на источники из проекта опущена, полный текст – в <a href="downloads/dynamic-analysis-national-standard-draft.pdf">PDF</a>.</p>
+  <p class="sub">Это справочник, читать все определения подряд не обязательно: начните с раздела 02 и возвращайтесь сюда, когда встретите незнакомое слово.</p>
+  <p class="note">В адресе сайта стоит dast. В узком смысле DAST – проверка работающего приложения снаружи. Здесь тема шире: динамический анализ кода программы по ГОСТ Р 56939-2024, включая фаззинг и санитайзеры.</p>
 
   <div class="grid g3" style="margin-bottom:14px">
     <div class="stat"><b>37</b><span>терминов в проекте по динамическому анализу</span></div>
@@ -350,8 +431,9 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     анализу определён по-разному, поэтому ниже у каждого термина указан источник и пункт.
   </div>
 
-  <h3 id="dynamic">Динамический анализ <span class="gl-count">37 терминов</span></h3>
-  <p class="note">проект ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа. Общие требования»</p>
+  <details id="dynamic">
+  <summary>Динамический анализ: 37 терминов</summary>
+  <p class="note">проект ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа программного обеспечения. Общие требования»</p>
   <div class="tbl-wrap">
   <table class="glossary">
     <thead><tr><th style="width:26%">Термин</th><th>Определение</th><th style="width:80px">Пункт</th></tr></thead>
@@ -463,7 +545,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">разработчик программного обеспечения</td>
-        <td class="gl-def">Организация, выполняющая работы на всех стадиях разработки программного обеспечения или ответственная, как минимум, за такие процессы жизненного цикла, как процессы реализации и процессы поддержки программного обеспечения. Примечания 1 Стадии разработки — по ГОСТ 19.102-77, процессы жизненного цикла — по ГОСТ Р ИСО/МЭК 12207-2010. 2 Согласно ГОСТ Р ИСО/МЭК 27000-2021 пункт 3.50 под «организацией» понимают, помимо прочего, индивидуальных предпринимателей, компании, корпорации, фирмы, партнерства, благотворительные организации, учреждения, любые составные части и сочетания названных объектов вне зависимости от того, зарегистрирована ли организация в качестве юридического лица, является ли она государственной или частной. 3 По тексту стандарта в том же значении применяется также понятие «организация» для улучшения восприятия текста.</td>
+        <td class="gl-def">Организация, выполняющая работы на всех стадиях разработки программного обеспечения или ответственная, как минимум, за такие процессы жизненного цикла, как процессы реализации и процессы поддержки программного обеспечения. Примечания 1 Стадии разработки — по ГОСТ 19.102-77, процессы жизненного цикла — по ГОСТ Р ИСО/МЭК 12207-2010. 2 Согласно ГОСТ Р ИСО/МЭК 27000-2021 пункт 3.50 под «организацией» понимают, помимо прочего, индивидуальных предпринимателей, компании, корпорации, фирмы, партнерства, благотворительные организации, учреждения, любые составные части и сочетания названных объектов вне зависимости от того, зарегистрирована ли организация в качестве юридического лица, является ли она государственной или частной. 3 По тексту стандарта в том же значении применяется также понятие «организация» для улучшения восприятия текста. [Адаптировано из ГОСТ Р 71207-2024, пункт 3.1.25]</td>
         <td class="gl-num">3.1.22</td>
       </tr>
       <tr>
@@ -538,14 +620,16 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">юнит-тест</td>
-        <td class="gl-def">Тест-кейс, который проверяет программу или отдельные программные модули в изоляции от других модулей и программ. 3.2 В настоящем стандарте применены следующие обозначения и сокращения:</td>
+        <td class="gl-def">Тест-кейс, который проверяет программу или отдельные программные модули в изоляции от других модулей и программ.</td>
         <td class="gl-num">3.1.37</td>
       </tr>
     </tbody>
   </table>
   </div>
+  </details>
 
-  <h3 id="rbpo">Разработка безопасного ПО <span class="gl-count">23 термина</span></h3>
+  <details id="rbpo">
+  <summary>Разработка безопасного ПО: 23 термина</summary>
   <p class="note">ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования»</p>
   <div class="tbl-wrap">
   <table class="glossary">
@@ -553,7 +637,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     <tbody>
       <tr>
         <td class="gl-term">безопасное программное обеспечение</td>
-        <td class="gl-def">Программное обеспечение, разработанное в ходе реализации совокупности процессов (мер), направленных на предотвращение появления и устранение 1 недостатков программы.</td>
+        <td class="gl-def">Программное обеспечение, разработанное в ходе реализации совокупности процессов (мер), направленных на предотвращение появления и устранение недостатков программы.</td>
         <td class="gl-num">3.1</td>
       </tr>
       <tr>
@@ -568,7 +652,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">инструментальное средство</td>
-        <td class="gl-def">Компьютерная программа, используемая как средство разработки, тестирования, анализа, производства или модификации других программ или документов на них. [ГОСТ Р 51904-2002, пункт</td>
+        <td class="gl-def">Компьютерная программа, используемая как средство разработки, тестирования, анализа, производства или модификации других программ или документов на них. [ГОСТ Р 51904-2002, пункт 3.17]</td>
         <td class="gl-num">3.4</td>
       </tr>
       <tr>
@@ -583,7 +667,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">компьютерная атака</td>
-        <td class="gl-def">Целенаправленное несанкционированное воздействие на информацию, на ресурс автоматизированной информационной системы или получение несанкционированного доступа к ним с применением программных или программно - аппаратных средств. [ГОСТ Р 51275-2006, пункт</td>
+        <td class="gl-def">Целенаправленное несанкционированное воздействие на информацию, на ресурс автоматизированной информационной системы или получение несанкционированного доступа к ним с применением программных или программно-аппаратных средств. [ГОСТ Р 51275-2006, пункт 3.11]</td>
         <td class="gl-num">3.7</td>
       </tr>
       <tr>
@@ -593,7 +677,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">поверхность атаки</td>
-        <td class="gl-def">Множество подпрограмм (функций, модулей) программного обеспечения, обрабатывающих данные, поступающие посредством интерфейсов, напрямую или косвенно подверженных риску атаки. [адаптировано из ГОСТ Р 56498-2015, пункт</td>
+        <td class="gl-def">Множество подпрограмм (функций, модулей) программного обеспечения, обрабатывающих данные, поступающие посредством интерфейсов, напрямую или косвенно подверженных риску атаки. [адаптировано из ГОСТ Р 56498-2015, пункт 3.1.7]</td>
         <td class="gl-num">3.9</td>
       </tr>
       <tr>
@@ -603,17 +687,17 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">программа</td>
-        <td class="gl-def">Данные, предназначенные для управления конкретными компонентами системы обработки информации в целях реализации определенного алгоритма. 1</td>
+        <td class="gl-def">Данные, предназначенные для управления конкретными компонентами системы обработки информации в целях реализации определенного алгоритма. [ГОСТ 19781-90, статья 1]</td>
         <td class="gl-num">3.11</td>
       </tr>
       <tr>
         <td class="gl-term">программное обеспечение</td>
-        <td class="gl-def">Совокупность программ системы обработки информации и программных документов, необходимых для эксплуатации этих программ.</td>
+        <td class="gl-def">Совокупность программ системы обработки информации и программных документов, необходимых для эксплуатации этих программ. [ГОСТ 19781-90, статья 2]</td>
         <td class="gl-num">3.12</td>
       </tr>
       <tr>
         <td class="gl-term">программный модуль (модуль программного обеспечения)</td>
-        <td class="gl-def">Программа или функционально завершенный фрагмент программы, предназначенный для хранения, трансляции, объединения с другими программными модулями и загрузки в оперативную память.</td>
+        <td class="gl-def">Программа или функционально завершенный фрагмент программы, предназначенный для хранения, трансляции, объединения с другими программными модулями и загрузки в оперативную память. [ГОСТ 19781-90, статья 15]</td>
         <td class="gl-num">3.13</td>
       </tr>
       <tr>
@@ -623,7 +707,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">сборочная среда</td>
-        <td class="gl-def">Совокупность программных и аппаратных средств, служб связи, интерфейсов, форматов данных, протоколов, стандартов, обеспечивающих преобразование исходного кода программ в программные модули в соответствии с представленными метаданными и с учетом зависимостей программного модуля. [Адаптировано из ГОСТ Р 54593-2011, пункт</td>
+        <td class="gl-def">Совокупность программных и аппаратных средств, служб связи, интерфейсов, форматов данных, протоколов, стандартов, обеспечивающих преобразование исходного кода программ в программные модули в соответствии с представленными метаданными и с учетом зависимостей программного модуля. [Адаптировано из ГОСТ Р 54593-2011, пункт 3.13]</td>
         <td class="gl-num">3.15</td>
       </tr>
       <tr>
@@ -633,7 +717,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">среда разработки программного обеспечения</td>
-        <td class="gl-def">Интегрированная система, включающая в себя аппаратные средства, программное обеспечение, программно-аппаратные средства, процедуры и документы, необходимые для разработки программного обеспечения. [ГОСТ Р 51904-2002, пункт</td>
+        <td class="gl-def">Интегрированная система, включающая в себя аппаратные средства, программное обеспечение, программно-аппаратные средства, процедуры и документы, необходимые для разработки программного обеспечения. [ГОСТ Р 51904-2002, пункт 3.62]</td>
         <td class="gl-num">3.17</td>
       </tr>
       <tr>
@@ -648,7 +732,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">уязвимость программы</td>
-        <td class="gl-def">Недостаток программы, который может быть использован для реализации угроз безопасности информации. 1 Примечание - Уязвимость программы может быть результатом ее разработки без учета требований по обеспечению безопасности информации, вследствие наличия ошибок проектирования или реализации или в результате применения небезопасных инструментальных средств и языков программирования, имеющих ошибки проектирования, реализации или конфигурирования.</td>
+        <td class="gl-def">Недостаток программы, который может быть использован для реализации угроз безопасности информации. Примечание - Уязвимость программы может быть результатом ее разработки без учета требований по обеспечению безопасности информации, вследствие наличия ошибок проектирования или реализации или в результате применения небезопасных инструментальных средств и языков программирования, имеющих ошибки проектирования, реализации или конфигурирования.</td>
         <td class="gl-num">3.20</td>
       </tr>
       <tr>
@@ -669,8 +753,10 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     </tbody>
   </table>
   </div>
+  </details>
 
-  <h3 id="sast">Статический анализ ПО <span class="gl-count">36 терминов</span></h3>
+  <details id="sast">
+  <summary>Статический анализ ПО: 36 терминов</summary>
   <p class="note">ГОСТ Р 71207-2024 «Защита информации. Разработка безопасного программного обеспечения. Статический анализ программного обеспечения. Общие требования»</p>
   <div class="tbl-wrap">
   <table class="glossary">
@@ -678,22 +764,22 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     <tbody>
       <tr>
         <td class="gl-term">анализ иерархии классов</td>
-        <td class="gl-def">Статический анализ, позволяющий выявить в программах на объектноориентированных языках список классов, реализованных в программе, а также отношения наследования между этими классами.</td>
+        <td class="gl-def">Статический анализ, позволяющий выявить в программах на объектно-ориентированных языках список классов, реализованных в программе, а также отношения наследования между этими классами.</td>
         <td class="gl-num">3.1.1</td>
       </tr>
       <tr>
         <td class="gl-term">анализ косвенных вызовов</td>
-        <td class="gl-def">Статический анализ, позволяющий в программе, использующей вызовы по указателю или вызовы виртуальных методов, установить множество процедур, которые могут вызываться при выполнении заданного косвенного вызова. Примечание Анализ потока управления, анализ потока данных, анализ помеченных данных, анализ псевдонимов и анализ косвенных вызовов в общем случае дают приближенные результаты.</td>
+        <td class="gl-def">Статический анализ, позволяющий в программе, использующей вызовы по указателю или вызовы виртуальных методов, установить множество процедур, которые могут вызываться при выполнении заданного косвенного вызова. Примечание – Анализ потока управления, анализ потока данных, анализ помеченных данных, анализ псевдонимов и анализ косвенных вызовов в общем случае дают приближенные результаты.</td>
         <td class="gl-num">3.1.2</td>
       </tr>
       <tr>
         <td class="gl-term">анализ помеченных данных</td>
-        <td class="gl-def">Статический анализ, при котором анализируется течение потока данных от источников до стоков. Примечания 1 Под источниками понимаются точки программы, в которых данные начинают иметь пометку некоторое заданное свойство. Под стоками понимаются точки программы, в которых данные перестают иметь пометку. 2 Распространенная цель анализа помеченных данных показать, что помеченные данные не могут попасть из источников точек ввода пользователя в стоки процедуры записи на диск или в сеть. Факт такого попадания означает утечку конфиденциальных данных.</td>
+        <td class="gl-def">Статический анализ, при котором анализируется течение потока данных от источников до стоков. Примечания 1 Под источниками понимаются точки программы, в которых данные начинают иметь пометку – некоторое заданное свойство. Под стоками понимаются точки программы, в которых данные перестают иметь пометку. 2 Распространенная цель анализа помеченных данных – показать, что помеченные данные не могут попасть из источников – точек ввода пользователя в стоки – процедуры записи на диск или в сеть. Факт такого попадания означает утечку конфиденциальных данных.</td>
         <td class="gl-num">3.1.3</td>
       </tr>
       <tr>
         <td class="gl-term">анализ потока данных</td>
-        <td class="gl-def">Статический анализ, при котором определяются свойства обрабатываемых программой данных. Примечание Могут определяться возможные значения переменных и констант, точки программы, в которых используются определенные переменные и пр.</td>
+        <td class="gl-def">Статический анализ, при котором определяются свойства обрабатываемых программой данных. Примечание – Могут определяться возможные значения переменных и констант, точки программы, в которых используются определенные переменные и пр.</td>
         <td class="gl-num">3.1.4</td>
       </tr>
       <tr>
@@ -713,7 +799,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">внутреннее представление</td>
-        <td class="gl-def">Структуры данных или служебный язык, которые используются статическим анализатором для представления исходного кода программы в ходе анализа. Примечание Внутреннее представление может строиться как перед выполнением основного анализа в ходе отдельного, настраиваемого пользователем этапа контролируемой сборки ПО, так и вместе с выполнением статического анализа (например, когда используемый язык программирования не требует выполнения сборки).</td>
+        <td class="gl-def">Структуры данных или служебный язык, которые используются статическим анализатором для представления исходного кода программы в ходе анализа. Примечание – Внутреннее представление может строиться как перед выполнением основного анализа в ходе отдельного, настраиваемого пользователем этапа контролируемой сборки ПО, так и вместе с выполнением статического анализа (например, когда используемый язык программирования не требует выполнения сборки).</td>
         <td class="gl-num">3.1.8</td>
       </tr>
       <tr>
@@ -723,17 +809,17 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">индуктивная переменная</td>
-        <td class="gl-def">Переменная цикла программы, значение которой может быть выражено в виде функции от счетчика цикла или других индуктивных переменных. Примечание Индуктивные переменные, как правило, выражаются линейными функциями от счетчика цикла, изменяясь на каждой итерации цикла на фиксированное целое значение.</td>
+        <td class="gl-def">Переменная цикла программы, значение которой может быть выражено в виде функции от счетчика цикла или других индуктивных переменных. Примечание – Индуктивные переменные, как правило, выражаются линейными функциями от счетчика цикла, изменяясь на каждой итерации цикла на фиксированное целое значение.</td>
         <td class="gl-num">3.1.10</td>
       </tr>
       <tr>
         <td class="gl-term">инструментальное средство</td>
-        <td class="gl-def">Компьютерная программа, используемая как средство разработки, тестирования, анализа, производства или модификации других программ или документов на них. [ТОСТ P 51904—2002, пункт 3.17]</td>
+        <td class="gl-def">Компьютерная программа, используемая как средство разработки, тестирования, анализа, производства или модификации других программ или документов на них. [ГОСТ Р 51904–2002, пункт 3.17]</td>
         <td class="gl-num">3.1.11</td>
       </tr>
       <tr>
         <td class="gl-term">контролируемая сборка ПО</td>
-        <td class="gl-def">Сборка MO, при выполнении которой статическим анализатором фиксируются порядок запуска программных средств, их настройки и используемые конфигурации. 2 ГОСТ Р 71207—2024</td>
+        <td class="gl-def">Сборка ПО, при выполнении которой статическим анализатором фиксируются порядок запуска программных средств, их настройки и используемые конфигурации.</td>
         <td class="gl-num">3.1.12</td>
       </tr>
       <tr>
@@ -753,7 +839,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">межмодульные связи</td>
-        <td class="gl-def">Совокупность связей по управлению, когда код одного программного модуля передает управление другому модулю, и связей по данным, когда программные модули совместно используют какиелибо данные.</td>
+        <td class="gl-def">Совокупность связей по управлению, когда код одного программного модуля передает управление другому модулю, и связей по данным, когда программные модули совместно используют какие-либо данные.</td>
         <td class="gl-num">3.1.16</td>
       </tr>
       <tr>
@@ -762,13 +848,13 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
         <td class="gl-num">3.1.17</td>
       </tr>
       <tr>
-        <td class="gl-term">межпроцедурный контекстночувствительный анализ</td>
-        <td class="gl-def">Статический анализ, при котором выявляемые свойства программы учитывают взаимодействие нескольких процедур, в том числе возникающее в результате выполнения нескольких процедур или вызовов процедурами друг друга, а также контексты их вызова. Примечания 1 В ходе анализа учитывается контекст вызова процедуры при обработке ее вызова, т. е. сопоставляется информация из вызывающей и вызываемой процедур применительно к каждому месту вызова и его окружению: фактическим параметрам, состоянию глобальных переменных ит. п. 2 Термины</td>
+        <td class="gl-term">межпроцедурный контекстно-чувствительный анализ</td>
+        <td class="gl-def">Статический анализ, при котором выявляемые свойства программы учитывают взаимодействие нескольких процедур, в том числе – возникающее в результате выполнения нескольких процедур или вызовов процедурами друг друга, а также контексты их вызова. Примечания 1 В ходе анализа учитывается контекст вызова процедуры при обработке ее вызова, т. е. сопоставляется информация из вызывающей и вызываемой процедур применительно к каждому месту вызова и его окружению: фактическим параметрам, состоянию глобальных переменных и т. п. 2 Термины 3.1.6, 3.1.17, 3.1.18, 3.1.28, 3.1.32, 3.1.36 определяют различные свойства методов анализа программ, которые могут применяться как при статическом анализе программ, так и для оптимизаций программы в ходе ее компиляции. В настоящем стандарте термины 3.1.6, 3.1.17, 3.1.18, 3.1.28, 3.1.32, 3.1.36 трактуются как свойства методов статического анализа. В свою очередь, термины 3.1.1–3.1.5, 3.1.7 описывают семейства видов анализа.</td>
         <td class="gl-num">3.1.18</td>
       </tr>
       <tr>
         <td class="gl-term">модельный вариант (ошибки)</td>
-        <td class="gl-def">Подтип некоторого типа ошибки в программе, отнесение к которому осуществляется исходя из особенностей реализации ошибки данного типа и особенностей языка программирования. Примечание Разбиение типа ошибки на модельные варианты применяется изза технологических ограничений статического анализа в целях эффективной работы статических анализаторов, сводя задачу поиска ошибки более общего типа к задаче поиска ошибок множества подтипов.</td>
+        <td class="gl-def">Подтип некоторого типа ошибки в программе, отнесение к которому осуществляется исходя из особенностей реализации ошибки данного типа и особенностей языка программирования. Примечание – Разбиение типа ошибки на модельные варианты применяется из-за технологических ограничений статического анализа в целях эффективной работы статических анализаторов, сводя задачу поиска ошибки более общего типа к задаче поиска ошибок множества подтипов.</td>
         <td class="gl-num">3.1.19</td>
       </tr>
       <tr>
@@ -778,17 +864,17 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">поточный вариант (ошибки)</td>
-        <td class="gl-def">Способ выражения ошибки в исходном коде программы через конкретную структуру потоков управления и данных. Примечание Поточные варианты являются общими для всех типов ошибок, так как характеризуют не саму ошибку, а способ ее выражения в исходном коде программы (характерный вид потоков управления и данных).</td>
+        <td class="gl-def">Способ выражения ошибки в исходном коде программы через конкретную структуру потоков управления и данных. Примечание – Поточные варианты являются общими для всех типов ошибок, так как характеризуют не саму ошибку, а способ ее выражения в исходном коде программы (характерный вид потоков управления и данных).</td>
         <td class="gl-num">3.1.21</td>
       </tr>
       <tr>
         <td class="gl-term">программа</td>
-        <td class="gl-def">Данные, предназначенные для управления конкретными компонентами системы обработки информации в целях реализации определенного алгоритма. ГОСТ Р 71207—2024</td>
+        <td class="gl-def">Данные, предназначенные для управления конкретными компонентами системы обработки информации в целях реализации определенного алгоритма. [ГОСТ 19781–90, статья 1]</td>
         <td class="gl-num">3.1.22</td>
       </tr>
       <tr>
         <td class="gl-term">программное обеспечение</td>
-        <td class="gl-def">Совокупность программ системы обработки информации и программных документов, необходимых для эксплуатации этих программ.</td>
+        <td class="gl-def">Совокупность программ системы обработки информации и программных документов, необходимых для эксплуатации этих программ. [ГОСТ 19781–90, статья 2]</td>
         <td class="gl-num">3.1.23</td>
       </tr>
       <tr>
@@ -798,7 +884,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">разработчик программного обеспечения</td>
-        <td class="gl-def">Организация, выполняющая работы на всех стадиях разработки программы или ответственная, как минимум, за такие процессы жизненного цикла, как процессы реализации и процессы поддержки программных средств. Примечание Стадии разработки по ГОСТ 19.102, процессы жизненного цикла по ГОСТ Р ИСО/ МЭК 12207.</td>
+        <td class="gl-def">Организация, выполняющая работы на всех стадиях разработки программы или ответственная, как минимум, за такие процессы жизненного цикла, как процессы реализации и процессы поддержки программных средств. Примечание – Стадии разработки – по ГОСТ 19.102, процессы жизненного цикла – по ГОСТ Р ИСО/МЭК 12207.</td>
         <td class="gl-num">3.1.25</td>
       </tr>
       <tr>
@@ -818,7 +904,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">система непрерывной интеграции</td>
-        <td class="gl-def">Система, обеспечивающая автоматизированную сборку и тестирование ПО. Примечание Частые автоматизированные сборки ПО применяются для скорейшего выявления ошибок и решения проблем, возникающих при объединении изменений кода.</td>
+        <td class="gl-def">Система, обеспечивающая автоматизированную сборку и тестирование ПО. Примечание – Частые автоматизированные сборки ПО применяются для скорейшего выявления ошибок и решения проблем, возникающих при объединении изменений кода.</td>
         <td class="gl-num">3.1.29</td>
       </tr>
       <tr>
@@ -848,17 +934,26 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </tr>
       <tr>
         <td class="gl-term">тип ошибки</td>
-        <td class="gl-def">Категория ошибок в программе, отражающая их общность в свойствах или характеристиках. Примечание Статические анализаторы снабжают предупреждения об ошибке диагностической информацией, в состав которой входит тип ошибки. Применяемая в статических анализаторах типизация разнится, что затрудняет соотнесение предупреждений, полученных от разных анализаторов. Для облегчения работы с предупреждениями в диагностическую информацию добавляют соотнесение ошибки с одной из популярных систем классификации дефектов безопасности, например с перечнем угроз BAY ФСТЭК России или MITRE CWE. 4 ГОСТ Р 71207—2024</td>
+        <td class="gl-def">Категория ошибок в программе, отражающая их общность в свойствах или характеристиках. Примечание – Статические анализаторы снабжают предупреждения об ошибке диагностической информацией, в состав которой входит тип ошибки. Применяемая в статических анализаторах типизация разнится, что затрудняет соотнесение предупреждений, полученных от разных анализаторов. Для облегчения работы с предупреждениями в диагностическую информацию добавляют соотнесение ошибки с одной из популярных систем классификации дефектов безопасности, например с перечнем угроз БДУ ФСТЭК России или MITRE CWE.</td>
         <td class="gl-num">3.1.35</td>
       </tr>
       <tr>
         <td class="gl-term">чувствительный к путям выполнения анализ</td>
-        <td class="gl-def">Статический анализ программы, при котором могут быть определены ее свойства, проявляющиеся лишь на некоторых путях выполнения программы, и условия (или часть условий), при обращении которых в истину выполнение программы пойдет по указанному анализатором пути. 3.2 В настоящем стандарте применены следующие сокращения: БДУ банк данных угроз; ЭВМ электронная вычислительная машина; CWE общий перечень дефектов (недостатков) безопасности (Common Weakness Enumeration); POSIX набор стандартов, описывающих интерфейсы между операционной системой и прикладной программой (Portable Operating System Interface); SARIF формат обмена результатами статического анализа на основе JSON для вывода инструментов статического анализа (Static Analysis Results Interchange Format).</td>
+        <td class="gl-def">Статический анализ программы, при котором могут быть определены ее свойства, проявляющиеся лишь на некоторых путях выполнения программы, и условия (или часть условий), при обращении которых в истину выполнение программы пойдет по указанному анализатором пути.</td>
         <td class="gl-num">3.1.36</td>
       </tr>
     </tbody>
   </table>
   </div>
+  <p class="note">Сокращения из пункта 3.2 ГОСТ Р 71207-2024:</p>
+  <dl class="words">
+    <dt>БДУ</dt><dd>банк данных угроз</dd>
+    <dt>ЭВМ</dt><dd>электронная вычислительная машина</dd>
+    <dt>CWE</dt><dd>общий перечень дефектов (недостатков) безопасности (Common Weakness Enumeration)</dd>
+    <dt>POSIX</dt><dd>набор стандартов, описывающих интерфейсы между операционной системой и прикладной программой (Portable Operating System Interface)</dd>
+    <dt>SARIF</dt><dd>формат обмена результатами статического анализа на основе JSON для вывода инструментов статического анализа (Static Analysis Results Interchange Format)</dd>
+  </dl>
+  </details>
 
 </section>
 
@@ -902,7 +997,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
         <dt>Разработчики</dt><dd>ФСТЭК России; ФГБУН «Институт системного программирования им. В.П. Иванникова» РАН (ИСП РАН)</dd>
         <dt>Внесён</dt><dd>ТК 362 «Защита информации»</dd>
         <dt>Основание</dt><dd>План работы ТК 362 на 2026 год</dd>
-        <dt>Статус</dt><dd>Проект, первая редакция; введён впервые; не подлежит применению до утверждения</dd>
+        <dt>Статус</dt><dd>Проект, первая редакция; введён впервые; не подлежит применению до утверждения. На 26.12.2026 на портале РБПО документ размещён как проект</dd>
         <dt>Взаимосвязь</dt><dd>Дополняет и уточняет ГОСТ Р 56939-2024; часть комплекса стандартов по разработке безопасного ПО</dd>
         <dt>УДК / ОКС</dt><dd>004.056.053 / 35.030:35.080</dd>
         <dt>Ключевые слова</dt><dd>безопасное программное обеспечение, динамический анализ, фаззинг-тестирование, функциональное тестирование, модульное тестирование, системное тестирование, регрессионное тестирование, тестирование на отказ</dd>
@@ -939,7 +1034,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Почему это стало критично</h4>
+      <h3 class="h-sub" style="margin-top:0">Почему это стало критично</h3>
       <p>Вероятность реализации угроз растёт из-за применения технологий искусственного интеллекта:
       ИИ ускоряет автоматизированный сбор и интеллектуальный анализ сведений о ПО — его функциональных
       возможностях, логике реализации, интерфейсах, входных данных, трассах выполнения, сбоях, —
@@ -948,7 +1043,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       на ранних этапах разработки, до того как они будут использованы на этапе эксплуатации.</p>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Что даёт применение</h4>
+      <h3 class="h-sub" style="margin-top:0">Что даёт применение</h3>
       <ul>
         <li>соответствие ПО предъявляемым требованиям, включая требования безопасности;</li>
         <li>повышение надёжности ПО;</li>
@@ -978,7 +1073,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Связь с ГОСТ Р 56939-2024</h4>
+      <h3 class="h-sub" style="margin-top:0">Связь с ГОСТ Р 56939-2024</h3>
       <p>ГОСТ Р 56939-2024 задаёт процессы разработки безопасного ПО и общие требования к ним.
       Новый стандарт уточняет требования к тем процессам, где ПО исследуется в динамике:</p>
       <ul>
@@ -989,7 +1084,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <p class="note">Пересмотр, изменение или отмена действующих документов при этом не требуются.</p>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Смежные документы, на которые опирается проект</h4>
+      <h3 class="h-sub" style="margin-top:0">Смежные документы, на которые опирается проект</h3>
       <ul style="columns:2; column-gap:26px">
         <li>ГОСТ Р 56920-2024 — тестирование ПО, общие положения;</li>
         <li>ГОСТ Р 56921-2016 (ISO/IEC/IEEE 29119-2) — процессы тестирования;</li>
@@ -1052,10 +1147,10 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
   в стандарте отнесено к интеграционному.</p>
 
   <figure class="fig-interactive" data-frame="diagrams/testing-levels.html">
-    <img src="assets/testing-levels.svg" alt="Три уровня тестирования: модульный, интеграционный и системный — объекты анализа и собираемое покрытие">
+    <a href="assets/testing-levels.svg" target="_blank" rel="noopener" title="Открыть крупно"><img src="assets/testing-levels.svg" width="920" height="482" alt="Три уровня тестирования: модульный, интеграционный и системный — объекты анализа и собираемое покрытие"></a>
     <figcaption><b>Три уровня тестирования.</b> Один и тот же динамический анализ применяется к объектам разной
     грануляции. На модульном уровне обязателен сбор покрытия программного кода, на системном — покрытие требований
-    по спецификации. Номера процессов приведены по ГОСТ Р 56939-2024.</figcaption>
+    по спецификации. Номера процессов приведены по ГОСТ Р 56939-2024. <span class="zoom-hint">Нажмите, чтобы открыть крупно.</span></figcaption>
 
   <div class="fig-tools">
     <button type="button" class="fig-open" aria-expanded="false">Открыть интерактивную схему</button>
@@ -1126,7 +1221,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <div class="stat"><b>21</b><span>связей на карте</span></div>
     </div>
     <div class="imap-canvas" id="imap">
-<svg viewBox="0 0 1000 560" role="img" aria-label="Карта технологий динамического анализа">
+<svg viewBox="0 0 1000 560" role="group" aria-label="Карта технологий динамического анализа">
 <path class="link link-proc" data-from="t81" data-to="p511" d="M 157 78 C 290 78, 670 96, 822 96"/>
 <path class="link link-proc" data-from="t81" data-to="p518" d="M 157 78 C 290 78, 670 244, 822 244"/>
 <path class="link link-lvl" data-from="t81" data-to="lМ" d="M 157 78 C 300 78, 470 100, 606 100"/>
@@ -1148,24 +1243,24 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 <path class="link link-lvl" data-from="t88" data-to="lМ" d="M 397 432 C 540 432, 470 100, 606 100"/>
 <path class="link link-lvl" data-from="t88" data-to="lИ" d="M 397 432 C 540 432, 470 250, 606 250"/>
 <path class="link link-lvl" data-from="t88" data-to="lС" d="M 397 432 C 540 432, 470 400, 606 400"/>
-<g class="node node-tech" id="t81" data-kind="tech"><circle cx="130" cy="78" r="27"/><text class="node-num" x="130" y="82">8.1</text><text class="node-title" x="130" y="124" text-anchor="middle">Функциональное тестирование</text></g>
-<g class="node node-tech" id="t82" data-kind="tech"><circle cx="370" cy="78" r="27"/><text class="node-num" x="370" y="82">8.2</text><text class="node-title" x="370" y="124" text-anchor="middle">Нефункциональное тестирование</text></g>
-<g class="node node-tech" id="t83" data-kind="tech"><circle cx="130" cy="196" r="27"/><text class="node-num" x="130" y="200">8.3</text><text class="node-title" x="130" y="242" text-anchor="middle">Фаззинг-тестирование</text></g>
-<g class="node node-tech" id="t84" data-kind="tech"><circle cx="370" cy="196" r="27"/><text class="node-num" x="370" y="200">8.4</text><text class="node-title" x="370" y="242" text-anchor="middle">Динамический анализ помеченных данных</text></g>
-<g class="node node-tech" id="t85" data-kind="tech"><circle cx="130" cy="314" r="27"/><text class="node-num" x="130" y="318">8.5</text><text class="node-title" x="130" y="360" text-anchor="middle">Тестирование на отказ</text></g>
-<g class="node node-tech" id="t86" data-kind="tech"><circle cx="370" cy="314" r="27"/><text class="node-num" x="370" y="318">8.6</text><text class="node-title" x="370" y="360" text-anchor="middle">Тестирование на проникновение</text></g>
-<g class="node node-tech" id="t87" data-kind="tech"><circle cx="130" cy="432" r="27"/><text class="node-num" x="130" y="436">8.7</text><text class="node-title" x="130" y="478" text-anchor="middle">Динамическая верификация</text></g>
-<g class="node node-tech" id="t88" data-kind="tech"><circle cx="370" cy="432" r="27"/><text class="node-num" x="370" y="436">8.8</text><text class="node-title" x="370" y="478" text-anchor="middle">Вспомогательные методы</text></g>
-<g class="node node-lvl" id="lМ" data-kind="lvl"><circle cx="640" cy="100" r="30"/><text class="node-num" x="640" y="104">М</text><text class="node-title" x="640" y="150" text-anchor="middle">Модульный уровень</text></g>
-<g class="node node-lvl" id="lИ" data-kind="lvl"><circle cx="640" cy="250" r="30"/><text class="node-num" x="640" y="254">И</text><text class="node-title" x="640" y="300" text-anchor="middle">Интеграционный уровень</text></g>
-<g class="node node-lvl" id="lС" data-kind="lvl"><circle cx="640" cy="400" r="30"/><text class="node-num" x="640" y="404">С</text><text class="node-title" x="640" y="450" text-anchor="middle">Системный уровень</text></g>
-<g class="node node-proc" id="p511" data-kind="proc"><circle cx="860" cy="96" r="34"/><text class="node-num" x="860" y="100">5.11</text><text class="node-title" x="860" y="150" text-anchor="middle">Динамический анализ</text></g>
-<g class="node node-proc" id="p518" data-kind="proc"><circle cx="860" cy="244" r="34"/><text class="node-num" x="860" y="248">5.18</text><text class="node-title" x="860" y="298" text-anchor="middle">Функц. тестирование</text></g>
-<g class="node node-proc" id="p519" data-kind="proc"><circle cx="860" cy="392" r="34"/><text class="node-num" x="860" y="396">5.19</text><text class="node-title" x="860" y="446" text-anchor="middle">Нефункц. тестирование</text></g>
+<g class="node node-tech" id="t81" data-kind="tech" tabindex="0" role="button" aria-label="8.1. Функциональное тестирование"><circle cx="130" cy="78" r="27"/><text class="node-num" x="130" y="82">8.1</text><text class="node-title" x="130" y="124" text-anchor="middle">Функциональное</text></g>
+<g class="node node-tech" id="t82" data-kind="tech" tabindex="0" role="button" aria-label="8.2. Нефункциональное тестирование"><circle cx="370" cy="78" r="27"/><text class="node-num" x="370" y="82">8.2</text><text class="node-title" x="370" y="124" text-anchor="middle">Нефункциональное</text></g>
+<g class="node node-tech" id="t83" data-kind="tech" tabindex="0" role="button" aria-label="8.3. Фаззинг-тестирование"><circle cx="130" cy="196" r="27"/><text class="node-num" x="130" y="200">8.3</text><text class="node-title" x="130" y="242" text-anchor="middle">Фаззинг</text></g>
+<g class="node node-tech" id="t84" data-kind="tech" tabindex="0" role="button" aria-label="8.4. Динамический анализ помеченных данных"><circle cx="370" cy="196" r="27"/><text class="node-num" x="370" y="200">8.4</text><text class="node-title" x="370" y="242" text-anchor="middle">Помеченные данные</text></g>
+<g class="node node-tech" id="t85" data-kind="tech" tabindex="0" role="button" aria-label="8.5. Тестирование на отказ"><circle cx="130" cy="314" r="27"/><text class="node-num" x="130" y="318">8.5</text><text class="node-title" x="130" y="360" text-anchor="middle">Тестирование на отказ</text></g>
+<g class="node node-tech" id="t86" data-kind="tech" tabindex="0" role="button" aria-label="8.6. Тестирование на проникновение"><circle cx="370" cy="314" r="27"/><text class="node-num" x="370" y="318">8.6</text><text class="node-title" x="370" y="360" text-anchor="middle">Тестирование на проникновение</text></g>
+<g class="node node-tech" id="t87" data-kind="tech" tabindex="0" role="button" aria-label="8.7. Динамическая верификация"><circle cx="130" cy="432" r="27"/><text class="node-num" x="130" y="436">8.7</text><text class="node-title" x="130" y="478" text-anchor="middle">Динамическая верификация</text></g>
+<g class="node node-tech" id="t88" data-kind="tech" tabindex="0" role="button" aria-label="8.8. Вспомогательные методы"><circle cx="370" cy="432" r="27"/><text class="node-num" x="370" y="436">8.8</text><text class="node-title" x="370" y="478" text-anchor="middle">Вспомогательные методы</text></g>
+<g class="node node-lvl" id="lМ" data-kind="lvl" tabindex="0" role="button" aria-label="М. Модульный уровень"><circle cx="640" cy="100" r="30"/><text class="node-num" x="640" y="104">М</text><text class="node-title" x="640" y="150" text-anchor="middle">Модульный уровень</text></g>
+<g class="node node-lvl" id="lИ" data-kind="lvl" tabindex="0" role="button" aria-label="И. Интеграционный уровень"><circle cx="640" cy="250" r="30"/><text class="node-num" x="640" y="254">И</text><text class="node-title" x="640" y="300" text-anchor="middle">Интеграционный уровень</text></g>
+<g class="node node-lvl" id="lС" data-kind="lvl" tabindex="0" role="button" aria-label="С. Системный уровень"><circle cx="640" cy="400" r="30"/><text class="node-num" x="640" y="404">С</text><text class="node-title" x="640" y="450" text-anchor="middle">Системный уровень</text></g>
+<g class="node node-proc" id="p511" data-kind="proc" tabindex="0" role="button" aria-label="5.11. Динамический анализ"><circle cx="860" cy="96" r="34"/><text class="node-num" x="860" y="100">5.11</text><text class="node-title" x="860" y="150" text-anchor="middle">Динамический анализ</text></g>
+<g class="node node-proc" id="p518" data-kind="proc" tabindex="0" role="button" aria-label="5.18. Функц. тестирование"><circle cx="860" cy="244" r="34"/><text class="node-num" x="860" y="248">5.18</text><text class="node-title" x="860" y="298" text-anchor="middle">Функц. тестирование</text></g>
+<g class="node node-proc" id="p519" data-kind="proc" tabindex="0" role="button" aria-label="5.19. Нефункц. тестирование"><circle cx="860" cy="392" r="34"/><text class="node-num" x="860" y="396">5.19</text><text class="node-title" x="860" y="446" text-anchor="middle">Нефункц. тестирование</text></g>
 </svg>
     </div>
-    <p class="note">Наведите курсор на узел, чтобы подсветить его связи; клик — карточка технологии, процесса
-    или уровня. Сплошные линии — процессы, пунктирные — уровни тестирования.
+    <p class="note">Нажмите на узел, чтобы открыть карточку. На компьютере при наведении курсора подсвечиваются связи узла.
+    Сплошные линии — процессы, пунктирные — уровни тестирования.
     <a href="#board"><b>Анимированный цикл дефекта с кнопками — ниже, в разделе «Как это связано с практикумом» →</b></a></p>
   </div>
 
@@ -1184,7 +1279,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       Выполняется на системном уровне с принципом независимости тестировщиков от разработчиков.</p>
       <p class="cl">Покрытие: требования по спецификации нефункциональных требований.</p>
     </div>
-    <div class="tech" style="border-color:#bcd6f5; background:#fbfdff">
+    <div class="tech" style="border-color:var(--accent-line); background:var(--panel)">
       <div class="h"><b>8.3. Фаззинг-тестирование</b><span class="tag">тема практикума</span></div>
       <p>Подача случайных или специально сформированных входных данных с отслеживанием сбоев: аварийных
       завершений, утечек памяти. Выполняется на модульном и системном уровнях.</p>
@@ -1264,15 +1359,15 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 <!-- ============ 7. ФАЗЗИНГ ============ -->
 <section id="fuzz">
   <h2><span class="num">08</span> Фаззинг-тестирование: требования раздела 8.3</h2>
-  <p class="sub">Самая подробная часть стандарта и одновременно тема сегодняшнего практикума — от выбора цели
+  <p class="sub">Самая подробная часть стандарта и одновременно тема практикума — от выбора цели
   до анализа результатов.</p>
 
   <figure class="fig-interactive" data-frame="diagrams/fuzzing-pipeline.html">
-    <img src="assets/fuzzing-pipeline.svg" alt="Конвейер фаззинг-тестирования по разделу 8.3: объект анализа, фаззинг-цели, входные данные, стенд и сборка, фаззер, разбор ошибок и два возврата в цикл">
+    <a href="assets/fuzzing-pipeline.svg" target="_blank" rel="noopener" title="Открыть крупно"><img src="assets/fuzzing-pipeline.svg" width="1044" height="534" alt="Конвейер фаззинг-тестирования по разделу 8.3: объект анализа, фаззинг-цели, входные данные, стенд и сборка, фаззер, разбор ошибок и два возврата в цикл"></a>
     <figcaption><b>Конвейер фаззинг-тестирования.</b> Схема собрана по пунктам 8.3.6–8.3.24: от объекта анализа
     и фаззинг-целей через корпус входных данных, обёртку и тестовую сборку с датчиками срабатывания ошибок —
     к прогону фаззера и разбору результатов. Пунктирные связи показывают два возврата в цикл: пополнение корпуса
-    по ходу прогона и повторный прогон после исправления.</figcaption>
+    по ходу прогона и повторный прогон после исправления. <span class="zoom-hint">Нажмите, чтобы открыть крупно.</span></figcaption>
 
   <div class="fig-tools">
     <button type="button" class="fig-open" aria-expanded="false">Открыть интерактивную схему</button>
@@ -1283,7 +1378,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Методы (8.3.3)</h4>
+      <h3 class="h-sub" style="margin-top:0">Методы (8.3.3)</h3>
       <ul>
         <li><b>По способу генерации данных:</b> мутационное (изменение участков входных данных — инвертирование
         битов, перестановка блоков и др.) и генерационное (по заданному формату).</li>
@@ -1292,7 +1387,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <p class="note">Выполнять рекомендуется автоматизированным или автоматическим способом.</p>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Фаззинг-цели (8.3.7–8.3.9)</h4>
+      <h3 class="h-sub" style="margin-top:0">Фаззинг-цели (8.3.7–8.3.9)</h3>
       <p>Для каждого объекта анализа определяются конкретные участки кода (функции) и интерфейсы, подлежащие
       фаззингу. Приоритет отдаётся обработке входных данных (парсеры, анализаторы), функциям идентификации
       и аутентификации, управлению доступом.</p>
@@ -1308,7 +1403,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Наборы входных данных (8.3.11)</h4>
+      <h3 class="h-sub" style="margin-top:0">Наборы входных данных (8.3.11)</h3>
       <p>Требования к формируемым наборам:</p>
       <ul>
         <li>валидность — данные не должны приводить к аварийному завершению;</li>
@@ -1324,7 +1419,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       правила порождения входных данных; для фаззеров со словарями — словари лексем.</p>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Функции-обёртки (8.3.12)</h4>
+      <h3 class="h-sub" style="margin-top:0">Функции-обёртки (8.3.12)</h3>
       <p>Обёртки вызывают целевой код, конвертируя данные фаззера в аргументы тестируемых функций в соответствии
       со спецификациями интерфейсов, типов и контекста.</p>
       <ul>
@@ -1342,7 +1437,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
   </div>
 
   <div class="card">
-    <h4 style="margin-top:0">Синтетические цели (8.3.13)</h4>
+    <h3 class="h-sub" style="margin-top:0">Синтетические цели (8.3.13)</h3>
     <p>Допускается фаззинг специально подготовленных синтетических целей: из исходного кода выделяются участки
     обработки входных данных, изолируются тестовыми дублёрами и собираются в синтетический бинарный модуль.
     Требования к таким модулям: изоляция mock-объектами, взаимодействие с фаззером, вызов целевой функции,
@@ -1450,7 +1545,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">1. Начальный этап (6.2)</h4>
+      <h3 class="h-sub" style="margin-top:0">1. Начальный этап (6.2)</h3>
       <ul>
         <li>определить ПО и технологию динамического анализа, включая уровень тестирования;</li>
         <li>собрать и проанализировать сведения о ПО: назначение, архитектура, системные требования, среды
@@ -1461,7 +1556,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </ul>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">2. Подготовительный этап (6.3)</h4>
+      <h3 class="h-sub" style="margin-top:0">2. Подготовительный этап (6.3)</h3>
       <ul>
         <li>определить объект анализа и уровень тестирования;</li>
         <li>собрать дополнительные сведения, предусмотренные требованиями технологии;</li>
@@ -1475,7 +1570,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </ul>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">3. Первичный динамический анализ (6.4)</h4>
+      <h3 class="h-sub" style="margin-top:0">3. Первичный динамический анализ (6.4)</h3>
       <ul>
         <li>определить критерии и стартовые события начала, критерии завершения, требования к результатам
         и их хранению;</li>
@@ -1488,7 +1583,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       выбор инструментов, конфигурацию среды, состав тест-кейсов и данных — и повторять анализ.</p>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">4. Организация регулярного анализа (6.5)</h4>
+      <h3 class="h-sub" style="margin-top:0">4. Организация регулярного анализа (6.5)</h3>
       <ul>
         <li>критерии приоритета при выполнении анализа и устранении недостатков;</li>
         <li>порядок классификации недостатков и определения критичности ошибок;</li>
@@ -1516,9 +1611,9 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
   или аварийному завершению.</p>
 
   <figure>
-    <img src="assets/prilozhenie-b.png" alt="Диаграмма процесса внедрения технологий динамического анализа (Приложение Б)">
+    <a href="assets/prilozhenie-b.png" target="_blank" rel="noopener" title="Открыть крупно"><img src="assets/prilozhenie-b.png" width="3124" height="1386" alt="Диаграмма процесса внедрения технологий динамического анализа (Приложение Б)"></a>
     <figcaption><b>Приложение Б.</b> Диаграмма процесса внедрения технологий динамического анализа: начальный
-    и подготовительный этапы, первичный анализ, организация регулярного анализа.</figcaption>
+    и подготовительный этапы, первичный анализ, организация регулярного анализа. <span class="zoom-hint">Нажмите, чтобы открыть крупно.</span></figcaption>
   </figure>
 </section>
 
@@ -1529,7 +1624,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Общие требования на уровне организации (5.2)</h4>
+      <h3 class="h-sub" style="margin-top:0">Общие требования на уровне организации (5.2)</h3>
       <p>Разработчик должен определить и задокументировать требования к тестированию, не специфичные для
       конкретного ПО. Обязательный минимум:</p>
       <ul>
@@ -1545,7 +1640,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       и кто верифицирует результаты.</p>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">План тестирования (7.3)</h4>
+      <h3 class="h-sub" style="margin-top:0">План тестирования (7.3)</h3>
       <p>Перед регулярным анализом рекомендуется формировать план, содержащий:</p>
       <ul>
         <li>наименование ПО и цель тестирования;</li>
@@ -1577,8 +1672,8 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
   порядку управления недостатками.</p>
 
   <figure>
-    <img src="assets/prilozhenie-v.png" alt="Диаграмма процесса выполнения регулярного динамического анализа (Приложение В)">
-    <figcaption><b>Приложение В.</b> Диаграмма процесса выполнения регулярного динамического анализа.</figcaption>
+    <a href="assets/prilozhenie-v.png" target="_blank" rel="noopener" title="Открыть крупно"><img src="assets/prilozhenie-v.png" width="3258" height="1364" alt="Диаграмма процесса выполнения регулярного динамического анализа (Приложение В)"></a>
+    <figcaption><b>Приложение В.</b> Диаграмма процесса выполнения регулярного динамического анализа. <span class="zoom-hint">Нажмите, чтобы открыть крупно.</span></figcaption>
   </figure>
 </section>
 
@@ -1589,9 +1684,9 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
   тестирования.</p>
 
   <figure>
-    <img src="assets/prilozhenie-a.png" alt="Матрица применения технологий динамического анализа по процессам ГОСТ Р 56939-2024 и уровням тестирования">
+    <a href="assets/prilozhenie-a.png" target="_blank" rel="noopener" title="Открыть крупно"><img src="assets/prilozhenie-a.png" width="2674" height="748" alt="Матрица применения технологий динамического анализа по процессам ГОСТ Р 56939-2024 и уровням тестирования"></a>
     <figcaption><b>Приложение А (рекомендуемое).</b> Применение технологий динамического анализа в процессах
-    разработки безопасного ПО по ГОСТ Р 56939-2024 с учётом уровней тестирования.</figcaption>
+    разработки безопасного ПО по ГОСТ Р 56939-2024 с учётом уровней тестирования. <span class="zoom-hint">Нажмите, чтобы открыть крупно.</span></figcaption>
   </figure>
 
   <div class="callout ok">
@@ -1612,7 +1707,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Общие требования (9.1)</h4>
+      <h3 class="h-sub" style="margin-top:0">Общие требования (9.1)</h3>
       <ul>
         <li>возможность адаптации и доработки под среду разработки: техническая поддержка и обновления,
         свободное распространение в исходных кодах, собственная разработка;</li>
@@ -1627,7 +1722,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </ul>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Требования к фаззерам (9.2)</h4>
+      <h3 class="h-sub" style="margin-top:0">Требования к фаззерам (9.2)</h3>
       <ul>
         <li>реализация методов: мутационный фаззинг с мутациями на генетических алгоритмах, генерационный
         фаззинг, фаззинг с применением динамического символьного выполнения;</li>
@@ -1638,7 +1733,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <p class="cl">Допускается несоответствие требованию о работе в среде функционирования ПО: фаззинг
       может выполняться в другой среде.</p>
 
-      <h4>Требования к средствам работы с тест-кейсами (9.3)</h4>
+      <h3 class="h-sub">Требования к средствам работы с тест-кейсами (9.3)</h3>
       <ul>
         <li>сбор результатов тестирования;</li>
         <li>детерминированное выполнение тестов и воспроизведение наблюдаемых эффектов;</li>
@@ -1664,7 +1759,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">База для всех участников (10.1)</h4>
+      <h3 class="h-sub" style="margin-top:0">База для всех участников (10.1)</h3>
       <ul>
         <li>языки программирования анализируемого ПО;</li>
         <li>основы программной инженерии и жизненного цикла ПО;</li>
@@ -1675,7 +1770,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       </ul>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Дополнительно по направлениям</h4>
+      <h3 class="h-sub" style="margin-top:0">Дополнительно по направлениям</h3>
       <ul>
         <li><b>Функциональное тестирование (10.2):</b> анализ данных от инструментов и поиск ошибок поведения;
         разработка ручных тестов и подготовка данных для автогенерации; работа со средствами сбора покрытия.</li>
@@ -1695,16 +1790,16 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 <!-- ============ 15. ПРАКТИКУМ ============ -->
 <section id="practice">
   <h2><span class="num">15</span> Как это связано с практикумом по фаззингу</h2>
-<div id="student-materials"><p>Практика для студентов: три методички и общий архив исходных примеров.</p><div class="resource-grid"><article class="resource-card"><h3>AFL++: от первого запуска до исправления</h3><p>Подготовка WSL2 и Ubuntu, сборка C++ цели, запуск фаззинга, диагностика ASan и повторная проверка.</p><div class="resource-links"><a href="practice/aflpp_fuzzing_windows10_student.html">Открыть методичку</a><a href="downloads/aflpp_fuzzing_windows10_student.pdf" download>PDF</a><a href="downloads/aflpp_fuzzing_windows10_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>libFuzzer: исследование C++ приложения</h3><p>Harness, корпус, инструментированная сборка, воспроизведение и минимизация crash, исправление и регрессия.</p><div class="resource-links"><a href="practice/libfuzzer_main_cpp_student.html">Открыть методичку</a><a href="downloads/libfuzzer_main_cpp_student.pdf" download>PDF</a><a href="downloads/libfuzzer_main_cpp_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>Разбор ошибки и её исправления</h3><p>Почему проверки размера входа недостаточно, как возникает переполнение и что меняет проверка границ.</p><div class="resource-links"><a href="practice/fuzzing_bug_fix_demo.html">Открыть методичку</a><a href="downloads/fuzzing_bug_fix_demo.pdf" download>PDF</a><a href="downloads/fuzzing_bug_fix_demo.md" download>Markdown</a></div></article></div><div class="download-strip"><h3 style="margin-top:0">Общий архив для практикумов</h3><p>Исходники C++, seed-данные, образцы результатов и все три методички. Распакуйте архив в своей учебной среде; программы собираются из исходников по шагам методичек.</p><div class="resource-links"><a href="downloads/my-first-python-project-v02.zip" download>Скачать примеры и методички · ZIP</a><a href="downloads/SHA256SUMS.txt">Контрольные суммы SHA-256</a></div></div><p><a href="practice.html">Маршрут практикума, требования к стенду и критерии отчёта →</a></p></div>
+<div id="student-materials"><p>Практика для студентов: три методички и общий архив исходных примеров.</p><div class="resource-grid"><article class="resource-card"><h3>AFL++: от первого запуска до исправления</h3><p>Подготовка WSL2 и Ubuntu, сборка C++ цели, запуск фаззинга, диагностика ASan и повторная проверка.</p><div class="resource-links"><a href="practice/aflpp_fuzzing_windows10_student.html">Открыть методичку</a><a href="downloads/aflpp_fuzzing_windows10_student.pdf" download>PDF</a><a href="downloads/aflpp_fuzzing_windows10_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>libFuzzer: исследование C++ приложения</h3><p>Harness, корпус, инструментированная сборка, воспроизведение и минимизация crash, исправление и регрессия.</p><div class="resource-links"><a href="practice/libfuzzer_main_cpp_student.html">Открыть методичку</a><a href="downloads/libfuzzer_main_cpp_student.pdf" download>PDF</a><a href="downloads/libfuzzer_main_cpp_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>Разбор ошибки и её исправления</h3><p>Почему проверки размера входа недостаточно, как возникает переполнение и что меняет проверка границ.</p><div class="resource-links"><a href="practice/fuzzing_bug_fix_demo.html">Открыть методичку</a><a href="downloads/fuzzing_bug_fix_demo.pdf" download>PDF</a><a href="downloads/fuzzing_bug_fix_demo.md" download>Markdown</a></div></article></div><div class="download-strip"><h3 style="margin-top:0">Общий архив для практикумов</h3><p>Исходники C++, seed-данные, образцы результатов и все три методички. Распакуйте архив в своей учебной среде; программы собираются из исходников по шагам методичек.</p><p>Архив называется <code>my-first-python-project-v02.zip</code>, хотя внутри примеры на C++ для AFL++ и libFuzzer: имя осталось прежним, потому что оно стоит в командах методичек. Для практикума по libFuzzer распакуйте архив и перейдите в папку: <code>cd my-first-python-project</code>. Если архив уже распакован для AFL++, работайте в той же папке, второй раз распаковывать не нужно. В практикуме по AFL++ архив не обязателен: папку и код можно создать самому по шагам.</p><div class="resource-links"><a href="downloads/my-first-python-project-v02.zip" download>Скачать примеры и методички · ZIP</a><a href="downloads/SHA256SUMS.txt">Контрольные суммы SHA-256</a></div></div><p><a href="practice.html">Маршрут практикума, требования к стенду и критерии отчёта →</a></p></div>
   <p class="sub">Каждый шаг лабораторной работы соответствует конкретному пункту проекта стандарта —
   это удобно использовать при защите отчёта.</p>
 
   <figure class="fig-interactive" data-frame="diagrams/defect-lifecycle.html">
-    <img src="assets/defect-lifecycle.svg" alt="Жизненный цикл дефекта, найденного фаззером: обнаружен, воспроизведён, минимизирован, разобран, исправлен, подтверждён, регрессия">
+    <a href="assets/defect-lifecycle.svg" target="_blank" rel="noopener" title="Открыть крупно"><img src="assets/defect-lifecycle.svg" width="980" height="660" alt="Жизненный цикл дефекта, найденного фаззером: обнаружен, воспроизведён, минимизирован, разобран, исправлен, подтверждён, регрессия"></a>
     <figcaption><b>Жизненный цикл дефекта, найденного фаззером.</b> Слева направо — путь от сохранённого фаззером
     входа до исправления; ниже — подтверждение повторным прогоном входа и регрессионный прогон корпуса.
     Отдельная ветка: находка, которая не воспроизводится, возвращает к проверке стенда и обёртки,
-    а не превращается в дефект.</figcaption>
+    пока причина не установлена. <span class="zoom-hint">Нажмите, чтобы открыть крупно.</span></figcaption>
 
   <div class="fig-tools">
     <button type="button" class="fig-open" aria-expanded="false">Открыть интерактивную схему</button>
@@ -1730,17 +1825,17 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
         <p class="board-std"><b>Стандарт:</b> 8.3.22 — состав результатов фаззинг-тестирования.</p>
         <p class="board-practice"><b>На практике:</b> <code>out/default/crashes/id:*</code>, <code>findings/crash-*</code></p></article>
       <article class="step" data-step="1"><b class="step-num">2 / 7</b><h4>Воспроизведён</h4>
-        <p>Повторный запуск цели с тем же входом даёт ту же ошибку. Если нет — это не дефект, а вопрос к стенду и обёртке.</p>
+        <p>Повторный запуск цели с тем же входом даёт ту же ошибку. Если падение не повторилось, причина пока не ясна: проверьте стенд и обёртку и запустите цель ещё несколько раз.</p>
         <p class="board-std"><b>Стандарт:</b> 8.3.23 — анализ результатов; аварийное завершение может указывать на некорректную обёртку или синтетическую цель.</p>
-        <p class="board-practice"><b>На практике:</b> <code>./build/fuzz_target out/default/crashes/id:*</code> (AFL++) или <code>./build/main_libfuzzer findings/crash-*</code> (libFuzzer)</p>
+        <p class="board-practice"><b>На практике:</b> <code>./build/fuzz_target "$CRASH"</code> (AFL++) или <code>./build/main_libfuzzer "$CRASH"</code> (libFuzzer). В <code>CRASH</code> – путь к одному файлу падения; как его выбрать, показано в методичках</p>
         <div class="board-branch" id="board-branch">
           <button type="button" id="board-branch-btn">Не воспроизводится — что тогда?</button>
-          <p id="board-branch-text" hidden>Вернитесь к стенду: параметры сборки, обёртка, версия цели. Пункт 8.3.23 прямо предупреждает, что падение может быть не в программе, а в синтетической цели или обёртке.</p>
+          <p id="board-branch-text" hidden>Вернитесь к стенду: параметры сборки, обёртка, версия цели. Пункт 8.3.23 прямо предупреждает, что падение может быть не в программе, а в синтетической цели или обёртке. Если со стендом всё в порядке, возможны гонка потоков, неинициализированная память или состояние, оставшееся от прошлых вызовов.</p>
         </div></article>
       <article class="step" data-step="2"><b class="step-num">3 / 7</b><h4>Минимизирован</h4>
-        <p>Вход сокращён до минимального воспроизводимого — так дефект проще разбирать и хранить в корпусе.</p>
-        <p class="board-std"><b>Стандарт:</b> 8.3.11 — минимизация наборов входных данных средствами фаззера.</p>
-        <p class="board-practice"><b>На практике:</b> <code>./build/main_libfuzzer -minimize_crash=1 -runs=10000 findings/crash-*</code></p></article>
+        <p>Вход стал короче, а ошибка осталась той же: такой файл проще разбирать и хранить в корпусе.</p>
+        <p class="board-std"><b>Стандарт:</b> прямого требования нет, это рекомендация. Пункт 8.3.11 – о минимизации начального корпуса; уменьшенный вход сохраняют среди результатов по 8.3.22.</p>
+        <p class="board-practice"><b>На практике:</b> <code>./build/main_libfuzzer -minimize_crash=1 -runs=10000 "$CRASH" -artifact_prefix=minimized/</code> (пустую папку <code>minimized</code> создайте заранее)</p></article>
       <article class="step" data-step="3"><b class="step-num">4 / 7</b><h4>Разобран</h4>
         <p>Определены тип и критичность ошибки; проверяются непокрытые участки кода.</p>
         <p class="board-std"><b>Стандарт:</b> 8.3.23 — тип и критичность, покрытие по каждому модулю, непокрытые участки.</p>
@@ -1748,15 +1843,15 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <article class="step" data-step="4"><b class="step-num">5 / 7</b><h4>Исправлен</h4>
         <p>Правка ограничивает копирование размером буфера. Действия — по порядку управления недостатками организации.</p>
         <p class="board-std"><b>Стандарт:</b> 7.6 проекта (обработка результатов) и регламент управления недостатками по ГОСТ Р 56939-2024.</p>
-        <p class="board-practice"><b>На практике:</b> <code>std::min(declared_size, sizeof(name))</code></p></article>
+        <p class="board-practice"><b>На практике:</b> <code>copy_size = std::min&lt;size_t&gt;(declared_size, sizeof(name))</code>; проверка <code>5 + i &lt; data.size()</code> остаётся в условии цикла, иначе программа прочитает лишнее за концом входа</p></article>
       <article class="step" data-step="5"><b class="step-num">6 / 7</b><h4>Подтверждён</h4>
         <p>Старый вход больше не падает — исправление работает.</p>
         <p class="board-std"><b>Стандарт:</b> 8.3.17 — разработанные тест-кейсы и наборы данных используются при повторном тестировании.</p>
-        <p class="board-practice"><b>На практике:</b> <code>./build/fuzz_target_fixed out/default/crashes/id:*</code> → выход 0</p></article>
+        <p class="board-practice"><b>На практике:</b> <code>./build/fuzz_target "$CRASH"</code> после пересборки: код выхода 0, отчёта ASan нет</p></article>
       <article class="step" data-step="6"><b class="step-num">7 / 7</b><h4>Регрессия</h4>
         <p>Полный прогон корпуса и новых наборов данных: новых падений нет — цикл закрыт.</p>
         <p class="board-std"><b>Стандарт:</b> 8.3.18 — регрессионное фаззинг-тестирование с новыми или адаптированными наборами данных.</p>
-        <p class="board-practice"><b>На практике:</b> повторный <code>afl-fuzz -i in -o out2</code> — без находок</p></article>
+        <p class="board-practice"><b>На практике:</b> сначала прогон всех накопленных входов из <code>queue</code> и <code>crashes</code>, затем пятиминутный запуск AFL++ в новый каталог. Команды – в разделе 10 <a href="practice/aflpp_fuzzing_windows10_student.html#fix">методички AFL++</a>. Проверено больше нуля входов, ошибок нет, поле saved crashes осталось 0</p></article>
     </div>
     <p class="board-announce" id="board-announce" role="status" aria-live="polite"></p>
   </div>
@@ -1774,7 +1869,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       <tr><td>Каталоги <code>out/default/crashes/</code> и <code>findings/</code>, дампы, <code>fuzzer_stats</code></td><td>Состав результатов: длительность, число аварийных завершений, найденные пути, диагностика, наборы данных, приведшие к сбою, достигнутое покрытие — 8.3.22.</td></tr>
       <tr><td>Разбор ASan-отчёта, поиск первопричины в коде</td><td>Анализ результатов: покрытие по каждому модулю, актуальность ошибок, их тип и критичность, проверка непокрытых участков — 8.3.23.</td></tr>
       <tr><td>Исправление проверки границ и повторный прогон</td><td>Повторное и регрессионное фаззинг-тестирование с использованием разработанных тест-кейсов и наборов данных — 8.3.17–8.3.18.</td></tr>
-      <tr><td>Минимизация входного файла</td><td>Минимизация начального корпуса средствами фаззера — 8.3.11.</td></tr>
+      <tr><td>Минимизация входного файла</td><td>Прямого требования нет, это рекомендация. Пункт 8.3.11 – о минимизации начального корпуса; уменьшенный вход сохраняют среди результатов по 8.3.22.</td></tr>
     </tbody>
   </table>
   </div>
@@ -1851,22 +1946,23 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 
 <!-- ============ 17. ИСТОЧНИКИ ============ -->
 <section id="sources">
-  <h2><span class="num">17</span> Нормативная база и официальные источники</h2><div class="download-strip" id="standard-download"><h3 style="margin-top:0">Проект национального стандарта — полный текст</h3><p>ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа. Общие требования». Первая редакция, использованная в этом разборе. Не подлежит применению до утверждения.</p><div class="resource-links"><a href="downloads/dynamic-analysis-national-standard-draft.pdf" download>Скачать проект стандарта · PDF</a><a href="downloads/dynamic-analysis-explanatory-note.pdf" download>Пояснительная записка · PDF</a></div><p class="note">Нормативный первоисточник и пояснительная записка; авторский конспект лекции скачивается отдельно.</p></div><p>Сопутствующие документы: <a href="downloads/gost-r-56939-2024.pdf" download>ГОСТ Р 56939-2024 · PDF</a> · <a href="downloads/gost-r-71207-2024.pdf" download>ГОСТ Р 71207-2024 · PDF</a>.</p>
+  <h2><span class="num">17</span> Нормативная база и официальные источники</h2><div class="download-strip" id="standard-download"><h3 style="margin-top:0">Проект национального стандарта — полный текст</h3><p>ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа программного обеспечения. Общие требования». Первая редакция, использованная в этом разборе. Не подлежит применению до утверждения.</p><div class="resource-links"><a href="downloads/dynamic-analysis-national-standard-draft.pdf" download>Скачать проект стандарта · PDF</a><a href="downloads/dynamic-analysis-explanatory-note.pdf" download>Пояснительная записка · PDF</a></div><p class="note">Нормативный первоисточник и пояснительная записка; авторский конспект лекции скачивается отдельно.</p></div><p>Сопутствующие документы: <a href="downloads/gost-r-56939-2024.pdf" download>ГОСТ Р 56939-2024 · PDF</a> · <a href="downloads/gost-r-71207-2024.pdf" download>ГОСТ Р 71207-2024 · PDF</a>.</p>
   <p class="sub">Ссылки ведут только на официальные ресурсы: портал Росстандарта, сайты разработчиков проекта и регулятора.</p>
 
   <div class="grid g2">
     <div class="card">
-      <h4 style="margin-top:0">Разработчики и регулятор</h4>
+      <h3 class="h-sub" style="margin-top:0">Разработчики и регулятор</h3>
       <ul>
         <li><a href="https://fstec.ru/" target="_blank" rel="noopener">ФСТЭК России</a> — разработчик проекта, регулятор в области защиты информации.</li>
         <li><a href="https://fstec.ru/tk-362" target="_blank" rel="noopener">ТК 362 «Защита информации»</a> — технический комитет, внёсший проект; план работы комитета.</li>
-        <li><a href="https://www.ispras.ru/" target="_blank" rel="noopener">ИСП РАН им. В.П. Иванникова РАН</a> — соразработчик проекта, исследования по динамическому анализу и фаззингу.</li>
+        <li><a href="https://www.ispras.ru/" target="_blank" rel="noopener">Институт системного программирования им. В.П. Иванникова РАН (ИСП РАН)</a> — соразработчик проекта, исследования по динамическому анализу и фаззингу.</li>
         <li><a href="https://secure-software.ru/" target="_blank" rel="noopener">РБПО.рф</a> — совместный проект ФСТЭК России и ИСП РАН по разработке безопасного ПО.</li>
       </ul>
     </div>
     <div class="card">
-      <h4 style="margin-top:0">Документы и материалы по теме</h4>
+      <h3 class="h-sub" style="margin-top:0">Документы и материалы по теме</h3>
       <ul>
+        <li><a href="https://secure-software.ru/npa-and-gost/" target="_blank" rel="noopener">Доклад ИСП РАН о проекте стандарта</a> – заседание ПК 2 ТК 362, 12.10.2026; файл в разделе «НПА и ГОСТы» рядом с текстом проекта.</li>
         <li><a href="https://secure-software.ru/npa-and-gost/" target="_blank" rel="noopener">НПА и ГОСТы</a> — нормативные документы, стандарты и методики по безопасной разработке ПО.</li>
         <li><a href="https://secure-software.ru/science/dinamicheskiy-analiz/" target="_blank" rel="noopener">Динамический анализ</a> — публикации по фаззингу, гибридному фаззингу, динамической символьной интерпретации, анализу бинарного кода.</li>
         <li><a href="https://protect.gost.ru/gost/" target="_blank" rel="noopener">Опубликование ГОСТ на портале Росстандарта</a> — федеральный информационный фонд стандартов.</li>
@@ -2023,6 +2119,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 </footer>
 
 
+<a class="to-top" href="#" hidden>Наверх</a>
 <script>
 (function(){
   /* ---------- карта ---------- */
@@ -2031,17 +2128,27 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
   var LVL = [{"id": "lМ", "label": "М", "title": "Модульный уровень", "desc": "объект — модули и функции; покрытие кода обязательно"}, {"id": "lИ", "label": "И", "title": "Интеграционный уровень", "desc": "объект — компоненты и подсистемы; взаимодействие частей"}, {"id": "lС", "label": "С", "title": "Системный уровень", "desc": "объект — ПО в целом; покрытие требований по спецификации"}];
   var map = document.getElementById('imap');
   if (map) {
-    var dialog = null;
+    var dialog = null, opener = null;
+    function closeDialog(){ if (dialog) dialog.close(); }
     function openDialog(d){
-      if (dialog) dialog.remove();
-      dialog = document.createElement('div');
+      closeDialog();
+      opener = document.activeElement;
+      // showModal: фокус остаётся в окне, страница под ним недоступна, Escape закрывает окно.
+      dialog = document.createElement('dialog');
       dialog.className = 'imap-dialog';
-      dialog.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><h4>' + d.title + '</h4>' +
+      dialog.setAttribute('aria-labelledby', 'imap-dialog-h');
+      dialog.innerHTML = '<div class="dlg"><h4 id="imap-dialog-h">' + d.title + '</h4>' +
         '<div class="dlg-meta">' + d.meta + '</div><p>' + d.desc + '</p>' +
         '<button type="button">Закрыть</button></div>';
-      dialog.querySelector('button').addEventListener('click', function(){ dialog.remove(); dialog = null; });
-      dialog.addEventListener('click', function(e){ if (e.target === dialog) { dialog.remove(); dialog = null; } });
+      dialog.querySelector('button').addEventListener('click', closeDialog);
+      dialog.addEventListener('click', function(e){ if (e.target === dialog) closeDialog(); });
+      dialog.addEventListener('close', function(){
+        this.remove();
+        if (dialog === this) { dialog = null; if (opener) opener.focus(); }
+      });
       document.body.appendChild(dialog);
+      dialog.showModal();
+      dialog.querySelector('button').focus();
     }
     function data(id){
       if (id.charAt(0) === 't') return TECH.filter(function(t){ return t.id === id; })[0];
@@ -2051,12 +2158,12 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     function clickNode(id){
       var d = data(id);
       if (!d) return;
-      if (d.num) openDialog({title: d.num + ' · ' + d.title, meta: d.kind, desc: d.desc});
+      if (d.num) openDialog({title: d.num + ' · ' + d.title, meta: id.charAt(0) === 'p' ? 'Процесс безопасной разработки' : 'Технология динамического анализа, раздел 8 проекта', desc: d.desc});
       else if (d.label) openDialog({title: d.title, meta: 'Уровень тестирования', desc: d.desc});
-      else openDialog({title: d.num + ' · ' + d.title, meta: 'Процесс ГОСТ Р 56939-2024', desc: d.desc});
     }
     Array.prototype.forEach.call(map.querySelectorAll('.node'), function(node){
       node.addEventListener('click', function(){ clickNode(node.id); });
+      node.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickNode(node.id); } });
       node.addEventListener('mouseenter', function(){
         var id = node.id, others = {};
         Array.prototype.forEach.call(map.querySelectorAll('.link'), function(l){
@@ -2072,7 +2179,6 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
         Array.prototype.forEach.call(map.querySelectorAll('.link,.node'), function(n){ n.classList.remove('hl', 'dim'); });
       });
     });
-    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && dialog) { dialog.remove(); dialog = null; } });
   }
   /* ---------- цикл дефекта ---------- */
   var board = document.getElementById('defect-board');
@@ -2103,7 +2209,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
     });
     render();
   }
-  /* ---------- интерактивные фигуры (archify-фреймы) ---------- */
+  /* ---------- интерактивные схемы ---------- */
   Array.prototype.forEach.call(document.querySelectorAll('.fig-interactive'), function(fig){
     var btn = fig.querySelector('.fig-open');
     var frame = fig.querySelector('.fig-frame');
@@ -2115,7 +2221,7 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       if (!open) {
         if (!frame.querySelector('iframe')) {
           var f = document.createElement('iframe');
-          f.setAttribute('src', src);
+          f.setAttribute('src', src + '?theme=' + (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'));
           f.setAttribute('title', 'Интерактивная схема');
           f.setAttribute('loading', 'lazy');
           frame.appendChild(f);
@@ -2132,9 +2238,116 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
       }
     });
   });
+  /* ---------- меню: текущий раздел ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.topbar nav a'));
+  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  var toTop = document.querySelector('.to-top');
+  function markSection(){
+    toTop.hidden = window.scrollY < 600;
+    // «Практикум» стоит в меню первым, а на странице ближе к концу, поэтому берётся ближайший раздел сверху, а не последний пункт меню.
+    var k = -1, best = -1e9;
+    secs.forEach(function(s, i){ if (!s) return; var t = s.getBoundingClientRect().top; if (t < 140 && t > best) { best = t; k = i; } });
+    // Последний раздел короче экрана и до верха не доезжает: внизу страницы отмечается он.
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) k = links.length - 1;
+    links.forEach(function(a, i){
+      if (i !== k) { a.removeAttribute('aria-current'); return; }
+      if (a.getAttribute('aria-current')) return;
+      a.setAttribute('aria-current', 'true');
+      var n = a.parentNode;
+      n.scrollLeft = a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2;
+    });
+  }
+  window.addEventListener('scroll', markSection, {passive: true});
+  markSection();
+  /* ---------- подсказка у широких таблиц ---------- */
+  function markWide(){
+    Array.prototype.forEach.call(document.querySelectorAll('.tbl-wrap'), function(w){ w.classList.toggle('wide', w.scrollWidth > w.clientWidth + 1); });
+  }
+  markWide();
+  window.addEventListener('resize', markWide);
+  document.addEventListener('toggle', markWide, true);
+  /* ссылка на раздел словаря раскрывает его */
+  function openTarget(){
+    var id;
+    // Повреждённый адрес вида «#%» ни на один раздел не указывает.
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    var t = id ? document.getElementById(id) : null;
+    if (t && t.tagName === 'DETAILS') t.open = true;
+  }
+  window.addEventListener('hashchange', openTarget);
+  openTarget();
 })();
 </script>
 
+<script>
+(function() {
+  // Тема: 20:00–07:00 тёмная, днём светлая; ручной выбор ☾/☀ действует до ближайшей смены дня и ночи
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  // Выбор, который не удалось записать в хранилище, держится в памяти страницы до того же срока
+  let themeMemo = null;
+  const themeValid = (s) => s && s.until > Date.now() && s.until <= themeUntil() && (s.theme === 'dark' || s.theme === 'light') ? s.theme : null;
+  function themeChoice() {
+    if (themeValid(themeMemo)) return themeMemo.theme;
+    themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
+    let s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
+  }
+  function applyTheme() {
+    root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));
+    labelTheme();
+  }
+  function labelTheme() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeToggle.textContent = dark ? '☀' : '☾';
+    themeToggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    themeToggle.setAttribute('aria-label', themeToggle.title);
+  }
+  applyTheme();
+  themeToggle.addEventListener('click', function() {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const choice = { theme: next, until: themeUntil() };
+    root.setAttribute('data-theme', next);
+    labelTheme();
+    try { localStorage.setItem('theme', JSON.stringify(choice)); themeMemo = null; } catch (e) { themeMemo = choice; }
+  });
+  // Смена темы точно в 07:00 и 20:00: таймер до ближайшей границы, после срабатывания – до следующей.
+  // На скрытой вкладке и в кэше страниц браузер может задержать таймер, поэтому при возврате тема и таймер пересчитываются.
+  let themeTimer = 0;
+  function scheduleTheme() {
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function() { applyTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
+  }
+  scheduleTheme();
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
+  window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
+
+  // Печать: светлая тема и раскрытые блоки; после печати блоки закрываются, тема снова по времени суток или по выбору.
+  // Событие может прийти дважды подряд, поэтому открытые для печати блоки накапливаются, а не запоминаются заново.
+  let printOpened = [];
+  window.addEventListener('beforeprint', function() {
+    root.setAttribute('data-theme', 'light');
+    document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; printOpened.push(d); });
+  });
+  window.addEventListener('afterprint', function() {
+    printOpened.forEach(d => { d.open = false; });
+    printOpened = [];
+    applyTheme();
+  });
+})();
+</script>
 <script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script>
 </body>
 </html>

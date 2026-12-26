@@ -23,6 +23,7 @@ if (-not (Test-Path -LiteralPath $archiveHelper -PathType Leaf)) {
   throw "Deterministic archive helper not found: $archiveHelper"
 }
 . $archiveHelper
+. (Join-Path $PSScriptRoot 'archive-executables.ps1')
 
 $authorMaterialNames = @(
   (Convert-FromUtf8Base64 '0LTQtdC90YwtMi3QvNC10YLQvtC00LjRh9C10YHQutC40Lkt0LrQvtC90YHQv9C10LrRgi5tZA=='),
@@ -53,7 +54,8 @@ function New-DayTwoArchive {
   param(
     [Parameter(Mandatory = $true)][string]$Destination,
     [string[]]$Dir = @(),
-    [string[]]$AuthorFile = @()
+    [string[]]$AuthorFile = @(),
+    [string[]]$Executable = @()
   )
 
   Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
@@ -71,6 +73,7 @@ function New-DayTwoArchive {
       }
     }
     New-DeterministicArchive -SourceRoot $staging -Destination $Destination
+    if ($Executable.Count -gt 0) { Set-ArchiveUnixExecutable -Path $Destination -EntryName $Executable }
   }
   finally {
     Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
@@ -123,6 +126,10 @@ $dayTwoTranscriptFiles = @(
   (Convert-FromUtf8Base64 '0KHRgtC10L3QvtCz0YDQsNC80LzQsC3QtNC90Y8tMDIt0L/QvtC70L3QsNGPLdGA0LXQtNCw0LrRgtC40YDQvtCy0LDQvdC90LDRjy5tZA==')
 )
 $dayTwoParticipantFiles = @(
+  'lr-memory/Makefile',
+  'lr-memory/README.md',
+  'lr-memory/fixed.c',
+  'lr-memory/vuln.c',
   'lr-ssrf/docker-compose.yml',
   'lr-ssrf/README.md',
   'lr-ssrf/app/app.py',
@@ -132,7 +139,9 @@ $dayTwoParticipantFiles = @(
   'lr-ssrf/internal/app.py',
   'lr-ssrf/internal/Dockerfile',
   'lr-ssrf/start.ps1',
-  'lr-ssrf/stop.ps1'
+  'lr-ssrf/start.sh',
+  'lr-ssrf/stop.ps1',
+  'lr-ssrf/stop.sh'
 )
 
 # Fail closed before changing published archives. The package is built only
@@ -151,16 +160,17 @@ Assert-ExactPublicFileSet -Root $participantMaterials -ExpectedRelativePath $day
   Remove-Item -LiteralPath (Join-Path $downloadsRoot $_) -Force -ErrorAction SilentlyContinue
 }
 
+$ssrfScripts = @('participant-materials/lr-ssrf/start.sh', 'participant-materials/lr-ssrf/stop.sh')
 $archives = @(
-  @{ Name = 'day-02-edited-transcript-and-protocol.zip'; Dir = @($transcripts); AuthorFile = @() },
-  @{ Name = 'day-02-laboratory-materials.zip'; Dir = @($participantMaterials); AuthorFile = @() },
-  @{ Name = 'day-02-public-materials.zip'; Dir = @($transcripts, $participantMaterials); AuthorFile = $authorMaterialPaths }
+  @{ Name = 'day-02-edited-transcript-and-protocol.zip'; Dir = @($transcripts); AuthorFile = @(); Executable = @() },
+  @{ Name = 'day-02-laboratory-materials.zip'; Dir = @($participantMaterials); AuthorFile = @(); Executable = $ssrfScripts },
+  @{ Name = 'day-02-public-materials.zip'; Dir = @($transcripts, $participantMaterials); AuthorFile = $authorMaterialPaths; Executable = $ssrfScripts }
 )
 
 $checksumLines = New-Object System.Collections.Generic.List[string]
 foreach ($archive in $archives) {
   $destination = Join-Path $downloadsRoot $archive.Name
-  New-DayTwoArchive -Destination $destination -Dir $archive.Dir -AuthorFile $archive.AuthorFile
+  New-DayTwoArchive -Destination $destination -Dir $archive.Dir -AuthorFile $archive.AuthorFile -Executable $archive.Executable
   $hash = Get-DeterministicFileSha256 -Path $destination
   $size = (Get-Item -LiteralPath $destination).Length
   $checksumLines.Add("$hash  $($archive.Name)  $size bytes")
@@ -170,7 +180,7 @@ foreach ($archive in $archives) {
 $checksumDocument = @(
   (Convert-FromUtf8Base64 'IyDQmtC+0L3RgtGA0L7Qu9GM0L3Ri9C1INGB0YPQvNC80YsgU0hBLTI1NiDigJQg0LzQsNGC0LXRgNC40LDQu9GLINCy0YLQvtGA0L7Qs9C+INC00L3Rjw=='),
   '',
-  (Convert-FromUtf8Base64 'PiBaSVAt0L/QsNC60LXRgtGLINGB0L7QtNC10YDQttCw0YIg0YLQvtC70YzQutC+INC90L7RgNC80LDQu9C40LfQvtCy0LDQvdC90YvQtSBNYXJrZG93bi3QvNCw0YLQtdGA0LjQsNC70Ysg0Lgg0LDQstGC0L7RgNGB0LrQuNC5INC70L7QutCw0LvRjNC90YvQuSBmaXh0dXJlLiDQkiDQvdC40YUg0L3QtdGCIHJhdy1BU1IgVFhULCDQuNGB0YXQvtC00L3Ri9GFINC40LfQvtCx0YDQsNC20LXQvdC40Lkg0YHQu9Cw0LnQtNC+0LIg0LjQu9C4INC00L7QutGD0LzQtdC90YLQvtCyINC/0L7QtNCz0YDRg9C/0L8u'),
+  (Convert-FromUtf8Base64 'PiDQkNGA0YXQuNCy0Ysg0YHQvtC00LXRgNC20LDRgiDQvNCw0YLQtdGA0LjQsNC70Ysg0LTQvdGPIDIsINGD0YfQtdCx0L3Ri9C5INGB0YLQtdC90LQgU1NSRiDQuCDQuNGB0YXQvtC00L3QuNC60Lgg0JvQoF8xMS4='),
   '',
   '```text'
 ) + @($checksumLines) + @('```')

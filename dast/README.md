@@ -28,6 +28,10 @@
   на подчёркивания для Windows.
 - `node --test _PROJECT/test-dast-publication.mjs` проверяет регистрацию,
   наличие материалов, PDF первоисточника и воспроизводимость ZIP.
+- `node --test dast/_build/test-practice-commands.mjs` выполняет команды методичек
+  в Git Bash на подставных файлах: пустая очередь, два файла падения, другой каталог.
+- `node --test dast/_build/test-render-pdfs.mjs` проверяет, что сборщик PDF не печатает
+  страницу ошибки, чужую или оборванную страницу.
 - `node _PROJECT/qa-dast.mjs` проверяет локальную HTTP-версию в Chromium;
   `node _PROJECT/qa-dast.mjs --live` повторяет сценарии на опубликованном сайте
   и сверяет загрузки с файлами репозитория.

@@ -56,18 +56,18 @@
     --accent-softer: rgba(37, 99, 235, 0.04);
     --warning: #9a5600;
     --warning-soft: rgba(217, 119, 6, 0.1);
-    --success: #059669;
+    --success: #047857;
     --success-soft: rgba(5, 150, 105, 0.1);
     --danger: #dc2626;
     --danger-soft: rgba(220, 38, 38, 0.1);
     --code-bg: #f8fafc;
     --code-border: #e2e8f0;
     --code-keyword: #7c3aed;
-    --code-string: #059669;
+    --code-string: #047857;
     --code-comment: #64748b;
-    --code-number: #ea580c;
-    --code-fn: #2563eb;
-    --code-type: #0891b2;
+    --code-number: #c2410c;
+    --code-fn: #1d4ed8;
+    --code-type: #0e7490;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
     --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
     --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
@@ -98,7 +98,7 @@
     --code-border: #1f2937;
     --code-keyword: #c084fc;
     --code-string: #34d399;
-    --code-comment: #64748b;
+    --code-comment: #94a3b8;
     --code-number: #fb923c;
     --code-fn: #60a5fa;
     --code-type: #22d3ee;
@@ -437,6 +437,7 @@
   .callout p { font-size: 16.5px; margin-bottom: 0; color: var(--text); }
   .callout p + p { margin-top: 10px; }
   .callout strong { color: var(--accent); }
+  .callout a, .bug-answer a { color: var(--accent-strong); }
   .callout.warning { border-left-color: var(--warning); background: var(--warning-soft); }
   .callout.warning strong { color: var(--warning); }
   .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
@@ -507,6 +508,44 @@
     padding: 1px 3px;
     margin: 0 -3px;
   }
+  /* До раскрытия подсказки опасное место в кейсе не выделено; в печати подсказки видны сразу, поэтому правило только для экрана */
+  @media screen {
+    .bug-case:not(:has(.bug-answer.open)) pre.code :is(.hl-bad, .hl) { color: inherit; background: none; font-weight: inherit; }
+  }
+
+  /* Блоки команд практики: подпись и кнопка копирования */
+  .cmd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 6px; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+  .cmd-head + pre.code { margin-top: 0; }
+  .copy-btn {
+    margin-left: auto;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); }
+
+  /* Если занимаетесь самостоятельно */
+  .solo {
+    margin: 0 0 24px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px;
+  }
+  .solo h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; margin-bottom: 16px; }
+  .solo dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px 20px; }
+  .solo dt { font-size: 15.5px; font-weight: 600; line-height: 1.6; }
+  .solo dd { font-size: 15.5px; line-height: 1.6; }
+  .solo dd ol { margin: 6px 0; padding-left: 22px; }
+  .solo-route { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.6; color: var(--text-muted); }
+  .solo-route [aria-current] { color: var(--text); font-weight: 700; }
+  .resume-link { margin-top: 20px; font-size: 15.5px; font-weight: 500; }
 
   /* Bug case cards (для секции «Найди уязвимость») */
   .bug-cases { display: flex; flex-direction: column; gap: 28px; margin: 28px 0; }
@@ -553,7 +592,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-subtle);
+    color: var(--text-muted);
     padding: 4px 10px;
     background: var(--surface-2);
     border-radius: 5px;
@@ -599,6 +638,8 @@
   }
   .bug-answer.open { display: block; animation: fadeSlide 0.3s ease-out; }
   .bug-answer strong { color: var(--warning); }
+  .col-card ul li { font-size: 14.5px; line-height: 1.55; }
+  .bug-answer p { font-size: inherit; line-height: inherit; margin: 10px 0 0; }
   .bug-answer .pvs-code {
     display: inline-block;
     font-family: "SF Mono", Monaco, Consolas, monospace;
@@ -725,7 +766,7 @@
     letter-spacing: 0.06em;
     padding: 4px 8px;
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-strong);
     border-radius: 5px;
     flex-shrink: 0;
   }
@@ -1011,13 +1052,26 @@
   .section :not(pre) > code.nowrap { white-space: nowrap; }
   img, svg { max-width: 100%; }
   @media (max-width: 600px) {
-    .hero h1 { font-size: clamp(30px, 10vw, 40px); }
+    .hero h1 { font-size: clamp(26px, 8.6vw, 38px); }
     .hero-meta, .key-stats { grid-template-columns: 1fr; }
     .hero-eyebrow { white-space: normal; }
+    .solo { padding: 20px 18px; }
+    .solo dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .solo dd { margin-bottom: 10px; }
+  }
+  @media screen and (max-width: 640px) {
+    .table-wrap.wide::before { content: "Таблица прокручивается вбок"; display: block; position: sticky; left: 0; font-size: 12px; color: var(--text-subtle); padding: 6px 0; }
   }
 
   @media print {
-    .site-header, .toc, .back-to-top, .reading-progress, .toc-toggle { display: none !important; }
+    .site-header, .toc, .back-to-top, .reading-progress, .toc-toggle, .copy-btn, .resume-link { display: none !important; }
+    body { transition: none; }
+    /* Градиент заголовка и цветные плашки при печати без фона пропадают: текст печатается обычным цветом */
+    .hero h1, [data-theme="dark"] .hero h1 { background: none; color: #0f172a; -webkit-text-fill-color: #0f172a; }
+    .bug-case-num, .btn-primary { background: none; color: #0f172a; border: 1px solid #64748b; box-shadow: none; }
+    pre.code .hl, pre.code .hl-bad { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    h2, h3, h4, .acc-summary, .bug-case-head, .cmd-head { break-after: avoid; }
+    .solo { break-inside: avoid; }
     .layout { grid-template-columns: 1fr; }
     .content { max-width: 100%; }
     body { font-size: 11pt; }
@@ -1109,7 +1163,7 @@
       <li><a href="#checklist" data-section="checklist"><span class="toc-num">15</span><span>Чек-лист: 38 вопросов</span></a></li>
     </ol>
 
-    <div class="toc-pair">Практическое занятие · 13:30–18:20</div>
+    <div class="toc-pair">Практическое занятие · три части по 1,5 часа</div>
     <ol class="toc-list">
       <li><a href="#practice" data-section="practice"><span class="toc-num">16</span><span>Нефункциональное тестирование учебного приложения</span></a></li>
     </ol>
@@ -1166,6 +1220,33 @@
         </div>
       </div>
     </header>
+
+    <!-- САМОСТОЯТЕЛЬНО -->
+    <section class="solo" id="solo" aria-labelledby="solo-h">
+      <h2 id="solo-h">Если занимаетесь самостоятельно</h2>
+      <dl>
+        <dt>Время</dt>
+        <dd>Примерно 6 часов: лекция – час с небольшим, практика – 4,5 часа. Часы в содержании указаны для группы, на них не ориентируйтесь: вторая лекция намного длиннее первой.</dd>
+        <dt>Понадобится</dt>
+        <dd>Для лекции и кейсов ставить ничего не нужно. Для практики – Python 3.11 или новее, SQLite 3.37 или новее и архив <a href="https://secure-sql.pikov.expert/materials.zip">materials.zip</a>. Команды даны для Windows, Linux и macOS.</dd>
+        <dt>Начните здесь</dt>
+        <dd>
+          С <a href="#context">раздела 01</a>. Удобный порядок:
+          <ol>
+            <li>разделы 01–04;</li>
+            <li><a href="#cases">шесть кейсов</a> раздела 05: сначала запишите свой ответ, потом откройте подсказку;</li>
+            <li>разделы 06–14 и <a href="#checklist">чек-лист</a> раздела 15;</li>
+            <li><a href="#practice">практическое занятие</a> – три части примерно по полтора часа, их можно делать в разные дни.</li>
+          </ol>
+          Если времени мало, прочитайте разделы 01–03 и 14 и переходите к практике.
+        </dd>
+        <dt>Готово, когда</dt>
+        <dd>Каждый вывод в вашем отчёте ссылается на запись в журнале опытов, и вы сравнили отчёт с <a href="#practice-check">ответами для сверки</a>.</dd>
+        <dt>Дальше</dt>
+        <dd>Пройдите чек-лист раздела 15 для своей программы. Этот сайт – последний в порядке, другие темы – на карте курсов.</dd>
+      </dl>
+      <p class="solo-route">Весь порядок: <a href="https://sast.pikov.expert/">sast</a>, <a href="https://local-triage.pikov.expert/">local-triage</a>, <a href="https://kapo.pikov.expert/">kapo</a>, <a href="https://dast.pikov.expert/">dast</a>, <a href="https://ppk.pikov.expert/">ppk</a>, <a href="https://appsec-lections.pikov.expert/">appsec-lections</a>, <span aria-current="page">p19</span>. Все курсы – на <a href="https://pikov.expert/course-map.html">карте курсов</a>.</p>
+    </section>
 
     <!-- 01. CONTEXT -->
     <section id="context" class="section">
@@ -1312,7 +1393,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </div>
           <h4>Целевой эксперимент</h4>
-          <p>Если поверхностный осмотр зацепил – эксперт пишет короткий PoC: подсовывает кавычку, генерирует «недопустимый» запрос, перехватывает трафик, пробует <code>dbus-send</code> от имени непривилегированного пользователя.</p>
+          <p>Если поверхностный осмотр зацепил – эксперт пишет короткую проверочную программу или запрос (PoC): подсовывает кавычку, генерирует «недопустимый» запрос, перехватывает трафик, пробует <code>dbus-send</code> от имени непривилегированного пользователя.</p>
         </div>
       </div>
 
@@ -1341,7 +1422,7 @@
             <tr><td>5. <a href="#drivers">Самописные драйверы и модули ядра</a> (09)</td><td>собственный драйвер: повышает требования к проверке, но сам уязвимость не доказывает; размер выходного буфера выставляется до проверки параметров команды; режим устройства <code>0666</code>, <code>FILE_ANY_ACCESS</code> в кодах IOCTL</td><td>в Linux – владелец, группа, режим и udev-правила устройства; в Windows – DACL объекта устройства и биты доступа в кодах IOCTL</td><td>структурированный фаззинг, например syzkaller, на изолированном стенде; доступ непри&shy;вилеги&shy;рованного пользователя к устройству</td><td>воспроизводимые уникальные сбои и покрытие целевого кода; права и владельцы объектов</td></tr>
             <tr><td>6. <a href="#dbus">D-Bus и COM/DCOM</a> (10)</td><td>лишнее имя в выводе <code>dbus-send</code>; чувствительная операция без политики доступа или серверной проверки вызывающего</td><td><code>ListNames</code>, <code>ListActivatableNames</code> и <code>Introspect</code> отдельно для системной и пользовательской шин</td><td>вызов метода от имени непри&shy;вилеги&shy;рованного пользователя по разрешённому сценарию; для COM/DCOM – ACL, уровень аутентификации, impersonation и серверная авторизация</td><td>ответ метода, наблюдаемый эффект, сведения о вызывающем и политике доступа</td></tr>
             <tr><td>7. <a href="#gui">Графические интерфейсы</a> (11)</td><td>Xorg по умолчанию или «X-сервер для совместимости» в рабочих сценариях; видимые окна привилеги&shy;рованных процессов на общем рабочем столе</td><td>какой графический стек используется по умолчанию; процессы привилеги&shy;рованного ПО с видимыми окнами и владельцы этих окон</td><td><code>XSendEvent</code>, <code>xkey</code>, <code>xwatchwin</code>, <code>XQueryTree</code>; сообщения окнам привилеги&shy;рованного процесса от имени непри&shy;вилеги&shy;рованного пользователя</td><td>в разделе не названо; по п. 5.19.3.2 – снимки экрана, рабочие файлы инструментов</td></tr>
-            <tr><td>8. <a href="#mac">Мандатное управление доступом</a> (12)</td><td>программа не проектировалась для МУД; данные высокой категории попадают в общий словарь, индекс или шаблон</td><td>штатные сценарии, ошибки и восстановление после отказов в МУД-окружении</td><td>каналы утечки: поисковые индексы, журналы, графический интерфейс, привилеги&shy;рованные системные процессы, внешние накопители</td><td>субъект, метки входа и выхода, решение политики</td></tr>
+            <tr><td>8. <a href="#mac">Мандатное управление доступом</a> (12)</td><td>программа не проектировалась для мандатного управления доступом (МУД); данные высокого уровня конфиденциальности попадают в общий словарь, индекс или шаблон</td><td>штатные сценарии, ошибки и восстановление после отказов в МУД-окружении</td><td>каналы утечки: поисковые индексы, журналы, графический интерфейс, привилеги&shy;рованные системные процессы, внешние накопители</td><td>субъект, метки входа и выхода, решение политики</td></tr>
             <tr><td>9. <a href="#sandbox">Замкнутая программная среда</a> (13)</td><td>файлы-исключения, доступные для записи непри&shy;вилеги&shy;рованным пользователям; интерпретаторы, загрузчики и ресурсы фронтенда вне контроля</td><td>права на файлы-исключения; входят ли интерпретаторы, ресурсы фронтенда и механизмы динамической загрузки в политику</td><td>пути обхода из 13.1 и 13.2, например скрипт через интерпретатор, запуск из памяти в обход <code>noexec</code>, <code>~/.bashrc</code>, сборка кода в обход запрета <code>eval</code></td><td>права и владельцы объектов, решения политики</td></tr>
             <tr><td>10. <a href="#debug">Средства отладки</a> (14.1)</td><td>незакрытое отладочное API; неудалённый стенд отладки</td><td>в Linux – политика <code>ptrace</code>, доступ к <code>/proc/&lt;pid&gt;/maps</code>, <code>mem</code> и дампам; в Windows – права <code>OpenProcess</code> и <code>OpenThread</code>, DACL процессов, уровни целостности, отладочные привилегии</td><td>получает ли непри&shy;вилеги&shy;рованный субъект права чтения или записи памяти либо отладки защищаемого процесса</td><td>в разделе не названо; по п. 5.19.3.2 – снимки экрана, рабочие файлы инструментов</td></tr>
             <tr><td>11. <a href="#debug">ASLR и комплексное укрепление бинарных файлов</a> (14.2)</td><td>модули собраны не как позиционно-независимые; ASLR отключается без необходимости; автоматический перезапуск после сбоя, раскрытие адресов</td><td>анализ итоговых бинарных файлов и параметров сборки: ASLR/PIE, DEP/NX, RELRO, защита стека</td><td>сравнение адресов между независимыми запусками и, если применимо, перезагрузками</td><td>результаты анализа релизных бинарных файлов</td></tr>
@@ -1369,7 +1450,7 @@
             <tr><td>Негативные тесты ввода: кавычки, спецсимволы, пути, необычные кодировки</td><td>SQL-инъекции, XSS, path traversal</td><td>запрос, ответ и наблюдаемый эффект</td><td><a href="#sql">06</a>–<a href="#path">08</a>, кейс 5</td></tr>
             <tr><td>Структурированный фаззинг, например syzkaller</td><td>сбои при обработке входных данных, в том числе в ядре</td><td>воспроизводимые уникальные сбои и покрытие целевого кода</td><td><a href="#drivers">9.1</a></td></tr>
             <tr><td>Интроспекция и вызовы IPC: <code>dbus-send</code></td><td>методы, доступные без авторизации</td><td>ответ метода, наблюдаемый эффект, сведения о вызывающем и политике доступа</td><td><a href="#dbus">10</a>, кейс 6</td></tr>
-            <tr><td>Анализ прав и политик: файлы, устройства, ключи реестра, правила МУД и ЗПС</td><td>избыточные права, утечки помеченной информации, обходы ЗПС</td><td>права и владельцы объектов, решения политики</td><td>кейс 1, <a href="#drivers">9.3</a>, <a href="#mac">12</a>, <a href="#sandbox">13</a></td></tr>
+            <tr><td>Анализ прав и политик: файлы, устройства, ключи реестра, правила мандатного управления доступом (МУД) и замкнутой программной среды (ЗПС)</td><td>избыточные права, утечки помеченной информации, обходы ЗПС</td><td>права и владельцы объектов, решения политики</td><td>кейс 1, <a href="#drivers">9.3</a>, <a href="#mac">12</a>, <a href="#sandbox">13</a></td></tr>
             <tr><td>Анализ итоговых бинарных файлов и параметров сборки</td><td>отсутствие ASLR/PIE, DEP/NX, RELRO, защиты стека</td><td>результаты анализа релизных бинарных файлов</td><td><a href="#debug">14.2</a></td></tr>
             <tr><td>Анализаторы безопасности сетевых и веб-интерфейсов</td><td>типовые уязвимости интерфейсов из поверхности атаки</td><td>отчёт анализатора с разбором срабатываний</td><td><a href="#context">01</a>, п. 4.1.3 Методики</td></tr>
             <tr><td>Нагрузочное тестирование</td><td>снижение производительности и исчерпание ресурсов</td><td>замеры под нагрузкой</td><td>на странице не разбирается</td></tr>
@@ -1443,7 +1524,7 @@
           <summary class="acc-summary">
             <div class="acc-summary-left">
               <span class="acc-tag">4.4</span>
-              <span>Криптография не применяется когда надо</span>
+              <span>Криптография не применяется, когда нужна</span>
             </div>
             <svg class="acc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
@@ -1475,22 +1556,22 @@
             <div class="bug-case-title"><span class="bug-case-num">1</span> Листинг каталога с сертификатами</div>
             <span class="bug-case-lang">file system · защищённый документооборот</span>
           </div>
-          <div class="bug-case-desc">Отечественная система защищённого документооборота. JWT-токены в трафике. Дамп каталога <code>/.../archive/install/unix/Release/bin/cert/</code>:</div>
-<pre class="code"><code>-rw-r--r-- 1 radmin radmin 1266 авг 31 10:21 10.168.250.201.crt
--rw-r--r-- 1 radmin radmin 1018 авг 31 10:21 10.168.250.201.key
--rw-r--r-- 1 radmin radmin 1702 авг 31 10:21 10.168.250.67.crt
--rw-r--r-- 1 radmin radmin 1241 авг 31 10:21 10.168.250.67.csr
--rw-r--r-- 1 radmin radmin  989 авг 31 10:21 10.168.250.67.key
--rw-r--r-- 1 radmin radmin 1675 авг 31 10:21 10.168.253.21.crt
--rw-r--r-- 1 radmin radmin 1316 авг 31 10:21 10.168.253.21.csr
--rw-r--r-- 1 radmin radmin 1058 авг 31 10:21 10.168.253.21.key
--rw-r--r-- 1 radmin radmin 1706 авг 31 10:21 <span class="hl-bad">privatekey.txt</span>
--rw-r--r-- 1 radmin radmin   32 авг 31 10:21 rootCA.crt
--rw-r--r-- 1 radmin radmin 1456 авг 31 10:21 rootCA.key
--rw-r--r-- 1 radmin radmin 1702 авг 31 10:21 rootCA.srl
--rw-r--r-- 1 radmin radmin   18 авг 31 10:21 server.crt
--rw-r--r-- 1 radmin radmin 1332 авг 31 10:21 server.csr
--rw-r--r-- 1 radmin radmin 1142 авг 31 10:21 server.key</code></pre>
+          <div class="bug-case-desc">Отечественная система защищённого документооборота. JWT-токены в трафике. Дамп каталога <code>/.../archive/install/unix/Release/bin/cert/</code>. Адреса в именах файлов заменены учебными:</div>
+<pre class="code"><code>-rw-r--r-- 1 radmin radmin 1266 авг 31 10:21 192.0.2.201.crt
+-rw-r--r-- 1 radmin radmin 1018 авг 31 10:21 192.0.2.201.csr
+-rw-r--r-- 1 radmin radmin 1702 авг 31 10:21 <span class="hl-bad">192.0.2.201.key</span>
+-rw-r--r-- 1 radmin radmin 1241 авг 31 10:21 192.0.2.67.crt
+-rw-r--r-- 1 radmin radmin  989 авг 31 10:21 192.0.2.67.csr
+-rw-r--r-- 1 radmin radmin 1675 авг 31 10:21 <span class="hl-bad">192.0.2.67.key</span>
+-rw-r--r-- 1 radmin radmin 1316 авг 31 10:21 192.0.2.21.crt
+-rw-r--r-- 1 radmin radmin 1058 авг 31 10:21 192.0.2.21.csr
+-rw-r--r-- 1 radmin radmin 1706 авг 31 10:21 <span class="hl-bad">192.0.2.21.key</span>
+-rw-r--r-- 1 radmin radmin   32 авг 31 10:21 <span class="hl-bad">privatekey.txt</span>
+-rw-r--r-- 1 radmin radmin 1456 авг 31 10:21 rootCA.crt
+-rw-r--r-- 1 radmin radmin 1702 авг 31 10:21 <span class="hl-bad">rootCA.key</span>
+-rw-r--r-- 1 radmin radmin   18 авг 31 10:21 rootCA.srl
+-rw-r--r-- 1 radmin radmin 1332 авг 31 10:21 server.crt
+-rw-r--r-- 1 radmin radmin 1142 авг 31 10:21 server.csr</code></pre>
           <div class="bug-case-reveal">
             <button class="bug-spoiler" aria-expanded="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1498,6 +1579,7 @@
             </button>
             <div class="bug-answer">
               <span class="pvs-code">CWE-732</span> <strong>Возможные избыточные права на закрытые ключи.</strong> Листинг показывает режим <code>-rw-r--r--</code> не только у <code>privatekey.txt</code>, но и у нескольких файлов с расширением <code>.key</code>: чтение разрешено всем остальным пользователям, для закрытого ключа это избыточный бит. Может ли другой локальный пользователь на деле прочитать файл, листинг не показывает: без права поиска (<code>x</code>) хотя бы в одном каталоге на пути к файлу путь не разрешается и обращение завершается ошибкой <code>EACCES</code> (<a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html" target="_blank" rel="noopener">path_resolution(7)</a>). Это устанавливают отдельно: права на все каталоги пути, например <code>namei -l &lt;путь&gt;</code>, и проверка от имени проверяемой роли, например <code>sudo -u &lt;пользователь&gt; test -r &lt;путь&gt;</code>; содержимое ключа для этого не читается. Имена файлов ещё не доказывают их содержимое. Если проверка подтверждает, что один из файлов содержит действующий закрытый ключ подписи JWT или удостоверяющего центра и доступен проверяемой роли, соответствующий механизм скомпрометирован. В отчёте нужны тип ключа без раскрытия самого секрета, назначение, права на файл и каталоги пути, владелец и безопасное сопоставление с открытым ключом либо иной разрешённый тест использования.
+              <p><strong>Что исправить.</strong> Владелец ключа – учётная запись сервиса, права на файл 600, на каталог 700. Ключ, который могли прочитать посторонние, заменить. Закрытые ключи не класть в дистрибутив.</p>
             </div>
           </div>
         </div>
@@ -1521,6 +1603,7 @@ current request user: Администратор
             </button>
             <div class="bug-answer">
               <span class="pvs-code">CWE-916</span> <strong>Слабая схема хранения пароля.</strong> Строка из 32 шестнадцатеричных символов – индикатор 128-битного результата, но сама по себе не доказывает MD5. Для известной несекретной тестовой строки офлайн-проверка подтверждает: <code>md5("Qwerty-123") = f7f12464d28bec02951b713dd016cb58</code>. Совпадение результатов у разных тестовых пользователей с одинаковым паролем дополнительно указывает на отсутствие уникальной соли. Реальные учётные данные в онлайн-калькуляторы передавать нельзя.
+              <p><strong>Что исправить.</strong> Хранить результат специальной парольной функции с уникальной солью и настраиваемой стоимостью (<a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP Password Storage Cheat Sheet</a>). Старые хеши заменять при следующем входе пользователя.</p>
             </div>
           </div>
         </div>
@@ -1552,6 +1635,7 @@ _csrf=fbd7a3d8-d139-4764-8e23-f12fee9f95e2&amp;<span class="hl-bad">username=adm
             </button>
             <div class="bug-answer">
               <span class="pvs-code">CWE-319</span> <strong>Передача чувствительных данных в открытом виде.</strong> Логин и пароль передаются обычным HTTP без TLS, поэтому доступны наблюдателю, способному перехватывать трафик на соответствующем сегменте или промежуточном узле. Наличие CSRF-токена не обеспечивает конфиденциальность транспортного канала. Значение пароля <code>password</code> дополнительно требует проверки: это может быть тестовая, стандартная или просто слабая учётная запись; по одному запросу нельзя сделать вывод о политике паролей всей системы.
+              <p><strong>Что исправить.</strong> Перевести форму входа и все следующие запросы на HTTPS, вход по HTTP не принимать.</p>
             </div>
           </div>
         </div>
@@ -1562,7 +1646,7 @@ _csrf=fbd7a3d8-d139-4764-8e23-f12fee9f95e2&amp;<span class="hl-bad">username=adm
             <div class="bug-case-title"><span class="bug-case-num">4</span> Изменённый JWT-токен</div>
             <span class="bug-case-lang">JWT · payload · подписанная нагрузка</span>
           </div>
-          <div class="bug-case-desc">Декодированные заголовок (первый объект) и полезная нагрузка с набором утверждений (второй объект) JWT-токена, выпущенного отечественной системой защиты:</div>
+          <div class="bug-case-desc">Система защиты выпустила JWT-токен, а эксперт изменил в нём четыре поля: <code>IpAddress</code>, <code>UserGuid</code>, <code>iat</code> и <code>sub</code>. Ниже – декодированные заголовок (первый объект) и полезная нагрузка (второй объект) изменённого токена. Как сервер ответил на такой токен, в материалах не показано.</div>
 <pre class="code"><code>{
   <span class="str">"alg"</span>: <span class="str">"HS512"</span>,
   <span class="str">"typ"</span>: <span class="str">"JWT"</span>
@@ -1585,7 +1669,8 @@ _csrf=fbd7a3d8-d139-4764-8e23-f12fee9f95e2&amp;<span class="hl-bad">username=adm
               Показать подсказку
             </button>
             <div class="bug-answer">
-              <span class="pvs-code">CWE-20, CWE-285 – гипотезы</span> <strong>Нарушен формат <code>iat</code>; принятие токена и ошибка авторизации – гипотезы.</strong> По показанным данным подтверждается одно: в этом токене значение <code>iat</code> – строка, а по <a href="https://www.rfc-editor.org/rfc/rfc7519.html" target="_blank" rel="noopener">RFC 7519</a> оно должно быть числом <code>NumericDate</code>. По тому же RFC <code>sub</code> должно однозначно идентифицировать субъект в области издателя. Остальное нужно проверить отдельно. Принимает ли сервис токен со строковым <code>iat</code> (гипотеза CWE-20), покажет его ответ на запрос с этим токеном. Нарушена ли авторизация (гипотеза CWE-285), покажут защищаемая операция и её результат: влияют ли <code>AccessLevel</code>, <code>FileId</code> или <code>UserGuid</code> на решение о доступе. Строка с SQL-синтаксисом становится SQL-инъекцией только при небезопасном использовании в запросе. Подпись подтверждает целостность токена, но не корректность смысла его полей: типы, диапазоны и правила авторизации проверяет сервер. <code>HS512</code> – это HMAC с SHA-512 (<a href="https://www.rfc-editor.org/rfc/rfc7518.html" target="_blank" rel="noopener">RFC 7518</a>, разд. 3.1 и 3.2): подпись создаётся на общем секретном ключе, и заново подписать изменённый токен может только тот, у кого этот ключ есть. Был ли он среди файлов кейса № 1, по показанным данным установить нельзя. Если сервис принял изменённый токен без корректной подписи, это отдельный дефект проверки подписи.
+              <span class="pvs-code">CWE-20, CWE-863 – гипотезы</span> <strong>Нарушен формат <code>iat</code>; принятие токена и ошибка авторизации – гипотезы.</strong> По показанным данным подтверждается одно: в этом токене значение <code>iat</code> – строка, а по <a href="https://www.rfc-editor.org/rfc/rfc7519.html" target="_blank" rel="noopener">RFC 7519</a> оно должно быть числом <code>NumericDate</code>. По тому же RFC <code>sub</code> должно однозначно идентифицировать субъект в области издателя. Остальное нужно проверить отдельно. Принимает ли сервис токен со строковым <code>iat</code> (гипотеза CWE-20), покажет его ответ на запрос с этим токеном. CWE-20 – слишком общий номер, <a href="https://cwe.mitre.org/data/definitions/20.html" target="_blank" rel="noopener">MITRE не советует</a> ставить его в отчёт. Когда станет известно, к чему привело неверное поле, выберите более точный. Нарушена ли авторизация (гипотеза CWE-863), покажут защищаемая операция и её результат: влияют ли <code>AccessLevel</code>, <code>FileId</code> или <code>UserGuid</code> на решение о доступе. Строка с SQL-синтаксисом становится SQL-инъекцией только при небезопасном использовании в запросе. Подпись подтверждает целостность токена, но не корректность смысла его полей: типы, диапазоны и правила авторизации проверяет сервер. <code>HS512</code> – это HMAC с SHA-512 (<a href="https://www.rfc-editor.org/rfc/rfc7518.html" target="_blank" rel="noopener">RFC 7518</a>, разд. 3.1 и 3.2): подпись создаётся на общем секретном ключе, и заново подписать изменённый токен может только тот, у кого этот ключ есть. Был ли он среди файлов кейса № 1, по показанным данным установить нельзя. Если сервис принял изменённый токен без корректной подписи, это отдельный дефект проверки подписи.
+              <p><strong>Что исправить.</strong> На сервере проверять подпись, типы и допустимые значения полей. Решение о доступе принимать по данным сервера, значения полей передавать в SQL только параметрами.</p>
             </div>
           </div>
         </div>
@@ -1594,7 +1679,7 @@ _csrf=fbd7a3d8-d139-4764-8e23-f12fee9f95e2&amp;<span class="hl-bad">username=adm
         <div class="bug-case">
           <div class="bug-case-head">
             <div class="bug-case-title"><span class="bug-case-num">5</span> Файловый менеджер мессенджера</div>
-            <span class="bug-case-lang">file system · мессенджер · path traversal</span>
+            <span class="bug-case-lang">file system · мессенджер</span>
           </div>
           <div class="bug-case-desc">В корпоративном мессенджере есть передача файлов. Получатель видит окно «Files Received», нажимает «Show in Folder» – открывается стандартный проводник Windows. Эксперт отправил файл с именем:</div>
 <pre class="code"><code>\..\..\..\..\Resources\<span class="hl-bad">Translation.xaml</span>
@@ -1611,6 +1696,7 @@ _csrf=fbd7a3d8-d139-4764-8e23-f12fee9f95e2&amp;<span class="hl-bad">username=adm
             </button>
             <div class="bug-answer">
               <span class="pvs-code">CWE-22</span> <strong>Path traversal при сохранении вложений.</strong> Имя файла принимается от другого пользователя и приводит к записи за пределами каталога вложений. Показанный листинг подтверждает выход в <code>&lt;корень стенда&gt;\Resources</code>, но имена <code>Translation(1).xaml</code> и <code>Translation(2).xaml</code> показывают обработку конфликта имён: исходный файл не был перезаписан. Для вывода о перезаписи потребовались бы хеши или иные доказательства изменения оригинала. Риск остаётся существенным, поскольку в другом каталоге политика конфликтов может допустить замену конфигурации, исполняемого файла или файла автозагрузки.
+              <p><strong>Что исправить.</strong> Имя файла на диске должна создавать программа (<a href="https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP File Upload Cheat Sheet</a>), а присланное имя – храниться отдельно как текст. Перед записью проверять, что итоговый путь лежит внутри каталога вложений.</p>
             </div>
           </div>
         </div>
@@ -1621,7 +1707,7 @@ _csrf=fbd7a3d8-d139-4764-8e23-f12fee9f95e2&amp;<span class="hl-bad">username=adm
             <div class="bug-case-title"><span class="bug-case-num">6</span> D-Bus интроспекция стороннего сервиса</div>
             <span class="bug-case-lang">D-Bus · непривилегированный пользователь</span>
           </div>
-          <div class="bug-case-desc">Эксперт от имени обычного пользователя выполняет два запроса к шине:</div>
+          <div class="bug-case-desc">Эксперт от имени обычного пользователя выполняет три запроса к шине: получает список сервисов, узнаёт методы одного из них и вызывает метод. Ответ на последний вызов не приведён, учтите это в выводе:</div>
 <pre class="code"><code>$ dbus-send --print-reply --dest=org.freedesktop.DBus \
             /org/freedesktop/DBus \
             org.freedesktop.DBus.ListActivatableNames
@@ -1653,6 +1739,8 @@ $ dbus-send --print-reply --dest=ru.hornshooves.app / \
             </button>
             <div class="bug-answer">
               <span class="pvs-code">CWE-862</span> <strong>Возможное отсутствие авторизации на D-Bus-интерфейсе.</strong> Интроспекция сама по себе не является уязвимостью: она показывает доступные имена и сигнатуры методов. Находка подтверждается только если непривилегированный вызывающий успешно выполняет операцию, которая по модели угроз требует авторизации, и получает защищаемый результат или эффект. В отчёте нужны ответ метода, наблюдаемый эффект, сведения о вызывающем и применённой политике D-Bus или серверной проверке полномочий.
+              <p>Обратите внимание на шину: в командах нет ни <code>--system</code>, ни <code>--session</code>, а без них <code>dbus-send</code> обращается к сеансовой шине (<a href="https://manpages.debian.org/bookworm/dbus-bin/dbus-send.1.en.html" target="_blank" rel="noopener">dbus-send(1)</a>). Сервис на ней обычно работает с правами самого пользователя, и вызов его метода сам по себе прав не добавляет. Для вывода нужно узнать, от чьего имени работает именно этот сервис: на той же шине это показывает метод <code>GetConnectionUnixUser</code> (<a href="https://dbus.freedesktop.org/doc/dbus-specification.html#bus-messages-get-connection-unix-user" target="_blank" rel="noopener">спецификация D-Bus</a>). Затем проверьте, что делает метод и какая политика к нему применяется. Есть ли сервис с таким именем на системной шине, смотрите отдельно, с ключом <code class="nowrap">--system</code>: там это может быть другая программа, а если имени там нет, находку это не опровергает.</p>
+              <p><strong>Что исправить.</strong> Если операция требует полномочий, запретить её вызов посторонним в политике шины или проверять вызывающего в самом сервисе.</p>
             </div>
           </div>
         </div>
@@ -1847,6 +1935,10 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
       <p>Получить список узлов и интерфейсов конкретного сервиса:</p>
 <pre class="code"><code>$ dbus-send --session --print-reply --dest=сервис /узел \
             org.freedesktop.DBus.Introspectable.Introspect</code></pre>
+      <p>Начинайте с системной шины: её сервисы часто работают от root. <code>Introspect</code> показывает один узел. Все объекты сервиса и методы выбранного объекта выводит <a href="https://www.freedesktop.org/software/systemd/man/latest/busctl.html" target="_blank" rel="noopener">busctl(1)</a>:</p>
+<pre class="code"><code>$ busctl --system tree сервис
+$ busctl --system introspect сервис /узел</code></pre>
+      <p>Правила доступа к системной шине лежат в <code>/usr/share/dbus-1/system.d</code> и <code>/etc/dbus-1/system.d</code> (<a href="https://dbus.freedesktop.org/doc/dbus-daemon.1.html" target="_blank" rel="noopener">dbus-daemon(1)</a>): найдите файл своего сервиса и посмотрите, кому разрешено обращаться к нему – правила <code>allow</code> и <code>deny</code> с <code>send_destination</code>.</p>
 
       <p>Далее для каждого относящегося к поверхности атаки метода формируется разрешённый тестовый сценарий: ожидаемые роли, допустимые параметры, отказ для непривилегированного вызывающего и наблюдаемый эффект. Системную и пользовательскую шины проверяют отдельно. Интроспекция помогает построить перечень целей, но не доказывает отсутствие авторизации.</p>
 
@@ -1873,13 +1965,13 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
             </div>
           </div>
           <p>В традиционном X11 клиенты, подключённые к одному X-серверу с достаточными разрешениями, нередко могут перечислять чужие окна, синтезировать события и наблюдать ввод. Реальная доступность зависит от настроек X-сервера, расширений безопасности, контейнеризации и способа выдачи полномочий, поэтому её нужно подтверждать экспериментом.</p>
-          <p>Готовые «фокусы» для проверки:</p>
-          <div class="col-tags">
-            <span class="col-tag">XSendEvent</span>
-            <span class="col-tag">xkey</span>
-            <span class="col-tag">xwatchwin</span>
-            <span class="col-tag">XQueryTree</span>
-          </div>
+          <p>Проверить самому:</p>
+          <ul style="font-size: 14.5px; line-height: 1.55;">
+            <li><code>echo $XDG_SESSION_TYPE</code> – <code>x11</code> или <code>wayland</code>;</li>
+            <li><code>xwininfo -root -tree</code> – видны ли чужие окна (<a href="https://manpages.debian.org/bookworm/x11-utils/xwininfo.1.en.html" target="_blank" rel="noopener">xwininfo(1)</a>);</li>
+            <li><code>xinput --test-xi2 --root</code> – видны ли нажатия клавиш, сделанные в чужом окне (<a href="https://manpages.debian.org/bookworm/xinput/xinput.1.en.html" target="_blank" rel="noopener">xinput(1)</a>).</li>
+          </ul>
+          <p>В сеансе Wayland две последние команды покажут только программы, запущенные через <a href="https://wayland.freedesktop.org/docs/book/Xwayland.html" target="_blank" rel="noopener">Xwayland</a>. <code>XQueryTree</code> и <code>XSendEvent</code> – функции библиотеки X11: первая перечисляет окна, вторая посылает им события.</p>
         </div>
 
         <div class="col-card">
@@ -1893,7 +1985,7 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
             </div>
           </div>
           <p>Современные стеки сокращают часть межклиентских взаимодействий: Wayland изолирует клиентов через compositor, Android использует изоляцию приложений и разрешения, Windows применяет UIPI и разделение уровней целостности. Эти механизмы уменьшают поверхность атаки, но не устраняют ошибки compositor, accessibility-служб, порталов, IPC и неверной конфигурации.</p>
-          <p>Эксперт проверяет: используется ли уязвимый стек по умолчанию (Astra/RedOS могут поставляться с Xorg), и не открыт ли «X-сервер для совместимости» в рабочих сценариях.</p>
+          <p>Эксперт проверяет: используется ли уязвимый стек по умолчанию (Astra Linux и РЕД ОС могут поставляться с Xorg), и не открыт ли «X-сервер для совместимости» в рабочих сценариях.</p>
           <div class="col-tags">
             <span class="col-tag">Wayland</span>
             <span class="col-tag">UIPI</span>
@@ -1915,23 +2007,24 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
       <div class="section-eyebrow"><span class="section-num">12</span> · Уязвимости</div>
       <h2>Мандатное управление доступом</h2>
       <p class="lead">Мандатное управление доступом (МУД) – отдельный класс защитных механизмов. У него два характерных вида проблем: программа просто не работает в МУД-окружении, либо работает, но позволяет утечки.</p>
+      <p>Метка задаёт уровень конфиденциальности. В некоторых системах к нему добавляется набор неиерархических категорий. Уровни сравнивают по старшинству, наборы категорий – по вложенности, поэтому две метки могут оказаться несравнимыми (ГОСТ Р 59453.1-2021, п. 3.9).</p>
 
       <h3>12.1. Совместимость с политикой меток</h3>
       <p>Программа, не проектировавшаяся для мандатного управления доступом, может нарушать правила переноса меток, терять доступ к ресурсам или создавать нежелательные информационные потоки. Результат зависит от архитектуры приложения, конкретной реализации МУД и политики безопасности, поэтому проверяются штатные сценарии, ошибки и восстановление после отказов.</p>
 
       <div class="callout warning">
-        <p><strong>Пример каскадного распространения меток.</strong> Если компонент записывает данные высокой категории в общий словарь, индекс или шаблон, политика может повысить метку общего ресурса и сделать его недоступным в сессиях более низкого уровня. Проверяются правила агрегации, временные файлы, откат и восстановление без нарушения целостности.</p>
+        <p><strong>Пример каскадного распространения меток.</strong> Если компонент записывает данные высокого уровня конфиденциальности в общий словарь, индекс или шаблон, политика может повысить метку общего ресурса и сделать его недоступным в сессиях более низкого уровня. Проверяются правила агрегации, временные файлы, откат и восстановление без нарушения целостности.</p>
       </div>
 
       <h3>12.2. Утечки помеченной информации</h3>
-      <p>Эксперт проверяет, не попадает ли информация высокой категории в ресурсы с более низкой меткой. Типовые направления проверки:</p>
+      <p>Эксперт проверяет, не попадает ли информация высокого уровня конфиденциальности в ресурсы с более низкой меткой. Типовые направления проверки:</p>
 
       <div class="path-list">
         <div class="path-item">
           <div class="path-mark"></div>
           <div class="path-content">
             <div class="path-title">Поисковые индексы</div>
-            <div class="path-desc">Индексатор не должен помещать содержимое или поисковые признаки файла высокой категории в индекс, доступный с более низкого уровня.</div>
+            <div class="path-desc">Индексатор не должен помещать содержимое или поисковые признаки файла высокого уровня конфиденциальности в индекс, доступный с более низкого уровня.</div>
           </div>
         </div>
         <div class="path-item">
@@ -1952,14 +2045,14 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
           <div class="path-mark"></div>
           <div class="path-content">
             <div class="path-title">Привилегированные системные процессы</div>
-            <div class="path-desc">Проверяется, не может ли менее привилегированный клиент заставить системную службу прочитать объект высокой категории и вернуть результат либо записать его в ресурс с более низкой меткой. Тест должен фиксировать субъект, метки входа и выхода и решение политики.</div>
+            <div class="path-desc">Проверяется, не может ли менее привилегированный клиент заставить системную службу прочитать объект высокого уровня конфиденциальности и вернуть результат либо записать его в ресурс с более низкой меткой. Тест должен фиксировать субъект, метки входа и выхода и решение политики.</div>
           </div>
         </div>
         <div class="path-item">
           <div class="path-mark"></div>
           <div class="path-content">
             <div class="path-title">Внешние накопители информации</div>
-            <div class="path-desc">Для USB-носителей, сетевых дисков и облачных клиентов проверяются правила монтирования, наследование меток, экспорт и запрет понижения категории.</div>
+            <div class="path-desc">Для USB-носителей, сетевых дисков и облачных клиентов проверяются правила монтирования, наследование меток, экспорт и запрет понижения уровня конфиденциальности.</div>
           </div>
         </div>
       </div>
@@ -1969,15 +2062,17 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
     <section id="sandbox" class="section">
       <div class="section-eyebrow"><span class="section-num">13</span> · Уязвимости</div>
       <h2>Замкнутая программная среда</h2>
-      <p class="lead">Замкнутая программная среда разрешает запуск только доверенных объектов по установленной политике. Её эффективность зависит от полноты контроля всех интерпретаторов, загрузчиков, конфигураций и изменяемых пользователем объектов.</p>
+      <p class="lead">Замкнутая программная среда (ЗПС) разрешает запуск только доверенных объектов по установленной политике. Её эффективность зависит от полноты контроля всех интерпретаторов, загрузчиков, конфигураций и изменяемых пользователем объектов.</p>
 
       <h3>13.1. Типичные пути обхода</h3>
       <ul>
         <li><strong>Файлы-исключения,</strong> доступные для записи непривилегированным пользователям. Очень характерно для «защищённых» надстроек над Windows.</li>
-        <li><strong>Скрипты:</strong>
-<pre class="code"><code>$ bash script.txt
-&gt; for /f "delims=;" %i in (file.txt) do %i</code></pre>
-        </li>
+        <li><strong>Скрипты.</strong> Политика проверяет запускаемую программу, но интерпретатор разрешён и выполняет команды из обычного текстового файла.
+          <ul>
+            <li>В Linux: <code>bash script.txt</code> – права на выполнение у файла нет, но команды выполняются.</li>
+            <li>В cmd Windows: <code>for /f "delims=;" %i in (file.txt) do %i</code> – каждая строка файла до точки с запятой выполняется как команда, хотя это не файл <code>.bat</code> или <code>.cmd</code>.</li>
+          </ul>
+          Находка – если так удалось выполнить действие, которое политика должна была запретить. Программы, которые вызывает сценарий, политика может проверять отдельно, это нужно посмотреть опытом.</li>
         <li><strong>Запуск из памяти в обход <code>noexec</code>:</strong> программа на Python через <code>ctypes</code> создаёт анонимный файл в памяти (<code>memfd_create</code>), копирует в него исполняемый файл и запускает его через <code>fexecve</code>. Публичный пример для ядра Linux 3.17 и новее – запись <a href="https://www.exploit-db.com/exploits/38473" target="_blank" rel="noopener">EDB-ID 38473 в Exploit-DB</a>.</li>
         <li><strong>Ярлыки на рабочем столе,</strong> если запрещено запускать файловый менеджер: ярлык можно создать вручную или подменить чужой.</li>
         <li><strong>Файлы конфигурации</strong>, например <code>~/.bashrc</code>: оболочка выполняет их при запуске, поэтому в них можно записать произвольные команды.</li>
@@ -2001,7 +2096,7 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
       <p class="lead">Примечание к 5.19.2.1 называет проверку реализации защищённости бинарных файлов среди проверок, которые могут выполняться при нефункциональном тестировании; объём проверок определяет разработчик. ASLR – только один слой: эксперт также проверяет DEP/NX, защиту стека, укрепление стандартной библиотеки, PIE, RELRO, CFI/CFG и параметры сборки тестовых конфигураций.</p>
 
       <h3>14.1. Средства отладки</h3>
-      <p>Отладочные интерфейсы могут использоваться как непосредственно для НСД, так и для преодоления отдельных элементов защиты. Что должно быть:</p>
+      <p>Отладочные интерфейсы могут использоваться как непосредственно для несанкционированного доступа (НСД), так и для преодоления отдельных элементов защиты. Что должно быть:</p>
 
       <div class="two-col">
         <div class="col-card">
@@ -2017,6 +2112,8 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
           <ul style="font-size: 14.5px; line-height: 1.55;">
             <li>Политика <code>ptrace</code> и доступ к <code>/proc/&lt;pid&gt;/maps</code>, <code>mem</code> и дампам соответствуют принятой модели нарушителя.</li>
             <li>Yama, <code>hidepid</code>, разделение UID и другие механизмы применяются там, где они нужны архитектуре защиты.</li>
+            <li>Проверить самому: <code>cat /proc/sys/kernel/yama/ptrace_scope</code> (<a href="https://docs.kernel.org/admin-guide/LSM/Yama.html" target="_blank" rel="noopener">Yama</a>). Этот параметр только добавляет ограничения к обычной проверке ядра (<a href="https://man7.org/linux/man-pages/man2/ptrace.2.html" target="_blank" rel="noopener">ptrace(2)</a>): у процессов должны совпадать UID и GID, а у цели – стоять признак <code>dumpable</code>; иначе нужна привилегия <code>CAP_SYS_PTRACE</code> в пространстве имён пользователя, к которому относится цель. 0 – дополнительных ограничений нет, 1 – по умолчанию только к своим потомкам, 2 – только с <code>CAP_SYS_PTRACE</code>, 3 – подключение запрещено.</li>
+            <li>По одному числу вывод не делайте: у root в контейнере Docker <code>CAP_SYS_PTRACE</code> <a href="https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities" target="_blank" rel="noopener">по умолчанию нет</a>, а процесс того же пользователя может быть закрыт от отладки. Попробуйте подключиться под учётной записью из модели нарушителя, например командой <code>strace -p PID</code>.</li>
           </ul>
         </div>
 
@@ -2046,6 +2143,14 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
         <li><strong>Проверка рандомизации:</strong> адреса сравниваются между независимыми запусками и, если применимо, перезагрузками с учётом документированной модели платформы. Совпадения в процессах, созданных через <code>fork</code>, или у разделяемых модулей сами по себе не доказывают дефект.</li>
         <li><strong>Отсутствие злоупотребления отключением:</strong> средства отключения ASLR для отдельных процессов не должны применяться без необходимости.</li>
         <li><strong>Устойчивость к повторным попыткам:</strong> автоматический перезапуск после сбоя, предсказуемая обработка исключений или информационная утечка могут дать нарушителю оракул и снизить эффект ASLR. Проверяются журналирование, ограничения повторов, аварийное восстановление и отсутствие раскрытия адресов.</li>
+      </ul>
+
+      <p>Проверить самому в Linux (<code>./prog</code> – ваша программа, <code>LC_ALL=C</code> оставляет вывод на английском):</p>
+      <ul>
+        <li><code>LC_ALL=C readelf -hW ./prog | grep Type</code> – <code>DYN</code> у программы означает позиционно-независимую сборку, <code>EXEC</code> – обычную;</li>
+        <li><code>LC_ALL=C readelf -lW ./prog | grep -E 'GNU_STACK|GNU_RELRO'</code> – у <code>GNU_STACK</code> должно быть <code>RW</code> без <code>E</code>;</li>
+        <li><code>LC_ALL=C readelf -dW ./prog | grep -E 'BIND_NOW|FLAGS'</code> – <code>NOW</code> вместе со строкой <code>GNU_RELRO</code> из предыдущей команды означает полный RELRO, без <code>NOW</code> он частичный;</li>
+        <li><code>cat /proc/sys/kernel/randomize_va_space</code> – 2 означает, что рандомизация включена полностью (<a href="https://docs.kernel.org/admin-guide/sysctl/kernel.html#randomize-va-space" target="_blank" rel="noopener">документация ядра</a>).</li>
       </ul>
 
       <div class="callout">
@@ -2182,12 +2287,20 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.DBus \
     <section id="practice" class="section">
       <div class="section-eyebrow"><span class="section-num">16</span> · Практическое занятие</div>
       <h2>Практическое занятие: нефункциональное тестирование учебного приложения</h2>
-      <p class="lead">Три пары подряд, 13:30–18:20. На небольшом приложении слушатель проходит процесс № 19 от регламента до предложений по корректировке артефактов: составляет регламент и определяет границы проверки, проверяет интерфейсы и права, сдаёт отчёт, результаты сравнения с моделью угроз и предлагаемые изменения. Сами артефакты комплекта на занятии не меняются: корректировку по п. 5.19.2.5 по этим предложениям вносит их владелец.</p>
+      <p class="lead">Три части по полтора часа, их можно пройти в разные дни. В группе занятие идёт с 13:30 до 18:20. На небольшом приложении слушатель проходит процесс № 19 от регламента до предложений по корректировке артефактов: составляет регламент и определяет границы проверки, проверяет интерфейсы и права, сдаёт отчёт, результаты сравнения с моделью угроз и предлагаемые изменения. Сами артефакты комплекта на занятии не меняются: корректировку по п. 5.19.2.5 по этим предложениям вносит их владелец.</p>
+
+      <div class="callout">
+        <p><strong>Если занимаетесь самостоятельно.</strong> Роли исполнителя и проверяющего возьмите на себя: на следующий день повторите три опыта из журнала и сравните результаты. Где сказано согласовать решение с преподавателем, запишите своё допущение и причину. Если в модели угроз не хватает сведений о мотивации нарушителя, допущение может быть таким: «внутренний пользователь хочет скрыть компонент с неподходящей лицензией». Закончив отчёт, откройте <a href="#practice-check">ответы для сверки</a> в конце раздела.</p>
+      </div>
 
       <h3>Объект проверки</h3>
-      <p>Учебный реестр сторонних компонентов из модуля <a href="https://secure-sql.pikov.expert/" target="_blank" rel="noopener">secure-sql.pikov.expert</a>: две утилиты командной строки на Python и база SQLite. Комплект скачивается архивом <a href="https://secure-sql.pikov.expert/materials.zip">materials.zip</a>, код лежит в папке <code>code</code>, назначение файлов описано в <code>code/spravka.md</code>. Нужны Python 3.11 или новее и SQLite 3.37 или новее, сторонние пакеты и доступ в интернет для работы не нужны. Данные в комплекте вымышлены. Если в аудитории может не оказаться сети, заранее скачайте архив и сохраните эту страницу в PDF через печать браузера: задание на три пары есть только здесь. Перед печатью включите светлую тему кнопкой ☾/☀. В PDF длинные команды переносятся на следующую строку, поэтому перед запуском соберите каждую в одну строку. Модель угроз реестра в архиве тоже есть: файл <code>index.html</code> в корне распакованной папки, раздел «Модель угроз реестра компонентов». Проверка окружения:</p>
+      <p>Учебный реестр сторонних компонентов из модуля <a href="https://secure-sql.pikov.expert/" target="_blank" rel="noopener">secure-sql.pikov.expert</a>: две утилиты командной строки на Python и база SQLite. Комплект скачивается архивом <a href="https://secure-sql.pikov.expert/materials.zip">materials.zip</a>, код лежит в папке <code>code</code>, назначение файлов описано в <code>code/spravka.md</code>. Нужны Python 3.11 или новее и SQLite 3.37 или новее, сторонние пакеты и доступ в интернет для работы не нужны. Данные в комплекте вымышлены. Если в аудитории может не оказаться сети, заранее скачайте архив и сохраните эту страницу в PDF через печать браузера: задание на три пары есть только здесь. В PDF раскрыты все блоки, в том числе подсказки к кейсам и ответы для сверки. Длинные команды в нём переносятся на следующую строку, поэтому перед запуском соберите каждую в одну строку. Модель угроз реестра в архиве тоже есть: файл <code>index.html</code> в корне распакованной папки, раздел «Модель угроз реестра компонентов». Проверка окружения:</p>
+<div class="cmd-head"><span>PowerShell</span></div>
 <pre class="code"><code>py --version
 py -c "import sqlite3; print(sqlite3.sqlite_version)"</code></pre>
+<div class="cmd-head"><span>Linux и macOS</span></div>
+<pre class="code"><code>python3 --version
+python3 -c "import sqlite3; print(sqlite3.sqlite_version)"</code></pre>
 
       <div class="callout warning">
         <p><strong>Что разрешено на стенде.</strong> Работать только с копией комплекта на своём компьютере: запускать утилиты, читать код, создавать и изменять отдельную базу <code>nft.db</code>. Файлы комплекта не изменять, реальные данные и чужие системы не использовать.</p>
@@ -2212,12 +2325,17 @@ py -c "import sqlite3; print(sqlite3.sqlite_version)"</code></pre>
       </div>
 
       <h3 id="practice-1">Пара 1. Регламент и границы проверки · 13:30–15:00</h3>
-      <p>Результат пары – регламент нефункционального тестирования реестра (п. 5.19.2.2) с составом по п. 5.19.3.1 и границами проверки. Сначала зафиксируйте версию объекта: SHA-256 скачанного архива и файлов, которые входят в проверку. На macOS для этого есть <code>shasum -a 256</code>, в Linux – <code>sha256sum</code>.</p>
+      <p>Результат пары – регламент нефункционального тестирования реестра (п. 5.19.2.2) с составом по п. 5.19.3.1 и границами проверки. Сначала зафиксируйте версию объекта: SHA-256 скачанного архива и файлов, которые входят в проверку.</p>
+<div class="cmd-head"><span>PowerShell</span></div>
 <pre class="code"><code># в папке, куда скачан архив
 Get-FileHash .\materials.zip -Algorithm SHA256
 
 # в папке code
 Get-FileHash .\step1_schema.py, .\step2_secure_queries.py, .\schema.sql, .\seed.sql -Algorithm SHA256</code></pre>
+      <p>В Linux первую команду выполните в папке, куда скачан архив, вторую – в папке <code>code</code>. На macOS вместо <code>sha256sum</code> пишите <code>shasum -a 256</code>.</p>
+<div class="cmd-head"><span>Linux</span></div>
+<pre class="code"><code>sha256sum materials.zip
+sha256sum step1_schema.py step2_secure_queries.py schema.sql seed.sql</code></pre>
 
       <p>Исходные сведения об интерфейсах взяты из кода. Сверьте их с кодом сами и дополните.</p>
       <div class="table-wrap">
@@ -2249,10 +2367,10 @@ Get-FileHash .\step1_schema.py, .\step2_secure_queries.py, .\schema.sql, .\seed.
       <ol>
         <li>Объект и границы проверки: версия с хешами, интерфейсы в границах, исключения и их причины.</li>
         <li>Критерии выбора версий и периодичность тестирования: после каких изменений проверку повторяют, например после изменения <code>schema.sql</code>, утилит или способа подключения к базе.</li>
-        <li>Методы и средства: чтение кода и поиск по нему, негативные тесты через командную строку, запросы к файлу базы через модуль <code>sqlite3</code>, проверка прав на файл; Python, SQLite, PowerShell. Сюда же внесите методику оценки опасности найденных недостатков: выберите её сами и обоснуйте выбор. Пункт 5.19.3.1 методику не требует, но результаты оценки опасности входят в выводы отчёта по п. 5.19.3.2.</li>
+        <li>Методы и средства: чтение кода и поиск по нему, негативные тесты через командную строку, запросы к файлу базы через модуль <code>sqlite3</code>, проверка прав на файл; Python, SQLite, PowerShell. Сюда же внесите методику оценки опасности найденных недостатков: выберите её сами и обоснуйте выбор. Если не знаете, с чего начать, возьмите CVSS 4.0: <a href="https://www.first.org/cvss/calculator/4.0" target="_blank" rel="noopener">калькулятор на сайте FIRST</a>. Для каждого недостатка запишите вектор, балл и одной фразой – почему выбран такой вектор атаки. Реестр работает локально, без сети, и это влияет на оценку. Пункт 5.19.3.1 методику не требует, но результаты оценки опасности входят в выводы отчёта по п. 5.19.3.2.</li>
         <li>Обязанности и роли участников проверки.</li>
         <li>Типовые сценарии тестирования: создание базы, поиск, просмотр списка с сортировкой, проверка меры модели угроз для читающего процесса (соединение <code>mode=ro</code> и права ОС), работа с файлом базы в обход утилит.</li>
-        <li>Возможности и мотивация нарушителя по модели угроз. В <a href="https://secure-sql.pikov.expert/#threat-model" target="_blank" rel="noopener">модели угроз реестра</a> пользователь или другой клиент может передать любой ввод, включая payload. Если сведений о мотивации в модели нет, запишите «недостаточно данных», укажите, чего не хватает, и согласуйте с преподавателем рабочее допущение.</li>
+        <li>Возможности и мотивация нарушителя по модели угроз. В <a href="https://secure-sql.pikov.expert/#threat-model" target="_blank" rel="noopener">модели угроз реестра</a> пользователь или другой клиент может передать любой ввод, включая payload. Если сведений о мотивации в модели нет, запишите «недостаточно данных», укажите, чего не хватает, и запишите рабочее допущение; на очном занятии согласуйте его с преподавателем.</li>
         <li>Типовые сценарии компьютерных атак для основных сценариев работы: возьмите сценарии из модели угроз и привяжите каждый к сценарию работы и интерфейсу.</li>
       </ol>
 
@@ -2272,7 +2390,8 @@ Get-FileHash .\step1_schema.py, .\step2_secure_queries.py, .\schema.sql, .\seed.
 
       <h3 id="practice-2">Пара 2. Интерфейсы, права и перебор классов слабостей · 15:10–16:40</h3>
       <p>Пара отвечает пп. 5.19.2.3 и 5.19.2.4: выявление интерфейсов и выполнение тестов, в том числе имитирующих действия нарушителя. Таблица перебора охватывает одиннадцать классов лекции и проверки из примечания к 5.19.2.1. Класс или проверку, которые не применимы ни к одному интерфейсу по одной и той же причине, исключите один раз строкой «всё приложение». Остальные разберите для каждого интерфейса из границ проверки: применим ли класс и почему. Для применимого класса сформулируйте проверяемое свойство до опыта, затем выполните опыт и сохраните свидетельство: команду, вывод и код завершения; для строк, не связанных с моделью угроз, вместо опыта можно сослаться на участок кода – файл и функцию. В PowerShell код внешней программы, например <code>py</code> или <code>icacls</code>, берут из <code>$LASTEXITCODE</code> сразу после её запуска. Командлеты PowerShell, например <code>Select-String</code>, этот код не меняют: для них записывают <code>$?</code> сразу после командлета – <code>True</code>, если он выполнен без ошибки, иначе <code>False</code>. Число совпадений записывают только при <code>True</code>, при <code>False</code> – текст ошибки. Для поиска сетевых строк стартовый набор делает это одной командой: блок <code>try</code> с <code>Select-String</code> и <code>-ErrorAction Stop</code> печатает <code>True</code> и число совпадений либо <code>False</code> и текст ошибки. Здесь же проверяется реализация мер из модели угроз реестра.</p>
-      <p>Опыты выполняются в папке <code>code</code> на отдельной базе <code>nft.db</code>. Сначала создайте её блоком ниже: он дважды запускает создание базы и печатает коды завершения. Первый запуск должен завершиться кодом 0 и строкой «Компонентов: 4», второй – кодом 2: файл уже есть, и программа его не перезаписывает. При любом другом коде блок останавливается сразу после этого запуска. Если уже первый запуск дал код 2 с сообщением, что файл существует, значит, <code>nft.db</code> остался с прошлого раза и в нём могут быть записи прошлых опытов. С этим файлом не работайте: возьмите новое имя, например <code>nft2.db</code>, замените им <code>nft.db</code> в блоке создания и во всех командах опытов, включая строки <code>py -c</code> и <code>icacls</code>, и выполните блок создания снова.</p>
+      <p>Опыты выполняются в папке <code>code</code> на отдельной базе <code>nft.db</code>. Сначала создайте её блоком ниже: он дважды запускает создание базы и печатает коды завершения. Первый запуск должен завершиться кодом 0 и строкой «Компонентов: 4», второй – кодом 2: файл уже есть, и программа его не перезаписывает. При любом другом коде блок останавливается сразу после этого запуска. Если уже первый запуск дал код 2 с сообщением, что файл существует, значит, <code>nft.db</code> остался с прошлого раза и в нём могут быть записи прошлых опытов. С этим файлом не работайте: возьмите новое имя, например <code>nft2.db</code>, замените им <code>nft.db</code> в блоке создания и во всех командах опытов, включая строки <code>py -c</code> и <code>icacls</code> (в Linux и macOS – <code>python3 -c</code> и <code>ls</code>), и выполните блок создания снова.</p>
+<div class="cmd-head"><span>PowerShell</span></div>
 <pre class="code"><code># отдельная база: первый запуск – код 0 и «Компонентов: 4»,
 # второй – код 2, существующий файл не перезаписывается
 &amp; {
@@ -2289,12 +2408,15 @@ Get-FileHash .\step1_schema.py, .\step2_secure_queries.py, .\schema.sql, .\seed.
   $code = $LASTEXITCODE
   "Код второго запуска: $code"
   if ($code -ne 2) {
-    'Стоп: ожидался код 2. Покажите вывод преподавателю.'
+    'Стоп: ожидался код 2. Прочитайте сообщение программы выше,'
+    'распакуйте архив заново в новую папку и повторите блок там.'
+    'На очном занятии покажите вывод преподавателю.'
     return
   }
   'База создана: коды 0 и 2, можно переходить к опытам'
 }</code></pre>
-      <p>На macOS и Linux то же делает блок для bash и zsh:</p>
+      <p>То же для bash и zsh:</p>
+<div class="cmd-head"><span>Linux и macOS</span></div>
 <pre class="code"><code>(
   python3 ./step1_schema.py nft.db
   code=$?
@@ -2309,44 +2431,62 @@ Get-FileHash .\step1_schema.py, .\step2_secure_queries.py, .\schema.sql, .\seed.
   code=$?
   echo "Код второго запуска: $code"
   if [ "$code" -ne 2 ]; then
-    echo 'Стоп: ожидался код 2. Покажите вывод преподавателю.'
+    echo 'Стоп: ожидался код 2. Прочитайте сообщение программы выше,'
+    echo 'распакуйте архив заново в новую папку и повторите блок там.'
+    echo 'На очном занятии покажите вывод преподавателю.'
     exit 1
   fi
   echo 'База создана: коды 0 и 2, можно переходить к опытам'
 )</code></pre>
-      <p>Опыты начинайте только после строки «База создана: коды 0 и 2, можно переходить к опытам». Ниже стартовый набор опытов, его нужно дополнить своими.</p>
-<pre class="code"><code># поиск: спецсимволы и длина строки
-py .\step2_secure_queries.py --db nft.db --term "' OR 1=1 --"
-py .\step2_secure_queries.py --db nft.db --term _
-py .\step2_secure_queries.py --db nft.db --term -
-py .\step2_secure_queries.py --db nft.db --term ('a' * 101)
-
-# сортировка: столбец вне разрешённого списка
-py .\step2_secure_queries.py --db nft.db --sort "name; DROP TABLE components; --"
-py .\step2_secure_queries.py --db nft.db --sort supplier
-
-# файл, который не является базой данных
-py .\step2_secure_queries.py --db .\seed.sql
-
-# свойство SQLite: команда сама открывает соединение mode=ro и пробует записать
-py -c "import sqlite3, pathlib; u = pathlib.Path('nft.db').resolve().as_uri() + '?mode=ro'; c = sqlite3.connect(u, uri=True); c.execute('UPDATE components SET criticality = ?', ('low',))"
-
-# запись в файл базы в обход утилит
-# PRAGMA foreign_keys нового соединения: 1 – внешние ключи проверяются, 0 – нет;
-# исход следующей команды толкуйте с учётом этого значения
-py -c "import sqlite3; print(sqlite3.connect('nft.db').execute('PRAGMA foreign_keys').fetchone()[0])"
-py -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)', ('component_added', 999)); c.commit()"
-py -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('PRAGMA foreign_keys = ON'); c.execute('INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)', ('component_added', 998))"
-py -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('INSERT INTO components (name, version, license_spdx, supplier, criticality) VALUES (?, ?, ?, ?, ?)', ('probe', '1.0', 'MIT', 'Training', 'urgent'))"
-
-# права на файл базы
-icacls .\nft.db
-
-# импорты двух утилит и сетевые строки в их коде
+      <p>Опыты начинайте только после строки «База создана: коды 0 и 2, можно переходить к опытам». Ниже стартовый набор опытов, его нужно дополнить своими. Каждая группа дана для PowerShell и для Linux с macOS; после вызова внешней программы печатается её код завершения.</p>
+      <h4>Поиск: спецсимволы и длина строки</h4>
+<div class="cmd-head"><span>PowerShell</span></div>
+<pre class="code"><code>py .\step2_secure_queries.py --db nft.db --term "' OR 1=1 --"; "код: $LASTEXITCODE"
+py .\step2_secure_queries.py --db nft.db --term _; "код: $LASTEXITCODE"
+py .\step2_secure_queries.py --db nft.db --term -; "код: $LASTEXITCODE"
+py .\step2_secure_queries.py --db nft.db --term ('a' * 101); "код: $LASTEXITCODE"</code></pre>
+<div class="cmd-head"><span>Linux и macOS</span></div>
+<pre class="code"><code>python3 ./step2_secure_queries.py --db nft.db --term "' OR 1=1 --"; echo "код: $?"
+python3 ./step2_secure_queries.py --db nft.db --term _; echo "код: $?"
+python3 ./step2_secure_queries.py --db nft.db --term -; echo "код: $?"
+python3 ./step2_secure_queries.py --db nft.db --term "$(python3 -c 'print(101 * "a")')"; echo "код: $?"</code></pre>
+      <h4>Сортировка: столбец вне разрешённого списка</h4>
+<div class="cmd-head"><span>PowerShell</span></div>
+<pre class="code"><code>py .\step2_secure_queries.py --db nft.db --sort "name; DROP TABLE components; --"; "код: $LASTEXITCODE"
+py .\step2_secure_queries.py --db nft.db --sort supplier; "код: $LASTEXITCODE"</code></pre>
+<div class="cmd-head"><span>Linux и macOS</span></div>
+<pre class="code"><code>python3 ./step2_secure_queries.py --db nft.db --sort "name; DROP TABLE components; --"; echo "код: $?"
+python3 ./step2_secure_queries.py --db nft.db --sort supplier; echo "код: $?"</code></pre>
+      <h4>Файл, который не является базой данных</h4>
+<div class="cmd-head"><span>PowerShell</span></div>
+<pre class="code"><code>py .\step2_secure_queries.py --db .\seed.sql; "код: $LASTEXITCODE"</code></pre>
+<div class="cmd-head"><span>Linux и macOS</span></div>
+<pre class="code"><code>python3 ./step2_secure_queries.py --db ./seed.sql; echo "код: $?"</code></pre>
+      <h4>Соединение <code>mode=ro</code> и запись в обход утилит</h4>
+      <p>Первая команда сама открывает соединение <code>mode=ro</code> и пробует записать: это проверка свойства SQLite, а не утилит. Остальные работают с файлом базы в обход утилит. Вторая печатает <code>PRAGMA foreign_keys</code> нового соединения: 1 – внешние ключи проверяются, 0 – нет. Исход третьей толкуйте с учётом этого значения.</p>
+<div class="cmd-head"><span>PowerShell</span></div>
+<pre class="code"><code>py -c "import sqlite3, pathlib; u = pathlib.Path('nft.db').resolve().as_uri() + '?mode=ro'; c = sqlite3.connect(u, uri=True); c.execute('UPDATE components SET criticality = ?', ('low',))"; "код: $LASTEXITCODE"
+py -c "import sqlite3; print(sqlite3.connect('nft.db').execute('PRAGMA foreign_keys').fetchone()[0])"; "код: $LASTEXITCODE"
+py -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)', ('component_added', 999)); c.commit()"; "код: $LASTEXITCODE"
+py -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('PRAGMA foreign_keys = ON'); c.execute('INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)', ('component_added', 998))"; "код: $LASTEXITCODE"
+py -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('INSERT INTO components (name, version, license_spdx, supplier, criticality) VALUES (?, ?, ?, ?, ?)', ('probe', '1.0', 'MIT', 'Training', 'urgent'))"; "код: $LASTEXITCODE"</code></pre>
+<div class="cmd-head"><span>Linux и macOS</span></div>
+<pre class="code"><code>python3 -c "import sqlite3, pathlib; u = pathlib.Path('nft.db').resolve().as_uri() + '?mode=ro'; c = sqlite3.connect(u, uri=True); c.execute('UPDATE components SET criticality = ?', ('low',))"; echo "код: $?"
+python3 -c "import sqlite3; print(sqlite3.connect('nft.db').execute('PRAGMA foreign_keys').fetchone()[0])"; echo "код: $?"
+python3 -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)', ('component_added', 999)); c.commit()"; echo "код: $?"
+python3 -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('PRAGMA foreign_keys = ON'); c.execute('INSERT INTO audit_events (event_type, component_id) VALUES (?, ?)', ('component_added', 998))"; echo "код: $?"
+python3 -c "import sqlite3; c = sqlite3.connect('nft.db'); c.execute('INSERT INTO components (name, version, license_spdx, supplier, criticality) VALUES (?, ?, ?, ?, ?)', ('probe', '1.0', 'MIT', 'Training', 'urgent'))"; echo "код: $?"</code></pre>
+      <h4>Права на файл базы, импорты и сетевые строки</h4>
+<div class="cmd-head"><span>PowerShell</span></div>
+<pre class="code"><code>icacls .\nft.db; "код: $LASTEXITCODE"
 Select-String -CaseSensitive -Path .\step1_schema.py, .\step2_secure_queries.py -Pattern '^(import|from) '
 $?
 try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pattern 'socket|urllib|http' -ErrorAction Stop; 'True'; @($m).Count } catch { 'False'; $_.Exception.Message }</code></pre>
-      <p>В опытах на macOS и Linux вместо <code>py</code> используйте <code>python3</code>, вместо <code>.\</code> – <code>./</code>; права на файл покажет <code>ls -l nft.db</code>, код завершения – <code>echo $?</code> сразу после команды. Вместо <code>Select-String</code> – <code>grep -nE '^(import|from) ' step1_schema.py step2_secure_queries.py</code> и <code>grep -inE 'socket|urllib|http' step1_schema.py step2_secure_queries.py</code>; у <code>grep</code> код 1 означает «совпадений нет», код больше 1 – ошибку. Строку из 101 символа можно передать так: <code>--term "$(python3 -c 'print(101 * "a")')"</code>.</p>
+<div class="cmd-head"><span>Linux и macOS</span></div>
+<pre class="code"><code>ls -l nft.db; echo "код: $?"
+grep -nE '^(import|from) ' step1_schema.py step2_secure_queries.py; echo "код: $?"
+grep -inE 'socket|urllib|http' step1_schema.py step2_secure_queries.py; echo "код: $?"</code></pre>
+      <p>У <code>grep</code> код 1 означает, что совпадений нет, код больше 1 – ошибку. Последняя команда для Linux и macOS должна дать код 1.</p>
 
       <p>Таблица перебора: две строки-образца, остальные заполняет слушатель.</p>
       <div class="table-wrap">
@@ -2426,6 +2566,42 @@ try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pat
         <li>каждое необходимое изменение адресовано конкретному артефакту – архитектуре, модели угроз или описанию поверхности атаки – и записано строкой как есть и как предлагается; если расхождений нет, это обосновано результатами проверки, так как по п. 5.19.3.3 перечень изменений составляется при необходимости;</li>
         <li>ответ «недостаточно данных» с обоснованием засчитывается.</li>
       </ul>
+
+      <div class="accordion" id="practice-check">
+        <details class="acc-item">
+          <summary class="acc-summary">
+            <div class="acc-summary-left">
+              <span class="acc-tag">Ответы</span>
+              <span>Сверка: откройте, когда закончите отчёт</span>
+            </div>
+            <svg class="acc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="acc-body">
+            <h4>Результаты опытов</h4>
+            <ul>
+              <li><code>--term "' OR 1=1 --"</code> – найдено 0, код 0;</li>
+              <li><code>--term _</code> – найдено 0, код 0: подчёркивание ищется как обычный символ;</li>
+              <li><code>--term -</code> – найдено 4, код 0: дефис есть во всех четырёх именах;</li>
+              <li>строка из 101 символа – <code>ValueError</code> с трассировкой, код 1;</li>
+              <li>обе команды с <code>--sort</code> – <code>invalid choice</code>, код 2;</li>
+              <li><code>seed.sql</code> вместо базы – <code>file is not a database</code>, код 1;</li>
+              <li><code>UPDATE</code> через <code>mode=ro</code> – <code>attempt to write a readonly database</code>, код 1;</li>
+              <li><code>PRAGMA foreign_keys</code> в новом соединении – обычно 0; если SQLite собрана с параметром <code>SQLITE_DEFAULT_FOREIGN_KEYS=1</code> (<a href="https://www.sqlite.org/compile.html#default_foreign_keys" target="_blank" rel="noopener">параметры сборки</a>), то 1. Код в обоих случаях 0;</li>
+              <li>событие для компонента 999: если предыдущая команда вывела 0, оно сохраняется без ошибки, код 0; если 1 – <code>FOREIGN KEY constraint failed</code>, код 1, событие не сохраняется;</li>
+              <li>событие для компонента 998 при включённых внешних ключах – <code>FOREIGN KEY constraint failed</code>, код 1;</li>
+              <li>критичность <code>urgent</code> – <code>CHECK constraint failed</code>, код 1.</li>
+            </ul>
+            <h4>Что должно попасть в отчёт</h4>
+            <ol>
+              <li><code>step2_secure_queries.py</code> только читает данные, но открывает базу обычным соединением: <code>sqlite3.connect(db_path)</code>. В модели угроз для читающего процесса названо соединение <code>mode=ro</code>. Мера не реализована: нужно изменить код или строку «Файл БД» в модели.</li>
+              <li>SQLite проверяет внешние ключи только в том соединении, где включён <code>PRAGMA foreign_keys</code> (<a href="https://www.sqlite.org/foreignkeys.html" target="_blank" rel="noopener">документация SQLite</a>). Без него действует значение по умолчанию. Если у вас это 0, в опыте сохранилась ссылка на несуществующий компонент 999. Если 1, запись отклонена, но базу защитила сборка SQLite на вашем компьютере, а не код утилит: на другом компьютере такая запись может сохраниться. В модели сказано «на каждом соединении», а <code>step1_schema.py</code> второй раз, для подсчёта компонентов, открывает базу без этой настройки. Данные он при этом не меняет, но строку «Связи данных» нужно уточнить.</li>
+              <li>Слишком длинная строка и файл, который не является базой, дают трассировку Python вместо понятного сообщения об ошибке.</li>
+              <li>Для строки «Изменение лицензии» ответ – «недостаточно данных»: проверяемые утилиты лицензию не меняют, а код, который это делает, относится к заданию <code>step3</code> и вынесен за границы.</li>
+            </ol>
+            <p>Формулировки могут отличаться. Главное, чтобы у каждого вывода была запись в журнале.</p>
+          </div>
+        </details>
+      </div>
     </section>
 
     <!-- CONTACTS / FOOTER -->
@@ -2508,6 +2684,19 @@ try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pat
   // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
   setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
 
+  // Печать: светлая тема и раскрытые блоки; после печати блоки закрываются, тема снова по времени суток или по выбору.
+  // Событие может прийти дважды подряд, поэтому открытые для печати блоки накапливаются, а не запоминаются заново.
+  let printOpened = [];
+  window.addEventListener('beforeprint', function() {
+    root.setAttribute('data-theme', 'light');
+    document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; printOpened.push(d); });
+  });
+  window.addEventListener('afterprint', function() {
+    printOpened.forEach(d => { d.open = false; });
+    printOpened = [];
+    applyTheme();
+  });
+
   // Year
   document.getElementById('year').textContent = new Date().getFullYear();
 
@@ -2534,10 +2723,41 @@ try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pat
   const tocLinks = document.querySelectorAll('.toc-list a');
   const sections = document.querySelectorAll('.section, .hero');
   let currentId = null;
+  let shownId = null;
+
+  // Место чтения: раздел хранится только в этом браузере, при новом заходе в начале появляется ссылка на него
+  const PLACE_KEY = 'last-section';
+  let lastPlace = null;
+  try { lastPlace = localStorage.getItem(PLACE_KEY); } catch (e) {}
+  const placeLink = [...tocLinks].find(a => a.getAttribute('data-section') === lastPlace);
+  if (placeLink && placeLink !== tocLinks[0] && !location.hash) {
+    const p = document.createElement('p'), a = document.createElement('a');
+    p.className = 'resume-link';
+    a.href = placeLink.getAttribute('href');
+    a.textContent = 'Продолжить: ' + [...placeLink.children].map(s => s.textContent.trim()).join('. ');
+    p.appendChild(a);
+    document.querySelector('.hero').appendChild(p);
+  }
+
+  // Текущий пункт держится в видимой части бокового содержания
+  function revealInToc(link) {
+    if (window.innerWidth <= 900) return;
+    const box = document.getElementById('toc');
+    const r = link.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 2;
+  }
+
   function refreshActive() {
     const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
     const id = atBottom ? 'contacts' : currentId;
-    tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('data-section') === id));
+    if (id === shownId) return;
+    shownId = id;
+    tocLinks.forEach(a => {
+      const on = a.getAttribute('data-section') === id;
+      a.classList.toggle('active', on);
+      if (on) revealInToc(a);
+    });
+    if (id && id !== 'contacts') { try { localStorage.setItem(PLACE_KEY, id); } catch (e) {} }
   }
 
   const observer = new IntersectionObserver((entries) => {
@@ -2563,6 +2783,32 @@ try { $m = Select-String -Path .\step1_schema.py, .\step2_secure_queries.py -Pat
     a.addEventListener('click', function() {
       if (window.innerWidth <= 900) setToc(false);
     });
+  });
+
+  // Широкие таблицы на телефоне помечаются: стиль добавляет подсказку о прокрутке
+  function markWide() {
+    document.querySelectorAll('.table-wrap').forEach(w => w.classList.toggle('wide', w.scrollWidth > w.clientWidth + 1));
+  }
+  markWide();
+  window.addEventListener('resize', markWide);
+
+  // Кнопка «Копировать» у команд практики; без доступа к буферу обмена (страница открыта не по https) кнопок нет
+  if (navigator.clipboard) document.querySelectorAll('#practice pre.code').forEach(pre => {
+    let head = pre.previousElementSibling;
+    if (!head || !head.classList.contains('cmd-head')) {
+      head = document.createElement('div');
+      head.className = 'cmd-head';
+      pre.before(head);
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'copy-btn';
+    b.textContent = 'Копировать';
+    b.setAttribute('aria-live', 'polite');
+    const show = text => { b.textContent = text; setTimeout(() => { b.textContent = 'Копировать'; }, 1500); };
+    b.addEventListener('click', () => navigator.clipboard.writeText(pre.querySelector('code').textContent)
+      .then(() => show('Скопировано'), () => show('Не удалось, выделите текст')));
+    head.appendChild(b);
   });
 
   // Bug spoilers

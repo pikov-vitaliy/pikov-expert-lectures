@@ -8,7 +8,7 @@
 
 ## Состояние репозитория
 
-Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **17 декабря 2026 года**:
+Актуально по реестру [`_PROJECT/lectures.json`](_PROJECT/lectures.json) на **27 декабря 2026 года**:
 
 | Показатель | Значение |
 |---|---:|

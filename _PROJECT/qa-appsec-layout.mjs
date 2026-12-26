@@ -28,6 +28,8 @@ const expectedPagePaths = [
   "quiz.html",
   "rights.html",
 ];
+// Reached from the workshop, the self-check and the day pages, not from the menu.
+const pagesOutsideMenu = ["labs.html"];
 
 function check(condition, message) {
   if (!condition) failures.push(message);
@@ -142,7 +144,7 @@ try {
   const pagePaths = await desktopPage.$$eval("#site-nav a", (links) => [...new Set(links.map((link) => new URL(link.href).pathname.slice(1)))]);
   check(JSON.stringify(pagePaths) === JSON.stringify(expectedPagePaths), `navigation routes changed: ${JSON.stringify(pagePaths)}`);
 
-  for (const pagePath of pagePaths) {
+  for (const pagePath of [...pagePaths, ...pagesOutsideMenu]) {
     await desktopPage.goto(`${server.baseUrl}${pagePath}`, { waitUntil: "domcontentloaded" });
     const metrics = await inspectPage(desktopPage);
     check(metrics.title.length > 0, `${pagePath}: missing title`);
@@ -194,7 +196,7 @@ try {
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const mobilePage = await mobile.newPage();
-  for (const pagePath of pagePaths) {
+  for (const pagePath of [...pagePaths, ...pagesOutsideMenu]) {
     await mobilePage.goto(`${server.baseUrl}${pagePath}`, { waitUntil: "domcontentloaded" });
     const metrics = await inspectPage(mobilePage);
     check(metrics.documentWidth <= metrics.viewportWidth, `${pagePath}/390px: horizontal overflow ${metrics.documentWidth}/${metrics.viewportWidth}`);

@@ -2,6 +2,18 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+<script>
+  // Тема до отрисовки: 20:00–07:00 тёмная, днём светлая; ручной выбор действует до ближайшей смены дня и ночи.
+  (function () {
+    var n = new Date(), b = new Date(n), h = n.getHours(), theme = (h >= 20 || h < 7) ? 'dark' : 'light';
+    if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0);
+    try {
+      var s = JSON.parse(localStorage.getItem('theme') || 'null');
+      if (s && s.until > Date.now() && s.until <= b.getTime() && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
   <title>Практикум: исследование C++ приложения с помощью libFuzzer</title>
   <style>
     @page { size: A4; margin: 15mm 14mm; }
@@ -108,8 +120,31 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://dast.pikov.expert/practice/libfuzzer_main_cpp_student.html">
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "libFuzzer: исследование C++ приложения", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice/libfuzzer_main_cpp_student.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>@media screen{:not(pre)>code{overflow-wrap:anywhere;white-space:normal}p,li{overflow-wrap:anywhere}body{font-size:17px;line-height:1.65;max-width:1000px;margin:0 auto;padding:24px;background:#f5f7fb}pre{overflow:auto;max-width:100%;font-size:14px}table{display:block;overflow:auto;max-width:100%}img{max-width:100%}.lab-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid #cbd5e1;margin-bottom:24px}.lab-nav a{color:#184b80;min-height:44px;display:inline-flex;align-items:center}h1{font-size:30px;line-height:1.2;overflow-wrap:anywhere}:focus-visible{outline:3px solid #2f80ed;outline-offset:4px}}@media print{.lab-nav{display:none}}@media(max-width:600px){body{padding:16px}h1{font-size:25px}}</style></head>
-<body><nav class="lab-nav" aria-label="Материалы практикума"><a class="brand-back" href="https://pikov.expert/">Каталог</a><a href="../index.html#student-materials">Лекция DAST</a><a href="../practice.html">Все практикумы</a><a href="../downloads/libfuzzer_main_cpp_student.pdf" download>PDF</a><a href="../downloads/libfuzzer_main_cpp_student.md" download>Markdown</a><a href="../downloads/my-first-python-project-v02.zip" download>Исходники · ZIP</a></nav><main>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "libFuzzer: исследование C++ приложения", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice/libfuzzer_main_cpp_student.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>@media screen{:not(pre)>code{overflow-wrap:anywhere;white-space:normal}p,li{overflow-wrap:anywhere}body{font-size:17px;line-height:1.65;max-width:1000px;margin:0 auto;padding:24px;background:#f5f7fb}pre{overflow:auto;max-width:100%;font-size:14px}table{display:block;overflow:auto;max-width:100%}img{max-width:100%}.lab-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid #cbd5e1;margin-bottom:24px}.lab-nav a{color:#184b80;min-height:44px;display:inline-flex;align-items:center}h1{font-size:30px;line-height:1.2;overflow-wrap:anywhere}:focus-visible{outline:3px solid #2f80ed;outline-offset:4px}}@media print{.lab-nav{display:none}}@media(max-width:600px){body{padding:16px}h1{font-size:25px}}</style><style>@media screen{
+:root[data-theme="dark"]{color-scheme:dark}
+[data-theme="dark"] body{background:#0b1120;color:#f1f5f9}
+[data-theme="dark"] :is(h1,h2,h3){color:#dbeafe}
+[data-theme="dark"] a{color:#93c5fd}
+[data-theme="dark"] :is(pre,code){background:#16213a;border-color:#26344b;color:#e2e8f0}
+[data-theme="dark"] pre{border-left-color:#60a5fa}
+[data-theme="dark"] .note{background:#2a2213}
+[data-theme="dark"] .task{background:#16243d}
+[data-theme="dark"] :is(.check,.good){background:#10261a}
+[data-theme="dark"] :is(.warn,.bad){background:#2c1618}
+[data-theme="dark"] .mark{background:#5b1f24;color:#fecaca}
+[data-theme="dark"] :is(.small,.meta){color:#94a3b8}
+[data-theme="dark"] :is(th,td){border-color:#26344b}
+[data-theme="dark"] th{background:#1b2940;color:#dbeafe}
+[data-theme="dark"] .theme-toggle{background:#1b2940;color:#dbeafe;border-color:#26344b}
+.theme-toggle{position:fixed;top:10px;right:16px;z-index:60;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid #9fb3c8;background:#fff;color:#12355b;font-size:18px;line-height:1;cursor:pointer}
+[data-theme="dark"] .theme-toggle{background:#1b2940;color:#dbeafe;border-color:#26344b}
+details{border:1px solid #d9e2ec;border-radius:8px;padding:10px 16px;margin:14px 0}
+[data-theme="dark"] details{border-color:#26344b}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+}
+@media screen and (max-width:1120px){.theme-toggle{position:absolute}.lab-nav{padding-right:56px}main>h1:first-child{padding-right:48px}.lab-nav+main>h1:first-child{padding-right:0}}
+@media print{.theme-toggle{display:none}summary{font-weight:700;list-style:none}h1,h2,h3,summary,p:has(+pre),h3+p,tr:first-child{break-after:avoid}tr{break-inside:avoid}}</style></head>
+<body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button><nav class="lab-nav" aria-label="Материалы практикума"><a class="brand-back" href="https://pikov.expert/">Каталог</a><a href="../index.html#student-materials">Лекция о динамическом анализе</a><a href="../practice.html">Все практикумы</a><a href="../downloads/libfuzzer_main_cpp_student.pdf" download>PDF</a><a href="../downloads/libfuzzer_main_cpp_student.md" download>Markdown</a><a href="../downloads/my-first-python-project-v02.zip" download>Исходники · ZIP</a></nav><main>
   <h1>Практикум: исследование C++ приложения с помощью libFuzzer</h1>
   <p class="meta">Учебное задание для слушателя курса по безопасной разработке ПО</p>
 
@@ -148,10 +183,10 @@
   </table>
 
   <h2>2. Требования к окружению</h2>
-  <p>Рекомендуемая среда: Ubuntu Linux, WSL2 с Ubuntu или другая Linux-среда с Clang. В проекте уже есть файл <code>src/main_libfuzzer.cpp</code>.</p>
+  <p>Рекомендуемая среда: Ubuntu Linux, WSL2 с Ubuntu или другая Linux-среда с Clang. Если Ubuntu на Windows ещё не стоит, поставьте её по разделу 2 методички <a href="aflpp_fuzzing_windows10_student.html">AFL++</a>. Файл <code>src/main_libfuzzer.cpp</code> лежит в архиве с примерами, команды для распаковки – ниже.</p>
 
   <pre>sudo apt update
-sudo apt install -y clang build-essential</pre>
+sudo apt install -y clang build-essential xxd</pre>
 
   <p>Проверьте компилятор:</p>
 
@@ -161,9 +196,24 @@ sudo apt install -y clang build-essential</pre>
     Успешная проверка: команда выводит версию Clang. Для libFuzzer отдельный пакет обычно не нужен: runtime подключается через флаг <code>-fsanitize=fuzzer</code>.
   </div>
 
-  <div class="note">
-    Исходный файл <code>src/main_libfuzzer.cpp</code> поставляется в архиве с примером, поэтому его нужно распаковать: <code>sudo apt install -y unzip</code>, затем <code>unzip my-first-python-project-v02.zip</code>. На Ubuntu 24.04 LTS штатный Clang — версии 18, этого достаточно.
-  </div>
+<h3>Возьмите архив с примерами</h3>
+
+<p>Если вы уже распаковали архив для практикума AFL++, второй раз этого делать не нужно: <code>src/main_libfuzzer.cpp</code> лежит в той же папке. Перейдите в неё командой <code>cd ~/fuzzing-lab/my-first-python-project</code>.</p>
+
+<p>Если архива ещё нет, скачайте <a href="https://dast.pikov.expert/downloads/my-first-python-project-v02.zip">my-first-python-project-v02.zip</a> и выполните в терминале Ubuntu:</p>
+
+<pre>sudo apt install -y unzip
+mkdir -p ~/fuzzing-lab
+cd ~/fuzzing-lab
+cp '/mnt/c/Users/ИМЯ/Downloads/my-first-python-project-v02.zip' .
+unzip -n my-first-python-project-v02.zip
+cd my-first-python-project
+mkdir -p build
+ls src</pre>
+
+<p><code>ИМЯ</code> – папка вашего пользователя Windows. Если вы работаете в Linux, скопируйте архив из своей папки загрузок. Последняя команда должна показать <code>main.cpp</code> и <code>main_libfuzzer.cpp</code>. Имя папки осталось от прежней версии, внутри код на C++. Все следующие команды выполняйте из этой папки.</p>
+
+<p>На Ubuntu 24.04 LTS штатный Clang – версии 18, этого достаточно.</p>
 
   <h2>3. Исходный учебный код</h2>
   <p>Файл задания: <code>src/main_libfuzzer.cpp</code>. Он содержит функцию разбора простого бинарного формата и harness для libFuzzer.</p>
@@ -346,13 +396,17 @@ Test unit written to findings/crash-&lt;hash&gt;</pre>
   <p>После нахождения ошибки libFuzzer сохраняет конкретный входной файл. Запустите fuzz target на этом файле напрямую:</p>
 
   <pre>ls -l findings/
-./build/main_libfuzzer findings/crash-*</pre>
+CRASH=$(ls -t findings/crash-* | head -n 1)
+echo "Файл: $CRASH"
+[ -f "$CRASH" ] &amp;&amp; ./build/main_libfuzzer "$CRASH"</pre>
 
-  <p>Ожидаемый результат: программа снова падает с тем же типом ошибки. Это важный этап: найденный фаззером дефект должен быть воспроизводимым.</p>
+  <p>После нескольких запусков в <code>findings</code> лежит несколько файлов. Команда берёт самый новый; чтобы взять другой, напишите <code>CRASH=findings/ИМЯ</code>. Следующие команды работают с этим же файлом. В новом окне терминала задайте <code>CRASH</code> снова. Ожидаемый результат: программа снова падает с тем же типом ошибки. Это важный этап: найденный фаззером дефект должен быть воспроизводимым.</p>
 
-  <p>Посмотрите байты crash-файла:</p>
+  <p>Посмотрите байты crash-файла.</p>
 
-  <pre>xxd -g 1 findings/crash-*</pre>
+<p>Передавайте <code>xxd</code> один файл, а не маску <code>crash-*</code>: второе имя программа считает выходным файлом и запишет дамп поверх вашего crash-файла.</p>
+
+  <pre>xxd -g 1 "$CRASH"</pre>
 
   <div class="task">
     Задание: найдите в crash-файле первые четыре байта <code>46 55 5a 31</code>. Это ASCII-строка <code>FUZ1</code>. Затем определите значение пятого байта и объясните, почему оно приводит к переполнению.
@@ -361,17 +415,25 @@ Test unit written to findings/crash-&lt;hash&gt;</pre>
   <h2>8. Минимизация входа</h2>
   <p>libFuzzer умеет уменьшать crash-вход, сохраняя воспроизведение ошибки. Это упрощает анализ.</p>
 
-  <pre>mkdir -p minimized
+<p>За один запуск libFuzzer минимизирует один вход, поэтому команда берёт файл из <code>CRASH</code>. Первая строка создаёт новую пустую папку, чтобы результаты разных запусков не смешались.</p>
+
+  <pre>MIN_DIR=$(mktemp -d minimized-XXXXXX)
 ./build/main_libfuzzer \
   -minimize_crash=1 \
   -runs=10000 \
-  findings/crash-* \
-  -artifact_prefix=minimized/</pre>
+  "$CRASH" \
+  -artifact_prefix="$MIN_DIR/"</pre>
 
   <p>Если минимизация завершилась успешно, сравните размер исходного и минимизированного файла:</p>
 
-  <pre>ls -lh findings/ minimized/
-xxd -g 1 minimized/crash-*</pre>
+  <pre>ls -lh "$CRASH" "$MIN_DIR"
+MIN=$(ls -Sr "$MIN_DIR"/minimized-from-* | head -n 1)
+xxd -g 1 "$MIN"
+[ -f "$MIN" ] &amp;&amp; ./build/main_libfuzzer "$MIN"</pre>
+
+<p>Каждый удачный шаг минимизации даёт отдельный файл, команда <code>ls -Sr</code> выбирает самый короткий. Последняя строка проверяет, что он вызывает ту же ошибку. Для этой ошибки меньше 22 байт не получится: <code>FUZ1</code>, байт длины не меньше <code>0x11</code> и 17 байт имени. Если новая папка пуста, а в выводе есть <code>failed to minimize beyond</code>, за 10 000 запусков более короткий вход не нашёлся.</p>
+
+<p>Самый короткий из найденных входов ещё не обязательно минимальный. Узнайте его длину командой <code>wc -c "$MIN"</code>, а если папка пуста – <code>wc -c "$CRASH"</code>. При 22 байтах сокращать больше нечего. Если байт больше, повторите обе команды этого раздела с <code>-runs=100000</code> или запишите в отчёт, что за это число запусков сократить вход дальше не удалось.</p>
 
   <div class="note">
     Минимизированный вход не обязан быть человекочитаемым. Его ценность в том, что он короче и все еще воспроизводит тот же дефект.
@@ -420,7 +482,10 @@ for (size_t i = 0; i &lt; copy_size; ++i) {
   src/main_libfuzzer.cpp \
   -o build/main_libfuzzer
 
-./build/main_libfuzzer findings/crash-*</pre>
+[ -f "$CRASH" ] &amp;&amp; ./build/main_libfuzzer "$CRASH"
+echo "Код выхода: $?"</pre>
+
+<p>Код выхода должен быть 0. Если он 1, а другого вывода нет, файл не найден: задайте <code>CRASH</code> заново. В выводе будут строка <code>Executed findings/crash-…</code> и примечание <code>NOTE: fuzzing was not performed</code>: это не ошибка, программа только проверила указанный файл. Отчёта AddressSanitizer быть не должно.</p>
 
   <div class="check">
     Ожидаемый результат после исправления: старый crash-файл больше не вызывает падение. Затем нужно повторно запустить фаззинг, чтобы проверить, не осталось ли похожих дефектов.
@@ -437,7 +502,7 @@ for (size_t i = 0; i &lt; copy_size; ++i) {
 
   <p>Для учебной работы достаточно зафиксировать результат: падений нет в течение заданного времени или найден новый дефект, который требует отдельного анализа.</p>
 
-  <h2>12. Что нужно сдать преподавателю</h2>
+  <h2>12. Что сохранить для отчёта</h2>
   <ol>
     <li>Команду сборки fuzz target.</li>
     <li>Команду запуска libFuzzer.</li>
@@ -460,8 +525,22 @@ for (size_t i = 0; i &lt; copy_size; ++i) {
     <li>Для чего нужна минимизация crash-файла?</li>
   </ol>
 
+<details>
+<summary>Ответы</summary>
+<ol>
+  <li><code>main</code> добавляет сам libFuzzer и вызывает эту функцию с каждым входом.</li>
+  <li>Цель вызывается много раз в одном процессе: это быстрее, но состояние между вызовами сохраняется.</li>
+  <li>Первые четыре байта уже верны, их не нужно подбирать.</li>
+  <li><code>stack-buffer-overflow</code>, запись за концом <code>name</code>.</li>
+  <li>Она ограничивает чтение из <code>data</code>, а запись идёт в <code>name</code> на 16 байт.</li>
+  <li>Заявленная длина, число доступных байт, размер буфера.</li>
+  <li>Чтобы убедиться, что ошибка повторяется, и затем проверить исправление.</li>
+  <li>Короткий вход проще разобрать; здесь предел – 22 байта.</li>
+</ol>
+</details>
+
   <h2>14. Краткая памятка команд</h2>
-  <pre>sudo apt install -y clang build-essential unzip
+  <pre>sudo apt install -y clang build-essential unzip xxd
 
 mkdir -p build corpus findings
 printf 'FUZ1\x01A' &gt; corpus/seed1
@@ -473,15 +552,89 @@ clang++ -std=c++17 -g -O1 \
   -o build/main_libfuzzer
 
 ./build/main_libfuzzer -max_total_time=30 -artifact_prefix=findings/ corpus/
-./build/main_libfuzzer findings/crash-*
-xxd -g 1 findings/crash-*
+CRASH=$(ls -t findings/crash-* | head -n 1)
+[ -f "$CRASH" ] &amp;&amp; ./build/main_libfuzzer "$CRASH"
+xxd -g 1 "$CRASH"
 
-mkdir -p minimized
-./build/main_libfuzzer -minimize_crash=1 -runs=10000 findings/crash-* -artifact_prefix=minimized/
+MIN_DIR=$(mktemp -d minimized-XXXXXX)
+./build/main_libfuzzer -minimize_crash=1 -runs=10000 "$CRASH" -artifact_prefix="$MIN_DIR/"
+
+# исправьте src/main_libfuzzer.cpp, повторите сборку и проверьте прежний файл
+[ -f "$CRASH" ] &amp;&amp; ./build/main_libfuzzer "$CRASH"
+echo "Код выхода: $?"
 
 mkdir -p findings_after_fix
 ./build/main_libfuzzer -max_total_time=60 -artifact_prefix=findings_after_fix/ corpus/</pre>
 
-  <p class="small">Версия методички: 2026-10-09. Учебный проект: <code>main_libfuzzer.cpp</code>. Команды проверены на WSL2 с Ubuntu 24.04.4 LTS, clang 18.1.3: цель собирается, падение находится в пределах 30 секунд, старый crash-файл перестаёт воспроизводиться после исправления.</p>
-</main><script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body>
+  <p class="small">Версия методички: 2026-12-26. Учебный проект: <code>main_libfuzzer.cpp</code>. Основные шаги проверены на WSL2 с Ubuntu 24.04.4 LTS, clang 18.1.3: цель собирается, падение находится в пределах 30 секунд, старый crash-файл перестаёт воспроизводиться после исправления.</p>
+</main><script>
+(function() {
+  // Тема: 20:00–07:00 тёмная, днём светлая; ручной выбор ☾/☀ действует до ближайшей смены дня и ночи
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  // Выбор, который не удалось записать в хранилище, держится в памяти страницы до того же срока
+  let themeMemo = null;
+  const themeValid = (s) => s && s.until > Date.now() && s.until <= themeUntil() && (s.theme === 'dark' || s.theme === 'light') ? s.theme : null;
+  function themeChoice() {
+    if (themeValid(themeMemo)) return themeMemo.theme;
+    themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
+    let s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
+  }
+  function applyTheme() {
+    root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));
+    labelTheme();
+  }
+  function labelTheme() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeToggle.textContent = dark ? '☀' : '☾';
+    themeToggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    themeToggle.setAttribute('aria-label', themeToggle.title);
+  }
+  applyTheme();
+  themeToggle.addEventListener('click', function() {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const choice = { theme: next, until: themeUntil() };
+    root.setAttribute('data-theme', next);
+    labelTheme();
+    try { localStorage.setItem('theme', JSON.stringify(choice)); themeMemo = null; } catch (e) { themeMemo = choice; }
+  });
+  // Смена темы точно в 07:00 и 20:00: таймер до ближайшей границы, после срабатывания – до следующей.
+  // На скрытой вкладке и в кэше страниц браузер может задержать таймер, поэтому при возврате тема и таймер пересчитываются.
+  let themeTimer = 0;
+  function scheduleTheme() {
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function() { applyTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
+  }
+  scheduleTheme();
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
+  window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
+
+  // Печать: светлая тема и раскрытые блоки; после печати блоки закрываются, тема снова по времени суток или по выбору.
+  // Событие может прийти дважды подряд, поэтому открытые для печати блоки накапливаются, а не запоминаются заново.
+  let printOpened = [];
+  window.addEventListener('beforeprint', function() {
+    root.setAttribute('data-theme', 'light');
+    document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; printOpened.push(d); });
+  });
+  window.addEventListener('afterprint', function() {
+    printOpened.forEach(d => { d.open = false; });
+    printOpened = [];
+    applyTheme();
+  });
+})();
+</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body>
 </html>

@@ -13,6 +13,7 @@ if (-not (Test-Path -LiteralPath $archiveHelper -PathType Leaf)) {
   throw "Deterministic archive helper not found: $archiveHelper"
 }
 . $archiveHelper
+. (Join-Path $PSScriptRoot 'archive-executables.ps1')
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -24,7 +25,8 @@ function New-DayArchive {
     [Parameter(Mandatory = $true)][string]$Destination,
     [string[]]$Dir = @(),
     [hashtable[]]$DirMap = @(),
-    [string[]]$AuthorFile = @()
+    [string[]]$AuthorFile = @(),
+    [string[]]$Executable = @()
   )
 
   Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
@@ -51,6 +53,7 @@ function New-DayArchive {
       }
     }
     New-DeterministicArchive -SourceRoot $staging -Destination $Destination
+    if ($Executable.Count -gt 0) { Set-ArchiveUnixExecutable -Path $Destination -EntryName $Executable }
   }
   finally {
     Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
@@ -111,13 +114,10 @@ $materialsRoot = Join-Path $siteRoot 'materials'
 $canonicalLab = Join-Path $siteRoot 'lab\juice-shop'
 
 $dayOneTranscriptFiles = @(
-  (Get-LocalizedText -JsonString '"01-\u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439-\u043f\u0435\u0440\u0435\u0441\u043a\u0430\u0437-\u0434\u043d\u044f-01.md"'),
-  (Get-LocalizedText -JsonString '"02-\u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439-\u043f\u0435\u0440\u0435\u0441\u043a\u0430\u0437-\u0434\u043d\u044f-01.md"'),
-  (Get-LocalizedText -JsonString '"03-\u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439-\u043f\u0435\u0440\u0435\u0441\u043a\u0430\u0437-\u0434\u043d\u044f-01.md"'),
   (Get-LocalizedText -JsonString '"\u041f\u0440\u043e\u0442\u043e\u043a\u043e\u043b-\u0434\u043d\u044f-01-\u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439.md"'),
   (Get-LocalizedText -JsonString '"\u0421\u0442\u0435\u043d\u043e\u0433\u0440\u0430\u043c\u043c\u0430-\u0434\u043d\u044f-01-\u043f\u043e\u0434\u0440\u043e\u0431\u043d\u0430\u044f-\u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u0430\u044f.md"')
 )
-$canonicalLabFiles = @('compose.yaml', 'README.md', 'start.ps1', 'stop.ps1')
+$canonicalLabFiles = @('compose.yaml', 'README.md', 'start.ps1', 'start.sh', 'stop.ps1', 'stop.sh')
 
 # Fail closed before changing any published archive. A newly dropped secret,
 # database, binary, nested archive or reparse point is never copied implicitly.
@@ -174,6 +174,7 @@ $archives = @(
     Dir = @($transcripts)
     DirMap = @(@{ Source = $canonicalLab; Parent = 'lab' })
     AuthorFile = @($dayOneAuthorMaterials)
+    Executable = @('lab/juice-shop/start.sh', 'lab/juice-shop/stop.sh')
   }
 )
 
@@ -181,7 +182,9 @@ $checksumLines = New-Object System.Collections.Generic.List[string]
 foreach ($archive in $archives) {
   $destination = Join-Path $downloadsRoot $archive.Name
   $dirMap = if ($archive.ContainsKey('DirMap')) { @($archive.DirMap) } else { @() }
-  New-DayArchive -Destination $destination -Dir $archive.Dir -DirMap $dirMap -AuthorFile $archive.AuthorFile
+  [string[]]$executable = @()
+  if ($archive.ContainsKey('Executable')) { $executable = $archive.Executable }
+  New-DayArchive -Destination $destination -Dir $archive.Dir -DirMap $dirMap -AuthorFile $archive.AuthorFile -Executable $executable
   $hash = Get-DeterministicFileSha256 -Path $destination
   $size = (Get-Item -LiteralPath $destination).Length
   $checksumLines.Add("$hash  $($archive.Name)  $size bytes")
@@ -191,7 +194,7 @@ foreach ($archive in $archives) {
 $checksumDocument = @(
   (Get-LocalizedText -JsonString '"# \u041A\u043E\u043D\u0442\u0440\u043E\u043B\u044C\u043D\u044B\u0435 \u0441\u0443\u043C\u043C\u044B SHA-256 \u2014 \u043C\u0430\u0442\u0435\u0440\u0438\u0430\u043B\u044B \u043F\u0435\u0440\u0432\u043E\u0433\u043E \u0434\u043D\u044F"'),
   '',
-  (Get-LocalizedText -JsonString '"> \u0417\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u043E\u0442\u043D\u043E\u0441\u044F\u0442\u0441\u044F \u043A ZIP-\u043F\u0430\u043A\u0435\u0442\u0430\u043C, \u0441\u043E\u0431\u0440\u0430\u043D\u043D\u044B\u043C \u0438\u0437 \u043E\u043F\u0443\u0431\u043B\u0438\u043A\u043E\u0432\u0430\u043D\u043D\u043E\u0433\u043E \u043D\u0430\u0431\u043E\u0440\u0430. \u0412\u0441\u0435 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u0435 \u043C\u0430\u0442\u0435\u0440\u0438\u0430\u043B\u044B \u0432\u043D\u0443\u0442\u0440\u0438 \u0430\u0440\u0445\u0438\u0432\u0430 \u0441\u0442\u0435\u043D\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u0438 \u043F\u0435\u0440\u0435\u0441\u043A\u0430\u0437\u043E\u0432 \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u044B \u0432 Markdown."'),
+  (Get-LocalizedText -JsonString '"> \u0421\u0443\u043C\u043C\u044B \u043E\u0442\u043D\u043E\u0441\u044F\u0442\u0441\u044F \u043A \u0434\u0432\u0443\u043C \u0430\u0440\u0445\u0438\u0432\u0430\u043C \u0434\u043D\u044F 1. \u0412\u0441\u0435 \u0442\u0435\u043A\u0441\u0442\u044B \u0432\u043D\u0443\u0442\u0440\u0438 \u0430\u0440\u0445\u0438\u0432\u043E\u0432 \u2013 \u0432 \u0444\u043E\u0440\u043C\u0430\u0442\u0435 Markdown."'),
   '',
   '```text'
 ) + @($checksumLines) + @('```')
