@@ -3,7 +3,7 @@
   'use strict';
   const sheet = document.getElementById('sheet');
   if (!sheet) return;
-  const buttons = [...sheet.querySelectorAll('[data-src]')];
+  const buttons = [...sheet.querySelectorAll('[data-source]')];
   const parts = [...sheet.querySelectorAll('[data-n]')];
   const notes = [...sheet.querySelectorAll('[data-say]')];
   const play = document.getElementById('play');
@@ -21,7 +21,7 @@
     parts.forEach(p => p.toggleAttribute('data-off', !sees.has(p.dataset.n)));
     let said = '';
     notes.forEach(n => {
-      const on = n.dataset.say === button.dataset.src;
+      const on = n.dataset.say === button.dataset.source;
       n.classList.toggle('on', on);
       if (on) said = n.firstChild.textContent.trim();
     });

@@ -116,7 +116,7 @@ def hero(data, pages):
             raise HomeError(f'home-data.json: источник {item["id"]} видит несуществующие детали или ни одной')
         seen |= set(item['sees'])
         ticks = ''.join(f'<i{" class=on" if n in item["sees"] else ""}></i>' for n in numbers)
-        buttons.append(f'<button type="button" data-src="{escape(item["id"])}" data-sees="{" ".join(map(str, item["sees"]))}" data-sum="{len(seen)}" data-stamp="{escape(item["stamp"])}" '
+        buttons.append(f'<button type="button" data-source="{escape(item["id"])}" data-sees="{" ".join(map(str, item["sees"]))}" data-sum="{len(seen)}" data-stamp="{escape(item["stamp"])}" '
                        f'aria-pressed="{"true" if item["id"] == "all" else "false"}"><span>{text(item["button"])}</span><span class="ticks" aria-hidden="true">{ticks}</span><b>{len(item["sees"])} из {total}</b></button>')
     if sources[-1]['id'] != 'all' or set(sources[-1]['sees']) != set(numbers):
         raise HomeError('home-data.json: последним должно идти положение «Все источники» со всеми деталями')

@@ -274,10 +274,10 @@ class Page(unittest.TestCase):
         self.assertEqual(calls, {n: str(n) for n in range(1, 11)})
         by_href = {'library/' + p['href']: p for p in self.index}
         for button in self.soup.select('.srcs button'):
-            see, _, numbers, target = SEES[button['data-src']]
+            see, _, numbers, target = SEES[button['data-source']]
             self.assertEqual((button.b.get_text(), set(map(int, button['data-sees'].split()))), (see, numbers))
             self.assertEqual([i for i, t in enumerate(button.select('.ticks i'), 1) if t.get('class')], sorted(numbers))
-            page = by_href[self.soup.select_one(f'[data-say="{button["data-src"]}"] a')['href']]
+            page = by_href[self.soup.select_one(f'[data-say="{button["data-source"]}"] a')['href']]
             self.assertIn(target, (page.get('number'), page['title']))
         table = {r.th.get_text(' ', strip=True).split()[0]: [c.get_text() == 'видна' for c in r.select('td')] for r in self.soup.select('.grid tbody tr')}
         for place, source in enumerate(['manifest', 'lock', 'image', 'build', 'code']):
@@ -719,7 +719,7 @@ class Browser(unittest.TestCase):
         page = self.open()
         self.expect(page, 'all')
         for source in SEES:
-            page.click(f'[data-src={source}]')
+            page.click(f'[data-source={source}]')
             self.expect(page, source)
             self.assertIn(f'Видно {SEES[source][0]}', page.text_content('#live'))
 
@@ -728,13 +728,13 @@ class Browser(unittest.TestCase):
             page = self.open(width=width)
             heights = set()
             for source in SEES:
-                page.click(f'[data-src={source}]')
+                page.click(f'[data-source={source}]')
                 heights.add(page.evaluate("Math.round(document.getElementById('sheet').getBoundingClientRect().height)"))
             self.assertEqual(len(heights), 1, f'{width}: лист меняет высоту {heights}')
 
     def test_keyboard(self):
         page = self.open()
-        page.focus('[data-src=manifest]')
+        page.focus('[data-source=manifest]')
         page.keyboard.press('Enter')
         self.expect(page, 'manifest')
         for key, source in (('ArrowRight', 'lock'), ('ArrowDown', 'image'), ('ArrowLeft', 'lock'), ('End', 'all'), ('ArrowRight', 'manifest'), ('ArrowLeft', 'all'), ('Home', 'manifest')):
@@ -777,7 +777,7 @@ class Browser(unittest.TestCase):
         self.expect(page, 'lock')
         page.click('#play')
         self.expect(page, 'manifest')
-        page.click('[data-src=image]')
+        page.click('[data-source=image]')
         page.mouse.move(5, 5)
         page.evaluate('document.activeElement.blur()')
         page.clock.run_for(20000)
@@ -788,7 +788,7 @@ class Browser(unittest.TestCase):
         def point(page): page.hover('.spec')
 
         def choose(page):
-            page.click('[data-src=lock]')
+            page.click('[data-source=lock]')
             page.mouse.move(5, 5)
             page.evaluate('document.activeElement.blur()')
         for act, source in ((point, 'all'), (choose, 'lock')):
