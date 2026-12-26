@@ -1,116 +1,141 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М01. Конспект: термины, угрозы и границы SCA OSA — КАПО · Пиков</title><meta name="description" content="М01. Конспект: термины, угрозы и границы SCA OSA. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-2182c49d30bc.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#зачем-модуль">Зачем модуль</a></li>
-<li><a href="#ключевые-идеи">Ключевые идеи</a></li>
-<li><a href="#как-выглядит-на-практике">Как выглядит на практике</a></li>
-<li><a href="#модель-угроз-цепочки-поставки">Модель угроз цепочки поставки</a></li>
-<li><a href="#слепые-зоны-именно-этой-темы">Слепые зоны именно этой темы</a></li>
-<li><a href="#связь-с-нормативкой">Связь с нормативкой</a></li>
-<li><a href="#что-уносим-в-работу">Что уносим в работу</a></li>
-</ul>
-</div>
-<h1 id="конспект-термины-угрозы-и-границы-sca-osa">Конспект: термины, угрозы и границы SCA OSA</h1>
-<h2 id="зачем-модуль">Зачем модуль</h2>
-<p>В переписке и в отчётах слова SCA, OSA, SBOM, ППК, VEX, VDR используют как синонимы, и из-за этого ломается коммуникация. Кто-то пишет «у нас есть SBOM, значит SCA закрыт» — а SBOM это только перечень, без сопоставления с уязвимостями он ничего не закрывает. Кто-то называет «VEX-ом» список найденных CVE — а VEX это, наоборот, утверждение о применимости, чаще со словом «не затрагивает». Модуль фиксирует точные определения и одну ключевую границу: SCA отвечает на вопрос «что у нас внутри и чем это опасно», OSA — на вопрос «можно ли вообще доверять источнику этого кода». Перепутать их означает закрыть не ту угрозу.</p>
-<h2 id="ключевые-идеи">Ключевые идеи</h2>
-<p><strong>Семь терминов, которые путают.</strong> Различия проще держать через ось «факт → решение» и ось «состав → доверие».</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М01. От состава продукта к решению о поставке – Конспект · Справочник КАПО</title>
+<meta name="description" content="Разработчик прислал файл с зависимостями. Одна из строк указывает на lodash версии 4.17.19. Поставщик считает, что уязвимость не затрагивает его продукт. Ответьте на три вопроса."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-2182c49d30bc.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М01. От состава продукта к решению о поставке – Конспект · Справочник КАПО"><meta property="og:description" content="Разработчик прислал файл с зависимостями. Одна из строк указывает на lodash версии 4.17.19. Поставщик считает, что уязвимость не затрагивает его продукт. Ответьте на три вопроса.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-2182c49d30bc.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><span class="grp">М01. Термины, угрозы и границы SCA и OSA</span><ul><li data-done="М01"><a href="doc-ceda782bcd8c.html"><span>Карта модуля</span></a></li><li><a href="doc-2182c49d30bc.html" aria-current="page"><span>Конспект</span></a></li><li><a href="doc-a4d8a3cf6c0b.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-c829cbdf7ba6.html"><span>Практическая работа</span></a></li><li><a href="doc-64366876b923.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-3d4f4832c512.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М01. Термины, угрозы и границы SCA и OSA</span></nav>
+<article data-page="2182c49d30bc"><h1><span class="pos">М01</span> От состава продукта к решению о поставке</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Конспект</span><span class="tag"><span class="dots" aria-hidden="true">●○○</span>Сложность базовая</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%82%D0%B5%D1%80%D0%BC%D0%B8%D0%BD%D1%8B">Термины</a></li><li class="h2"><a href="#%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80-%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0">Разбор документа</a></li><li class="h2"><a href="#%D0%B3%D0%B4%D0%B5-%D0%B2%D0%BE%D0%B7%D0%BD%D0%B8%D0%BA%D0%B0%D0%B5%D1%82-%D1%83%D0%B3%D1%80%D0%BE%D0%B7%D0%B0">Где возникает угроза</a></li><li class="h2"><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8-%D0%B2%D1%8B%D0%B2%D0%BE%D0%B4%D0%B0">Ошибки вывода</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Разработчик прислал файл с зависимостями. Одна из строк указывает на <code>lodash</code> версии <code>4.17.19</code>. Поставщик считает, что уязвимость не затрагивает его продукт. Ответьте на три вопроса. Какая версия библиотеки действительно входит в поставку? Откуда получен пакет? На чём основан вывод поставщика?</p>
+<h2 id="термины">Термины</h2>
+<p>Композиционный анализ описан в примечании к пункту 5.16.2.1 ГОСТ Р 56939-2024. Это работы, в ходе которых составляют перечень зависимостей ПО, выясняют, как их используют, и ищут в них уязвимости и другие недостатки. В курсе этому термину соответствует сокращение SCA. Встречается и сокращение КАПО, композиционный анализ программного обеспечения.</p>
+<div aria-label="Таблица: Термины" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Термин</th>
-<th>Расшифровка</th>
-<th>Что это по сути</th>
-<th>Пример из жизни</th>
+<th>Обозначение</th>
+<th>Что означает в курсе</th>
+<th>Пример проверяемого результата</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>SCA</td>
-<td>Software Composition Analysis</td>
-<td>Процесс: выявить состав ПО и сопоставить его с уязвимостями и лицензиями</td>
-<td>«У <code>log4j-core</code> версия 2.14.1 — это CVE-2021-44228»</td>
+<td>SCA, Software Composition Analysis</td>
+<td>Выявление компонентов ПО, особенностей их использования и связанных рисков. Объём лицензионной проверки задают отдельно</td>
+<td>Список зависимостей со ссылками на источники и результатами сопоставления</td>
 </tr>
 <tr>
-<td>OSA</td>
-<td>Open Source Analysis / Application Security для OSS</td>
-<td>Шире SCA: ещё и происхождение, доверие к источнику, политика приёмки, контролируемый репозиторий</td>
-<td>«Пакет скачан с зеркала, подпись не сверена — не принимать»</td>
+<td>OSA, Open Source Analysis</td>
+<td>Учебное обозначение проверки сторонних компонентов при получении. В упражнениях разбираются происхождение, правила приёмки и контроль источников</td>
+<td>Запись о том, откуда получен пакет и почему разрешено его использование</td>
 </tr>
 <tr>
-<td>SBOM</td>
-<td>Software Bill of Materials</td>
-<td>Машинный артефакт-перечень компонентов (CycloneDX, SPDX, SWID)</td>
-<td>JSON со списком <code>purl</code> и версий</td>
+<td>SBOM, Software Bill of Materials</td>
+<td>Структурированная опись компонентов ПО и сведений об их связях в заданных границах</td>
+<td>Документ CycloneDX или SPDX, относящийся к выпуску</td>
 </tr>
 <tr>
 <td>ППК</td>
-<td>Перечень покупных (заимствованных) компонентов</td>
-<td>Российский аналог понятия BOM в терминах ГОСТ; состав заимствованного ПО</td>
-<td>Таблица сторонних библиотек в составе изделия</td>
+<td>Перечень программных компонентов. Требования к составу и форме зависят от применимого документа</td>
+<td>Перечень по приложению 1 Методики ФСТЭК России от 12 мая 2026 года</td>
 </tr>
 <tr>
-<td>SCS</td>
-<td>Supply Chain Security / Software Composition Security</td>
-<td>Зонт над безопасностью самой цепочки: подпись, provenance, целостность</td>
-<td>SLSA-уровень сборки, in-toto attestation</td>
+<td>SCS, Supply Chain Security</td>
+<td>В курсе так обозначается безопасность цепочки поставки ПО. В других источниках встречается SSCS, Software Supply Chain Security</td>
+<td>Проверенные сведения об источниках кода, сборочной платформе и полученном пакете</td>
 </tr>
 <tr>
-<td>VEX</td>
-<td>Vulnerability Exploitability eXchange</td>
-<td>Утверждение <strong>применимости</strong> уязвимости: затрагивает / не затрагивает / уже исправлено</td>
-<td>«CVE-2021-44228 — <code>not_affected</code>, JNDI-путь не вызывается»</td>
+<td>VDR, Vulnerability Disclosure Report</td>
+<td>Отчёт о выявленных уязвимостях. Может включать затронутые компоненты, оценку серьёзности и рекомендуемые меры</td>
+<td>Описание уязвимости со ссылкой на бюллетень и указанием версий</td>
 </tr>
 <tr>
-<td>VDR</td>
-<td>Vulnerability Disclosure Report</td>
-<td>Отчёт о найденных уязвимостях компонентов — список фактов до решения</td>
-<td>Выгрузка findings из портфеля SBOM</td>
+<td>VEX, Vulnerability Exploitability eXchange</td>
+<td>Сообщение о том, как конкретная уязвимость затрагивает конкретный продукт или компонент</td>
+<td>Заявление с указанием источника, статусом, областью действия и требуемыми пояснениями</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Самая частая ошибка
-VDR и VEX — не одно и то же и даже не уровни одного. VDR это «что нашли» (факт, машинный список). VEX это «что это для нас значит» (решение человека о применимости). VDR без VEX заваливает команду ложными срабатываниями; VEX без зафиксированного VDR — решение без доказательной базы.</p>
-</blockquote>
-<p><strong>Где заканчивается SCA и начинается OSA.</strong> SCA берёт артефакт сборки и говорит про его <em>внутренности</em>: компоненты, версии, лицензии, CVE. OSA добавляет вопрос про <em>входную дверь</em>: откуда этот компонент попал в сборку, не подменён ли он, подписан ли, разрешён ли политикой. В ГОСТ Р 58412-2019 это ровно две разные угрозы: внедрение уязвимости через заимствованный сторонний компонент (п. 5.3.2 — зона SCA) и внедрение уязвимости в программу в процессе её поставки (п. 5.5.1 — зона OSA/SCS). Один сканер версий не закроет вторую.</p>
-<h2 id="как-выглядит-на-практике">Как выглядит на практике</h2>
-<p>SCA-факт живёт во фрагменте SBOM (CycloneDX), а VEX-решение — рядом, но в отдельном поле:</p>
-<pre><code class="language-json">{
+<p>SBOM может быть результатом инвентаризации в рамках SCA и входом следующей проверки. По наличию файла нельзя установить, что все проверки проведены. Один документ может передавать сведения разного назначения. В CycloneDX формат и профиль поставки нужно рассматривать отдельно.</p>
+<h2 id="разбор-документа">Разбор документа</h2>
+<p>Учебный пример содержит сведения о библиотеке и незавершённой оценке применимости уязвимости. Найдите поле <code>analysis.state</code> в записи об уязвимости CycloneDX. Его значение задано для упражнения. Для профиля BSI TR-03183-2 сведения об уязвимостях передают отдельно.</p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
   "components": [
-    { "type": "library", "name": "log4j-core", "version": "2.14.1",
-      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1" }
+    {
+      "type": "library",
+      "bom-ref": "lib-1",
+      "name": "lodash",
+      "version": "4.17.19",
+      "purl": "pkg:npm/lodash@4.17.19"
+    }
   ],
   "vulnerabilities": [
-    { "id": "CVE-2021-44228",
-      "affects": [ { "ref": "pkg:maven/.../log4j-core@2.14.1" } ],
-      "analysis": { "state": "not_affected",
-                    "justification": "code_not_reachable" } }
+    {
+      "id": "CVE-2021-23337",
+      "affects": [{"ref": "lib-1"}],
+      "analysis": {"state": "in_triage"}
+    }
   ]
-}
-</code></pre>
-<p>Здесь <code>components</code> — это SBOM (факт SCA), запись в <code>vulnerabilities</code> без <code>analysis</code> была бы VDR, а блок <code>analysis.state</code> — это VEX (решение). OSA в этом JSON не виден: доверие к <code>purl</code> (что библиотека пришла из контролируемого репозитория, а не с подменённого зеркала) проверяется отдельно — подписью и provenance.</p>
-<h2 id="модель-угроз-цепочки-поставки">Модель угроз цепочки поставки</h2>
-<figure class="diagram-original"><a href="../assets/course-diagrams/course-2182c49d30bc-0.svg" rel="noopener" target="_blank"><img alt="Схема: М01. Конспект: термины, угрозы и границы SCA OSA" loading="lazy" src="../assets/course-diagrams/course-2182c49d30bc-0.svg"/></a><figcaption>Схема из авторского курса. Нажмите, чтобы открыть в полном размере.</figcaption></figure>
-<p>Голубые угрозы (T1, T2) ловит SCA — анализом состава. Оранжевые (T3, T4) — зона OSA/SCS: целостность поставки и доверие к среде сборки.</p>
-<h2 id="слепые-зоны-именно-этой-темы">Слепые зоны именно этой темы</h2>
+}</code></pre></div>
+<p>Значение <code>affects[].ref</code> указывает на <a href="doc-3f27eb205aec.html"><code>bom-ref</code></a> библиотеки. В бюллетене GHSA-35jh-r3h4-6jhm для npm-пакета <code>lodash</code> описано внедрение команд через функцию <code>template</code> в версиях до 4.17.21. Показанная версия попадает в диапазон. Граница 4.17.21 относится только к этому бюллетеню. Более поздний <a class="ext" href="https://github.com/advisories/GHSA-r5fr-rjxr-66jc" rel="noopener noreferrer" target="_blank">GHSA-r5fr-rjxr-66jc</a> о той же функции затрагивает и 4.17.21. Состояние <code>in_triage</code> в примере означает, что проверка продолжается. Оно не подтверждает отсутствие риска.</p>
+<p>Запись <code>purl</code> помогает идентифицировать пакет, но не показывает, какой архив скачали. Запросите хеш, доверенное значение для сравнения, журнал получения и сведения о сборке. Чтобы оценить влияние, уточните, поставляется ли эта версия, есть ли локальные исправления и как приложение использует соответствующую функцию.</p>
+<h2 id="где-возникает-угроза">Где возникает угроза</h2>
+<figure class="sheet"><div class="sheet-body"><svg aria-labelledby="t2182c49d30bcaa192d81" height="437" role="img" viewbox="0 0 470 437" width="470" xmlns="http://www.w3.org/2000/svg"><title id="t2182c49d30bcaa192d81">Путь от сторонних компонентов через разработку, сборку и поставку к пользователю. К трём этапам отнесены угрозы из ГОСТ Р 58412-2019: 5.3.2, 5.3.3 и 5.5.1.</title><defs><marker id="a2182c49d30bcaa192d81" markerheight="8" markerwidth="8" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0.8 9.5 5 0 9.2z" fill="var(--ink-2,#36505a)"></path></marker></defs><rect fill="var(--paper,#fbfdfd)" height="436" stroke="var(--line-2,#8ba0a7)" width="469" x=".5" y=".5"></rect><path class="edge" d="M110 101L110 138" fill="none" marker-end="url(#a2182c49d30bcaa192d81)" stroke="var(--ink-2,#36505a)" stroke-width="1.8"></path><path class="edge" d="M110 234L110 271" fill="none" marker-end="url(#a2182c49d30bcaa192d81)" stroke="var(--ink-2,#36505a)" stroke-width="1.8"></path><path class="edge" d="M110 344L110 381" fill="none" marker-end="url(#a2182c49d30bcaa192d81)" stroke="var(--ink-2,#36505a)" stroke-width="1.8"></path><path class="edge" d="M256 53.5L215 53.5" fill="none" marker-end="url(#a2182c49d30bcaa192d81)" stroke="var(--ink-2,#36505a)" stroke-dasharray="6 5" stroke-width="1.8"></path><path class="edge" d="M256 186.5L215 186.5" fill="none" marker-end="url(#a2182c49d30bcaa192d81)" stroke="var(--ink-2,#36505a)" stroke-dasharray="6 5" stroke-width="1.8"></path><path class="edge" d="M256 308L215 308" fill="none" marker-end="url(#a2182c49d30bcaa192d81)" stroke="var(--ink-2,#36505a)" stroke-dasharray="6 5" stroke-width="1.8"></path><g class="node" data-id="A"><rect fill="var(--sunk,#dde6e9)" height="95" rx="3" stroke="var(--line-2,#8ba0a7)" stroke-width="1.6" width="208" x="6" y="6"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="110" y="48.5">Сторонние </tspan><tspan x="110" y="71.5">компоненты</tspan></text></g><g class="node" data-id="B"><rect fill="var(--sunk,#dde6e9)" height="95" rx="3" stroke="var(--line-2,#8ba0a7)" stroke-width="1.6" width="208" x="6" y="139"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="110" y="181.5">Разработка и </tspan><tspan x="110" y="204.5">сборка</tspan></text></g><g class="node" data-id="C"><rect fill="var(--sunk,#dde6e9)" height="72" rx="3" stroke="var(--line-2,#8ba0a7)" stroke-width="1.6" width="208" x="6" y="272"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="110" y="314.5">Поставка</tspan></text></g><g class="node" data-id="D"><rect fill="var(--part-tint,#d5e9ed)" height="49" rx="3" stroke="var(--part,#0a5f73)" stroke-width="1.6" width="208" x="6" y="382"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="110" y="413">Пользователь</tspan></text></g><g class="node" data-id="T1"><rect fill="var(--hot-tint,#fae3dc)" height="95" rx="3" stroke="var(--hot,#a8331a)" stroke-width="1.6" width="208" x="256" y="6"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="360" y="37">5.3.2 </tspan><tspan x="360" y="60">Заимствование </tspan><tspan x="360" y="83">уязвимого кода</tspan></text></g><g class="node" data-id="T2"><rect fill="var(--hot-tint,#fae3dc)" height="95" rx="3" stroke="var(--hot,#a8331a)" stroke-width="1.6" width="208" x="256" y="139"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="360" y="170">5.3.3 Неверное </tspan><tspan x="360" y="193">использование </tspan><tspan x="360" y="216">инструментов</tspan></text></g><g class="node" data-id="T3"><rect fill="var(--hot-tint,#fae3dc)" height="72" rx="3" stroke="var(--hot,#a8331a)" stroke-width="1.6" width="208" x="256" y="272"></rect><text class="head" fill="var(--ink,#0f242b)" font-family="Manrope,'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><tspan x="360" y="303">5.5.1 Изменение </tspan><tspan x="360" y="326">при поставке</tspan></text></g></svg></div><figcaption><span class="sheet-no">Схема 1</span><span class="sheet-text">Путь от сторонних компонентов через разработку, сборку и поставку к пользователю. К трём этапам отнесены угрозы из ГОСТ Р 58412-2019: 5.3.2, 5.3.3 и 5.5.1.</span><a href="../assets/course-diagrams/2182c49d30bc-aa192d81.svg" rel="noopener" target="_blank">Открыть крупно</a></figcaption></figure>
+<p>На рисунке показаны отдельные примеры из ГОСТ Р 58412-2019. Для 5.3.2 сопоставьте используемые версии с бюллетенями, включая транзитивные зависимости. В п. 5.3.3 различайте ошибку применения и преднамеренное изменение средства разработки, объекта среды или его параметров. Проверьте настройки и происхождение инструмента. Для п. 5.5.1 сравните переданный пакет с одобренным выпуском. Даже если хеши совпали, проверьте, не передали ли по ошибке версию с уже известной разработчику уязвимостью. Угрозы при обновлении рассмотрены отдельно в п. 5.5.3.</p>
+<h2 id="ошибки-вывода">Ошибки вывода</h2>
 <ul>
-<li><strong>«SBOM = безопасность».</strong> SBOM это инвентарь, не вердикт. Без сопоставления с CVE/БДУ и без VEX он не уменьшает риск.</li>
-<li><strong>Protestware ≠ CVE.</strong> Самоповреждающий пакет (логические бомбы по гео-признаку) не имеет CVE и не ловится списком версий — это аргумент в пользу OSA и контроля источника, а не очередного SCA-скана.</li>
-<li><strong>Транзитивные зависимости.</strong> Угроза 5.3.2 чаще приходит не через прямую зависимость, а через зависимость зависимости, которую человек глазами не выбирал.</li>
-<li><strong>VEX-инфляция.</strong> Массовый <code>not_affected</code> без обоснования (<code>justification</code>) — это не управление риском, а его маскировка.</li>
+<li>Отсутствие известной CVE может означать, что сведения ещё не опубликованы или поиск не охватил этот компонент. Для вредоносного изменения дополнительно оценивают источник, содержимое и порядок допуска.</li>
+<li>Список CVE без продуктов и выводов о применимости не подтверждает наличие VEX. Для VDR проверьте, достаточно ли информации, чтобы адресат понял область и последствия раскрытия.</li>
+<li>Для <code>not_affected</code> запросите проверяемое основание и сверьте обязательные поля выбранного профиля. Универсального правила определять тип документа по присутствию одного поля <code>analysis</code> нет.</li>
 </ul>
-<h2 id="связь-с-нормативкой">Связь с нормативкой</h2>
+<p>ГОСТ Р 56939-2024, раздел 5.16, задаёт требования к процессу композиционного анализа. В OWASP Top 10 за 2021 год категория A06 описывала уязвимые и устаревшие компоненты. В 2025 году категория A03 охватывает также другие сбои в цепочке поставки ПО, включая проблемы при сборке и распространении. Для решения о приёмке укажите применимый пункт требования и конкретную проверку.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-ceda782bcd8c.html">Карта модуля</a> · <a href="doc-a4d8a3cf6c0b.html">План занятия</a> · <a href="doc-c829cbdf7ba6.html">Практическая работа</a> · <a href="doc-64366876b923.html">Контрольные вопросы</a> · <a href="doc-3d4f4832c512.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-8e64f240b13c.html">П09. VDR и VEX: различие факта и решения</a> · <a href="doc-418ea5a194a4.html">П17. Правила получения пакетов из репозитория</a> · <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a> · <a href="doc-7b38c1b6c34b.html">Паспорт open source библиотеки</a></p>
+<p><strong>Документы и рекомендации</strong></p>
+<p><a href="doc-a62aa32c710a.html">ГОСТ Р 58412-2019</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-c61d5e59cfbc.html">OWASP Top 10. A03:2025, ранее A06:2021</a></p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li><a href="doc-a62aa32c710a.html">ГОСТ Р 58412-2019</a> — модель антропогенных угроз при разработке: внешние и внутренние нарушители, угрозы 5.3.2 (заимствованные компоненты) и 5.5.1 (поставка).</li>
-<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> — меры РБПО, которые эти угрозы нейтрализуют.</li>
-<li><a href="doc-c61d5e59cfbc.html">OWASP Top 10 A06</a> — Vulnerable and Outdated Components как прикладная формулировка.</li>
-<li>Шаблоны: <a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a>, <a href="doc-7b38c1b6c34b.html">Паспорт open source библиотеки</a>.</li>
-</ul>
-<h2 id="что-уносим-в-работу">Что уносим в работу</h2>
-<ol>
-<li>На каждом findings-артефакте уметь различить четыре сущности: состав (SBOM/ППК), факт уязвимости (VDR), решение о применимости (VEX), доверие к источнику (OSA/SCS).</li>
-<li>Не называть SBOM «результатом SCA» — это его вход, а не вывод.</li>
-<li>Любой <code>not_affected</code> сопровождать <code>justification</code>, иначе это не VEX, а отписка → <a href="doc-8e64f240b13c.html">П09</a>.</li>
-<li>Проверять не только версии, но и происхождение пакета → <a href="doc-418ea5a194a4.html">П17</a>.</li>
-<li>Тренировать чтение CycloneDX руками, чтобы видеть границу полей <code>components</code> / <code>vulnerabilities</code> / <code>analysis</code> → <a href="doc-1796537889fe.html">П02</a>.</li>
-</ol></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/" rel="noopener noreferrer" target="_blank">OWASP Top 10. A03:2025, риски цепочки поставки</a></li>
+<li><a href="doc-ac75b53d6d54.html">Методика ФСТЭК России, ссылки на выписку и оба сообщения</a></li>
+<li><a href="doc-3c212b09f984.html">BSI TR-03183-2, правило раздельной передачи данных об уязвимостях</a></li>
+<li><a class="ext" href="https://meganorm.ru/Data2/1/4293729/4293729971.pdf" rel="noopener noreferrer" target="_blank">ГОСТ Р 58412-2019, раздел 5. Копия издания</a></li>
+<li><a class="ext" href="https://cyclonedx.org/capabilities/vdr/" rel="noopener noreferrer" target="_blank">CycloneDX. Назначение VDR</a></li>
+<li><a class="ext" href="https://cyclonedx.org/capabilities/vex/" rel="noopener noreferrer" target="_blank">CycloneDX. Назначение VEX</a></li>
+<li><a class="ext" href="https://cyclonedx.org/docs/1.6/json/" rel="noopener noreferrer" target="_blank">CycloneDX JSON 1.6</a></li>
+<li><a class="ext" href="https://github.com/advisories/GHSA-35jh-r3h4-6jhm" rel="noopener noreferrer" target="_blank">GitHub Advisory Database. CVE-2021-23337, lodash</a></li>
+<li><a class="ext" href="https://github.com/advisories/GHSA-r5fr-rjxr-66jc" rel="noopener noreferrer" target="_blank">GitHub Advisory Database. CVE-2026-4800, lodash</a></li>
+<li><a class="ext" href="https://meganorm.ru/Data/837/83777.pdf#page=23" rel="noopener noreferrer" target="_blank">ГОСТ Р 56939-2024, раздел 5.16. Копия издания</a></li>
+</ul></div></article>
+<div class="done" data-done-box="М01" data-done-name="Модуль М01" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-ceda782bcd8c.html" rel="prev"><small>Назад</small><span>М01. Карта модуля</span></a><a class="next" href="doc-a4d8a3cf6c0b.html" rel="next"><small>Дальше</small><span>М01. План занятия</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-426b25f52131.html"><span>КАПО – композиционный анализ программного обеспечения</span><small>Разбор</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%82%D0%B5%D1%80%D0%BC%D0%B8%D0%BD%D1%8B">Термины</a></li><li class="h2"><a href="#%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80-%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0">Разбор документа</a></li><li class="h2"><a href="#%D0%B3%D0%B4%D0%B5-%D0%B2%D0%BE%D0%B7%D0%BD%D0%B8%D0%BA%D0%B0%D0%B5%D1%82-%D1%83%D0%B3%D1%80%D0%BE%D0%B7%D0%B0">Где возникает угроза</a></li><li class="h2"><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8-%D0%B2%D1%8B%D0%B2%D0%BE%D0%B4%D0%B0">Ошибки вывода</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

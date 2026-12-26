@@ -57,7 +57,16 @@ function Write-Utf8File([string]$Path, [string[]]$Lines) {
     if ($existingNormalized -ceq $contentNormalized) { return }
   }
 
-  [System.IO.File]::WriteAllText($Path, $content, [System.Text.UTF8Encoding]::new($false))
+  # Write a neighbour file first: an interrupted write must not damage the current one.
+  $temporary = "$Path.tmp"
+  try {
+    [System.IO.File]::WriteAllText($temporary, $content, [System.Text.UTF8Encoding]::new($false))
+    if (Test-Path -LiteralPath $Path) { [System.IO.File]::Replace($temporary, $Path, [NullString]::Value) }
+    else { [System.IO.File]::Move($temporary, $Path) }
+  }
+  finally {
+    if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
+  }
 }
 
 function HtmlPathToUrl([string]$RelativePath, [string]$BaseUrl) {
@@ -94,7 +103,26 @@ function Should-SkipSitemapPath([string]$RelativePath) {
   return $false
 }
 
-function New-HtaccessLines([switch]$SpdxExtensionlessHtml, [switch]$RootLocaleRedirect, [switch]$WebpImages, [switch]$SameOriginFrames, [switch]$RevalidateCode, [switch]$LegacyDatedNames) {
+# Reads <folder>/_build/redirects.csv: old;new;... with one header line. Every target must exist,
+# and no old address may still be a live page, otherwise the redirect would hide it.
+function Read-MovedPages([string]$FolderPath) {
+  $file = Join-Path $FolderPath '_build\redirects.csv'
+  if (-not (Test-Path -LiteralPath $file)) { return @() }
+  $rows = @([System.IO.File]::ReadAllLines($file) | Select-Object -Skip 1 | Where-Object { $_.Trim() })
+  if ($rows.Count -eq 0) { Fail "Moved pages list is empty: $file" }
+  $seen = @{}
+  foreach ($row in $rows) {
+    $cells = $row.Split(';')
+    if ($cells.Count -lt 2 -or $cells[0] -notmatch '^doc-[0-9a-f]{12}\.html$' -or $cells[1] -notmatch '^(?:doc-[0-9a-f]{12}|index)\.html$') { Fail "Invalid moved page row in $file`: $row" }
+    if ($seen.ContainsKey($cells[0])) { Fail "Duplicate moved page in $file`: $($cells[0])" }
+    $seen[$cells[0]] = $true
+    if (Test-Path -LiteralPath (Join-Path $FolderPath "library\$($cells[0])")) { Fail "Moved page still exists: $($cells[0])" }
+    if (-not (Test-Path -LiteralPath (Join-Path $FolderPath "library\$($cells[1])"))) { Fail "Moved page target is missing: $($cells[1])" }
+    "  Redirect 301 /library/$($cells[0]) /library/$($cells[1])"
+  }
+}
+
+function New-HtaccessLines([switch]$SpdxExtensionlessHtml, [switch]$RootLocaleRedirect, [switch]$WebpImages, [switch]$SameOriginFrames, [switch]$RevalidateCode, [switch]$LegacyDatedNames, [string[]]$MovedPages, [switch]$OwnNotFoundPage) {
   $lines = [System.Collections.ArrayList]@(
     '# pikov.expert static lecture site rules',
     '# Keep text and Markdown files readable as UTF-8 in browsers.',
@@ -157,6 +185,20 @@ function New-HtaccessLines([switch]$SpdxExtensionlessHtml, [switch]$RootLocaleRe
     $legacy += '  RedirectMatch 301 "^/materials/faq/2026-11-15-([^/]+)$" "/materials/faq/$1"'
     $legacy += @('</IfModule>', '')
     [void]$lines.InsertRange($index, [object[]]$legacy)
+  }
+
+  if ($OwnNotFoundPage) {
+    $index = $lines.IndexOf('AddDefaultCharset UTF-8')
+    if ($index -lt 0) { throw 'Charset marker is missing from the common template' }
+    [void]$lines.Insert($index + 1, 'ErrorDocument 404 /404.html')
+  }
+
+  if ($MovedPages) {
+    # kapo: the library was rebuilt from a new edition, renamed notes got new addresses.
+    $index = $lines.IndexOf('<IfModule mod_headers.c>')
+    if ($index -lt 0) { throw 'Moved pages insertion marker is missing from the common template' }
+    $moved = @('# Renamed library pages keep their old addresses.', '<IfModule mod_alias.c>') + $MovedPages + @('</IfModule>', '')
+    [void]$lines.InsertRange($index, [object[]]$moved)
   }
 
   if ($RootLocaleRedirect) {
@@ -445,7 +487,7 @@ foreach ($folder in $uniqueFolders) {
     Write-Output "controlCustomHtaccess=$folder"
   } else {
     $hasWebpImages = $null -ne (Get-ChildItem -LiteralPath $folderPath -Filter '*.webp' -Recurse -File | Select-Object -First 1)
-    Write-Utf8File -Path (Join-Path $folderPath '.htaccess') -Lines (New-HtaccessLines -WebpImages:$hasWebpImages -SameOriginFrames:($folder -eq 'kamaz-ai') -LegacyDatedNames:($folder -eq 'kamaz-ai') -RevalidateCode:($folder -eq 'neural-network-digit-recognition'))
+    Write-Utf8File -Path (Join-Path $folderPath '.htaccess') -Lines (New-HtaccessLines -WebpImages:$hasWebpImages -SameOriginFrames:($folder -eq 'kamaz-ai') -LegacyDatedNames:($folder -eq 'kamaz-ai') -RevalidateCode:($folder -eq 'neural-network-digit-recognition') -MovedPages @(Read-MovedPages $folderPath) -OwnNotFoundPage:(Test-Path -LiteralPath (Join-Path $folderPath '404.html')))
   }
   Write-Utf8File -Path (Join-Path $folderPath 'robots.txt') -Lines (New-RobotsLines -SitemapUrl ($baseUrl + 'sitemap.xml'))
   Write-SitemapFile -Path (Join-Path $folderPath 'sitemap.xml') -Urls @($urls) -DefaultLastMod $lastMod

@@ -270,6 +270,7 @@ $script:ApprovedIgnoredReleaseArtifacts = @(
   'local-triage/materials.zip',
   'dast/downloads/my-first-python-project-v02.zip',
   'kapo/downloads/sca-osa-course.zip',
+  'kapo/downloads/sca-lab.zip',
   '27-07-2026/materials.zip',
   '29-07-2026/materials.zip',
   'appsec-lections/downloads/day-01-canonical-safe-package.zip',
@@ -378,6 +379,7 @@ $script:ReviewedNestedDistributables = @{
     'downloads\composition-analysis-national-standard-draft.pdf',
     'downloads\composition-analysis-national-standard-draft.docx',
     'downloads\sca-osa-course.zip',
+    'downloads\sca-lab.zip',
     'downloads\SHA256SUMS.txt'
   )
   'dast' = @(

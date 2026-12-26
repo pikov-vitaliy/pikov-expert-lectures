@@ -1,83 +1,94 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М02. Практическая работа: полнота SBOM и разделение слоёв — КАПО · Пиков</title><meta name="description" content="М02. Практическая работа: полнота SBOM и разделение слоёв. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-672032012430.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#входные-данные-зафиксировать-до-начала">Входные данные (зафиксировать до начала)</a></li>
-<li><a href="#шаги">Шаги</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="практическая-работа-полнота-sbom-и-разделение-слоёв">Практическая работа: полнота SBOM и разделение слоёв</h1>
-<h2 id="цель">Цель</h2>
-<p>На реальном CycloneDX JSON оценить присутствие минимальных элементов (NTIA/CISA), посчитать «слепые» компоненты и развести найденные проблемы по слоям: дефект факта (SBOM), интерпретация, решение. Проверяемый результат — заполненная таблица дефектов и вывод о готовности артефакта.</p>
-<h2 id="входные-данные-зафиксировать-до-начала">Входные данные (зафиксировать до начала)</h2>
-<p>Запишите: репозиторий, commit/tag, инструмент и его версию, дату генерации SBOM, путь к файлу (<code>bom.json</code>). Без этих координат результат не воспроизводим.</p>
-<h2 id="шаги">Шаги</h2>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М02. Практическая работа. Проверка заполненности полей · Справочник КАПО</title>
+<meta name="description" content="В учебной описи есть вложенный компонент. Сравните результат двух способов подсчёта и объясните, что изменилось. В качестве входа используйте следующий синтетический документ. Сохраните его как bom.json в рабочей папке занятия."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-672032012430.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М02. Практическая работа. Проверка заполненности полей · Справочник КАПО"><meta property="og:description" content="В учебной описи есть вложенный компонент. Сравните результат двух способов подсчёта и объясните, что изменилось. В качестве входа используйте следующий синтетический документ. Сохраните его как bom.json в рабочей папке занятия.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-672032012430.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><span class="grp">М02. SBOM и ППК как машинный источник фактов</span><ul><li data-done="М02"><a href="doc-97c8afb5a218.html"><span>Карта модуля</span></a></li><li><a href="doc-8da280ad5b13.html"><span>Конспект</span></a></li><li><a href="doc-d599c1498108.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-672032012430.html" aria-current="page"><span>Практическая работа</span></a></li><li><a href="doc-868e23421237.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-b24740789950.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М02. SBOM и ППК как машинный источник фактов</span></nav>
+<article data-page="672032012430"><h1><span class="pos">М02</span> Практическая работа. Проверка заполненности полей</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Практическая работа</span><span class="tag"><span class="dots" aria-hidden="true">●○○</span>Сложность базовая</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%85%D0%BE%D0%B4-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B">Ход работы</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82">Как проверить расчёт</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B0%D1%82%D1%8C">Что сдать</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>В учебной описи есть вложенный компонент. Сравните результат двух способов подсчёта и объясните, что изменилось. В качестве входа используйте следующий синтетический документ. Сохраните его как <code>bom.json</code> в рабочей папке занятия.</p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {"type": "application", "name": "course-demo", "version": "1.0"}
+  },
+  "components": [
+    {
+      "type": "library", "name": "lodash", "version": "4.17.19",
+      "purl": "pkg:npm/lodash@4.17.19"
+    },
+    {
+      "type": "library", "name": "course-kit", "version": "2.0",
+      "components": [{"type": "library", "name": "course-helper"}]
+    }
+  ]
+}</code></pre></div>
+<h2 id="ход-работы">Ход работы</h2>
 <ol>
-<li><strong>Метаданные артефакта.</strong> Проверьте, кто и чем сгенерировал SBOM:
-   <code>bash
-   jq '.metadata | {timestamp, tools: .tools, authors: .authors, component: .component.name}' bom.json</code></li>
-<li><strong>Общий объём.</strong> Сколько всего компонентов:
-   <code>bash
-   jq '.components | length' bom.json</code></li>
-<li><strong>Компоненты без идентификатора</strong> (не сопоставятся с CVE автоматически):
-   <code>bash
-   jq '[.components[] | select(.purl == null and .cpe == null)] | length' bom.json
-   jq '.components[] | select(.purl == null) | .name' bom.json</code></li>
-<li><strong>Компоненты без версии:</strong>
-<code>bash
-   jq '.components[] | select(.version == null or .version == "" or .version == "unknown") | {name, version}' bom.json</code></li>
-<li><strong>Граф зависимостей.</strong> Есть ли связи (или только плоский список):
-   <code>bash
-   jq '.dependencies | length' bom.json</code></li>
-<li><strong>Классификация.</strong> Для каждой находки определите слой: дефект факта (поле SBOM), интерпретация (нужно сопоставление с базой) или решение (вердикт человека). Отметьте, что из этого — дефект инструмента, а что — дефект процесса поставки (например, соисполнитель прислал SBOM без <code>supplier</code>).</li>
+<li>Запишите источник, этап формирования и версию описи. Если контекст неизвестен, отметьте это. Версия формата и версия продукта должны быть отдельными значениями.</li>
+<li>В Bash посмотрите на верхний уровень и наличие раздела графа. Сохраните результат <code>jq --version</code>.</li>
 </ol>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>jq '{metadata, top: (.components | length), graph: has("dependencies")}' bom.json</code></pre></div>
+<ol start="3">
+<li>Посчитайте записи в ветвях корневого <code>components</code>, включая вложенные. Корневой продукт из <code>metadata.component</code> в эту выборку не входит. В упражнении отсутствующими считаются пустые значения и строка <code>unknown</code>. Это контроль заполнения, без валидации синтаксиса PURL.</li>
+</ol>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>jq '
+  def blank: if type == "string" then test("^\\s*(unknown)?\\s*$"; "i") else true end;
+  [.components[]? | recurse(.components[]?)] as $all
+  | ($all | length) as $n
+  | [$all[] | select(.purl | blank)] as $missing
+  | {total: $n, no_purl: ($missing | map(.name)),
+     no_version: [$all[] | select(.version | blank) | .name],
+     pct_no_purl: (if $n &gt; 0 then 100 * ($missing | length) / $n else null end)}
+' bom.json</code></pre></div>
+<ol start="4">
+<li>Запишите, какие сведения отсутствуют по выбранному профилю. Укажите, можно ли установить источник пропуска по самому файлу. Сверьте данные с требованиями к ППК, только если они применимы к рассматриваемой поставке.</li>
+</ol>
+<h2 id="как-проверить-расчёт">Как проверить расчёт</h2>
+<p>На верхнем уровне две записи. После обхода вложений записей три. У <code>course-kit</code> и <code>course-helper</code> нет PURL. У <code>course-helper</code> отсутствует версия. Доля записей без PURL равна 2/3, приблизительно 66,7 %. В <code>metadata</code> нет метки времени, автора или инструмента. Раздел <code>dependencies</code> отсутствует. По этому факту нельзя утверждать, что у приложения нет зависимостей.</p>
+<p>Замените корневой массив компонентов на пустой в тестовой копии. Ожидается <code>total</code> со значением 0 и <code>pct_no_purl</code> со значением <code>null</code>. Уточните, действительно ли поставка не содержит компонентов. Отсутствие выборки нельзя принять как стопроцентное покрытие.</p>
+<h2 id="что-сдать">Что сдать</h2>
+<p>Предъявите расчёт, перечень пробелов и решение по каждому из них. Сформулируйте одно правило приёмки и объясните, откуда оно следует. Например, если по условиям поставки требуются версии всех библиотек, отсутствие версии у <code>course-helper</code> препятствует приёмке до уточнения. Требовать придуманную версию для заполнения поля нельзя.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-97c8afb5a218.html">Карта модуля</a> · <a href="doc-8da280ad5b13.html">Конспект</a> · <a href="doc-d599c1498108.html">План занятия</a> · <a href="doc-868e23421237.html">Контрольные вопросы</a> · <a href="doc-b24740789950.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a> · <a href="doc-93a5f31bcb72.html">Чек-лист качества CycloneDX</a> · <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a></p>
+<p><strong>Документы и рекомендации</strong></p>
+<p><a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> · <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-ac75b53d6d54.html">Методика ФСТЭК России 2026 и состав ППК</a></p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Число вида «из 214 компонентов 37 без <code>purl</code>» — это и есть метрика полноты, а не «файл есть».</li>
-<li>В <code>metadata</code> либо валидные <code>tools</code>/<code>authors</code>/<code>timestamp</code>, либо явный пробел, который вы отмечаете как дефект.</li>
-<li>Заполненную таблицу:</li>
-</ul>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Находка</th>
-<th>Поле</th>
-<th>Слой (факт/интерпретация/решение)</th>
-<th>Источник (инструмент/процесс)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>37 компонентов без <code>purl</code></td>
-<td><code>components[].purl</code></td>
-<td>факт</td>
-<td>процесс (генерация на этапе after-build)</td>
-</tr>
-<tr>
-<td>версия <code>unknown</code> у внутр. форка</td>
-<td><code>components[].version</code></td>
-<td>факт</td>
-<td>процесс</td>
-</tr>
-<tr>
-<td>«нет CVE → значит безопасно»</td>
-<td>—</td>
-<td>ошибка интерпретации</td>
-<td>—</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><code>jq: error ... Cannot index ...</code> — у вас не CycloneDX, а SPDX или иной формат: проверьте <code>jq '.bomFormat, .specVersion' bom.json</code>.</li>
-<li>Команда возвращает <code>null</code> на <code>.metadata.tools</code> — инструмент пишет метаданные в другом месте (<code>.metadata.tools.components</code> в новых спецификациях); посмотрите структуру <code>jq '.metadata | keys' bom.json</code>.</li>
-<li>«Слишком мало CVE» по итогам — почти всегда не удача, а следствие низкого покрытия <code>purl</code>; вернитесь к шагу 3.</li>
-</ul>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: (1) число компонентов без <code>purl</code>/версии; (2) состояние <code>metadata</code>; (3) таблицу с минимум пятью находками, каждая отнесена к слою и к источнику; (4) одно предложение — какой gate можно безопасно включить в CI и какой порог полноты в нём задать.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
-<p><a href="doc-f8e87801f278.html">NTIA Minimum Elements for SBOM</a> и <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> (состав полей), <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (качество), <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (управляемость). Закрепление: <a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a>, <a href="doc-93a5f31bcb72.html">Чек-лист качества CycloneDX</a>, <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a>.</p>
-<p>Основа практики: <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">Справочник jq</a></li>
+<li><a class="ext" href="https://cyclonedx.org/docs/1.6/json/" rel="noopener noreferrer" target="_blank">CycloneDX JSON 1.6</a></li>
+<li><a class="ext" href="https://www.cisa.gov/sites/default/files/2026-07/2026_cisa_sbom_minimum_elements_508c.pdf" rel="noopener noreferrer" target="_blank">CISA и партнёры. Минимальный состав SBOM, приложение A</a></li>
+</ul></div></article>
+<div class="done" data-done-box="М02" data-done-name="Модуль М02" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-d599c1498108.html" rel="prev"><small>Назад</small><span>М02. План занятия</span></a><a class="next" href="doc-868e23421237.html" rel="next"><small>Дальше</small><span>М02. Контрольные вопросы</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%85%D0%BE%D0%B4-%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B">Ход работы</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82">Как проверить расчёт</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B0%D1%82%D1%8C">Что сдать</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,63 +1,210 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П01. Стенд WSL2 Docker и базовая гигиена — КАПО · Пиков</title><meta name="description" content="П01. Стенд WSL2 Docker и базовая гигиена. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-85ddbe5bccd7.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п01-стенд-wsl2-docker-и-базовая-гигиена">П01. Стенд WSL2 Docker и базовая гигиена</h1>
-<h2 id="цель">Цель</h2>
-<p>Получить рабочую изолированную среду для всех последующих практик курса: WSL2 на ядре v2, работающий Docker, установленный git. Проверяемый результат — три зафиксированных факта: <code>wsl -l -v</code> показывает дистрибутив с <code>VERSION 2</code>, <code>docker run hello-world</code> печатает приветствие, версии git и Docker записаны в журнал стенда. После этой практики у вас есть «песочница», в которой анализ запускается не на рабочем хосте, а в контейнере или WSL.</p>
-<blockquote>
-<p>Почему отдельная практика про стенд
-SCA/OSA-инструменты распаковывают чужие архивы, читают чужие lockfile и иногда исполняют чужие build-скрипты. Делать это прямо на рабочей машине — значит смешивать доверенный и недоверенный код. WSL2 + Docker дают дешёвую изоляцию и, что важнее для курса, <strong>воспроизводимость</strong>: один и тот же образ даёт один и тот же набор findings у преподавателя и у студента.</p>
-</blockquote>
-<h2 id="команда-или-действие">Команда или действие</h2>
-<pre><code class="language-bash"># 1. Версия WSL и режим ядра дистрибутива (выполнять в PowerShell)
-wsl -l -v
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П01. Стенд: WSL2, Docker и базовая гигиена · Справочник КАПО</title>
+<meta name="description" content="Здесь вы соберёте рабочее место для остальных работ. Если среда уже подготовлена, проверка займёт минут пятнадцать, установка с нуля – около часа."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-85ddbe5bccd7.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П01. Стенд: WSL2, Docker и базовая гигиена · Справочник КАПО"><meta property="og:description" content="Здесь вы соберёте рабочее место для остальных работ. Если среда уже подготовлена, проверка займёт минут пятнадцать, установка с нуля – около часа.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-85ddbe5bccd7.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
 
-# 2. Внутри WSL — зафиксировать версии инструментов стенда
-docker --version
-git --version
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html" aria-current="page"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>От подготовки среды к ведомости</span></nav>
+<article data-page="85ddbe5bccd7"><h1><span class="pos">П01</span> Стенд: WSL2, Docker и базовая гигиена</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●○○</span>Сложность базовая</span><span class="tag">Нужен Linux</span><span class="tag">60 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE-%D1%81%D1%82%D0%B5%D0%BD%D0%B4%D0%B0-%D0%BD%D0%B5%D1%82">Если готового стенда нет</a></li><li class="h2"><a href="#docker">Docker</a></li><li class="h2"><a href="#%D0%BF%D0%B0%D0%BF%D0%BA%D0%B0-%D0%B4%D0%BB%D1%8F-%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2">Папка для файлов</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8C%D1%82%D0%B5-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%B3%D0%BE-%D1%81%D1%82%D0%B5%D0%BD%D0%B4%D0%B0">Проверьте границы учебного стенда</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%81%D0%BB%D1%83%D1%87%D0%B0%D0%B9">Контрольный случай</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B0%D1%82%D1%8C">Что сдать</a></li><li class="h2"><a href="#%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80-%D0%B8-%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Разбор и источники</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если готово всё из раздела «Что сдать».</p>
+<div class="text">
+<p>Здесь вы соберёте рабочее место для остальных работ. Если среда уже подготовлена, проверка займёт минут пятнадцать, установка с нуля – около часа. Начинать с установки необязательно: <a href="doc-4dd67c415f11.html">лаборатории</a> нужен только Python, а П02, П09, П10 и П17 выполняются на бумаге.</p>
+<h2 id="если-готового-стенда-нет">Если готового стенда нет</h2>
+<p>Подойдёт обычный Linux или Ubuntu в WSL2. В Windows откройте PowerShell от имени администратора, выполните <code>wsl --install</code> и перезагрузите компьютер (<a class="ext" href="https://learn.microsoft.com/ru-ru/windows/wsl/install" rel="noopener noreferrer" target="_blank">инструкция Microsoft</a>). Программы скачиваются из интернета, поэтому не ставьте их на машину с рабочими проектами и ключами.</p>
+<p>Все блоки <code>bash</code> в практикуме выполняйте в Linux. Windows PowerShell 5.1 для этого не подходит: знак <code>&gt;</code> пишет там файл в UTF-16, и jq его не читает.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>sudo apt-get update
+sudo apt-get install -y python3 python3-venv jq curl unzip git
+curl -sSfL https://get.anchore.io/syft | sudo sh -s -- -b /usr/local/bin v1.58.0
+curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin v0.124.0
+curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.77.0
 
-# 3. Проверить, что Docker реально запускает контейнеры
-docker run --rm hello-world
+B=https://github.com/google/osv-scanner/releases/download/v2.8.1
+curl -fLO "$B/osv-scanner_linux_amd64"
+curl -fLO "$B/osv-scanner_SHA256SUMS"
+grep ' osv-scanner_linux_amd64$' osv-scanner_SHA256SUMS | sha256sum -c - \
+  &amp;&amp; sudo install -m 0755 osv-scanner_linux_amd64 /usr/local/bin/osv-scanner
 
-# 4. Гигиена: завести каталог под тестовый проект, не трогая хост
-mkdir -p ~/sca-lab/sample &amp;&amp; cd ~/sca-lab
-git init sample
-</code></pre>
-<blockquote>
-<p>Гигиена стенда — четыре правила, а не лозунг
-1. Анализ запускаем внутри WSL/контейнера, а не в Windows-окружении хоста.
-2. Версии инструментов фиксируем (<code>--version</code> в журнал): findings без версии генератора невоспроизводимы.
-3. Работаем на выделенном тестовом проекте (<code>~/sca-lab/sample</code>), а не на боевом репозитории.
-4. Никогда не запускаем неизвестные build-скрипты из чужого архива напрямую — только в одноразовом контейнере (<code>--rm</code>).</p>
-</blockquote>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p><code>wsl -l -v</code> — дистрибутив в состоянии <code>Running</code> и именно <code>VERSION 2</code> (не 1):</p>
-<pre><code>  NAME              STATE           VERSION
-* Ubuntu            Running         2
-</code></pre>
-<p><code>docker run --rm hello-world</code> — приветствие, означающее, что демон жив и образ скачался:</p>
-<pre><code>Hello from Docker!
-This message shows that your installation appears to be working correctly.
-</code></pre>
-<p>Версии — конкретные строки вида (числа у вас будут свои, важно, что команда не падает):</p>
-<pre><code>Docker version 27.5.1, build 9f9e405
-git version 2.43.0
-</code></pre>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong><code>wsl -l -v</code> показывает <code>VERSION 1</code></strong> — дистрибутив на старом ядре, многие тома и сеть Docker будут вести себя иначе. Конвертируйте: <code>wsl --set-version &lt;Имя&gt; 2</code>, при необходимости <code>wsl --set-default-version 2</code>.</li>
-<li><strong><code>docker run hello-world</code>: <code>Cannot connect to the Docker daemon</code></strong> — демон не запущен или нет прав. Для Docker Desktop проверьте, что в его настройках включена интеграция с вашим WSL-дистрибутивом; для нативного движка — <code>sudo service docker start</code> и членство в группе <code>docker</code>.</li>
-<li><strong><code>wsl</code> не распознаётся как команда</strong> — компонент WSL не установлен. Поставьте: <code>wsl --install</code> (PowerShell от администратора), перезагрузитесь.</li>
-<li><strong><code>hello-world</code> тянется бесконечно / timeout</strong> — нет доступа к реестру образов. На закрытом контуре Организации укажите внутреннее зеркало в <code>daemon.json</code> или подгрузите образ из <code>docker load</code>.</li>
-</ul>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю терминал WSL2, где подряд проходят: <code>wsl -l -v</code> с <code>VERSION 2</code>, <code>docker run --rm hello-world</code> с приветствием, <code>docker --version</code> и <code>git --version</code>. Версии записаны в журнал стенда (любой текстовый файл) — это базовая дисциплина воспроизводимости, на которую опираются все дальнейшие практики.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
-<p>Стенд — это «безопасная среда разработки», а не SBOM-практика: соответствующий пласт требований — поддержание изолированного и управляемого toolchain. См. <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (практики PO.3 «Support toolchains» и PO.5 «Implement and maintain secure environments for software development»; формулировки уточняйте по официальному источнику) и общий принцип управляемости работ из <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a>. Дальше на этом стенде запускаются <a href="doc-4a0d55cda965.html">П03. Генерация SBOM через Syft</a> и смежные сканеры; ручное чтение результата — в <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a>. Навигация по курсу: <a href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+syft version; grype version; trivy --version; osv-scanner --version</code></pre></div>
+<p>Сценарии установки Syft, Grype и Trivy сами сверяют контрольную сумму архива с файлом того же выпуска. Прочитать сценарий можно до запуска: откройте адрес из команды в браузере. Ставить всё сразу не нужно, выберите программы по таблице.</p>
+<div aria-label="Таблица: Если готового стенда нет" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Программа</th>
+<th>Для каких работ</th>
+<th>Версия на 26.12.2026</th>
+<th>Откуда брать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>jq</td>
+<td>П02–П08, П15, П20, П21, П25, П38</td>
+<td>из Ubuntu</td>
+<td><code>apt</code>, команда выше</td>
+</tr>
+<tr>
+<td>Syft</td>
+<td>П03, П14, П38</td>
+<td>1.58.0</td>
+<td><a class="ext" href="https://oss.anchore.com/docs/installation/syft/" rel="noopener noreferrer" target="_blank">Anchore</a></td>
+</tr>
+<tr>
+<td>Grype</td>
+<td>П06, П16</td>
+<td>0.124.0</td>
+<td><a class="ext" href="https://oss.anchore.com/docs/installation/grype/" rel="noopener noreferrer" target="_blank">Anchore</a></td>
+</tr>
+<tr>
+<td>Trivy</td>
+<td>П05, П38</td>
+<td>0.77.0</td>
+<td><a class="ext" href="https://trivy.dev/docs/latest/getting-started/installation/" rel="noopener noreferrer" target="_blank">Trivy</a></td>
+</tr>
+<tr>
+<td>OSV-Scanner</td>
+<td>П07</td>
+<td>2.8.1</td>
+<td><a class="ext" href="https://google.github.io/osv-scanner/installation/" rel="noopener noreferrer" target="_blank">OSV-Scanner</a></td>
+</tr>
+<tr>
+<td>cdxgen</td>
+<td>П04</td>
+<td>13.12.0</td>
+<td><a class="ext" href="https://nodejs.org/en/download" rel="noopener noreferrer" target="_blank">Node.js</a> 24 или новее, затем <code>npm install -g @cdxgen/cdxgen --ignore-scripts</code> (<a class="ext" href="https://github.com/cdxgen/cdxgen#installing" rel="noopener noreferrer" target="_blank">README</a>)</td>
+</tr>
+<tr>
+<td>ScanCode</td>
+<td>П11</td>
+<td>33.0.0</td>
+<td><code>pip</code>, команда ниже</td>
+</tr>
+<tr>
+<td>GCC, make, CMake</td>
+<td>П19–П23</td>
+<td>из Ubuntu</td>
+<td><code>sudo apt-get install -y build-essential cmake</code></td>
+</tr>
+<tr>
+<td>Conan</td>
+<td>П21</td>
+<td>2.36.0</td>
+<td><code>pip</code>, команда ниже</td>
+</tr>
+<tr>
+<td>Docker с Compose v2</td>
+<td>П08, П13, П38</td>
+<td>из Ubuntu</td>
+<td>раздел «Docker» ниже</td>
+</tr>
+</tbody>
+</table></div>
+<p>Программы на Python ставьте в отдельное окружение, чтобы не затронуть системные пакеты. Команду <code>activate</code> повторяйте в каждом новом окне терминала.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>python3 -m venv ~/sca-venv
+. ~/sca-venv/bin/activate
+pip install jsonschema packageurl-python scancode-toolkit conan</code></pre></div>
+<p>Программы cosign, slsa-verifier, ORT, FOSSology и Dependency-Track нужны по одному разу. Как их получить, сказано в П14, П15, П12, П13 и П08.</p>
+<h2 id="docker">Docker</h2>
+<p>Docker нужен только для работ с образами и учебных серверов: П08, П13 и П38. В П12 образ Docker – один из способов запустить ORT. Если эти работы вам не нужны, раздел пропустите. Способов установки два, выберите один: <a class="ext" href="https://docs.docker.com/desktop/features/wsl/" rel="noopener noreferrer" target="_blank">вместе они конфликтуют</a>.</p>
+<p><strong>Внутри Ubuntu, в том числе в WSL2.</strong> Сервер и Compose v2 есть в репозитории Ubuntu 22.04, 24.04 и 26.04:</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>sudo apt-get install -y docker.io docker-compose-v2
+sudo usermod -aG docker "$USER"</code></pre></div>
+<p>Чтобы членство в группе <code>docker</code> начало действовать, выйдите из системы и войдите снова. Для WSL2 закройте окна Ubuntu, выполните в PowerShell <code>wsl --shutdown</code> (команда остановит все дистрибутивы WSL) и откройте Ubuntu ещё раз. Группа <code>docker</code> <a class="ext" href="https://docs.docker.com/engine/install/linux-postinstall/" rel="noopener noreferrer" target="_blank">даёт права уровня root</a>, поэтому добавляйте в неё только себя и только на учебной машине. Если <code>systemctl is-active docker</code> не отвечает <code>active</code>, запустите службу командой <code>sudo systemctl start docker</code>. В WSL2 для этого нужен <a class="ext" href="https://learn.microsoft.com/ru-ru/windows/wsl/systemd" rel="noopener noreferrer" target="_blank">systemd</a>, в Ubuntu после <code>wsl --install</code> он включён.</p>
+<p><strong>Docker Desktop в Windows.</strong> Установите его <a class="ext" href="https://docs.docker.com/desktop/setup/install/windows-install/" rel="noopener noreferrer" target="_blank">по инструкции</a>, запустите и в разделе <strong>Settings &gt; Resources &gt; WSL Integration</strong> включите свой дистрибутив Ubuntu. Для личного пользования и учёбы программа бесплатна. Государственным организациям и компаниям, где больше 250 сотрудников или больше 10 млн долларов годовой выручки, нужна платная подписка.</p>
+<h2 id="папка-для-файлов">Папка для файлов</h2>
+<p>Работы передают файлы друг другу, поэтому заведите одну общую папку. Готовые входные файлы и скрипты можно скачать одним архивом на странице <a href="doc-2cbaaf5ab141.html">«Файлы практикума»</a>. Пути в командах относительные: запускайте их из той подпапки, которая названа в начале работы.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>mkdir -p ~/sca-lab/{lab,gate,syft,licenses,sign,slsa,p19,p20,p21,p22,p23,p25,p31}</code></pre></div>
+<div aria-label="Таблица: Папка для файлов" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Подпапка</th>
+<th>Что в ней</th>
+<th>Где нужна</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lab</code></td>
+<td><code>bom.json</code> и <code>check.py</code> из лаборатории</td>
+<td>П02, П06, П08, П34</td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td>копия <code>bom.json</code> и <code>check.py</code>, которую вы будете портить</td>
+<td>П16</td>
+</tr>
+<tr>
+<td><code>syft</code></td>
+<td>каталог <code>demo</code> и ведомости Syft</td>
+<td>П03, П05, П07</td>
+</tr>
+<tr>
+<td><code>licenses</code></td>
+<td>три файла с разными лицензиями</td>
+<td>П11, П13</td>
+</tr>
+<tr>
+<td><code>sign</code>, <code>slsa</code></td>
+<td>скачанные подписанные выпуски</td>
+<td>П14, П15</td>
+</tr>
+<tr>
+<td><code>p19</code>–<code>p23</code>, <code>p25</code></td>
+<td>сценарий <code>run.sh</code> и результаты сборки</td>
+<td>одноимённые работы, П04, П31</td>
+</tr>
+<tr>
+<td><code>p31</code></td>
+<td>копии проектов из П19 и П20</td>
+<td>П31, П33</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="проверьте-границы-учебного-стенда">Проверьте границы учебного стенда</h2>
+<p>В учебной папке должны быть только открытые примеры занятия. Доступ к демону Docker позволяет управлять контейнерами и их подключениями. Не выдавайте его недоверенному процессу.</p>
+<p>Если работаете в WSL, выполните в PowerShell <code>wsl --list --verbose</code> и запишите версию WSL для своего дистрибутива. Остальное проверьте в Linux:</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>python3 --version
+jq --version
+git --version</code></pre></div>
+<p>Если Docker установлен, посмотрите, отвечают ли обе его части, клиент и сервер, и какой выбран контекст.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>docker version
+docker compose version
+docker context show</code></pre></div>
+<p>На своём компьютере один раз загрузите <a class="ext" href="https://hub.docker.com/_/hello-world" rel="noopener noreferrer" target="_blank">официальный пробный образ</a> и запишите его дайджест. На общем стенде попросите об этом того, кто за него отвечает.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>docker pull hello-world
+docker image inspect hello-world --format '{{index .RepoDigests 0}}'</code></pre></div>
+<p>Запустите образ без обращения к сети:</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>docker run --pull=never --rm --network none hello-world; echo "код $?"</code></pre></div>
+<p>Успех – строка «Hello from Docker!» и код 0. Код 125 с сообщением <code>No such image</code> означает, что образа на машине нет.</p>
+<p>Для доверенных примеров достаточно выделенной среды занятия. Для разбора сторонних сборочных сценариев требуется изоляция от рабочих ключей, каталогов хоста и производственной сети. WSL и параметр --rm таких гарантий не дают. <a class="ext" href="https://docs.docker.com/engine/security/" rel="noopener noreferrer" target="_blank">Модель безопасности Docker Engine</a>.</p>
+<h2 id="контрольный-случай">Контрольный случай</h2>
+<p>Клиент Docker установлен, но сервер не отвечает. В отчёте разделите проверку версии клиента и готовность запустить контейнер.</p>
+<h2 id="что-сдать">Что сдать</h2>
+<p>Краткий паспорт стенда без имён машин и путей профиля. Укажите версии, доступные входы, режим сети и перечень работ, доступных без Docker.</p>
+<h2 id="разбор-и-источники">Разбор и источники</h2>
+<p><a href="doc-cddc58f61e6f.html">Docker BuildKit</a> · <a href="doc-0e548f119316.html">NIST SP 800-218. SSDF 1.1</a></p>
+<p><a href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a> · <a href="doc-aa67003b585b.html">Карта практик</a> · <a href="doc-4dd67c415f11.html">Лаборатория проверки состава</a></p></div></article>
+<div class="done" data-done-box="П01" data-done-name="Работа П01" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-4dd67c415f11.html" rel="prev"><small>Назад</small><span>Лаборатория проверки состава</span></a><a class="next" href="doc-1796537889fe.html" rel="next"><small>Дальше</small><span>П02. Чтение CycloneDX JSON руками</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span><small>Практика</small></a></li><li><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span><small>Практика</small></a></li><li><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span><small>Практика</small></a></li><li><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span><small>Практика</small></a></li><li><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span><small>Практика</small></a></li><li><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span><small>Практика</small></a></li><li><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span><small>Практика</small></a></li><li><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span><small>Практика</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE-%D1%81%D1%82%D0%B5%D0%BD%D0%B4%D0%B0-%D0%BD%D0%B5%D1%82">Если готового стенда нет</a></li><li class="h2"><a href="#docker">Docker</a></li><li class="h2"><a href="#%D0%BF%D0%B0%D0%BF%D0%BA%D0%B0-%D0%B4%D0%BB%D1%8F-%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2">Папка для файлов</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8C%D1%82%D0%B5-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%B3%D0%BE-%D1%81%D1%82%D0%B5%D0%BD%D0%B4%D0%B0">Проверьте границы учебного стенда</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%81%D0%BB%D1%83%D1%87%D0%B0%D0%B9">Контрольный случай</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D1%81%D0%B4%D0%B0%D1%82%D1%8C">Что сдать</a></li><li class="h2"><a href="#%D1%80%D0%B0%D0%B7%D0%B1%D0%BE%D1%80-%D0%B8-%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Разбор и источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

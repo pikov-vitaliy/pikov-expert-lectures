@@ -1,44 +1,70 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CVE — КАПО · Пиков</title><meta name="description" content="CVE. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-4c0810e8e35a.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>04 Инструменты</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#для-чего">Для чего</a></li>
-<li><a href="#как-применяют">Как применяют</a></li>
-<li><a href="#сильные-стороны">Сильные стороны</a></li>
-<li><a href="#ограничения">Ограничения</a></li>
-<li><a href="#offline-on-premise">Offline / on-premise</a></li>
-<li><a href="#связанные-темы">Связанные темы</a></li>
-</ul>
-</div>
-<h1 id="cve">CVE</h1>
-<h2 id="для-чего">Для чего</h2>
-<p>CVE (Common Vulnerabilities and Exposures) — это система <strong>единых идентификаторов</strong> публично известных уязвимостей вида <code>CVE-2022-25883</code>. Один CVE-идентификатор присваивается одной уязвимости в конкретном продукте/компоненте и служит общим ключом, по которому разные источники (NVD, OSV, GHSA, БДУ ФСТЭК) ссылаются на одну и ту же проблему. Сам по себе CVE — это не база с оценками, а реестр записей CVE List, поддерживаемый программой MITRE и сетью CNA (CVE Numbering Authorities).</p>
-<h2 id="как-применяют">Как применяют</h2>
-<p>В SCA CVE-идентификатор — это <strong>точка сшивки</strong> между находкой сканера и любым справочником обогащения. Каноничная запись доступна по REST API CVE Services (формат CVE Record v5.1, JSON):</p>
-<pre><code class="language-bash">curl -s https://cveawg.mitre.org/api/cve/CVE-2022-25883 | jq '.containers.cna.descriptions[0].value, .containers.cna.affected[0].versions'
-</code></pre>
-<p>Фрагмент CVE Record v5.x с привязкой к компоненту через PURL и диапазон версий:</p>
-<pre><code class="language-json">{ "cveMetadata": { "cveId": "CVE-2022-25883", "state": "PUBLISHED" },
-  "containers": { "cna": { "affected": [
-    { "collectionURL": "https://www.npmjs.com", "packageName": "semver",
-      "versions": [{ "version": "0", "lessThan": "7.5.2", "status": "affected" }] }
-  ]}}}
-</code></pre>
-<p>В VDR (CycloneDX) тот же CVE появляется как <code>vulnerabilities[].id</code>, привязанный к <code>affects[].ref</code> (PURL компонента) — именно так находка <code>pkg:npm/semver@7.3.7 → CVE-2022-25883</code> становится трассируемой.</p>
-<h2 id="сильные-стороны">Сильные стороны</h2>
-<ul>
-<li>Универсальный ключ: один идентификатор связывает NVD, OSV, GHSA, EPSS, KEV и БДУ ФСТЭК между собой.</li>
-<li>Формат CVE Record v5 машиночитаем (JSON), включает структурированные <code>affected</code>-блоки с диапазонами версий и CPE/PURL.</li>
-<li>Записи ведут аккредитованные CNA (в т.ч. сами вендоры), что повышает достоверность для своих продуктов.</li>
-</ul>
-<h2 id="ограничения">Ограничения</h2>
-<ul>
-<li>CVE List — это только описания и метаданные; оценок CVSS, EPSS, признака «эксплуатируется» в самой записи может не быть (обогащение — у NVD/EPSS/KEV).</li>
-<li>Не каждая уязвимость получает CVE: часть проблем в OSS живёт только в GHSA/OSV без CVE-идентификатора.</li>
-<li>Задержки и споры по <code>RESERVED</code>/<code>REJECTED</code>-статусам; диапазоны версий в <code>affected</code> исторически заполнены неравномерно.</li>
-<li>Покрытие смещено в сторону западной экосистемы; для требований регулятора нужен национальный источник (БДУ ФСТЭК).</li>
-</ul>
-<h2 id="offline-on-premise">Offline / on-premise</h2>
-<p>Частично. Полный дамп CVE List v5 публикуется в открытом Git-репозитории <code>cvelistV5</code> (по одному JSON-файлу на запись) и официальными bulk-архивами CVE Program — их можно зеркалировать в закрытый контур и обновлять по расписанию. Онлайн-обращение к <code>cveawg.mitre.org</code> в изолированном контуре недоступно, поэтому работают с локальной копией дампа.</p>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>CVE – инструмент · Справочник КАПО</title>
+<meta name="description" content="Программа Common Vulnerabilities and Exposures присваивает идентификаторы уязвимостям. В опубликованной записи CVE могут фигурировать несколько продуктов и диапазонов версий."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-4c0810e8e35a.html">
+<meta property="og:type" content="article"><meta property="og:title" content="CVE – инструмент · Справочник КАПО"><meta property="og:description" content="Программа Common Vulnerabilities and Exposures присваивает идентификаторы уязвимостям. В опубликованной записи CVE могут фигурировать несколько продуктов и диапазонов версий.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-4c0810e8e35a.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li class="open"><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a><ul class="tree"><li><span class="grp">Составить перечень компонентов</span><ul><li><a href="doc-e0e63f957dcf.html"><span>Syft</span></a></li><li><a href="doc-35e5f81f86fe.html"><span>cdxgen</span></a></li><li><a href="doc-2c326e169620.html"><span>Trivy</span></a></li><li><a href="doc-a2ef81edd7f5.html"><span>Microsoft SBOM Tool</span></a></li><li><a href="doc-cddc58f61e6f.html"><span>Docker BuildKit</span></a></li><li><a href="doc-12aa987e5adb.html"><span>Tern</span></a></li><li><a href="doc-f9a39bf6e439.html"><span>Mint</span></a></li><li><a href="doc-aa19c73f898f.html"><span>cargo-sbom</span></a></li><li><a href="doc-39cbce1c8684.html"><span>SBOMit</span></a></li><li><a href="doc-9e42322f0345.html"><span>blint</span></a></li><li><a href="doc-8f3dea503b59.html"><span>SPDX SBOM Generator</span></a></li></ul></li><li><span class="grp">Проверить, объединить и хранить SBOM</span><ul><li><a href="doc-1dfe13ff8ed8.html"><span>sbom-checker</span></a></li><li><a href="doc-a7e8458f6665.html"><span>sbom-updater</span></a></li><li><a href="doc-0b37c1e0dbf9.html"><span>bomctl</span></a></li><li><a href="doc-94fc7a33c25d.html"><span>protobom</span></a></li><li><a href="doc-0678004e9f55.html"><span>OWASP Dependency-Track</span></a></li><li><a href="doc-0546fb0877a9.html"><span>GUAC</span></a></li><li><a href="doc-13f8d73560e0.html"><span>Eclipse SW360</span></a></li></ul></li><li><span class="grp">Найти уязвимости и секреты</span><ul><li><a href="doc-99f61d072a43.html"><span>Grype</span></a></li><li><a href="doc-866090cf44a0.html"><span>OSV-Scanner</span></a></li><li><a href="doc-56e1c2ed4ba7.html"><span>OWASP Dependency-Check</span></a></li><li><a href="doc-ee21843f3dc5.html"><span>OWASP depscan</span></a></li><li><a href="doc-a04051331fb7.html"><span>TruffleHog</span></a></li></ul></li><li><span class="grp">Коммерческие продукты курса</span><ul><li><a href="doc-2a95b657217e.html"><span>AppSec.Track</span></a></li><li><a href="doc-65de256b44b5.html"><span>AppSec.Hub</span></a></li><li><a href="doc-0e2dcd9e30c8.html"><span>CodeScoring</span></a></li></ul></li><li><span class="grp">Проверить лицензии</span><ul><li><a href="doc-bddae25ab5db.html"><span>ScanCode Toolkit</span></a></li><li><a href="doc-bc53e098bca4.html"><span>FOSSology</span></a></li><li><a href="doc-5daf51958a11.html"><span>OSS Review Toolkit</span></a></li></ul></li><li><span class="grp">Получить пакет и собрать программу</span><ul><li><a href="doc-2fd539fd2ebc.html"><span>Nexus Repository</span></a></li><li><a href="doc-91aae62a30a4.html"><span>JFrog Artifactory</span></a></li><li><a href="doc-a1fedd6d04cf.html"><span>GitLab CI</span></a></li><li><a href="doc-6df02436591e.html"><span>Conan</span></a></li><li><a href="doc-fd94147229e0.html"><span>vcpkg</span></a></li><li><a href="doc-c6a99c0dee86.html"><span>CMake</span></a></li><li><a href="doc-143d4440b290.html"><span>qmake</span></a></li><li><a href="doc-e4184a38ebbe.html"><span>pkg-config</span></a></li><li><a href="doc-50df475ac430.html"><span>ldd readelf LIEF</span></a></li></ul></li><li><span class="grp">Подтвердить происхождение</span><ul><li><a href="doc-f4e02b87ce6c.html"><span>Sigstore Cosign</span></a></li><li><a href="doc-fca70f6c6e3d.html"><span>in-toto</span></a></li><li><a href="doc-c9b80f761f41.html"><span>SLSA</span></a></li><li><a href="doc-6413c2642006.html"><span>Witness</span></a></li><li><a href="doc-b91f24d1a12a.html"><span>OpenSSF Scorecard</span></a></li></ul></li><li><span class="grp">Форматы и идентификаторы</span><ul><li><a href="doc-dbc1ace95cba.html"><span>CycloneDX</span></a></li><li><a href="doc-4074ab5340cf.html"><span>SPDX</span></a></li><li><a href="doc-9bce61f41d9c.html"><span>SWID</span></a></li><li><a href="doc-41eb01248f66.html"><span>Package URL</span></a></li><li><a href="doc-17e9049e2a17.html"><span>CPE</span></a></li><li><a href="doc-4c0810e8e35a.html" aria-current="page"><span>CVE</span></a></li><li><a href="doc-d85f78927400.html"><span>CWE</span></a></li><li><a href="doc-36b66b831249.html"><span>CSAF</span></a></li><li><a href="doc-7a6dec2d2bd5.html"><span>OpenVEX</span></a></li></ul></li><li><span class="grp">Базы и оценки уязвимостей</span><ul><li><a href="doc-779067738f4e.html"><span>БДУ ФСТЭК России</span></a></li><li><a href="doc-a4c337643b65.html"><span>NVD</span></a></li><li><a href="doc-1875214e9551.html"><span>OSV.dev</span></a></li><li><a href="doc-14258e036a86.html"><span>GitHub Security Advisory</span></a></li><li><a href="doc-b869bb94c8bb.html"><span>OSS Index</span></a></li><li><a href="doc-d18b969b4915.html"><span>CISA KEV</span></a></li><li><a href="doc-3b8cd65dfda4.html"><span>EPSS</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=04#s04">Инструменты</a><span>Форматы и идентификаторы</span></nav>
+<article data-page="4c0810e8e35a"><h1>CVE</h1><div class="facts"><a class="tag" href="index.html?section=04#s04">Инструменты</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B8%D0%B4%D0%B5%D0%BD%D1%82%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%82%D0%BE%D1%80-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-cve">Идентификатор и запись CVE</a></li><li class="h2"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Учебная проверка</a></li><li class="h2"><a href="#%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%B2%D1%8B%D0%B2%D0%BE%D0%B4%D0%B0">Границы вывода</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D1%82%D0%B5%D0%BC%D1%8B">Связанные темы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<h2 id="идентификатор-и-запись-cve">Идентификатор и запись CVE</h2>
+<p>Программа Common Vulnerabilities and Exposures присваивает идентификаторы уязвимостям. В опубликованной записи CVE могут фигурировать несколько продуктов и диапазонов версий. В формате CVE JSON основной контейнер <code>cna</code> отделён от дополнительных сведений поставщиков данных <code>adp</code>.</p>
+<h2 id="учебная-проверка">Учебная проверка</h2>
+<p>Откройте запись CVE-2022-25883:</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>curl -fsS https://cveawg.mitre.org/api/cve/CVE-2022-25883 -o cve.json
+jq '.cveMetadata | {state, dateUpdated}' cve.json
+jq '.containers.cna.affected' cve.json</code></pre></div>
+<p>Проверьте состояние и дату изменения, определите продукт и версии, затем откройте бюллетень по ссылке из записи. Сравните диапазон с записью <a class="ext" href="https://github.com/advisories/GHSA-c2qf-rxjj-qqgw" rel="noopener noreferrer" target="_blank">GHSA-c2qf-rxjj-qqgw</a>. В отчёте отделите утверждение автора записи от собственного вывода о поставке.</p>
+<details class="callout success"><summary>Разбор</summary>
+<p>На 26 декабря 2026 года состояние <code>PUBLISHED</code>, продукт – semver, затронуты версии ниже 7.5.2. В записи GitHub диапазонов три, исправления есть и в старых ветках: 5.7.2 и 6.3.1. Для semver 6.3.1 источники дают разный ответ, поэтому вывод требует сверки с историей исправлений проекта.</p>
+</details>
+<h2 id="границы-вывода">Границы вывода</h2>
+<p>Статус <code>REJECTED</code> требует разобрать причину отклонения и возможную замену идентификатора. Не учитывайте такую запись как самостоятельную подтверждённую уязвимость. Для локальной выгрузки укажите дату получения и ревизию CVE List.</p>
 <h2 id="связанные-темы">Связанные темы</h2>
-<p><a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a> · <a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></p>
-<p>Смежные карточки: <a href="doc-a4c337643b65.html">NVD</a> · <a href="doc-d85f78927400.html">CWE</a> · <a href="doc-3b8cd65dfda4.html">EPSS</a> · <a href="doc-d18b969b4915.html">CISA KEV</a> · <a href="doc-1875214e9551.html">OSV.dev</a> · <a href="doc-14258e036a86.html">GitHub Security Advisory</a> · <a href="doc-9c5bd2624d9f.html">БДУ ФСТЭК</a> · <a href="doc-17e9049e2a17.html">CPE</a> · <a href="doc-41eb01248f66.html">Package URL</a></p>
-<p>Практики: <a href="doc-8e64f240b13c.html">П09. VDR и VEX различие факта и решения</a> · <a href="doc-3138be8ff1ad.html">П10. БДУ ФСТЭК как национальный источник</a> · <a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a></p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<ul>
+<li><a href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li>
+<li><a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li>
+<li><a href="doc-a4c337643b65.html">NVD</a></li>
+<li><a href="doc-d85f78927400.html">CWE</a></li>
+<li><a href="doc-3b8cd65dfda4.html">EPSS</a></li>
+<li><a href="doc-d18b969b4915.html">CISA KEV</a></li>
+<li><a href="doc-1875214e9551.html">OSV.dev</a></li>
+<li><a href="doc-14258e036a86.html">GitHub Security Advisory</a></li>
+<li><a href="doc-779067738f4e.html">БДУ ФСТЭК России</a></li>
+<li><a href="doc-17e9049e2a17.html">CPE</a></li>
+<li><a href="doc-41eb01248f66.html">Package URL</a></li>
+<li><a href="doc-8e64f240b13c.html">П09. VDR и VEX: различие факта и решения</a></li>
+<li><a href="doc-c0ac54528525.html">П10. Как сверить ведомость с БДУ ФСТЭК России</a></li>
+<li><a href="doc-2c6bb1831ead.html">П25. Как проверить соответствие компонента записи CPE</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext url" href="https://cveproject.github.io/cve-schema/schema/docs/" rel="noopener noreferrer" target="_blank">cveproject.github.io/cve-schema/schema/docs</a></li>
+<li><a class="ext url" href="https://github.com/CVEProject/cvelistV5" rel="noopener noreferrer" target="_blank">github.com/CVEProject/cvelistV5</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-17e9049e2a17.html" rel="prev"><small>Назад</small><span>CPE</span></a><a class="next" href="doc-d85f78927400.html" rel="next"><small>Дальше</small><span>CWE</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span><small>Практика</small></a></li><li><a href="doc-d18b969b4915.html"><span>CISA KEV</span><small>Инструмент</small></a></li><li><a href="doc-17e9049e2a17.html"><span>CPE</span><small>Инструмент</small></a></li><li><a href="doc-36b66b831249.html"><span>CSAF</span><small>Инструмент</small></a></li><li><a href="doc-d85f78927400.html"><span>CWE</span><small>Инструмент</small></a></li><li><a href="doc-3b8cd65dfda4.html"><span>EPSS</span><small>Инструмент</small></a></li><li><a href="doc-14258e036a86.html"><span>GitHub Security Advisory</span><small>Инструмент</small></a></li><li><a href="doc-a4c337643b65.html"><span>NVD</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B8%D0%B4%D0%B5%D0%BD%D1%82%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%82%D0%BE%D1%80-%D0%B8-%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D1%8C-cve">Идентификатор и запись CVE</a></li><li class="h2"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Учебная проверка</a></li><li class="h2"><a href="#%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-%D0%B2%D1%8B%D0%B2%D0%BE%D0%B4%D0%B0">Границы вывода</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D1%82%D0%B5%D0%BC%D1%8B">Связанные темы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

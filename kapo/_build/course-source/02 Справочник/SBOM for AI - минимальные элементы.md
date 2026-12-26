@@ -1,34 +1,32 @@
----
-title: "SBOM for AI - минимальные элементы"
-type: "handbook"
-tags: [ai, sbom, справочник]
-updated: 2026-06-17
----
+# SBOM для системы ИИ
 
-# SBOM for AI: минимальные элементы
+В обычном перечне компонентов (SBOM) можно найти библиотеку выполнения модели. Из её версии нельзя восстановить конкретные веса, права на обучающие материалы и условия измерения качества. Свяжите перечень компонентов программной поставки с описанием системы ИИ по версии выпуска.
 
-## Зачем это в курсе
-Блок SBOM for AI важен как расширение классической темы SBOM/ППК. AI-система остается программной системой, поэтому обычный SBOM не исчезает: компоненты runtime, библиотеки, контейнеры, API, инфраструктура и зависимости по-прежнему должны быть учтены. Но для AI этого мало: модель, датасеты, обучение, lineage, метрики и AI-specific controls становятся частью состава поставки.
+## Пример границы
 
-## Семь кластеров G7
-| Кластер | Минимальный смысл для SCA/OSA |
-|---|---|
-| Metadata | Кто создал SBOM, версия SBOM, формат и версия формата, подпись автора, инструмент, версия инструмента, timestamp, контекст генерации и dependency relationship |
-| System Level Properties | Имя, producer, version, timestamp, системные компоненты, data flow, data usage, input/output properties, область применения |
-| Models | Имя модели, identifier, version, producer, hash, hash algorithm, properties, input/output, training properties, model license, external references |
-| Datasets | Dataset name, description, content, identifier, hash, provenance, statistical properties, sensitivity, dependency relationship, dataset license |
-| Infrastructure | Runtime, frameworks, package managers, firmware, hardware/HBOM-ссылки и специализированная AI-инфраструктура |
-| Security Properties | General и AI-specific controls, compliance, policy information, vulnerability referencing |
-| KPI | Security metrics и operational performance KPIs: robustness, incident resolution time, latency, throughput, uptime |
+Сервис запускается из одного образа. Весовые файлы подгружаются отдельно. После обновления весов прежний SBOM образа может оставаться верным, а протокол испытаний сервиса уже относится к прежней модели. Раздельно фиксируйте версию образа, модели, конфигурации, набора оценки и результатов испытаний.
 
-## Что добавить к обычному SBOM
-- Для модели: producer, version, hash weights/model artifact, architecture/properties, known limitations, lineage, external references, license и признак open weight/open architecture/open data/open training.
-- Для датасетов: origin, collection methods, preprocessing/curation/labelling, synthetic-data method, sensitivity, copyright или иная лицензионная природа.
-- Для системы: data flow между компонентами, external services, multi-agent communication, API endpoints, input/output modalities и intended application area.
-- Для безопасности: prompt injection controls, input/output filters, anomaly detection, access control, differential privacy, vulnerability reference repository.
+## Семь вопросов к описанию G7
 
-## Практический вывод
-SBOM for AI нельзя использовать как отдельный красивый паспорт. Он должен подключаться к тем же контурам, что и обычный SBOM: vulnerability management, license workflow, controlled repository, attestation, release readiness и incident response.
+1. Кто выпустил перечень, когда и в каком формате?
+2. Каково назначение системы и между какими компонентами идут данные?
+3. Какая редакция модели загружена и как проверить происхождение весов?
+4. Какие наборы данных использованы, откуда они получены и на каких условиях?
+5. Какие внешние сервисы и вычислительные ресурсы входят в границы оценки?
+6. Какое утверждение о безопасности проверено и каким способом?
+7. Для какой конфигурации получен показатель качества и на какой выборке?
 
-## Связанные материалы
-[[01 Курс/М16 SBOM for AI и честный SBOM контейнерных образов/00 Карта модуля]] · [[08 Шаблоны/Чек-лист SBOM for AI]] · [[05 Нормативка/G7 SBOM for AI Minimum Elements 2026]] · [[05 Нормативка/SLSA|SLSA]] · [[05 Нормативка/in-toto|in-toto]]
+Вопросы помогают прочитать рекомендации. Для проверки полного набора полей откройте [[05 Нормативка/G7 SBOM for AI Minimum Elements 2026|карточку и исходный документ G7]]. Нераскрытые сведения выделяйте явно. Полноту внутреннего перечня и допустимость внешнего раскрытия оценивают по отдельности.
+
+Продолжить:
+
+- [[03 Практикум/П39. SBOM for AI minimum elements|Практика 39. Минимальный состав SBOM для ИИ]]
+- [[08 Шаблоны/Чек-лист SBOM for AI|Чек-лист SBOM для ИИ]]
+- [[06 C C++ legacy/dataset license|Лицензии кода, весов и данных]]
+
+## Источники
+
+- [G7, Software Bill of Materials for AI, Minimum Elements, 2026](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf?__blob=publicationFile&v=4)
+- [CycloneDX, ML-BOM](https://cyclonedx.org/capabilities/mlbom/)
+
+Ссылки проверены 26 декабря 2026 года.

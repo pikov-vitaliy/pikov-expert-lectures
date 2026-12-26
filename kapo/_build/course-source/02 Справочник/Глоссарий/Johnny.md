@@ -1,25 +1,36 @@
 ---
-title: "Johnny"
+title: "Johnny – агент CodeScoring для командной строки"
 type: "glossary"
+aliases: ["Johnny"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# Johnny
+# Johnny – агент CodeScoring для командной строки
 
 ## Термин
-- English: Johnny CLI agent
-- Русский вариант: CLI-агент Johnny
+
+Johnny CLI – инструмент командной строки CodeScoring.
 
 ## Определение
-Johnny — CLI-агент CodeScoring для анализа зависимостей, контейнеров, C/C++ builds, архивов, SBOM и прямых включений open source по хэшам. В CI/CD он формирует результаты SCA и может возвращать код ошибки при нарушении политики.
 
-## Источник
-- [CodeScoring Documentation, CLI agent Johnny](https://docs.codescoring.ru/en/user-guide/agent/index)
+Johnny взаимодействует с платформой CodeScoring. В документации описаны режимы анализа манифестов, образов, архивов, сборок C/C++ и готовых SBOM.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+## Проверьте себя
+
+Johnny дал два разных отчёта по одному проекту. В первый раз ему передали готовый SBOM, во второй он наблюдал за сборкой. Почему они расходятся?
+
+> [!success]- Разбор
+> Источники разные. Готовый SBOM содержит то, что записал его автор, наблюдение показывает то, что произошло в этой сборке. Запишите вход рядом с каждым отчётом.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[CodeScoring]] · [[build scan]] · [[binary analysis]]
+
+[[02 Справочник/Глоссарий/CodeScoring|CodeScoring]] · [[02 Справочник/Глоссарий/build scan|Проверка состава во время сборки]] · [[02 Справочник/Глоссарий/eBPF|eBPF]]
+
+Где применяется: [[01 Курс/М12 CodeScoring и подготовка пилота/00 Карта модуля|М12. Как проверить CodeScoring на учебном проекте]] · [[03 Практикум/П31. Пилот CodeScoring make CMake qmake|П31. Пилот CodeScoring: сборка с Make, CMake и qmake]].
+
+## Источники
+
+- [CodeScoring, утилита Johnny](https://docs.codescoring.ru/en/user-guide/agent/index)
+- [CodeScoring, команда scan](https://docs.codescoring.ru/en/user-guide/agent/scan)

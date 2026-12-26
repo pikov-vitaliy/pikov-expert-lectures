@@ -1,25 +1,39 @@
 ---
-title: "Microsoft SBOM Tool"
+title: "Microsoft SBOM Tool – генератор SBOM в формате SPDX"
 type: "glossary"
+aliases: ["Microsoft SBOM Tool", "sbom-tool"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# Microsoft SBOM Tool
+# Microsoft SBOM Tool – генератор SBOM в формате SPDX
 
 ## Термин
-- English: Microsoft SBOM Tool
-- Русский вариант: инструмент Microsoft для генерации SBOM
+
+Microsoft SBOM Tool – средство создания SBOM от Microsoft.
 
 ## Определение
-Microsoft SBOM Tool — инструмент Microsoft для создания SPDX-совместимых SBOM для различных артефактов с использованием Component Detection и ClearlyDefined. В курсе он применим как пример enterprise-ready build-time SBOM generator.
 
-## Источник
-- [Microsoft SBOM Tool](https://github.com/microsoft/sbom-tool)
+Инструмент создаёт перечни в формате SPDX по данным проекта и материалам сборки. Поддерживаются SPDX 2.2 (по умолчанию) и SPDX 3.0 (README проекта, просмотр 26 декабря 2026 года).
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+Выгрузка в CycloneDX в README не описана. Поэтому для ППК по Методике ФСТЭК России, где нужен CycloneDX JSON, готовый файл напрямую не подходит (вывод автора).
+
+Подробнее: [[04 Инструменты/Microsoft SBOM Tool|Microsoft SBOM Tool на практике]].
+
+## Проверьте себя
+
+Получен файл, созданный этим инструментом. Что проверить первым?
+
+> [!success]- Разбор
+> Версию формата и вход. Версия записана в поле `spdxVersion` (SPDX 2.2) или `specVersion` (SPDX 3.0). По входу выясните, по какому каталогу поставки и какой редакции исходников строили перечень.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[SPDX]] · [[cdxgen]] · [[Syft]]
+
+[[02 Справочник/Глоссарий/SPDX|SPDX]] · [[02 Справочник/Глоссарий/Syft|Syft]] · [[02 Справочник/Глоссарий/cdxgen|cdxgen]]
+
+Где применяется: [[01 Курс/М05 Инструменты генерации SBOM/00 Карта модуля|М05. Инструменты генерации SBOM]].
+
+## Источник
+
+- [Microsoft SBOM Tool](https://github.com/microsoft/sbom-tool)

@@ -1,81 +1,119 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П22. ELF dynamic dependencies — КАПО · Пиков</title><meta name="description" content="П22. ELF dynamic dependencies. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-68e23af83949.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п22-elf-dynamic-dependencies">П22. ELF dynamic dependencies</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П22. Как найти пакет по динамической зависимости ELF · Справочник КАПО</title>
+<meta name="description" content="Установите, какие прямые зависимости указаны в ELF, где загрузчик находит библиотеку и какому пакету система приписывает этот путь. Это три отдельных проверки."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-68e23af83949.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П22. Как найти пакет по динамической зависимости ELF · Справочник КАПО"><meta property="og:description" content="Установите, какие прямые зависимости указаны в ELF, где загрузчик находит библиотеку и какому пакету система приписывает этот путь. Это три отдельных проверки.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-68e23af83949.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html" aria-current="page"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>C/C++ и идентификация</span></nav>
+<article data-page="68e23af83949"><h1><span class="pos">П22</span> Как найти пакет по динамической зависимости ELF</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●●</span>Сложность продвинутая</span><span class="tag">Нужен Linux</span><span class="tag">45 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта». Вывод команд сверьте с разделом «Что вы должны увидеть».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Снять с готового ELF-бинаря список динамически слинкованных библиотек (записи <code>DT_NEEDED</code>) и смаппить каждую <code>.so</code> на установленный DEB-пакет с версией. Проверяемый результат: таблица «<code>.so</code> → DEB-пакет → версия → PURL <code>pkg:deb/...</code>», где для каждой динамической библиотеки заполнены все четыре колонки или явно отмечено <code>unresolved</code>.</p>
+<p>Установите, какие прямые зависимости указаны в ELF, где загрузчик находит библиотеку и какому пакету система приписывает этот путь. Это три отдельных проверки.</p>
 <h2 id="команда-или-действие">Команда или действие</h2>
-<pre><code class="language-bash"># 1. динамические зависимости из секции .dynamic (надёжнее ldd: не запускает бинарь)
-readelf -d ./app | grep NEEDED
-
-# 2. фактические пути, по которым резолвятся .so на этой системе
-ldd ./app
-
-# 3. маппинг конкретной .so на DEB-пакет
-dpkg -S $(ldconfig -p | awk '/libssl.so.3/{print $NF; exit}')
-
-# 4. версия пакета для PURL
-dpkg-query -W -f='${Package} ${Version}\n' libssl3
-</code></pre>
-<blockquote>
-<p><code>readelf -d</code> против <code>ldd</code>
-<code>ldd</code> показывает, что фактически подгрузится (с учётом <code>RPATH</code>/<code>LD_LIBRARY_PATH</code>), но для этого по сути запускает динамический загрузчик — на чужом бинаре это нежелательно. <code>readelf -d ./app | grep NEEDED</code> читает секцию <code>.dynamic</code> статически, ничего не исполняя. Для инвентаризации опирайтесь на <code>readelf</code>, <code>ldd</code> используйте для уточнения путей.</p>
-</blockquote>
+<p>Для опыта нужен новый пустой каталог в Debian или Ubuntu с glibc, Bash, GCC, GNU Binutils, <code>ldd</code> и <code>dpkg-query</code>. Упражнение рассчитано на обычную динамическую сборку с <code>libm.so.6</code>.</p>
+<aside class="callout warning"><p class="callout-title">Ограничение для ldd</p>
+<p>Запускайте <code>ldd</code> только для программы, собранной ниже, в доверенном окружении. Для чужого исполняемого файла применение <code>ldd</code> может привести к выполнению кода. Анализируйте такой файл без запуска, в изолированной среде с актуальными инструментами. Для прямых зависимостей используйте <code>readelf -dW</code> либо <code>objdump -p</code>.</p>
+</aside>
+<p>Сохраните блок в файл <code>run.sh</code> и выполните <code>bash run.sh</code>. Строка <code>set -euo pipefail</code> останавливает сценарий на первой ошибке. Если вставить блок прямо в терминал, при ошибке закроется окно вместе с сообщением.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>set -euo pipefail
+export LC_ALL=C
+printf '%s\n' '#include &lt;math.h&gt;' \
+  'int main(void) { return cos(0.0) != 1.0; }' &gt; main.c
+gcc -O0 -fno-builtin main.c -lm -o app
+readelf -hW ./app
+readelf -dW ./app &gt; dynamic.txt
+grep '(NEEDED)' dynamic.txt
+# Только для собранного здесь app и доверенного окружения
+ldd ./app &gt; resolution.txt
+cat resolution.txt
+lib=$(awk '$1 == "libm.so.6" &amp;&amp; $2 == "=&gt;" &amp;&amp; $3 ~ /^\// {print $3; exit}' resolution.txt)
+test -n "$lib"
+real=$(readlink -f -- "$lib")
+readelf -dW "$real" | grep '(SONAME)'
+dpkg-query -S "$lib" || dpkg-query -S "$real"</code></pre></div>
+<p>Флаг <code>-fno-builtin</code> нужен, чтобы GCC сохранил внешний вызов <code>cos</code>. Из <code>resolution.txt</code> выбран путь для одного имени в этом запуске диагностики. При различии путей через <code>/lib</code> и <code>/usr/lib</code> сравните исходное имя и результат <code>readlink -f</code> с базой пакетов. В Ubuntu 24.04 первый вызов <code>dpkg-query -S</code> сообщает, что путь <code>/lib/…</code> не найден, а второй находит владельца по пути <code>/usr/lib/…</code>. Это ожидаемый результат.</p>
+<p>Следующую команду выполняйте в терминале, если найденный владелец обозначен как <code>libc6:amd64</code>. Иначе подставьте имя и архитектуру из своего результата.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>dpkg-query -W -f='${db:Status-Status} ${Package} ${Version} ${Architecture}\n' libc6:amd64</code></pre></div>
 <h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p><code>readelf -d</code> — записи <code>NEEDED</code> (фрагмент):</p>
-<pre><code class="language-text"> 0x0000000000000001 (NEEDED) Shared library: [libssl.so.3]
- 0x0000000000000001 (NEEDED) Shared library: [libcrypto.so.3]
- 0x0000000000000001 (NEEDED) Shared library: [libz.so.1]
- 0x0000000000000001 (NEEDED) Shared library: [libc.so.6]
-</code></pre>
-<p><code>dpkg -S</code> — путь → пакет:</p>
-<pre><code class="language-text">libssl3:amd64: /usr/lib/x86_64-linux-gnu/libssl.so.3
-</code></pre>
-<p>Итоговая таблица (ориентир: число строк равно числу <code>NEEDED</code> за вычетом <code>libc</code>/<code>libstdc++</code>, которые учитываются как системный runtime):</p>
-<div class="table-wrap"><table>
+<p>Запишите все строки <code>DT_NEEDED</code>, включая системные библиотеки. В типичном случае <code>libm.so.6</code> и <code>libc.so.6</code> ведут к двум файлам одного пакета. Для второй библиотеки повторите поиск пути и владельца. Отдельно пометьте строки <code>ldd</code>, которых нет в прямых зависимостях. Среди них могут быть загрузчик и виртуальный объект ядра.</p>
+<div aria-label="Таблица: Что вы должны увидеть" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>.so</th>
-<th>DEB-пакет</th>
-<th>Версия</th>
-<th>PURL</th>
+<th>Источник</th>
+<th>Поля отчёта</th>
+<th>Граница вывода</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>libssl.so.3</td>
-<td>libssl3</td>
-<td>3.0.11-1~deb12u2</td>
-<td><code>pkg:deb/debian/libssl3@3.0.11-1~deb12u2?arch=amd64</code></td>
+<td><code>readelf</code> для программы и библиотеки</td>
+<td><code>NEEDED</code> и <code>SONAME</code> при наличии</td>
+<td>Имя не устанавливает версию пакета</td>
 </tr>
 <tr>
-<td>libz.so.1</td>
-<td>zlib1g</td>
-<td>1:1.2.13.dfsg-1</td>
-<td><code>pkg:deb/debian/zlib1g@1.2.13.dfsg-1?arch=amd64</code></td>
+<td>Диагностика загрузчика</td>
+<td>Путь, архитектура и окружение</td>
+<td>В другом образе или при другом <code>RUNPATH</code> результат может измениться</td>
+</tr>
+<tr>
+<td><code>dpkg-query</code></td>
+<td>Статус <code>installed</code>, имя, полная версия, архитектура</td>
+<td>Запись о принадлежности пути не подтверждает неизменность файла</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Чего здесь принципиально не видно
-В <code>DT_NEEDED</code> попадают только <strong>динамические</strong> библиотеки. Если OpenSSL вшит статически (<code>.a</code>), его в этом списке нет вообще — и это не ошибка снятия, а слепая зона: переходите к <a href="doc-deff60ff9043.html">П23. Статическая линковка как слепая зона</a>.</p>
-</blockquote>
+<p>Для PURL типа <code>deb</code> определите дистрибутив по целевой системе. В пространстве имён укажите <code>debian</code> или <code>ubuntu</code> по факту. Сохраните эпоху и ревизию версии, если они есть, и укажите архитектуру. Конкретный пример разбирается в <a href="doc-a505ea20ce92.html">П24</a>.</p>
 <h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong><code>dpkg -S</code> → <code>no path found matching pattern</code>.</strong> Файл <code>.so</code> не принадлежит ни одному установленному DEB-пакету: библиотека собрана вручную, vendored или из стороннего репозитория. Это <strong>unresolved</strong> — заносите в реестр, не выбрасывайте.</li>
-<li><strong><code>ldd</code> → <code>not a dynamic executable</code>.</strong> Бинарь полностью статический (<code>-static</code>) — динамических зависимостей нет по построению. Весь состав вшит статически, единственный путь — <a href="doc-deff60ff9043.html">П23. Статическая линковка как слепая зона</a> и build-scan.</li>
-<li><strong><code>readelf</code> пуст, а файл — не ELF.</strong> Проверьте формат: <code>file ./app</code>. Если это не <code>ELF ... executable</code>, вы смотрите не на тот артефакт (скрипт-обёртка, архив, не та архитектура).</li>
-<li><strong>Версия в PURL не совпадает с апстрим-версией.</strong> DEB-версия (<code>3.0.11-1~deb12u2</code>) — это версия пакета дистрибутива, а не чистая upstream-версия (<code>3.0.11</code>). Для матчинга на CVE учитывайте обе; нормализация — задача модуля <a href="doc-4a0b7bceee7b.html">М04</a>.</li>
-</ul>
+<p>Отдельно проверьте сообщения <code>not found</code> в диагностике загрузчика и отсутствие совпадений в <code>dpkg-query -S</code>. Во втором случае уточните архитектуру, символьные ссылки и соответствие базы пакетов анализируемому образу. Пока подтверждения нет, отметьте в отчёте <code>unresolved</code> и укажите пробел. Первый путь из <code>ldconfig -p</code> этого пробела не закрывает.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: вывод <code>readelf -d ./app | grep NEEDED</code> и заполненную таблицу «<code>.so</code> → DEB-пакет → версия → PURL» по всем динамическим библиотекам бинаря. Каждая <code>.so</code>, не смапленная на DEB-пакет, должна быть явно помечена <code>unresolved</code> с обоснованием.</p>
+<p>Для каждого <code>NEEDED</code> приведите путь и подтверждение из базы пакетов либо объяснение неопределённости. Покажите хотя бы одну цепочку до PURL. Объясните, почему такая проверка не обнаружит все плагины, загружаемые через <code>dlopen</code>, и все объекты из статических архивов.</p>
 <h2 id="нормативная-связка">Нормативная связка</h2>
-<p>Маппинг ELF → DEB даёт компонентам координаты (имя, версия, поставщик) — это базовые элементы SBOM по <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> и критерий полноты по <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a>. Управляемость инвентаризации — <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a>; связка «SBOM → сторонние компоненты → уязвимости» — PW.4/RV.1 <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a>.
-Смежные практики модуля <a href="doc-fa808e147d8e.html">М09</a>: <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>, <a href="doc-deff60ff9043.html">П23. Статическая линковка как слепая зона</a>, <a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a>. Шаблон: <a href="doc-bf3827cc407c.html">Реестр unresolved libraries</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>В задаче PS.3.2 SSDF 1.1 сведения о происхождении собирают по компонентам выпуска. Проверка файла в целевом образе помогает связать наблюдение с пакетом. Отдельно нужны сведения о том, как компонент появился в сборке.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
+<ul>
+<li><a href="doc-4a0b7bceee7b.html">М04</a> · <a href="doc-fa808e147d8e.html">М09</a></li>
+<li><a href="doc-deff60ff9043.html">П23. Как доказать включение кода из статического архива</a> · <a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> · <a href="doc-2c6bb1831ead.html">П25. Как проверить соответствие компонента записи CPE</a></li>
+<li><a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a></li>
+<li><a href="doc-28706d741e92.html">Динамические записи ELF и поиск библиотек</a> · <a href="doc-19fd6dae6997.html">Когда применять readelf, objdump и ldd</a> · <a href="doc-4bd8e3178892.html">Как проверить пакет Debian и его лицензионные сведения</a></li>
+<li><a href="doc-bf3827cc407c.html">Реестр неопознанных библиотек</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html" rel="noopener noreferrer" target="_blank">GCC, Link Options</a></li>
+<li><a class="ext" href="https://gcc.gnu.org/onlinedocs/gcc/C-Dialect-Options.html" rel="noopener noreferrer" target="_blank">GCC, Options Controlling C Dialect</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/readelf.html" rel="noopener noreferrer" target="_blank">GNU Binutils, readelf</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man5/elf.5.html" rel="noopener noreferrer" target="_blank">Linux man-pages, elf(5)</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man8/ld.so.8.html" rel="noopener noreferrer" target="_blank">Linux man-pages, ld.so(8)</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man1/ldd.1.html" rel="noopener noreferrer" target="_blank">Linux man-pages, ldd(1), Security</a></li>
+<li><a class="ext" href="https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html" rel="noopener noreferrer" target="_blank">Debian, dpkg-query(1)</a></li>
+<li><a class="ext" href="https://raw.githubusercontent.com/package-url/purl-spec/main/types/deb-definition.json" rel="noopener noreferrer" target="_blank">Package URL, тип deb</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man7/vdso.7.html" rel="noopener noreferrer" target="_blank">Linux man-pages, vdso(7)</a></li>
+<li><a class="ext" href="https://man7.org/linux/man-pages/man3/dlopen.3.html" rel="noopener noreferrer" target="_blank">Linux man-pages, dlopen(3)</a></li>
+<li><a class="ext" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf" rel="noopener noreferrer" target="_blank">NIST SP 800-218, SSDF 1.1</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П22" data-done-name="Работа П22" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-cf04954d5997.html" rel="prev"><small>Назад</small><span>П21. Как Conan различает сборки одного пакета</span></a><a class="next" href="doc-deff60ff9043.html" rel="next"><small>Дальше</small><span>П23. Как доказать включение кода из статического архива</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span><small>Практика</small></a></li><li><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span><small>Практика</small></a></li><li><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span><small>Практика</small></a></li><li><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span><small>Практика</small></a></li><li><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span><small>Практика</small></a></li><li><a href="doc-fa808e147d8e.html"><span class="no">М09</span><span>Как восстановить состав приложения C и C++ · карта модуля</span><small>Курс</small></a></li><li><a href="doc-183968486ec7.html"><span class="no">М09</span><span>Практическая работа. Как восстановить состав приложения C и C++</span><small>Курс</small></a></li><li><a href="doc-5dc62f82060f.html"><span>Почему результаты генерации SBOM различаются</span><small>Разбор</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

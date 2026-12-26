@@ -1,79 +1,128 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Порядок работы с неизвестной лицензией — КАПО · Пиков</title><meta name="description" content="Порядок работы с неизвестной лицензией. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-6ac4279797cf.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>08 Шаблоны</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#назначение">Назначение</a></li>
-<li><a href="#когда-применяется">Когда применяется</a></li>
-<li><a href="#шаги">Шаги</a></li>
-<li><a href="#состояния-worklist">Состояния worklist</a></li>
-<li><a href="#связь-с-курсом">Связь с курсом</a></li>
-</ul>
-</div>
-<h1 id="порядок-работы-с-неизвестной-лицензией">Порядок работы с неизвестной лицензией</h1>
-<h2 id="назначение">Назначение</h2>
-<p>Порядок описывает, что делать, когда license scan вернул <code>NOASSERTION</code>, пустое поле или конфликтующие лицензии и автоматически определить лицензию компонента не удалось. Цель — не пропускать такие компоненты «по умолчанию разрешено», а превращать их в управляемый worklist с явным решением.</p>
-<h2 id="когда-применяется">Когда применяется</h2>
-<ul>
-<li>В SBOM/license scan лицензия компонента = <code>NOASSERTION</code> / отсутствует.</li>
-<li>Сканер выдал несколько несовместимых лицензий для одного компонента.</li>
-<li>Лицензия указана нестандартной строкой, не сводимой к SPDX-идентификатору.</li>
-</ul>
-<h2 id="шаги">Шаги</h2>
-<ol>
-<li><strong>Зафиксировать факт.</strong> Внести компонент@версия (PURL) в worklist неопознанных лицензий; статус <code>unknown</code>.</li>
-<li><strong>Проверить артефакты сборки.</strong> Найти файлы LICENSE/COPYING/NOTICE, заголовки исходников, поле license в манифесте пакета.</li>
-<li><strong>Проверить источник.</strong> Сверить с публичной страницей проекта/репозитория и метаданными реестра пакетов (для нужной версии — лицензия могла меняться).</li>
-<li><strong>Нормализовать.</strong> Свести найденное к SPDX-выражению; для двойных лицензий выбрать применимый вариант по <a href="doc-ab31bcfd34fb.html">политике</a>.</li>
-<li><strong>Если лицензия установлена</strong> — обновить запись, присвоить класс, закрыть пункт worklist; при необходимости оформить <a href="doc-0f961e723919.html">исключение</a>.</li>
-<li><strong>Если лицензия не установлена</strong> — запросить <a href="doc-70e65566b066.html">юридическое заключение</a> о допустимости использования при неопределённой лицензии.</li>
-<li><strong>Принять решение.</strong> Допустить с условиями, заблокировать или запланировать замену; результат — в <a href="doc-f0ded133ff51.html">Реестр исключений</a> (если допуск с риском).</li>
-<li><strong>Не релизить с unknown.</strong> Компонент со статусом <code>unknown</code> без решения блокирует релиз.</li>
-</ol>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Порядок работы с неизвестной лицензией – шаблон · Справочник КАПО</title>
+<meta name="description" content="Пустое поле, NOASSERTION, расхождение в метаданных или отсутствие файла лицензии требуют выяснить основание использования. Эти признаки сами по себе не подтверждают ни наличие разрешения, ни нарушение."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-6ac4279797cf.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Порядок работы с неизвестной лицензией – шаблон · Справочник КАПО"><meta property="og:description" content="Пустое поле, NOASSERTION, расхождение в метаданных или отсутствие файла лицензии требуют выяснить основание использования. Эти признаки сами по себе не подтверждают ни наличие разрешения, ни нарушение.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-6ac4279797cf.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li class="open"><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a><ul class="tree"><li><span class="grp">Правила и порядки</span><ul><li><a href="doc-e8c524b20a2a.html"><span>Регламент композиционного анализа ПО</span></a></li><li><a href="doc-1c549d7c25fb.html"><span>Матрица ответственности RACI</span></a></li><li><a href="doc-f128f5e5f309.html"><span>Роли при проверке состава и допуске выпуска</span></a></li><li><a href="doc-7001d4a35f2f.html"><span>Политика приёмки сторонних компонентов</span></a></li><li><a href="doc-597170ba5049.html"><span>Политика управления уязвимостями компонентов</span></a></li><li><a href="doc-ab31bcfd34fb.html"><span>Политика лицензионной чистоты</span></a></li><li><a href="doc-c74101c1bf88.html"><span>Порядок обновления сведений БДУ ФСТЭК России</span></a></li><li><a href="doc-620bbc0766f4.html"><span>Порядок выгрузки VDR из Dependency-Track</span></a></li><li><a href="doc-3449932010c8.html"><span>Порядок принятия риска</span></a></li><li><a href="doc-0f961e723919.html"><span>Порядок исключения из лицензионной политики</span></a></li><li><a href="doc-6ac4279797cf.html" aria-current="page"><span>Порядок работы с неизвестной лицензией</span></a></li><li><a href="doc-e452b14f0cd3.html"><span>Порядок работы с неопознанной библиотекой</span></a></li><li><a href="doc-b26fb417c703.html"><span>Регламент ретеста после исправления</span></a></li><li><a href="doc-fcb53dbf39b6.html"><span>Регламент приёмки контейнерного образа</span></a></li><li><a href="doc-e65a39cb2dfa.html"><span>Журнал событий и след решений</span></a></li><li><a href="doc-cbf5cec693a9.html"><span>Схема хранения исходных артефактов</span></a></li></ul></li><li><span class="grp">Условия для поставщика и среды</span><ul><li><a href="doc-c0bb41adb645.html"><span>Контракт поставки SBOM от соисполнителя</span></a></li><li><a href="doc-6975e3770695.html"><span>Соглашение о качестве данных SBOM</span></a></li><li><a href="doc-0cc54b9609f7.html"><span>Минимальный набор полей ППК</span></a></li><li><a href="doc-20d025140594.html"><span>Какие документы запросить у поставщика SCA-инструмента</span></a></li><li><a href="doc-9d81f3d4e106.html"><span>Требования к проверке безопасности в CI</span></a></li><li><a href="doc-956aadabef7b.html"><span>Требования к контролируемому репозиторию</span></a></li><li><a href="doc-3a36fbac7518.html"><span>Требования к обновлениям без доступа к сети</span></a></li></ul></li><li><span class="grp">Паспорта и реестры</span><ul><li><a href="doc-7b38c1b6c34b.html"><span>Паспорт open source библиотеки</span></a></li><li><a href="doc-51fdcb300d4b.html"><span>Паспорт риска компонента</span></a></li><li><a href="doc-bf3827cc407c.html"><span>Реестр неопознанных библиотек</span></a></li><li><a href="doc-f0ded133ff51.html"><span>Реестр исключений</span></a></li><li><a href="doc-e6347f4cd6c7.html"><span>Матрица соответствия требованиям</span></a></li><li><a href="doc-91e9697aff8e.html"><span>Матрица свидетельств для аудита</span></a></li></ul></li><li><span class="grp">Чек-листы</span><ul><li><a href="doc-93a5f31bcb72.html"><span>Чек-лист качества CycloneDX</span></a></li><li><a href="doc-407c56d0fd20.html"><span>Чек-лист качества SPDX</span></a></li><li><a href="doc-d964f98ca155.html"><span>Чек-лист ZIP поставки</span></a></li><li><a href="doc-c07a2034e54b.html"><span>Чек-лист полноты SBOM контейнерного образа</span></a></li><li><a href="doc-e6205d386762.html"><span>Чек-лист SBOM для системы ИИ</span></a></li><li><a href="doc-5dd89f8de514.html"><span>Проверка устойчивости процесса SCA</span></a></li></ul></li><li><span class="grp">Протоколы, отчёты и заключения</span><ul><li><a href="doc-36dd0b0a43fe.html"><span>Протокол проверки AppSec.Track и AppSec.Hub</span></a></li><li><a href="doc-f09f288cf2a1.html"><span>Шаблон протокола пилота SCA инструмента</span></a></li><li><a href="doc-05b61c497caa.html"><span>Шаблон отчёта по компоненту</span></a></li><li><a href="doc-8e9fc48d965c.html"><span>Шаблон отчёта по соисполнителю</span></a></li><li><a href="doc-be65de548d56.html"><span>Шаблон управленческой сводки готовности</span></a></li><li><a href="doc-70e65566b066.html"><span>Шаблон юридического заключения по лицензии</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=08#s08">Шаблоны</a><span>Правила и порядки</span></nav>
+<article data-page="6ac4279797cf"><h1>Порядок работы с неизвестной лицензией</h1><div class="facts"><a class="tag" href="index.html?section=08#s08">Шаблоны</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8E-%D1%83%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D1%8C-%D0%BD%D0%B5-%D1%83%D0%B4%D0%B0%D0%BB%D0%BE%D1%81%D1%8C">Если лицензию установить не удалось</a></li><li class="h2"><a href="#%D1%84%D0%BE%D1%80%D0%BC%D0%B0-%D0%B4%D0%BB%D1%8F-%D0%B7%D0%B0%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F">Форма для заполнения</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
 <blockquote>
-<p>«Нет лицензии» ≠ «свободно»
-Отсутствие файла лицензии по умолчанию означает «все права защищены», а не общественное достояние. Использование без явного разрешения — юридический риск. Поэтому <code>unknown</code> блокирует, а не пропускает.</p>
-<p>Версия имеет значение
-Лицензия проекта могла меняться между релизами (типичный кейс — переход на BUSL/SSPL). Сверяйте лицензию именно той версии, что в SBOM, а не последнего релиза проекта.</p>
+<p>Учебная форма. Роли, сроки и номера в примерах условные. Перед применением впишите роли своей организации, а сроки возьмите из своей политики или договора. Кто обычно ведёт форму: аналитик лицензионного комплаенса (учебная роль).</p>
 </blockquote>
-<h2 id="состояния-worklist">Состояния worklist</h2>
-<div class="table-wrap"><table>
+<h2 id="если-лицензию-установить-не-удалось">Если лицензию установить не удалось</h2>
+<p>Пустое поле, <code>NOASSERTION</code>, расхождение в метаданных или отсутствие файла лицензии требуют выяснить основание использования. Эти признаки сами по себе не подтверждают ни наличие разрешения, ни нарушение.</p>
+<ol>
+<li>Установите точную версию, источник и границы заимствованного кода. Проверьте LICENSE, COPYING, NOTICE, заголовки файлов, манифесты и документы поставщика для этой ревизии.</li>
+<li>Отделите условия для проекта в целом от условий сторонних каталогов. Сопоставьте обнаруженные фрагменты с лицензионными текстами. Для нескольких вариантов выясните, действительно ли предоставлено право выбора.</li>
+<li>Запросите у поставщика недостающие сведения. До решения определите, можно ли продолжить внутреннюю проверку и какие способы распространения нужно приостановить.</li>
+</ol>
+<h2 id="форма-для-заполнения">Форма для заполнения</h2>
+<div aria-label="Таблица: Форма для заполнения" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Статус</th>
-<th>Значение</th>
-<th>Дальше</th>
+<th>Объект</th>
+<th>Что найдено</th>
+<th>Источник</th>
+<th>Открытый вопрос</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>unknown</code></td>
-<td>лицензия не определена</td>
-<td>расследование (шаги 2–4)</td>
+<td>Архив и ревизия</td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td><code>resolved</code></td>
-<td>сведена к SPDX, класс присвоен</td>
-<td>в <a href="doc-ab31bcfd34fb.html">политику</a></td>
+<td>Лицензия проекта</td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td><code>legal-review</code></td>
-<td>требуется юр.оценка</td>
-<td><a href="doc-70e65566b066.html">Шаблон юридического заключения по лицензии</a></td>
+<td>Отдельные файлы и сторонний код</td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td><code>accepted-risk</code></td>
-<td>допущена с условиями</td>
-<td><a href="doc-f0ded133ff51.html">Реестр исключений</a></td>
+<td>Запрос поставщику</td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td><code>blocked</code></td>
-<td>использовать нельзя</td>
-<td>замена компонента</td>
+<td>Решение юриста</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Замена или ограничение использования</td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>Учебный пример.</strong> Данные условные, в свою форму строку не переносите.</p>
+<div aria-label="Таблица: Форма для заполнения" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Объект</th>
+<th>Что найдено</th>
+<th>Источник</th>
+<th>Открытый вопрос</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Отдельные файлы и сторонний код</td>
+<td>В <code>third_party/demo/table.c</code> нет заголовка лицензии</td>
+<td>Архив исходников поставщика, ревизия не указана</td>
+<td>Кто автор файла и на каких условиях его можно распространять?</td>
+</tr>
+</tbody>
+</table></div>
+<p>Закрывайте вопрос, когда подтверждено применимое разрешение и его условия либо компонент удалён из рассматриваемой поставки. Запись об управленческом риске не заменяет разрешение правообладателя.</p>
 <h2 id="связь-с-курсом">Связь с курсом</h2>
 <ul>
-<li>Модуль: <a href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li>
-<li>Практики: <a href="doc-7bd470f91d5a.html">П11. ScanCode для лицензий</a> · <a href="doc-3fec9c1dc597.html">П26. Лицензионная классификация</a> · <a href="doc-98d59fd69bab.html">П27. Юридическое заключение и реестр лицензий</a></li>
-<li>Нормативка/инструменты: <a href="doc-348bb0ac58ac.html">OpenChain ISO IEC 5230</a> · <a href="doc-bddae25ab5db.html">ScanCode Toolkit</a> · <a href="doc-4074ab5340cf.html">SPDX</a></li>
-<li>Связанные шаблоны: <a href="doc-ab31bcfd34fb.html">Политика лицензионной чистоты</a> · <a href="doc-0f961e723919.html">Порядок исключения лицензии</a> · <a href="doc-70e65566b066.html">Шаблон юридического заключения по лицензии</a> · <a href="doc-bf3827cc407c.html">Реестр unresolved libraries</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><strong>Модули:</strong> <a href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li>
+<li><strong>Практика:</strong> <a href="doc-7bd470f91d5a.html">П11. ScanCode для лицензий</a> · <a href="doc-3fec9c1dc597.html">П26. Лицензионная классификация</a> · <a href="doc-98d59fd69bab.html">П27. Юридическое заключение и реестр лицензий</a></li>
+<li><strong>Нормы:</strong> <a href="doc-348bb0ac58ac.html">OpenChain и ISO/IEC 5230:2020</a></li>
+<li><strong>Инструменты:</strong> <a href="doc-bddae25ab5db.html">ScanCode Toolkit</a> · <a href="doc-4074ab5340cf.html">SPDX</a></li>
+<li><strong>Соседние формы:</strong> <a href="doc-ab31bcfd34fb.html">Политика лицензионной чистоты</a> · <a href="doc-0f961e723919.html">Порядок исключения из лицензионной политики</a> · <a href="doc-70e65566b066.html">Шаблон юридического заключения по лицензии</a> · <a href="doc-f0ded133ff51.html">Реестр исключений</a> · <a href="doc-bf3827cc407c.html">Реестр неопознанных библиотек</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext url" href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository" rel="noopener noreferrer" target="_blank">docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository</a></li>
+<li><a class="ext url" href="https://spdx.github.io/spdx-spec/v2.3.1/package-information/" rel="noopener noreferrer" target="_blank">spdx.github.io/spdx-spec/v2.3.1/package-information</a></li>
+<li><a class="ext url" href="https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/" rel="noopener noreferrer" target="_blank">spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-0f961e723919.html" rel="prev"><small>Назад</small><span>Порядок исключения из лицензионной политики</span></a><a class="next" href="doc-e452b14f0cd3.html" rel="next"><small>Дальше</small><span>Порядок работы с неопознанной библиотекой</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span><small>Практика</small></a></li><li><a href="doc-4d66eba49077.html"><span class="no">М07</span><span>Что проверять на проекте. Лицензионная чистота и юридический workflow</span><small>Курс</small></a></li><li><a href="doc-348bb0ac58ac.html"><span>OpenChain и ISO/IEC 5230:2020</span><small>Нормативка</small></a></li><li><a href="doc-ab31bcfd34fb.html"><span>Политика лицензионной чистоты</span><small>Шаблон</small></a></li><li><a href="doc-e8c524b20a2a.html"><span>Регламент композиционного анализа ПО</span><small>Шаблон</small></a></li><li><a href="doc-70e65566b066.html"><span>Шаблон юридического заключения по лицензии</span><small>Шаблон</small></a></li><li><a href="doc-f85f183d3d2c.html"><span class="no">08</span><span>Лицензии отдельных файлов и выводы в SPDX</span><small>Билет</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8E-%D1%83%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D1%8C-%D0%BD%D0%B5-%D1%83%D0%B4%D0%B0%D0%BB%D0%BE%D1%81%D1%8C">Если лицензию установить не удалось</a></li><li class="h2"><a href="#%D1%84%D0%BE%D1%80%D0%BC%D0%B0-%D0%B4%D0%BB%D1%8F-%D0%B7%D0%B0%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F">Форма для заполнения</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

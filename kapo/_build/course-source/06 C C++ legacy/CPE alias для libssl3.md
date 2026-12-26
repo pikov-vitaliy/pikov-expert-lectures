@@ -1,52 +1,42 @@
 ---
-title: "CPE alias для libssl3"
+title: "Как связать libssl.so.3 с пакетом и записью об уязвимости"
 type: "cpp-handbook"
 tags: [c-cpp, legacy, справочник, cpe, alias, nvd, openssl]
 status: ready
-updated: 2026-06-17
+updated: 2026-12-26
 ---
 
-# CPE alias для libssl3
+# Как связать libssl.so.3 с пакетом и записью об уязвимости
 
-## Почему это важно для SCA/OSA
-Матчинг на NVD идёт по строке CPE вида `cpe:2.3:a:<vendor>:<product>:<version>:...`. Проблема в том, что у одного и того же продукта в NVD CPE Dictionary исторически живёт несколько разных написаний `vendor:product`, а имя бинарного артефакта (`libssl3`, `libssl.so.3`) вообще не совпадает ни с одним из них. OpenSSL встречается и как `openssl:openssl`, и как `openssl_project:openssl`; уязвимости при этом могут быть привязаны к одному alias, а ваш SBOM нести другой. Тогда матчинг не находит CVE — и это не ошибка инструмента, а штатная тишина: findings приходит подозрительно мало.
+В Debian 12 для amd64 файл `/usr/lib/x86_64-linux-gnu/libssl.so.3` входит в пакет `libssl3`. Исходный пакет называется `openssl`. Это проверяемая связь для указанной ветки и архитектуры. По одному имени `libssl.so.3` установить владельца файла в другом образе нельзя.
 
-Для C/C++ это бьёт сильнее, чем для экосистемных языков: системный пакет называется `libssl3` (Debian/Ubuntu) или `openssl-libs` (RPM), upstream-проект — `openssl`, а в NVD продукт — `openssl` под двумя vendor. Между «именем `.so`», «именем пакета» и «CPE-продуктом» нет автоматического моста, его строят руками.
-
-## Как это проявляется
-Пакет в системе и его upstream-имя расходятся, а NVD знает только третье написание:
+## Проверка установленной версии
 
 ```bash
-$ dpkg -S /usr/lib/x86_64-linux-gnu/libssl.so.3
-libssl3:amd64: /usr/lib/x86_64-linux-gnu/libssl.so.3
-$ apt-cache show libssl3 | grep -E '^(Package|Version|Source)'
-Package: libssl3
-Version: 3.0.11-1~deb12u2
-Source: openssl            # ← upstream-имя, а не libssl3
+dpkg-query -S /usr/lib/x86_64-linux-gnu/libssl.so.3
+dpkg-query -W -f='${binary:Package} ${Version} ${source:Package} ${source:Version}\n' libssl3:amd64
 ```
 
-В NVD CPE Dictionary тот же продукт имеет минимум два vendor:
+Сверьте статус и редакцию пакета с данными Debian Security Tracker для `openssl` в нужной ветке. Исправление могло быть перенесено без перехода на следующую версию исходного проекта.
 
-```text
-cpe:2.3:a:openssl:openssl:3.0.11:*:*:*:*:*:*:*
-cpe:2.3:a:openssl_project:openssl:3.0.11:*:*:*:*:*:*:*
-```
+## Когда допустимо добавить CPE
 
-Если генератор SBOM подставил CPE по имени пакета (`libssl3`) или взял только один alias, часть CVE OpenSSL к компоненту не привяжется. При этом доля версий в CVE задаётся диапазонами (`versionStartIncluding`/`versionEndExcluding`), поэтому даже верный alias с неточной версией даст пропуск.
+Установите, какой продукт описывает конкретный бюллетень и какие версии он охватывает. В таблице соответствий храните идентификатор CPE, его источник, границы действия и обоснование. Если связь основана лишь на сходстве названий, оставьте её кандидатом.
 
-## Слепая зона или приём
-Слепая зона — «один компонент, один CPE». Реальная идентичность libssl3 — это связка `имя .so → имя deb-пакета → Source-пакет → upstream-проект → набор CPE alias в NVD`. Приём: для критичных сетевых библиотек (openssl, libcurl, libxml2) вести не единственный CPE, а список всех известных alias и проверять, к какому из них привязаны нужные CVE. Один зафиксированный alias = потенциальный false negative.
+Контрольный случай для практикума – две разные сборки с одинаковым SONAME. Присвойте им разные записи, пока равенство файлов и происхождение не проверены.
 
-## Что делать на проекте
-1. Выгрузить из SBOM C/C++ компоненты с пустым `cpe`, но известным именем/PURL — это вход в alias-worklist.
-2. Для каждого восстановить цепочку: `dpkg -S` / `rpm -qf` → `apt-cache show ... | grep Source` (или `rpm -qi`) → upstream-имя.
-3. По upstream-имени найти в NVD CPE Dictionary **все** записи `vendor:product`, а не первую; зафиксировать alias списком.
-4. Сверять не точную строку версии, а попадание версии в уязвимый диапазон CVE.
-5. Приоритизировать: сетевые/криптобиблиотеки размечать первыми, внутренние помечать `CPE отсутствует (internal)`.
-6. Хранить worklist как передаваемый артефакт со статусом и приоритетом — NVD добавляет и депрекейтит записи, разовая правка устаревает.
+## Связанные материалы
 
-## Связь
-- Модуль: [[01 Курс/М04 Идентификаторы компонентов и уязвимостей/00 Карта модуля|М04. Идентификаторы компонентов и уязвимостей]] (alias-проблема CPE — ядро модуля), [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. C/C++ legacy]] (где имя `.so` ≠ имя пакета ≠ CPE).
-- Практики: [[П25. CPE alias worklist]] (ручная разметка), [[П24. PURL нормализация и private qualifiers]] (вторая координата — PURL).
-- Нормативка: [[05 Нормативка/БДУ ФСТЭК|БДУ ФСТЭК]] и NVD как источники, [[05 Нормативка/NIST SP 800-218 SSDF]] (RV.1 — поиск уязвимостей в компонентах), [[05 Нормативка/BSI TR-03183-2 v2.1.0]] (полнота идентификаторов SBOM).
-- Смежные заметки: [[06 C C++ legacy/dpkg apt metadata|dpkg apt metadata]] (откуда берётся Source-пакет), [[06 C C++ legacy/version normalization|version normalization]] (формат версии для матчинга), [[06 C C++ legacy/detection accuracy|detection accuracy]] (как alias влияет на полноту).
+- [[01 Курс/М04 Идентификаторы компонентов и уязвимостей/00 Карта модуля|М04. Идентификаторы компонентов и уязвимостей]] · [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. Как восстановить состав приложения C и C++]]
+- [[03 Практикум/П25. CPE alias worklist|П25. Как проверить соответствие компонента записи CPE]] · [[03 Практикум/П24. PURL нормализация и private qualifiers|П24. Какие поля PURL нельзя потерять при нормализации]]
+- [[05 Нормативка/БДУ ФСТЭК России|БДУ ФСТЭК России]] · [[05 Нормативка/NIST SP 800-218 SSDF|NIST SP 800-218 SSDF]] · [[05 Нормативка/BSI TR-03183-2 v2.1.0|BSI TR-03183-2 v2.1.0]]
+- [[06 C C++ legacy/dpkg apt metadata|Как проверить пакет Debian и его лицензионные сведения]] · [[06 C C++ legacy/version normalization|Как сравнивать версии Debian и RPM]] · [[06 C C++ legacy/detection accuracy|Как измерить точность и полноту инвентаризации]]
+
+## Источники
+
+- [Debian 12, файлы libssl3 для amd64](https://packages.debian.org/bookworm/amd64/libssl3/filelist)
+- [Debian 12, пакет libssl3](https://packages.debian.org/bookworm/amd64/libs/libssl3)
+- [Debian Security Tracker, openssl](https://security-tracker.debian.org/tracker/source-package/openssl)
+- [Debian, dpkg-query(1)](https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html)
+- [NIST IR 7695, CPE Naming 2.3](https://csrc.nist.gov/pubs/ir/7695/final)
+- [Debian, FAQ по безопасности](https://www.debian.org/security/faq)

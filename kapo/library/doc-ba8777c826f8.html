@@ -1,80 +1,79 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М12. План занятия (90 минут) — КАПО · Пиков</title><meta name="description" content="М12. План занятия (90 минут). Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-ba8777c826f8.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цели">Цели</a></li>
-<li><a href="#материалы">Материалы</a></li>
-<li><a href="#тайминг">Тайминг</a></li>
-<li><a href="#ход-детали-активных-блоков">Ход (детали активных блоков)</a></li>
-<li><a href="#контрольная-точка">Контрольная точка</a></li>
-</ul>
-</div>
-<h1 id="план-занятия-90-минут">План занятия (90 минут)</h1>
-<h2 id="цели">Цели</h2>
-<ul>
-<li>Научить превращать ТЗ в матрицу <strong>требование → evidence → статус</strong> с консервативной расстановкой четырёх статусов.</li>
-<li>Показать, как обезличенный кандидат (CodeScoring) разбирается по режимам (OSA Proxy / плагины репозитория / CLI-агент / IDE), и почему «поддерживается» без режима — ловушка.</li>
-<li>Отработать перевод спорных требований (qmake, статическая линковка, OSA Proxy по всем пакетным менеджерам, готовые бинарники) в проверяемые сценарии пилота и критерии Go/No-Go.</li>
-</ul>
-<h2 id="материалы">Материалы</h2>
-<ul>
-<li>Текст ТЗ (разделы 3.3–3.5, поставка, требования к исполнителю) — раздаётся как рабочая таблица.</li>
-<li>Заготовка матрицы и <a href="doc-765d7f069356.html">Матрица соответствия требованиям OSA SCA</a>.</li>
-<li><a href="doc-b514486fab08.html">OSA Proxy и поддержанные экосистемы</a>, <a href="doc-ecda758e9fc0.html">C C++ build scan make cmake qmake</a>, <a href="doc-dbc3a2e1423b.html">Ограничения готовых бинарников</a>, <a href="doc-ed246e9adf3a.html">Критерии Go No-Go после пилота</a>.</li>
-<li>Публичная документация продукта (docs.codescoring.ru) и реестровая карточка — как образцы evidence типа «документация».</li>
-</ul>
-<h2 id="тайминг">Тайминг</h2>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М12. План занятия. Как проверить CodeScoring на учебном проекте · Справочник КАПО</title>
+<meta name="description" content="Понадобится около 90 минут. Стенд и лицензия CodeScoring не нужны."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-ba8777c826f8.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М12. План занятия. Как проверить CodeScoring на учебном проекте · Справочник КАПО"><meta property="og:description" content="Понадобится около 90 минут. Стенд и лицензия CodeScoring не нужны.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-ba8777c826f8.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><span class="grp">М12. Как проверить CodeScoring на учебном проекте</span><ul><li data-done="М12"><a href="doc-a69d6f30f09c.html"><span>Карта модуля</span></a></li><li><a href="doc-0caeb3e35545.html"><span>Конспект</span></a></li><li><a href="doc-ba8777c826f8.html" aria-current="page"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-87dae8e7f6e4.html"><span>Практическая работа</span></a></li><li><a href="doc-a41c57d062ad.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-82c96b5af89a.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М12. Как проверить CodeScoring на учебном проекте</span></nav>
+<article data-page="ba8777c826f8"><h1><span class="pos">М12</span> План занятия. Как проверить CodeScoring на учебном проекте</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">План занятия</span><span class="tag">Преподавателю</span><span class="tag">90 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE">Если занимаетесь самостоятельно</a></li><li class="h2"><a href="#%D0%B4%D0%BB%D1%8F-%D0%BF%D1%80%D0%B5%D0%BF%D0%BE%D0%B4%D0%B0%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8F-90-%D0%BC%D0%B8%D0%BD%D1%83%D1%82-%D1%81-%D0%B3%D1%80%D1%83%D0%BF%D0%BF%D0%BE%D0%B9">Для преподавателя: 90 минут с группой</a></li></ul></details><p class="hint">Это план для того, кто ведёт занятие. Занимаетесь сами? Вам нужен раздел «Если занимаетесь самостоятельно».</p>
+<div class="text">
+<h2 id="если-занимаетесь-самостоятельно">Если занимаетесь самостоятельно</h2>
+<p>Понадобится около 90 минут. Стенд и лицензия CodeScoring не нужны.</p>
+<ol>
+<li><strong>10 минут.</strong> Прочитайте ситуацию в <a href="doc-a69d6f30f09c.html">карте модуля</a>. Напишите, в каком журнале вы ждёте каждую из двух библиотек.</li>
+<li><strong>20 минут.</strong> Прочитайте <a href="doc-0caeb3e35545.html">конспект</a>. Придумайте свой пример положительного и отрицательного контроля для любого сканера.</li>
+<li><strong>35 минут.</strong> Выполните <a href="doc-87dae8e7f6e4.html">практическую работу</a> по учебному комплекту: сначала ожидания, потом наблюдения, потом разбор.</li>
+<li><strong>15 минут.</strong> Если есть Linux, повторите сборку из комплекта и сравните свою карту компоновки. Если нет, ответьте на вопрос из раздела «Повторная проверка».</li>
+<li><strong>10 минут.</strong> Ответьте на <a href="doc-a41c57d062ad.html">контрольные вопросы</a> и сверьтесь с ответами.</li>
+</ol>
+<h2 id="для-преподавателя-90-минут-с-группой">Для преподавателя: 90 минут с группой</h2>
+<div aria-label="Таблица: Для преподавателя: 90 минут с группой" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Мин</th>
-<th>Блок</th>
-<th>Формат</th>
-<th>Содержание</th>
+<th>Время</th>
+<th>Действия</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>0–10</td>
-<td>Вводный кейс</td>
-<td>разбор</td>
-<td>Поставщик ответил «да» на все пункты ТЗ. Через месяц пилота выясняется, что Conan нельзя завести в OSA Proxy. Где была ошибка процесса оценки?</td>
+<td>Группа предлагает контрольную сборку с заведомо известным составом.</td>
 </tr>
 <tr>
 <td>10–30</td>
-<td>Теория: методика</td>
-<td>лекция</td>
-<td>Три типа evidence; четыре статуса; правило консервативности; разделение ТЗ по режимам продукта.</td>
+<td>Разберите таблицу проверок и понятие контроля из конспекта. Попросите назвать случай, где молчание средства ничего не доказывает.</td>
 </tr>
 <tr>
-<td>30–45</td>
-<td>Демо матрицы</td>
-<td>демо</td>
-<td>Преподаватель на проекторе расставляет статусы по 4–5 строкам ТЗ, показывая, как «поддерживается Conan» расщепляется на SCA-манифест (да) и OSA Proxy (риск).</td>
+<td>30–55</td>
+<td>Выполните <a href="doc-87dae8e7f6e4.html">практическую работу модуля</a> для двух библиотек: одна получена через прокси, другая лежит в исходном дереве и включена статически. Для получения пакета и для анализа сборки задайте по одному положительному и отрицательному контролю. Укажите, в каком журнале должна появиться каждая библиотека и где её отсутствие ожидаемо.</td>
 </tr>
 <tr>
-<td>45–70</td>
-<td>ПЗ: своя матрица</td>
-<td>работа в парах</td>
-<td>Каждая пара берёт назначенный блок требований (OSA-политики / OSA Proxy / SCA C/C++ / поставка) и заполняет матрицу, формулируя сценарий пилота для каждого <code>частично</code>/<code>риск</code>.</td>
+<td>55–75</td>
+<td>Пары меняются протоколами. Проверяющий ищет ожидание, записанное уже после просмотра журнала, и вывод без ссылки на файл.</td>
 </tr>
 <tr>
-<td>70–85</td>
-<td>Сборка пилота и Go/No-Go</td>
-<td>обсуждение</td>
-<td>Пары сводят сценарии в программу пилота; формулируют стоп-условия Go/No-Go (например: qmake-сборка не даёт корректного графа → No-Go по C/C++ блоку).</td>
-</tr>
-<tr>
-<td>85–90</td>
-<td>Рефлексия</td>
-<td>плёнка</td>
-<td>Что из решений должно лечь в регламент Организации и в протокол пилота.</td>
+<td>75–90</td>
+<td>Разберите слово «поддерживается» из раздела «Повторная проверка». Группа формулирует недостающее испытание.</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="ход-детали-активных-блоков">Ход (детали активных блоков)</h2>
-<ol>
-<li><strong>Демо (30–45).</strong> Показать на одной строке оба исхода: SCA-манифест Conan распознаётся, но требование «Firewall для Conan» в proxy-режиме переходит в <code>риск несоответствия</code>. Подчеркнуть: статус ставится к <strong>режиму</strong>, а не к «продукту вообще».</li>
-<li><strong>ПЗ (45–70).</strong> Жёсткое правило: устный ответ на демо не может быть финальным статусом обязательного требования — только промежуточным с обязательным сценарием пилота или запросом письменной гарантии.</li>
-<li><strong>Go/No-Go (70–85).</strong> Каждое стоп-условие должно быть бинарным и наблюдаемым на артефакте (SBOM, граф, отчёт политики, реестр unresolved), а не оценочным.</li>
-</ol>
-<h2 id="контрольная-точка">Контрольная точка</h2>
-<p>Слушатель умеет: (1) для произвольного требования ТЗ назвать режим продукта, тип evidence и статус; (2) превратить спорное требование в сценарий пилота с наблюдаемым результатом; (3) сформулировать критерий Go/No-Go, который нельзя «замылить». Переход к практике: <a href="doc-87dae8e7f6e4.html">03 Практическая работа</a>, <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>Стенд CodeScoring для этого не нужен. Точки контроля при получении пакета описаны в <a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a>. Журнал сборки и карту компоновки со статической библиотекой можно получить в Linux по работе <a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> или взять из учебного комплекта. Если испытание не проводилось, запишите ожидаемое поведение и пометьте, что проверки не было.</p>
+<p>Занятие удалось, если слушатель не переносит заявление из документации в столбец наблюдений.</p>
+<p>Для самостоятельной работы подойдёт <a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring: сравнение по задаче</a>.</p>
+<p><a href="doc-a69d6f30f09c.html">Карта модуля</a> · <a href="doc-1937718e2fd8.html">Карта курса</a></p></div></article>
+<div class="done" data-done-box="М12" data-done-name="Модуль М12" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-0caeb3e35545.html" rel="prev"><small>Назад</small><span>М12. Конспект</span></a><a class="next" href="doc-87dae8e7f6e4.html" rel="next"><small>Дальше</small><span>М12. Практическая работа</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-cf0410c38be1.html"><span>CodeScoring</span><small>Разбор продукта</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE">Если занимаетесь самостоятельно</a></li><li class="h2"><a href="#%D0%B4%D0%BB%D1%8F-%D0%BF%D1%80%D0%B5%D0%BF%D0%BE%D0%B4%D0%B0%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8F-90-%D0%BC%D0%B8%D0%BD%D1%83%D1%82-%D1%81-%D0%B3%D1%80%D1%83%D0%BF%D0%BF%D0%BE%D0%B9">Для преподавателя: 90 минут с группой</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

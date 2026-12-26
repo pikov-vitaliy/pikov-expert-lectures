@@ -2,139 +2,45 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "От компонента к обоснованному решению",
+    "title": "От компонента к решению",
+    "locale": "ru",
+    "output": "component-decision.html",
     "quality_profile": "showcase",
-    "legend": {
-      "mode": "auto",
-      "entries": {
-        "backend": {
-          "label": "Операции"
-        },
-        "database": {
-          "label": "Данные"
-        },
-        "security": {
-          "label": "Контроль"
-        },
-        "external": {
-          "label": "Источники"
-        }
-      }
-    }
+    "feedback_links": false,
+    "return": {"href": "../index.html#maps"},
+    "legend": {"mode": "auto", "entries": {
+      "backend": {"label": "Работа"}, "database": {"label": "Перечень"},
+      "security": {"label": "Решение и вопросы"}, "external": {"label": "Вход"}}}
   },
+  "layout": {"mode": "auto"},
   "lanes": [
-    {
-      "id": "facts",
-      "label": "Факты о составе"
-    },
-    {
-      "id": "analysis",
-      "label": "Композиционный анализ"
-    },
-    {
-      "id": "decision",
-      "label": "Допуск и сопровождение"
-    }
+    {"id": "facts", "label": "Что вошло"},
+    {"id": "review", "label": "Что известно"},
+    {"id": "decision", "label": "Что решили"},
+    {"id": "open", "label": "Открытые вопросы", "variant": "exception"}
   ],
-  "mainPath": [
-    "input",
-    "identify",
-    "inventory",
-    "assess",
-    "resolve",
-    "monitor"
-  ],
+  "mainPath": ["input", "identify", "inventory", "assess", "decide", "watch"],
   "nodes": [
-    {
-      "id": "input",
-      "lane": "facts",
-      "col": 0,
-      "type": "external",
-      "label": "Компонент",
-      "sublabel": "Исходники и артефакты"
-    },
-    {
-      "id": "identify",
-      "lane": "facts",
-      "col": 1,
-      "type": "backend",
-      "label": "Идентификация",
-      "sublabel": "Версия, хеш, источник"
-    },
-    {
-      "id": "inventory",
-      "lane": "facts",
-      "col": 2,
-      "type": "database",
-      "label": "Состав продукта",
-      "sublabel": "SBOM и связи",
-      "width": 128
-    },
-    {
-      "id": "assess",
-      "lane": "analysis",
-      "col": 2,
-      "type": "security",
-      "label": "Оценка",
-      "sublabel": "Уязвимости и лицензии"
-    },
-    {
-      "id": "resolve",
-      "lane": "decision",
-      "col": 3,
-      "type": "security",
-      "label": "Решение",
-      "sublabel": "Доказательства и владелец",
-      "width": 128
-    },
-    {
-      "id": "monitor",
-      "lane": "decision",
-      "col": 4,
-      "type": "backend",
-      "label": "Сопровождение",
-      "sublabel": "Изменения и новые данные",
-      "width": 128
-    }
+    {"id": "input", "lane": "facts", "type": "external", "label": "Компонент", "sublabel": "пакет, файл, архив"},
+    {"id": "identify", "lane": "facts", "type": "backend", "label": "Опознать", "sublabel": "имя, версия, источник"},
+    {"id": "inventory", "lane": "facts", "type": "database", "label": "Перечень состава", "sublabel": "SBOM или ППК"},
+    {"id": "assess", "lane": "review", "type": "backend", "label": "Оценить", "sublabel": "уязвимости, лицензии"},
+    {"id": "decide", "lane": "decision", "type": "security", "label": "Решение о выпуске", "sublabel": "основание, владелец, срок"},
+    {"id": "watch", "lane": "decision", "type": "backend", "label": "Наблюдение", "sublabel": "новые бюллетени"},
+    {"id": "question", "lane": "open", "type": "security", "label": "Открытый вопрос", "sublabel": "версия не установлена"}
   ],
   "edges": [
-    {
-      "from": "input",
-      "to": "identify"
-    },
-    {
-      "from": "identify",
-      "to": "inventory"
-    },
-    {
-      "from": "inventory",
-      "to": "assess"
-    },
-    {
-      "from": "assess",
-      "to": "resolve"
-    },
-    {
-      "from": "resolve",
-      "to": "monitor"
-    }
+    {"id": "e1", "from": "input", "to": "identify", "label": "нашли", "variant": "emphasis"},
+    {"id": "e2", "from": "identify", "to": "inventory", "label": "записали", "variant": "emphasis"},
+    {"id": "e3", "from": "inventory", "to": "assess", "label": "сверили", "variant": "emphasis"},
+    {"id": "e4", "from": "assess", "to": "decide", "label": "обосновали", "variant": "emphasis"},
+    {"id": "e5", "from": "decide", "to": "watch", "label": "выпустили", "variant": "emphasis"},
+    {"id": "e6", "from": "identify", "to": "question", "label": "данных нет", "variant": "security", "role": "error"},
+    {"id": "e7", "from": "question", "to": "decide", "label": "учесть в решении", "variant": "dashed"},
+    {"id": "e8", "from": "watch", "to": "assess", "label": "новые сведения", "variant": "dashed", "role": "return"}
   ],
   "cards": [
-    {
-      "dot": "cyan",
-      "title": "Факты",
-      "items": [
-        "Состав привязан к конкретной сборке.",
-        "Для C/C++ учитываются vendored-код и статическая линковка."
-      ]
-    },
-    {
-      "dot": "emerald",
-      "title": "Решение",
-      "items": [
-        "Отчёт сканера — вход для оценки.",
-        "Исключение имеет владельца, срок и обоснование."
-      ]
-    }
+    {"dot": "cyan", "title": "Перечень относится к одной сборке", "items": ["Другая версия или платформа – другой перечень.", "Код, вошедший статически, ищут по карте компоновки."]},
+    {"dot": "rose", "title": "Отчёт сканера ещё не решение", "items": ["Он даёт повод проверить, затронут ли продукт.", "У решения есть основание, владелец и срок пересмотра."]}
   ]
 }

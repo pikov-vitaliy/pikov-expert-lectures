@@ -1,25 +1,15 @@
 ---
-title: "AI SBOM"
+title: "AI SBOM – другое название SBOM для ИИ"
 type: "glossary"
+aliases: ["AI SBOM", "AI-BOM", "ML-BOM", "AIBOM"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
+redirect: "02 Справочник/Глоссарий/SBOM for AI"
 ---
 
-# AI SBOM
+# AI SBOM – другое название SBOM для ИИ
 
-## Термин
-- English: AI Software Bill of Materials (AI SBOM, AI-BOM)
-- Русский вариант: перечень компонентов AI-системы
+AI SBOM, AI-BOM и ML-BOM – близкие названия перечня, в который вместе с программными компонентами включают модели и данные. ML-BOM – название из CycloneDX.
 
-## Определение
-AI SBOM — машинно-читаемый перечень компонентов AI-системы: моделей, наборов данных, программных библиотек, версий, источников и связей между ними. В SCA/OSA он нужен для трассируемости происхождения модели, проверки лицензий датасетов и контроля рисков цепочки поставки AI-компонентов.
-
-## Источник
-- [Palo Alto Networks, What Is an AI-BOM?](https://www.paloaltonetworks.com/cyberpedia/what-is-an-ai-bom)
-
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
-
-## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[SBOM for AI]] · [[model license]] · [[dataset provenance]] · [[CycloneDX]]
+Статья: [[02 Справочник/Глоссарий/SBOM for AI|SBOM для ИИ (SBOM for AI, AI SBOM, ML-BOM)]].

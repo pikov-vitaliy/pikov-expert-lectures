@@ -1,25 +1,38 @@
 ---
-title: "pkg-config"
+title: "pkg-config – параметры сборки библиотек из файлов .pc"
 type: "glossary"
+aliases: ["pkg-config"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# pkg-config
+# pkg-config – параметры сборки библиотек из файлов .pc
 
 ## Термин
-- English: pkg-config
-- Русский вариант: pkg-config
+
+pkg-config – средство получения параметров сборки библиотек.
 
 ## Определение
-pkg-config — helper tool, используемый при компиляции и линковке приложений и библиотек для подстановки корректных compiler/linker options. В SCA C/C++ `.pc`-файлы могут раскрывать скрытые библиотеки, include paths и версии зависимостей.
 
-## Источник
-- [freedesktop.org, pkg-config](https://www.freedesktop.org/wiki/Software/pkg-config/)
+Инструмент сообщает параметры компиляции и компоновки на основе метаданных библиотек в файлах `.pc`.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+Подробнее: [[06 C C++ legacy/pkg-config и файлы pc|pkg-config и файлы .pc]].
+
+## Проверьте себя
+
+`pkg-config --libs openssl` выдал `-lssl -lcrypto`. Доказывает ли это, что программа собрана с OpenSSL?
+
+> [!success]- Разбор
+> Нет, это параметры, которые инструмент предлагает. Найдите их в журнале фактической сборки. Параметры компилятора покажет ключ `--cflags`.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[CMake]] · [[qmake]] · [[ELF]] · [[dynamic linking]]
+
+[[02 Справочник/Глоссарий/CMake|CMake]] · [[02 Справочник/Глоссарий/qmake|qmake]] · [[02 Справочник/Глоссарий/linking|Компоновка]]
+
+Где применяется: [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. Как восстановить состав приложения C и C++]] · [[03 Практикум/П19. C C++ make build inventory|П19. От заголовка до библиотеки в GNU make]].
+
+## Источники
+
+- [freedesktop.org, pkg-config](https://wiki.freedesktop.org/Software/pkg-config/)
+- [Debian, pkg-config(1)](https://manpages.debian.org/bookworm/pkgconf/pkg-config.1.en.html)
