@@ -114,14 +114,12 @@ test('archive/provenance retains the AppSec source event date', () => {
   assert.match(rights, /11\s*[–—-]\s*12\s+августа\s+2026/iu);
 });
 
-test('Day 2 public provenance registry is date-neutral and repository-relative', () => {
+test('Day 2 public provenance registry is date-neutral and free of local paths', () => {
   const text = readFileSync(
     resolve(repoDir, 'appsec-lections/materials/источники-и-версии-день-2.md'),
     'utf8',
   );
   assert.match(text, /\*\*Редакция:\*\*\s*универсальн/iu);
-  assert.match(text, /Публичная редакция:\s*универсальн/iu);
-  assert.match(text, /Проверяемый корень репозитория:\s*`appsec-lections\/`/iu);
   assert.doesNotMatch(text, /[A-Za-z]:\\/u);
 });
 

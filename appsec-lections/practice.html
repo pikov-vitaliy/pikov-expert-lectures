@@ -15,7 +15,8 @@
   <link rel="canonical" href="https://appsec-lections.pikov.expert/practice.html">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Cpath d='M17 32h30M32 17v30' stroke='%2365e5ff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>Безопасность приложений — безопасный практикум</title>
-  <link rel="stylesheet" href="assets/site.css?v=20260811-theme">
+  <script>try{const h=new Date().getHours(),n=h>=20||h<7?'dark':'light',r=document.documentElement;r.dataset.theme=n;const s=localStorage.getItem('appsec-theme');if((s==='light'||s==='dark')&&Date.now()<+localStorage.getItem('appsec-theme-until'))r.dataset.theme=s}catch{}</script>
+  <link rel="stylesheet" href="assets/site.css?v=20261226">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"LearningResource","name":"Безопасность приложений — безопасный практикум","inLanguage":"ru","url":"https://appsec-lections.pikov.expert/practice.html","learningResourceType":"Практикум и методические материалы","educationalLevel":"Высшее образование и дополнительное профессиональное образование","author":{"@type":"Person","name":"Виталий Александрович Пиков","url":"https://pikov.expert/"},"isBasedOn":{"@type":"CreativeWork","name":"Образовательная лаборатория Kaspersky Academy | Безопасность приложений","provider":{"@type":"Organization","name":"АО «Лаборатория Касперского»"}},"dateCreated":"2026-08-11","license":"https://creativecommons.org/licenses/by/4.0/"}
   </script>
@@ -33,7 +34,7 @@
   </div></header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-art" aria-hidden="true"><img src="assets/appsec-practice-hero.png" width="2184" height="1229" alt=""></div>
+      <div class="hero-art" aria-hidden="true"><img src="assets/appsec-practice-hero.webp" width="1672" height="941" alt=""></div>
       <div class="hero-grid"><div class="hero-copy reveal">
         <p class="eyebrow">Практикум · локальная среда</p>
         <h1 id="hero-title">Лабораторная работа учит <span class="accent">находить</span>, объяснять и устранять уязвимости.</h1>
@@ -44,13 +45,42 @@
       </div></div>
     </section>
 
+    <section class="section" id="solo" aria-labelledby="solo-title"><div class="content">
+      <div class="panel solo reveal"><p class="caption">Один, без преподавателя</p><h2 id="solo-title">Если занимаетесь самостоятельно</h2>
+        <ol class="solo-steps">
+          <li>Поставьте <a href="https://docs.docker.com/get-started/get-docker/" rel="noreferrer">Docker</a>: Engine 28 или новее и Compose v2. В Windows и то и другое ставит Docker Desktop. Проверьте, что порты 3000 и 8080 свободны и на диске есть примерно 2 ГБ.</li>
+          <li>Прочитайте <a href="day-01.html">день 1</a>. Незнакомые слова смотрите в <a href="glossary.html">глоссарии</a>.</li>
+          <li>Скачайте пакет дня 1, загрузите образы и запустите Juice Shop: команды <a href="#start">ниже</a>.</li>
+          <li>Сделайте <a href="labs.html#lr-0">ЛР_0</a>, <a href="labs.html#lr-1">ЛР_1</a>, <a href="labs.html#lr-4">ЛР_4</a> и <a href="labs.html#lr-5">ЛР_5</a>.</li>
+          <li>Прочитайте <a href="day-02.html">день 2</a>. Сделайте <a href="labs.html#lr-8">ЛР_8</a> на том же стенде и <a href="labs.html#lr-10">ЛР_10</a> на стенде SSRF.</li>
+          <li>Пройдите <a href="quiz.html">самопроверку</a> и оцените свой отчёт по <a href="labs.html#rules">рубрике на 10 баллов</a>.</li>
+        </ol>
+        <p>Остальные работы – по желанию. Каждая занимает примерно 35–45 минут. Где на занятии данные выдаёт преподаватель, в тексте задания сказано, где взять их самому.</p>
+      </div>
+    </div></section>
+
     <section class="section" id="start" aria-labelledby="start-title"><div class="content">
-      <div class="section-top reveal"><div><p class="caption">01 · Безопасный старт</p><h2 id="start-title">Сначала граница разрешения и версия среды. Потом — учебная задача.</h2></div><p>OWASP Juice Shop — намеренно небезопасное приложение. Оно уместно только для локальной изолированной практики. Единственный поддерживаемый маршрут курса — <a href="lab/juice-shop/start.ps1">start-wrapper</a>, <a href="lab/juice-shop/stop.ps1">ownership-aware cleanup</a> и <a href="lab/juice-shop/compose.yaml">канонический Compose-файл</a> с закреплённым digest, loopback bind, внутренней сетью и лимитами ресурсов.</p></div>
+      <div class="section-top reveal"><div><p class="caption">01 · Безопасный старт</p><h2 id="start-title">Сначала граница разрешения и версия среды. Потом — учебная задача.</h2></div><p>OWASP Juice Shop — намеренно небезопасное приложение. Оно уместно только для локальной изолированной практики. Для курса используйте сценарии запуска (<a href="lab/juice-shop/start.ps1">Windows</a>, <a href="lab/juice-shop/start.sh">Linux</a>) и остановки (<a href="lab/juice-shop/stop.ps1">Windows</a>, <a href="lab/juice-shop/stop.sh">Linux</a>), а также <a href="lab/juice-shop/compose.yaml">файл Compose</a>. Образ закреплён по digest, порт открыт только на вашем компьютере, сеть внутренняя, ресурсы ограничены.</p></div>
       <div class="split">
         <article class="panel reveal"><p class="caption">Перед запуском</p><ol class="checklist"><li>Подтвердить, что цель локальна и её использование разрешено.</li><li>Проверить источник образа, версию, digest и лицензию.</li><li>Не монтировать Docker socket, секреты, домашний каталог и не использовать <code>--privileged</code>.</li><li>Запретить публикацию target-сервиса в Интернет и на все интерфейсы хоста.</li><li>Подготовить шаблон отчёта и критерий регрессионной проверки.</li></ol></article>
         <article class="panel reveal"><p class="caption">После занятия</p><ol class="checklist"><li>Остановить контейнер; временная среда должна быть удаляемой.</li><li>Сохранить доказательства, нужные для отчёта, и указать их происхождение.</li><li>Проверить, что в отчёте нет паролей, токенов, ключей и персональных данных.</li><li>Отметить, какие файлы являются исходными, автоматически обработанными и редакторскими.</li><li>Зафиксировать фактическую версию среды для повторяемости.</li></ol></article>
       </div>
-      <div class="code-card reveal" style="margin-top:1rem"><div class="code-card-inner"><div class="code-card-header"><span>PowerShell · из корня репозитория</span><button class="copy-button" type="button" data-copy="#local-command">Копировать</button></div><pre id="local-command"><code>&amp; .\appsec-lections\lab\juice-shop\start.ps1&#10;# Выполните только разрешённое локальное упражнение и сохраните синтетическое доказательство.&#10;&amp; .\appsec-lections\lab\juice-shop\stop.ps1&#10;# Обязательный результат: CLEANUP OK</code></pre></div></div>
+      <article class="panel launch reveal"><p class="caption">Запуск Juice Shop</p><h3>Шесть шагов от архива до остановки</h3>
+        <ol class="solo-steps">
+          <li>Скачайте <a href="downloads/day-01-canonical-safe-package.zip" download>пакет дня 1</a>, распакуйте его и откройте терминал в этой папке. Стенд нужен для работ ЛР_0–ЛР_9 обоих дней. Для ЛР_10 есть отдельный стенд SSRF, <a href="#day-02">ссылка ниже</a>.</li>
+          <li>Один раз загрузите образы, нужен интернет. Это Juice Shop v20.1.1 и Alpine 3.24.1.
+            <div class="code-card"><div class="code-card-inner"><div class="code-card-header"><span>Windows и Linux</span><button class="copy-button" type="button" data-copy="#pull-command">Копировать</button></div><pre id="pull-command"><code>docker pull bkimminich/juice-shop@sha256:cd58d79c5cb4d82f22fbaf616f9ff43bbd04ba630cd6b448a9ed99cf652fcebf&#10;docker pull alpine@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b</code></pre></div></div></li>
+          <li>Запустите стенд. В конце должно появиться <code>LAB READY</code> и адрес.
+            <div class="code-card"><div class="code-card-inner"><div class="code-card-header"><span>PowerShell · из папки распакованного архива</span><button class="copy-button" type="button" data-copy="#local-command">Копировать</button></div><pre id="local-command"><code>powershell -ExecutionPolicy Bypass -File .\lab\juice-shop\start.ps1</code></pre></div></div>
+            <div class="code-card"><div class="code-card-inner"><div class="code-card-header"><span>Linux · из той же папки</span><button class="copy-button" type="button" data-copy="#linux-command">Копировать</button></div><pre id="linux-command"><code>bash lab/juice-shop/start.sh</code></pre></div></div></li>
+          <li>Откройте <code>http://127.0.0.1:3000/</code>: должна загрузиться страница магазина.</li>
+          <li>Выполните <a href="labs.html">задание</a> и сохраните доказательства.</li>
+          <li>Остановите стенд. В конце должно появиться <code>CLEANUP OK</code>.
+            <div class="code-card"><div class="code-card-inner"><div class="code-card-header"><span>PowerShell</span><button class="copy-button" type="button" data-copy="#stop-command">Копировать</button></div><pre id="stop-command"><code>powershell -ExecutionPolicy Bypass -File .\lab\juice-shop\stop.ps1</code></pre></div></div>
+            <div class="code-card"><div class="code-card-inner"><div class="code-card-header"><span>Linux</span><button class="copy-button" type="button" data-copy="#linux-stop-command">Копировать</button></div><pre id="linux-stop-command"><code>bash lab/juice-shop/stop.sh</code></pre></div></div></li>
+        </ol>
+        <p><strong>Если не запускается.</strong> «No such image» – повторите шаг 2. Если образы загружены, а сообщение осталось или появилось «Local image identity mismatch», включите в Docker Desktop, раздел Settings, General, пункт <a href="https://docs.docker.com/desktop/features/containerd/" rel="noreferrer">«Use containerd for pulling and storing images»</a> и загрузите образы снова. Подробности – в <a href="lab/juice-shop/README.md">инструкции стенда</a>.</p>
+      </article>
       <figure class="figure reveal">
         <div class="figure-head"><h3>Контур практики: что внутри и что снаружи</h3><p class="figure-index">Схема 14</p></div>
         <div class="figure-scroll">
@@ -67,8 +97,8 @@
             <text x="50" y="106" class="dg-mono">127.0.0.1:3000</text>
             <rect x="296" y="48" width="232" height="66" rx="10" class="dg-box is-warn"/>
             <text x="312" y="72" class="dg-h">Уязвимое приложение</text>
-            <text x="312" y="91" class="dg-s">закреплённый тег или digest,</text>
-            <text x="312" y="106" class="dg-s">контейнер запущен с --rm</text>
+            <text x="312" y="91" class="dg-s">образ закреплён по digest,</text>
+            <text x="312" y="106" class="dg-s">удаляет сценарий остановки</text>
             <rect x="34" y="128" width="494" height="60" rx="10" class="dg-box is-quiet"/>
             <text x="50" y="151" class="dg-h">Порт опубликован только на локальный интерфейс</text>
             <text x="50" y="170" class="dg-s">не 3000:3000, а 127.0.0.1:3000:3000 — иначе цель видна всей аудитории и сети.</text>
@@ -81,7 +111,7 @@
             <text x="614" y="106" class="dg-s">ни при каком уровне задания</text>
             <rect x="598" y="128" width="268" height="60" rx="10" class="dg-box is-danger"/>
             <text x="614" y="151" class="dg-h">Сеть аудитории и вуза</text>
-            <text x="614" y="170" class="dg-s">тоже снаружи: это не «своя» инфраструктура</text>
+            <text x="614" y="170" class="dg-s">тоже снаружи, не своя сеть</text>
             <path d="M552 116 L576 116" class="dg-flow is-danger" marker-end="url(#f14b)"/>
             <text x="404" y="126" class="dg-fill-danger dg-mono">✕ нет</text>
             <path d="M16 236 L884 236" class="dg-rule"/>
@@ -92,26 +122,27 @@
         <figcaption><b>Что проговорить вслух до начала.</b> Правило простое и не смягчается уровнем задания: за пределами выданной локальной среды — ничего и никогда. Объявлять его нужно до практики, а не после.</figcaption>
       </figure>
 
-      <aside class="notice amber reveal"><strong>Почему не указан произвольный тег?</strong> Версия среды в унаследованном локальном наборе не была зафиксирована детерминированно, а задания Juice Shop меняются между релизами. Не используйте незафиксированный образ как «стабильный» учебный контракт. Сначала проверьте актуальный <a href="https://github.com/juice-shop/juice-shop/releases" rel="noreferrer">release</a>, протестируйте выбранную версию и запишите тег/digest в материалы группы.</aside>
+      <aside class="notice amber reveal"><strong>Какая версия?</strong> Стенд использует Juice Shop v20.1.1, образ закреплён по digest. <a href="https://github.com/juice-shop/juice-shop/releases" rel="noreferrer">Более новые выпуски</a> есть, но задания в них могут отличаться, поэтому стенд не обновляйте. В отчёте укажите v20.1.1.</aside>
     </div></section>
 
     <section class="section section-band" id="mapping" aria-labelledby="mapping-title"><div class="content">
       <div class="section-top reveal"><div><p class="caption">02 · Карта из 12 лабораторных</p><h2 id="mapping-title">Точная карта: A01–A09:2025, SSRF A10:2021 и нативная память.</h2></div><p>Курс идёт от карты активов (ЛР_0) через девять практик A01–A09:2025 и историческую практику SSRF A10:2021, затем завершается безопасностью памяти вне веб-модели (ЛР_11). A10:2025 — обработка исключительных ситуаций — разбирается как современная тема, но отдельной лабораторной в этом наборе не заявлена.</p></div>
       <div class="table-wrap reveal"><table><thead><tr><th>ЛР</th><th>Тема и карта OWASP/CWE</th><th>Что доказывает слушатель</th><th>Педагогический итог</th></tr></thead><tbody>
-        <tr><td>ЛР_0</td><td>Подготовительная — карта активов</td><td>Активы, точки входа, границы доверия, топ-5 критических активов</td><td>Уязвимость получает смысл только на карте активов и границ доверия.</td></tr>
-        <tr><td>ЛР_1</td><td>A01:2025 · CWE-639/862/284</td><td>Вертикальный и горизонтальный контроль доступа (BOLA/IDOR)</td><td>UI не заменяет серверную проверку владения объектом и полномочий.</td></tr>
-        <tr><td>ЛР_2</td><td>A02:2025 · CWE-16/434/209</td><td>Устаревший интерфейс, проверка файла по содержимому, обработка ошибок</td><td>Скрытый endpoint остаётся частью поверхности атаки, пока доступен.</td></tr>
-        <tr><td>ЛР_3</td><td>A03:2025 · CWE-1104/937</td><td>Уязвимая зависимость и артефакт разработки в публичной области</td><td>Нужны SBOM, SCA, фиксация версий и контроль provenance.</td></tr>
-        <tr><td>ЛР_4</td><td>A04:2025 · CWE-548/347/306</td><td>Утечка внутренних документов и приём токена без проверки подписи</td><td>Две разные первопричины: контроль доступа и криптографическая целостность.</td></tr>
-        <tr><td>ЛР_5</td><td>A05:2025 · CWE-89/79</td><td>SQL-инъекция и XSS как один принцип — смешение кода и данных</td><td>Защита — параметризация, контекстное кодирование и безопасные API.</td></tr>
-        <tr><td>ЛР_6</td><td>A06:2025 · CWE-20/840/1284</td><td>Бизнес-инвариант корзины (отрицательное количество)</td><td>Серверная доменная логика и ограничения БД важнее UI-валидации.</td></tr>
-        <tr><td>ЛР_7</td><td>A07:2025 · CWE-521/262/307</td><td>Слабые и дефолтные учётные данные, защита жизненного цикла учётки</td><td>Меры защищают процесс входа без превращения в массовый подбор.</td></tr>
-        <tr><td>ЛР_8</td><td>A08:2025 · CWE-502/400/776</td><td>Небезопасная десериализация: бомба памяти в изолированном стенде</td><td>Структурированный вход остаётся недоверенным; нужны лимиты и безопасный парсер.</td></tr>
-        <tr><td>ЛР_9</td><td>A09:2025 · CWE-778/532/200</td><td>Открытые метрики, секрет в клиентском коде, событие как контроль</td><td>Много логов без alerting и владельца реакции — это не мониторинг.</td></tr>
-        <tr><td>ЛР_10</td><td><strong>A10:2021 · CWE-918</strong></td><td>SSRF в трёхсервисном fixture: gateway, app и internal</td><td>Граница доверия + egress-изоляция; в 2025 SSRF не маркируется как A10.</td></tr>
-        <tr><td>ЛР_11</td><td>Память · CWE-787/120/78</td><td>Переполнение буфера → выполнение команды на учебном бинарнике</td><td>Первопричина — отсутствие проверки границ; hardening лишь компенсирует.</td></tr>
+        <tr><td><a href="labs.html#lr-0">ЛР_0</a></td><td>Подготовительная — карта активов</td><td>Активы, точки входа, границы доверия, топ-5 критических активов</td><td>Уязвимость получает смысл только на карте активов и границ доверия.</td></tr>
+        <tr><td><a href="labs.html#lr-1">ЛР_1</a></td><td>A01:2025 · CWE-639/862/284</td><td>Вертикальный и горизонтальный контроль доступа (BOLA/IDOR)</td><td>UI не заменяет серверную проверку владения объектом и полномочий.</td></tr>
+        <tr><td><a href="labs.html#lr-2">ЛР_2</a></td><td>A02:2025 · CWE-16/434/209</td><td>Устаревший интерфейс, проверка файла по содержимому, обработка ошибок</td><td>Скрытый endpoint остаётся частью поверхности атаки, пока доступен.</td></tr>
+        <tr><td><a href="labs.html#lr-3">ЛР_3</a></td><td>A03:2025 · CWE-1104/937</td><td>Уязвимая зависимость и артефакт разработки в публичной области</td><td>Нужны SBOM, SCA, фиксация версий и контроль provenance.</td></tr>
+        <tr><td><a href="labs.html#lr-4">ЛР_4</a></td><td>A04:2025 · CWE-548/347/306</td><td>Утечка внутренних документов и приём токена без проверки подписи</td><td>Две разные первопричины: контроль доступа и криптографическая целостность.</td></tr>
+        <tr><td><a href="labs.html#lr-5">ЛР_5</a></td><td>A05:2025 · CWE-89/79</td><td>SQL-инъекция и XSS как один принцип — смешение кода и данных</td><td>Защита — параметризация, контекстное кодирование и безопасные API.</td></tr>
+        <tr><td><a href="labs.html#lr-6">ЛР_6</a></td><td>A06:2025 · CWE-20/840/1284</td><td>Бизнес-инвариант корзины (отрицательное количество)</td><td>Серверная доменная логика и ограничения БД важнее UI-валидации.</td></tr>
+        <tr><td><a href="labs.html#lr-7">ЛР_7</a></td><td>A07:2025 · CWE-521/262/307</td><td>Слабые и дефолтные учётные данные, защита жизненного цикла учётки</td><td>Меры защищают процесс входа без превращения в массовый подбор.</td></tr>
+        <tr><td><a href="labs.html#lr-8">ЛР_8</a></td><td>A08:2025 · CWE-502/400/776</td><td>Небезопасная десериализация: бомба памяти в изолированном стенде</td><td>Структурированный вход остаётся недоверенным; нужны лимиты и безопасный парсер.</td></tr>
+        <tr><td><a href="labs.html#lr-9">ЛР_9</a></td><td>A09:2025 · CWE-778/532/200</td><td>Открытые метрики, секрет в клиентском коде, событие как контроль</td><td>Много логов без alerting и владельца реакции — это не мониторинг.</td></tr>
+        <tr><td><a href="labs.html#lr-10">ЛР_10</a></td><td><strong>A10:2021 · CWE-918</strong></td><td>SSRF на учебном стенде из трёх контейнеров: gateway, app и internal</td><td>Граница доверия + egress-изоляция. В редакции 2025 года SSRF (CWE-918) входит в A01 – нарушение контроля доступа.</td></tr>
+        <tr><td><a href="labs.html#lr-11">ЛР_11</a></td><td>Память · CWE-787/120/78</td><td>Переполнение буфера → выполнение команды на учебном бинарнике</td><td>Первопричина — отсутствие проверки границ; hardening лишь компенсирует.</td></tr>
       </tbody></table></div>
-      <p class="button-row reveal"><a class="button primary" href="materials/практикум-день-2-набор-заданий.md" download>Скачать все 12 заданий (Markdown) ↓</a><a class="button" href="day-02.html#practice">Карта на странице дня 2 →</a></p>
+      <p class="table-note reveal">Категория показывает главную тему работы. Отдельные CWE в OWASP Top 10:2025 отнесены к другим категориям: CWE-200 и CWE-548 – к <a href="https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/" rel="noreferrer">A01</a>, CWE-776 – к <a href="https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/" rel="noreferrer">A02</a>, CWE-20 – к <a href="https://owasp.org/Top10/2025/A05_2025-Injection/" rel="noreferrer">A05</a>, CWE-434 – к <a href="https://owasp.org/Top10/2025/A06_2025-Insecure_Design/" rel="noreferrer">A06</a>, CWE-306 – к <a href="https://owasp.org/Top10/2025/A07_2025-Authentication_Failures/" rel="noreferrer">A07</a>, CWE-209 – к <a href="https://owasp.org/Top10/2025/A10_2025-Mishandling_of_Exceptional_Conditions/" rel="noreferrer">A10</a>.</p>
+      <p class="button-row reveal"><a class="button primary" href="labs.html">Открыть 12 заданий →</a><a class="button" href="materials/практикум-день-2-набор-заданий.md" download>Скачать Markdown ↓</a><a class="button" href="day-02.html#practice">Карта на странице дня 2 →</a></p>
     </div></section>
 
     <section class="section" aria-labelledby="protect-title"><div class="content">
@@ -120,7 +151,7 @@
         <article class="panel reveal"><span class="tag">Access control</span><h3>Проверяйте объект, а не только роль</h3><p>Авторизация на сервере связывает пользователя, действие, объект и контекст. Нужен отрицательный тест: субъект A не читает и не изменяет объект субъекта B.</p></article>
         <article class="panel reveal"><span class="tag">JWT / Crypto</span><h3>Явная политика проверки токенов</h3><p>Allow-list алгоритмов, проверка подписи, ключа, <code>iss</code>, <code>aud</code>, <code>exp</code> и <code>nbf</code>, отрицательные тесты. Смена JWT-библиотеки сама по себе не исправляет систему.</p></article>
         <article class="panel reveal"><span class="tag">XSS / Injection</span><h3>Разделяйте код, данные и контекст</h3><p>Параметризуйте запросы, используйте безопасный шаблон/DOM API и контекстное экранирование. Кража cookie не предполагается автоматически: она зависит от <code>HttpOnly</code>, <code>SameSite</code> и модели хранения токенов.</p></article>
-        <article class="panel reveal"><span class="tag">SSRF / Network</span><h3>Не публикуйте внутреннюю цель</h3><p>Для учебной SSRF-топологии внешний контейнер при необходимости привязывают только к <code>127.0.0.1:8080:8080</code>; внутренний сервис остаётся в приватной Docker-сети без опубликованного порта. В production нужны allow-list адресатов, DNS/IP-проверки и egress-политики.</p></article>
+        <article class="panel reveal"><span class="tag">SSRF / Network</span><h3>Не публикуйте внутреннюю цель</h3><p>Для учебной SSRF-топологии внешний контейнер при необходимости привязывают только к адресу <code>127.0.0.1</code>, например <code>127.0.0.1:8080:8080</code>; внутренний сервис остаётся в приватной Docker-сети без опубликованного порта. В production нужны allow-list адресатов, DNS/IP-проверки и egress-политики.</p></article>
         <article class="panel reveal"><span class="tag">C / Memory safety</span><h3>Устраните первопричину до hardening</h3><p>Для C/C++ приоритетны границы буфера, безопасные API, отказ от shell для недоверенных данных и проверка длины. Далее: <code>-fstack-protector-strong</code>, <code>-D_FORTIFY_SOURCE=3</code>, PIE/RELRO/NX, sanitizers и fuzzing.</p></article>
         <article class="panel reveal"><span class="tag">Supply chain</span><h3>Сохраняйте происхождение среды</h3><p>Образ, пакет, scanner и результат привязываются к версии, digest, лицензии и дате проверки. «Последний» tag не доказывает воспроизводимость.</p></article>
       </div>
@@ -177,36 +208,36 @@
 
       <div class="split report-split">
         <article class="panel reveal"><p class="caption">Структура, которую можно оценить</p><ol class="checklist"><li><span class="checklist-copy"><strong>Среда:</strong> локальная цель, дата, версия и границы разрешения.</span></li><li><span class="checklist-copy"><strong>Что сделано:</strong> нейтральное описание проверенного сценария.</span></li><li><span class="checklist-copy"><strong>Доказательства:</strong> обезличенное наблюдение, запрос/ответ или флаг без ключа.</span></li><li><span class="checklist-copy"><strong>Ключевая причина:</strong> техническое и архитектурное объяснение.</span></li><li><span class="checklist-copy"><strong>Исправление:</strong> серверная мера, защита в глубину и регрессионный тест.</span></li></ol></article>
-        <article class="panel reveal"><p class="caption">Критерии обратной связи</p><h3>Оценивайте не эффект, а понимание причины</h3><p>Полезная шкала: результат и полнота обязательных шагов; объяснение первопричины; конкретность профилактики; качество и безопасность оформления. Так слушатель переносит вывод в SSDLC, а не повторяет сценарий вслепую.</p><p><a href="materials/шаблон-отчёта-лабораторной-работы.md" download>Скачать авторский шаблон отчёта →</a></p></article>
+        <article class="panel reveal"><p class="caption">Критерии обратной связи</p><h3>Оценивайте не эффект, а понимание причины</h3><p>Оценивайте себя по <a href="labs.html#rules">рубрике на 10 баллов</a> из набора заданий: найденный флаг сам по себе баллов не даёт. Так слушатель переносит вывод в SSDLC, а не повторяет сценарий вслепую.</p><p><a href="materials/шаблон-отчёта-лабораторной-работы.md" download>Скачать авторский шаблон отчёта →</a></p></article>
       </div>
     </div></section>
 
     <section class="section section-band" id="day-02" aria-labelledby="day-two-practice-title"><div class="content">
-      <div class="section-top reveal"><div><p class="caption">05 · Приоритеты и готовые стенды</p><h2 id="day-two-practice-title">От официального лабника — к безопасному, воспроизводимому курсу.</h2></div><p>Двенадцать работ переработаны как проверяемые задания с локальной средой, артефактом, первопричиной и regression check. Ниже — приоритет прохождения и что уже готово как отдельный стенд.</p></div>
+      <div class="section-top reveal"><div><p class="caption">05 · Приоритеты и готовые стенды</p><h2 id="day-two-practice-title">От сборника лабораторных работ — к безопасному, воспроизводимому курсу.</h2></div><p>Двенадцать работ переработаны как проверяемые задания с локальной средой, артефактом, первопричиной и regression check. Ниже — приоритет прохождения и что уже готово как отдельный стенд.</p></div>
       <div class="table-wrap reveal"><table><thead><tr><th>Приоритет</th><th>Работы</th><th>Готовый артефакт</th></tr></thead><tbody>
-        <tr><td><strong>P0 · сначала</strong></td><td>ЛР_0 карта активов, ЛР_1 контроль доступа, ЛР_4 утечка+JWT, ЛР_5 SQLi+XSS, ЛР_8 десериализация, ЛР_10 SSRF, ЛР_11 память</td><td>SSRF — трёхсервисный fixture (ниже); ЛР_11 — исходники уязвимой и исправленной версий у преподавателя</td></tr>
-        <tr><td>P1 · затем</td><td>ЛР_2 устаревший интерфейс, ЛР_3 цепочка поставок, ЛР_6 инвариант корзины, ЛР_7 дефолтные креды, ЛР_9 метрики и логирование</td><td>Локальный Juice Shop с закреплённым тегом или digest</td></tr>
-        <tr><td>P2 · в подготовке</td><td>Активный SVG и безопасный upload pipeline</td><td>Заготовка контейнеризованной галереи; проводится только после отдельного fixture</td></tr>
+        <tr><td><strong>P0 · сначала</strong></td><td>ЛР_0 карта активов, ЛР_1 контроль доступа, ЛР_4 утечка+JWT, ЛР_5 SQLi+XSS, ЛР_8 десериализация, ЛР_10 SSRF, ЛР_11 память</td><td>SSRF — учебный стенд из трёх контейнеров (ниже); ЛР_11 – исходники уязвимой и исправленной версий в том же архиве, папка <code>lr-memory</code></td></tr>
+        <tr><td>P1 · затем</td><td>ЛР_2 устаревший интерфейс, ЛР_3 цепочка поставок, ЛР_6 инвариант корзины, ЛР_7 дефолтные креды, ЛР_9 метрики и логирование</td><td>Локальный Juice Shop v20.1.1, образ закреплён по digest</td></tr>
+        <tr><td>P2 · в подготовке</td><td>Активный SVG и безопасный upload pipeline</td><td>Заготовка контейнеризованной галереи; проводится только после отдельного учебного стенда</td></tr>
       </tbody></table></div>
-      <div class="split"><article class="panel reveal"><span class="tag good">Опубликованный стенд</span><h3>SSRF: трёхсервисная среда</h3><p>Самодостаточный fixture <code>lr-ssrf</code>: gateway на <code>127.0.0.1</code>, уязвимое <code>app</code> и синтетический <code>internal</code> в закрытой Docker‑сети <code>internal: true</code>. Опасный запрос создаёт сервер, а не браузер; внешних адресов нет.</p></article><article class="panel reveal"><span class="tag amber">Ещё в подготовке</span><h3>Активный SVG и upload</h3><p>Проводится только после отдельного контролируемого fixture без версионной привязки и внешнего домена. До этого — как теоретический разбор мер защиты безопасного upload pipeline.</p></article></div>
-      <p class="button-row reveal"><a class="button primary" href="materials/практикум-день-2-набор-заданий.md" download>Скачать все 12 заданий ↓</a><a class="button" href="downloads/day-02-laboratory-materials.zip" download>Скачать SSRF‑стенд ↓</a><a class="button" href="day-02.html#practice">Карта на странице дня 2 →</a></p>
+      <div class="split"><article class="panel reveal"><span class="tag good">Опубликованный стенд</span><h3>SSRF: трёхсервисная среда</h3><p>Самодостаточный учебный стенд <code>lr-ssrf</code>: gateway на <code>127.0.0.1</code>, уязвимое <code>app</code> и синтетический <code>internal</code> в закрытой Docker‑сети <code>internal: true</code>. Опасный запрос создаёт сервер, а не браузер; внешних адресов нет.</p></article><article class="panel reveal"><span class="tag amber">Ещё в подготовке</span><h3>Активный SVG и upload</h3><p>Проводится только после отдельного контролируемого учебного стенда без версионной привязки и внешнего домена. До этого — как теоретический разбор мер защиты безопасного upload pipeline.</p></article></div>
+      <p class="button-row reveal"><a class="button primary" href="labs.html">Открыть 12 заданий →</a><a class="button" href="materials/практикум-день-2-набор-заданий.md" download>Скачать Markdown ↓</a><a class="button" href="downloads/day-02-laboratory-materials.zip" download>Стенд SSRF и ЛР_11 (ZIP) ↓</a><a class="button" href="day-02.html#practice">Карта на странице дня 2 →</a></p>
     </div></section>
     <section class="section" id="downloads" aria-labelledby="downloads-title"><div class="content">
       <div class="section-top reveal"><div><p class="caption">Скачать</p><h2 id="downloads-title">Пакет для занятия: 12 заданий, методика, отчёт, чек-лист и контроль версий.</h2></div><p>Пакет сочетает авторские методички обоих дней с открытым архивом: полным набором из 12 лабораторных, методическими конспектами, программой и каталогом происхождения файлов.</p></div>
       <div class="download-grid">
-        <article class="download reveal"><span class="file-type">MD · 12 ЛР</span><h3>Полный набор заданий</h3><p>Двенадцать работ ЛР_0–ЛР_11: подготовка, A01–A09:2025, историческая SSRF A10:2021 и нативная память, с рубрикой на 10 баллов.</p><a class="button" href="materials/практикум-день-2-набор-заданий.md" download>Скачать Markdown ↓</a></article>
+        <article class="download reveal"><span class="file-type">MD · 12 ЛР</span><h3>Полный набор заданий</h3><p>Двенадцать работ ЛР_0–ЛР_11: подготовка, A01–A09:2025, историческая SSRF A10:2021 и нативная память, с рубрикой на 10 баллов.</p><a class="button" href="labs.html">Открыть 12 заданий →</a> <a class="text-link" href="materials/практикум-день-2-набор-заданий.md" download>Скачать Markdown ↓</a></article>
         <article class="download reveal"><span class="file-type">MD · КОНСПЕКТ</span><h3>Методический конспект дня 2</h3><p>A07–A10, non-web AppSec, SSDLC и ИИ с контрольными вопросами и источниками.</p><a class="button" href="materials/день-2-методический-конспект.md" download>Скачать конспект ↓</a></article>
         <article class="download reveal"><span class="file-type">MD · ПРАКТИКА</span><h3>Методичка практикума</h3><p>Контракт локальной среды, порядок доказательств, публикационный фильтр и рефлексия.</p><a class="button" href="materials/практикум-безопасность-приложений-методичка.md" download>Скачать Markdown ↓</a></article>
         <article class="download reveal"><span class="file-type">MD · ОТЧЁТ</span><h3>Шаблон лабораторной работы</h3><p>Структура отчёта без лишнего воспроизведения эксплуатационных деталей.</p><a class="button" href="materials/шаблон-отчёта-лабораторной-работы.md" download>Скачать Markdown ↓</a></article>
         <article class="download reveal"><span class="file-type">MD · CHECK</span><h3>Чек-лист слушателя</h3><p>Разрешение, изоляция, версия среды, доказательства и очистка после практики.</p><a class="button" href="materials/чек-лист-слушателя.md" download>Скачать Markdown ↓</a></article>
-        <article class="download reveal"><span class="file-type">MD · SOURCES</span><h3>Источники и версии</h3><p>Официальные ссылки для OWASP, Juice Shop, Kaspersky Academy и контроля версии образа.</p><a class="button" href="materials/источники-и-версии.md" download>Скачать Markdown ↓</a></article>
-        <article class="download reveal"><span class="file-type">MD · ARCHIVE</span><h3>Каталог материалов дня 1</h3><p>Состав слайдов, Markdown-стенограммы, протокола, программы, учебного пакета и результатов ЛР.</p><a class="button" href="materials/каталог-материалов-дня-1.md" download>Скачать каталог ↓</a></article>
-        <article class="download reveal"><span class="file-type">DAY 1 · КАНОНИЧЕСКИЙ СТЕНД</span><h3>Безопасный запуск Juice Shop</h3><p>Закреплённый digest, loopback-only порт, внутренняя сеть без egress, ограничения ресурсов и проверяемая очистка.</p><a class="button" href="lab/juice-shop/README.md" download>Открыть инструкцию →</a></article>
+        <article class="download reveal"><span class="file-type">MD · SOURCES</span><h3>Источники и версии</h3><p>Официальные ссылки: OWASP, Juice Shop, Kaspersky Academy.</p><a class="button" href="materials/источники-и-версии.md" download>Скачать Markdown ↓</a></article>
+        <article class="download reveal"><span class="file-type">MD · ARCHIVE</span><h3>Каталог материалов дня 1</h3><p>Что есть по первому дню: слайды, стенограмма, протокол, методички и стенд.</p><a class="button" href="materials/каталог-материалов-дня-1.md" download>Скачать каталог ↓</a></article>
+        <article class="download reveal"><span class="file-type">MD · СТЕНД</span><h3>Безопасный запуск Juice Shop</h3><p>Загрузка образов, запуск и остановка в Windows и Linux, что проверить перед работой.</p><a class="button" href="lab/juice-shop/README.md" download>Открыть инструкцию →</a></article>
       </div>
     </div></section>
   </main>
   <footer class="site-footer"><div class="footer-inner"><div><p class="footer-title">appsec / lectures</p><p>Образовательный архив Виталия Александровича Пикова для преподавателей и слушателей по безопасной разработке.</p></div><div><p class="footer-title">Разделы</p><ul><li><a href="index.html">Программа на два дня</a></li><li><a href="day-01.html">День 1</a></li><li><a href="day-02.html">День 2</a></li><li><a href="rights.html">Открытый архив</a></li></ul></div><div><p class="footer-title">Условие использования</p><p>Лабораторные действия допустимы только в локальной разрешённой среде. Не используйте материал против чужих систем.</p></div></div><div class="footer-bottom">© <span data-year>2026</span> Виталий Александрович Пиков · <a href="https://pikov.expert/">pikov.expert</a> · <a href="rights.html">архив и атрибуция</a></div></footer>
   <noscript><div class="notice danger" style="margin:1rem">Для интерактивной навигации сайта нужен JavaScript; все учебные материалы и ссылки остаются доступны.</div></noscript>
-  <script src="assets/site.js?v=20260811-theme" defer></script>
+  <script src="assets/site.js?v=20261226" defer></script>
 </body>
 </html>

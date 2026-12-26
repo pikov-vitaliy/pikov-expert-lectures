@@ -109,6 +109,6 @@ test('SAST cost chart reproduces the NIST example-only 1-5-10-15-30 defect scale
 
 test('SAST labels the defect-density ranges as a historical illustration, not a universal law', () => {
   assert.match(content.sast, /историческ/i);
-  assert.match(content.sast, /не (?:являются|является) (?:современным )?(?:универсальным )?бенчмарк/i);
-  assert.match(content.sast, /SAST finding[^<]*(?:не равен|≠)[^<]*(?:defect|дефект)/i);
+  assert.match(content.sast, /Диапазоны ниже[^]{0,200}Это не норма для современных проектов\./);
+  assert.match(content.sast, /Предупреждение анализатора, дефект и уязвимость – разные вещи/);
 });

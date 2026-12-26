@@ -1,11 +1,5 @@
 /*
- * Публичная HTML-декa первого дня.
- *
- * Это самостоятельная редакторская реконструкция для сайта: исходные
- * фотографии используются только при подготовке текста и здесь намеренно
- * не упоминаются, не загружаются и не выдаются как часть интерфейса.
- * Поле `source` сохраняет редакторскую трассируемость к разделам вычищенной
- * стенограммы первого дня; оно выводится в нижней строке каждого слайда.
+ * Веб-колода первого дня.
  *
  * Интеграция: добавьте на страницу <div id="reconstructed-slides"></div>
  * и подключите этот файл с defer. Никаких внешних зависимостей нет.
@@ -503,7 +497,7 @@
           {
             id: 'llm-risks',
             title: 'OWASP Top 10 for LLM Applications 2025',
-            lead: 'Фиксируйте редакцию таксономии и не смешивайте её с отдельным списком Agentic Applications 2026.',
+            lead: 'Фиксируйте редакцию таксономии и не смешивайте её с отдельным списком Agentic Applications 2026. С августа 2026 года действует новая редакция с другим порядком, список – на странице дня 1.',
             cards: [
               ['LLM01:2025–LLM03:2025', 'Prompt Injection; Sensitive Information Disclosure; Supply Chain.'],
               ['LLM04:2025–LLM07:2025', 'Data and Model Poisoning; Improper Output Handling; Excessive Agency; System Prompt Leakage.'],
@@ -838,7 +832,7 @@
       @media (max-width: 820px) { .rs-canvas { min-height: 610px; aspect-ratio: auto; } .rs-card-grid, .rs-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rs-canvas::after { width: 125px; } }
       @media (max-width: 820px) { .rs-notes { grid-template-columns: 1fr; } }
       @media (max-width: 560px) { .rs-topline { align-items: stretch; } .rs-blocks, .rs-controls { width: 100%; } .rs-block-button, .rs-control { flex: 1 1 auto; } .rs-canvas { min-height: 660px; padding: 1.15rem; border-radius: 13px; } .rs-card-grid, .rs-steps { grid-template-columns: 1fr; } .rs-foot { display: grid; gap: .55rem; } .rs-source { white-space: normal; } .rs-title { font-size: clamp(1.65rem, 10vw, 2.45rem); } }
-      @media print { .rs-topline, .rs-progress, .rs-slide-select { display: none !important; } .rs-deck { display: block; } .rs-canvas { min-height: auto; aspect-ratio: 16 / 9; box-shadow: none; break-inside: avoid; } }
+      @media print { .rs-topline, .rs-progress, .rs-slide-select { display: none !important; } .rs-deck { display: block; } .rs-canvas { min-height: auto; aspect-ratio: auto; box-shadow: none; break-inside: avoid; } }
     `;
     document.head.append(style);
   };
@@ -925,7 +919,7 @@
         content.append(steps);
       }
       const foot = make('footer', 'rs-foot');
-      foot.append(make('p', 'rs-takeaway', `Главная мысль: ${slide.takeaway}`), make('p', 'rs-source', `Основание: вычищенная стенограмма, ${slide.source}`));
+      foot.append(make('p', 'rs-takeaway', `Главная мысль: ${slide.takeaway}`));
       canvas.replaceChildren(head, content, foot);
 
       const note = slideNotes[slide.id];
@@ -943,6 +937,12 @@
       notes.replaceChildren(...noteCards);
 
       if (shouldFocus) canvas.focus({ preventScroll: true });
+      try {
+        history.replaceState(null, '', '#s' + (activeIndex + 1));
+        localStorage.setItem('appsec-slide-' + location.pathname, String(activeIndex));
+      } catch {
+        // причина: браузер может запретить хранилище; слайды листаются как обычно, только место не запоминается.
+      }
     };
 
     for (const block of deck.blocks) {
@@ -962,7 +962,13 @@
       if (event.key === 'End') { event.preventDefault(); show(flatSlides.length - 1, true); }
     });
 
-    show(0, false);
+    let saved = 0;
+    try { saved = Number(localStorage.getItem('appsec-slide-' + location.pathname)); } catch { saved = 0; }
+    // Испорченная запись (дробное число, текст, номер вне колоды) открывает первый слайд.
+    if (!Number.isSafeInteger(saved) || saved >= flatSlides.length) saved = 0;
+    const fromHash = /^#s(\d+)$/.exec(location.hash);
+    if (fromHash) saved = Number(fromHash[1]) - 1;
+    show(Math.min(Math.max(saved, 0), flatSlides.length - 1), false);
   };
 
   window.AppSecDay01ReconstructedSlides = Object.freeze({

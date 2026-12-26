@@ -11,7 +11,8 @@ const live = process.argv.includes('--live');
 const output = process.env.DAST_QA_OUTPUT || path.join(root,'_PROJECT','.browser-qa-dast-2026-10-10',live?'live':'local');
 await fs.mkdir(output,{recursive:true});
 const require = createRequire(import.meta.url);
-const {chromium} = require(path.join(root,'_PROJECT/.browser-node/node_modules/playwright'));
+// PLAYWRIGHT_DIR – если пакет установлен не в этой рабочей копии.
+const {chromium} = require(process.env.PLAYWRIGHT_DIR || path.join(root,'_PROJECT/.browser-node/node_modules/playwright'));
 const browser = await chromium.launch({headless:true});
 const context = await browser.newContext({acceptDownloads:true});
 const checks = [];
@@ -102,13 +103,38 @@ try {
   await page.locator('#board-branch-btn').click();check('unreproduced finding branch',await page.locator('#board-branch-text').isVisible());
   await page.locator('#board-reset').click();
   check('defect cycle reset',await page.locator('#board-prev').isDisabled());
-  await page.locator('#t83').click();check('technology detail dialog',await page.locator('.imap-dialog').isVisible());await page.keyboard.press('Escape');check('dialog closes with Escape',await page.locator('.imap-dialog').count()===0);
+  // Окно убирается по событию close, оно приходит отдельной задачей.
+  const dialogGone=()=>page.locator('.imap-dialog').waitFor({state:'detached',timeout:2000}).then(()=>true,()=>false);
+  await page.locator('#t83').focus();await page.keyboard.press('Enter');
+  check('technology detail dialog',await page.locator('.imap-dialog').isVisible());
+  check('dialog has an accessible name',await page.getByRole('dialog',{name:/8\.3/}).count()===1);
+  for(const key of ['Tab','Tab','Tab','Shift+Tab','Shift+Tab','Shift+Tab']) {
+    await page.keyboard.press(key);
+    // body – фокус ушёл в интерфейс браузера, а не на страницу под окном.
+    check(`dialog keeps focus after ${key}`,await page.evaluate(()=>document.activeElement===document.body||document.querySelector('.imap-dialog').contains(document.activeElement)));
+  }
+  await page.keyboard.press('Escape');check('dialog closes with Escape',await dialogGone());
+  check('focus returns to the map node',await page.evaluate(()=>document.activeElement?.id==='t83'));
+  await page.locator('#t83').click();await page.locator('.imap-dialog').click({position:{x:5,y:5}});check('dialog closes by a click outside',await dialogGone());
+  await page.locator('#t83').click();await page.locator('.imap-dialog button').click();check('dialog closes with the button',await dialogGone());
+  // Адрес меняется скриптом: page.goto с таким фрагментом зависит от разбора адреса самим Playwright.
+  const errorsBefore=errors.length;await page.evaluate(()=>{location.hash='#%';});await page.waitForTimeout(200);
+  check('damaged fragment reached the page',await page.evaluate(()=>location.hash)==='#%');
+  await page.reload({waitUntil:'networkidle'});check('damaged fragment is ignored',errors.length===errorsBefore);
+  check('page works after a damaged fragment',await page.locator('#board-announce').textContent()!=='');
+  // Рисунки приходят с задержкой, как по сети: раздел не должен съезжать, пока они грузятся.
+  await context.route('**/assets/*',async route=>{await new Promise(done=>setTimeout(done,400));await route.continue();});
   for(const name of ['aflpp_fuzzing_windows10_student','libfuzzer_main_cpp_student','fuzzing_bug_fix_demo']) {
     await page.goto(dastBase+'/practice/'+name+'.html',{waitUntil:'networkidle'});
     for(const width of [1440,390,320]) {await page.setViewportSize({width,height:900});check(`${name} ${width} reflow`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
     const downloadPromise=page.waitForEvent('download');await page.getByRole('link',{name:'PDF',exact:true}).click();const download=await downloadPromise;const saved=path.join(output,name+'.pdf');await download.saveAs(saved);check(`${name} PDF download bytes`,hash(await fs.readFile(saved))===hash(await fs.readFile(path.join(root,'dast/downloads',name+'.pdf'))));
-    await page.getByRole('link',{name:'Лекция DAST',exact:true}).click();check(`${name} return to lecture`,page.url().startsWith(dastBase+'/'));
+    await page.getByRole('link',{name:'Лекция о динамическом анализе',exact:true}).click();await page.waitForLoadState('networkidle');
+    // Прокрутка на странице плавная: ждём, пока раздел окажется в окне.
+    const back=new URL(page.url());
+    check(`${name} return to lecture`,back.origin===new URL(dastBase).origin&&['/','/index.html'].includes(back.pathname)&&back.hash==='#student-materials');
+    check(`${name} lands on student materials`,await page.waitForFunction(()=>{const r=document.getElementById('student-materials')?.getBoundingClientRect();return r&&r.height>0&&r.top>=-1&&r.top<innerHeight/2;},null,{timeout:10000}).then(()=>true,()=>false));
   }
+  await context.unroute('**/assets/*');
   for(const name of ['dynamic-analysis-national-standard-draft.pdf','my-first-python-project-v02.zip']) {
     await page.goto(dastBase+'/',{waitUntil:'networkidle'});
     const promise=page.waitForEvent('download');await page.locator(`a[href="downloads/${name}"]`).first().click();const dl=await promise;const saved=path.join(output,name);await dl.saveAs(saved);check(`${name} downloaded unchanged`,hash(await fs.readFile(saved))===hash(await fs.readFile(path.join(root,'dast/downloads',name))));

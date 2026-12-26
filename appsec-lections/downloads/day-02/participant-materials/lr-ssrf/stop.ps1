@@ -13,11 +13,15 @@ $ConfigValue = 'appsec-day2-ssrf-v1'
 
 function Invoke-Docker {
   param([Parameter(Mandatory = $true)][string[]]$Arguments)
+  # Docker writes progress to stderr; only the exit code below tells about a failure.
+  $ErrorActionPreference = 'Continue'
   $output = @(& docker @Arguments 2>&1)
   if ($LASTEXITCODE -ne 0) {
     throw "Docker command failed: docker $($Arguments -join ' ')`n$($output -join [Environment]::NewLine)"
   }
-  return @($output | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+  # Warnings on stderr are not part of the answer.
+  $answer = $output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }
+  return @($answer | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
 }
 
 function Assert-OwnedProjectObjects {
