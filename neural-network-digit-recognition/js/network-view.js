@@ -1,475 +1,387 @@
-import { DISPLAY_DIGITS, digitForClass, classForRow } from '/shared/classes.js';
+import { DISPLAY_DIGITS } from '/shared/classes.js';
+import { explainNeuron, tracePath } from './network-math.js';
+import { fixed } from './format.js';
+import { largest, paintAnswerRow, paintMap, paintShare, StageCanvas, styleLine } from './stage-canvas.js';
 
+const SIZES = [256, 16, 12, 10];
+const PERIOD = 3600;
+/** When the signal crosses each layer of links, as shares of the period. The rest is a pause. */
+const WAVES = { 1: [0, 0.26], 2: [0.29, 0.53], 3: [0.56, 0.8] };
+
+/**
+ * Where everything stands. The signal goes from left to right, and on a narrow screen from top to bottom.
+ * `rows` are the heights of the ten answers when they stand right next to the picture: then the lines
+ * run straight into them. Otherwise the picture has its own ten answers.
+ */
+export function placeNetwork({ width, height, unit: u, rows = null }) {
+  const W = width / u;
+  const H = height / u;
+  return !rows && W < 22 ? placeDown(W, H, u) : placeAcross(W, H, u, rows);
+}
+
+function node(u, { x, y, w, h, columns, cells, bar }) {
+  const rows = cells / columns;
+  return {
+    x: x * u, y: y * u, w: w * u, h: h * u, columns, cellWidth: w * u / columns, cellHeight: h * u / rows,
+    bar: { x: bar.x * u, y: bar.y * u, w: bar.w * u, h: bar.h * u },
+  };
+}
+
+function placeAcross(W, H, u, rows) {
+  const span = rows ? W : Math.min(W, 42);
+  const left = (W - span) / 2;
+  const input = span >= 28 ? 6.4 : span >= 22 ? 4.8 : 4;
+  const answers = rows ? 0 : 5;
+  const free = span - input - 5.9 - 1 - answers;
+  const body = H - 1;
+  const x1 = left + input + free * 0.28;
+  const x2 = x1 + 5.9 + free * 0.32;
+  const x3 = rows ? W : x2 + 1 + free * 0.4;
+  const pitch = body / 8;
+  const layer1 = Array.from({ length: 16 }, (_, index) => {
+    const x = x1 + Math.floor(index / 8) * 3.2;
+    const y = 1 + index % 8 * pitch + (pitch - 2.4) / 2;
+    return node(u, { x, y, w: 2.4, h: 2.4, columns: 16, cells: 256, bar: { x: x + 2.5, y, w: 0.2, h: 2.4 } });
+  });
+  const layer2 = Array.from({ length: 12 }, (_, index) => {
+    const y = 1 + index * body / 12 + (body / 12 - 1.44) / 2;
+    return node(u, { x: x2, y, w: 0.7, h: 1.44, columns: 2, cells: 16, bar: { x: x2 + 0.8, y, w: 0.2, h: 1.44 } });
+  });
+  const layer3 = Array.from({ length: 10 }, (_, digit) => {
+    const row = DISPLAY_DIGITS.indexOf(digit);
+    const y = rows ? rows[row] / u : 1 + (row + 0.5) * body / 10;
+    return { x: x3 * u, y: (y - 0.75) * u, w: answers * u, h: 1.5 * u };
+  });
+  const middle = (item) => item.y + item.h / 2;
+  for (const item of layer1) Object.assign(item, { in: [item.x, middle(item)], out: [item.bar.x + item.bar.w, middle(item)] });
+  for (const item of layer2) Object.assign(item, { in: [item.x, middle(item)], out: [item.bar.x + item.bar.w, middle(item)] });
+  for (const item of layer3) Object.assign(item, { in: [item.x, middle(item)] });
+  return {
+    flow: 'x', ownAnswers: !rows, nodes: [null, layer1, layer2, layer3],
+    input: { x: left * u, y: (1 + (body - input) / 2) * u, size: input * u, cell: input * u / 16 },
+    captions: [
+      { x: (left + input / 2) * u, y: (1 + (body - input) / 2 - 0.4) * u, align: 'center' },
+      { x: (x1 + 2.95) * u, y: 0.7 * u, align: 'center' },
+      { x: (x2 + 0.5) * u, y: 0.7 * u, align: 'center' },
+      { x: (x3 + 2.5) * u, y: 0.7 * u, align: 'center' },
+    ],
+  };
+}
+
+function placeDown(W, H, u) {
+  const input = 5;
+  const gap = (H - 1 - input - 5 - 1.1 - 1.7) / 3;
+  const y1 = 1 + input + gap;
+  const y2 = y1 + 5 + gap;
+  const y3 = y2 + 1.1 + gap;
+  const layer1 = Array.from({ length: 16 }, (_, index) => {
+    const x = index % 8 * W / 8 + (W / 8 - 2) / 2;
+    const y = y1 + Math.floor(index / 8) * 2.6;
+    return node(u, { x, y, w: 2, h: 2, columns: 16, cells: 256, bar: { x, y: y + 2.1, w: 2, h: 0.2 } });
+  });
+  const layer2 = Array.from({ length: 12 }, (_, index) => {
+    const x = index * W / 12 + (W / 12 - 1.2) / 2;
+    return node(u, { x, y: y2, w: 1.2, h: 0.7, columns: 8, cells: 16, bar: { x, y: y2 + 0.8, w: 1.2, h: 0.2 } });
+  });
+  const layer3 = Array.from({ length: 10 }, (_, digit) => {
+    const x = (DISPLAY_DIGITS.indexOf(digit) + 0.5) * W / 10;
+    return { x: (x - 0.75) * u, y: y3 * u, w: 1.5 * u, h: 1.7 * u };
+  });
+  const middle = (item) => item.x + item.w / 2;
+  for (const item of layer1) Object.assign(item, { in: [middle(item), item.y], out: [middle(item), item.bar.y + item.bar.h] });
+  for (const item of layer2) Object.assign(item, { in: [middle(item), item.y], out: [middle(item), item.bar.y + item.bar.h] });
+  for (const item of layer3) Object.assign(item, { in: [middle(item), item.y] });
+  return {
+    flow: 'y', ownAnswers: true, nodes: [null, layer1, layer2, layer3],
+    input: { x: (W - input) / 2 * u, y: u, size: input * u, cell: input * u / 16 },
+    captions: [
+      { x: W / 2 * u, y: 0.65 * u, align: 'center' },
+      { x: 0, y: (y1 - 0.45) * u, align: 'left' }, { x: 0, y: (y2 - 0.45) * u, align: 'left' }, { x: 0, y: (y3 - 0.45) * u, align: 'left' },
+    ],
+  };
+}
+
+/** A curve that leaves and enters along the flow of the signal. */
+function curve(flow, [x0, y0], [x1, y1]) {
+  const bend = flow === 'x' ? (x1 - x0) * 0.45 : (y1 - y0) * 0.45;
+  return flow === 'x' ? [x0, y0, x0 + bend, y0, x1 - bend, y1, x1, y1] : [x0, y0, x0, y0 + bend, x1, y1 - bend, x1, y1];
+}
+
+function pointOn(line, t) {
+  const s = 1 - t;
+  const [a, b, c, d] = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
+  return [a * line[0] + b * line[2] + c * line[4] + d * line[6], a * line[1] + b * line[3] + c * line[5] + d * line[7]];
+}
+
+/** The picture of the fully connected network: what every neuron adds up and what stands behind one of them. */
 export class NetworkView {
-  constructor(canvas, network, { tooltip, onSelection, onOutputChoice, animationToggle, caption } = {}) {
+  constructor({ canvas, loupe, text, getRows, onSelect, onState }) {
+    this.text = text;
     this.canvas = canvas;
-    this.context = canvas.getContext('2d');
-    this.network = network;
-    this.tooltip = tooltip;
-    this.onSelection = onSelection;
-    this.onOutputChoice = onOutputChoice;
-    this.animationToggle = animationToggle;
-    this.caption = caption;
-    this.selected = null;
-    this.target = null;
-    this.focused = true;
-    this.activeEdges = [];
-    this.cache = document.createElement('canvas');
-    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    this.phase = 0;
-    this.speed = 1;
-    this.paused = false;
-    this.animationRequested = false;
-    this.animationFrame = null;
-    this.lastFrame = null;
-    this.onScreen = true;
-    this.frame = (time) => {
-      this.animationFrame = null;
-      if (this.lastFrame !== null) this.phase += Math.max(0, time - this.lastFrame);
-      this.lastFrame = time;
-      this.draw(time);
-      this.syncAnimation();
-    };
-    this.outputButtons = DISPLAY_DIGITS.map((digit, row) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.id = `network-output-${digit}`;
-      button.className = 'network-output-button';
-      button.setAttribute('aria-label', `Выбрать правильную цифру ${digit}`);
-      button.addEventListener('click', () => this.onOutputChoice?.(classForRow(row)));
-      canvas.parentElement.append(button);
-      return button;
+    this.loupe = loupe;
+    this.getRows = getRows;
+    this.onSelect = onSelect;
+    this.network = null;
+    this.result = null;
+    this.selection = { layer: 3, index: 5 };
+    this.show = 'path';
+    this.values = 'addend';
+    this.web = null;
+    this.stage = new StageCanvas(canvas, {
+      onState, plate: (context) => this.paintPlate(context), moving: (context, moves) => moves && this.paintPulses(context),
     });
-    this.resizeObserver = new ResizeObserver(() => this.resize());
-    this.resizeObserver.observe(canvas.parentElement);
-    this.intersectionObserver = new IntersectionObserver(([entry]) => {
-      this.onScreen = entry.isIntersecting;
-      this.syncAnimation();
-    });
-    this.intersectionObserver.observe(canvas.parentElement);
-    this.reducedMotion.addEventListener('change', () => this.syncAnimation());
-    canvas.addEventListener('pointermove', (event) => this.pointerMove(event));
-    canvas.addEventListener('pointerleave', () => { tooltip.hidden = true; });
+    canvas.addEventListener('pointermove', (event) => this.hover(event));
+    canvas.addEventListener('pointerleave', () => this.hideLoupe());
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') this.hideLoupe(); });
     canvas.addEventListener('click', (event) => {
-      const hit = this.hitTest(this.localPoint(event));
-      if (hit) this.select(hit.layer, hit.index);
-    });
-    document.addEventListener('visibilitychange', () => this.syncAnimation());
-  }
-
-  resize() {
-    const width = this.canvas.parentElement.clientWidth;
-    const height = this.canvas.parentElement.clientHeight;
-    if (!width || !height) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    this.width = width;
-    this.height = height;
-    this.canvas.width = Math.round(width * ratio);
-    this.canvas.height = Math.round(height * ratio);
-    this.cache.width = this.canvas.width;
-    this.cache.height = this.canvas.height;
-    this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    this.cache.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0);
-    this.layout();
-    this.buildCache();
-    this.draw(performance.now());
-  }
-
-  layout() {
-    const { width, height } = this;
-    const positions = [];
-    const inputPositions = [];
-    const gridSize = Math.min(180, (height - 100) * 0.58, width * 0.24);
-    const gridLeft = Math.max(18, width * 0.035);
-    const gridTop = (height - gridSize) / 2;
-    const cell = gridSize / 16;
-    for (let index = 0; index < 256; index += 1) {
-      inputPositions.push({ x: gridLeft + (index % 16 + 0.5) * cell, y: gridTop + (Math.floor(index / 16) + 0.5) * cell });
-    }
-    positions.push(inputPositions);
-    const xPositions = [0, width * 0.43, width * 0.68, width * 0.89];
-    for (let layer = 1; layer < 4; layer += 1) {
-      const count = this.network.sizes[layer];
-      const layerPositions = [];
-      for (let index = 0; index < count; index += 1) {
-        const row = layer === 3 ? DISPLAY_DIGITS.indexOf(index) : index;
-        layerPositions.push({ x: xPositions[layer], y: 48 + (height - 96) * row / (count - 1) });
-      }
-      positions.push(layerPositions);
-    }
-    this.positions = positions;
-    this.grid = { left: gridLeft, top: gridTop, size: gridSize, cell };
-    this.nodeRadius = Math.max(9, Math.min(12, (height - 96) / 32));
-    positions[3].forEach((position, classId) => {
-      const button = this.outputButtons[DISPLAY_DIGITS.indexOf(classId)];
-      button.style.left = `${position.x}px`;
-      button.style.top = `${position.y}px`;
+      const hit = this.hit(this.stage.point(event));
+      if (hit?.layer) this.onSelect(hit);
     });
   }
 
-  palette() {
-    const styles = getComputedStyle(document.documentElement);
-    return {
-      positive: styles.getPropertyValue('--positive').trim(),
-      negative: styles.getPropertyValue('--negative').trim(),
-      signal: styles.getPropertyValue('--signal').trim(),
-      ink: styles.getPropertyValue('--canvas-ink').trim(),
-      muted: styles.getPropertyValue('--canvas-muted').trim(),
-      bg: styles.getPropertyValue('--canvas-bg').trim(),
-    };
+  update({ network, version, result, selection }) {
+    if (version !== this.version || network !== this.network) this.web = null;
+    Object.assign(this, { network, version, result, selection });
+    this.hideLoupe();
+    this.stage.redraw();
   }
 
-  buildCache() {
-    if (!this.positions) return;
-    const context = this.cache.getContext('2d');
-    context.clearRect(0, 0, this.width, this.height);
-    if (this.focused) return;
-    const colors = this.palette();
-    context.lineWidth = 0.45;
-    for (let layer = 0; layer < 3; layer += 1) {
-      const weights = this.network.layers[layer].weights;
-      const inputCount = this.network.sizes[layer];
-      for (let target = 0; target < this.network.sizes[layer + 1]; target += 1) {
-        const end = this.positions[layer + 1][target];
-        for (let source = 0; source < inputCount; source += 1) {
-          const start = this.positions[layer][source];
-          const weight = weights[target * inputCount + source];
-          context.globalAlpha = 0.045 + Math.min(0.035, Math.abs(weight) * 0.025);
-          context.strokeStyle = weight >= 0 ? colors.positive : colors.negative;
-          context.beginPath();
-          context.moveTo(start.x, start.y);
-          context.lineTo(end.x, end.y);
-          context.stroke();
-        }
-      }
+  setShow(show) { this.show = show; this.stage.redraw(); }
+  setValues(values) { this.values = values; this.stage.redraw(); }
+
+  /** Numbers for the map of a neuron: addends of the current picture or bare weights. */
+  mapOf(layer, index) {
+    const { links } = explainNeuron(this.network, this.result, { layer, index });
+    return links.map((link) => (this.values === 'weight' ? link.weight : link.addend));
+  }
+
+  paintPlate(context) {
+    if (!this.network) return;
+    const { width, height, unit, colors } = this.stage;
+    const place = placeNetwork({ width, height, unit, rows: this.getRows() });
+    this.place = place;
+    if (this.show === 'all') context.drawImage(this.paintWeb(place), 0, 0, width, height);
+    this.edges = this.result ? tracePath(this.network, this.result, this.selection) : [];
+    for (const edge of this.edges) {
+      edge.line = curve(place.flow, this.outOf(edge.layer - 1, edge.source), place.nodes[edge.layer][edge.target].in);
+      this.paintEdge(context, edge);
     }
+    this.paintInput(context, place);
+    const onPath = new Set(this.edges.flatMap(({ layer, source, target }) => [`${layer}:${target}`, `${layer - 1}:${source}`]));
+    for (const layer of [1, 2]) this.paintLayer(context, place.nodes[layer], layer, onPath);
+    if (place.ownAnswers) this.paintAnswers(context, place);
+    else if (this.result && this.selection.layer === 3) {
+      const [x, y] = place.nodes[3][this.selection.index].in;
+      context.fillStyle = colors.ink;
+      context.fillRect(x - 0.15 * unit, y - 0.4 * unit, 0.15 * unit, 0.8 * unit);
+    }
+    this.paintCaptions(context, place);
+  }
+
+  /** Where a line leaves a neuron or a pixel. */
+  outOf(layer, index) {
+    if (layer) return this.place.nodes[layer][index].out;
+    const { x, y, cell } = this.place.input;
+    return [x + (index % 16 + 0.5) * cell, y + (Math.floor(index / 16) + 0.5) * cell];
+  }
+
+  paintEdge(context, { line, addend, share }) {
+    styleLine(context, { addend, share, unit: this.stage.unit, colors: this.stage.colors });
+    context.beginPath();
+    context.moveTo(line[0], line[1]);
+    context.bezierCurveTo(...line.slice(2));
+    context.stroke();
+    context.setLineDash([]);
     context.globalAlpha = 1;
   }
 
-  setNetwork(network) {
-    this.network = network;
-    this.selected = null;
-    this.target = null;
-    this.stopAnimation();
-    if (this.width) {
-      this.layout();
-      this.buildCache();
-    }
-  }
-
-  refreshTheme() {
-    if (this.width) this.buildCache();
-    this.draw(performance.now());
-  }
-
-  setFocusMode(focused) {
-    this.focused = focused;
-    this.buildCache();
-    this.draw(performance.now());
-    this.updateAnimationUI();
-  }
-
-  updateAnimationUI() {
-    if (this.animationToggle) {
-      this.animationToggle.textContent = this.reducedMotion.matches ? 'Статично' : this.paused ? 'Продолжить' : 'Пауза';
-      this.animationToggle.disabled = !this.animationRequested || this.reducedMotion.matches;
-    }
-    if (!this.caption) return;
-    if (!this.animationRequested) {
-      this.caption.textContent = 'Выбранный расчёт показан статично. Полный граф доступен отдельной кнопкой.';
-      return;
-    }
-    const state = this.reducedMotion.matches ? 'Статичное выделение по настройке reduced-motion' : this.paused ? 'Пауза визуализации' : 'Повторная визуализация прямого прохода';
-    this.caption.textContent = `${state} · Выделены наиболее сильные вклады w×a; в расчёте участвуют все связи. Анимация не обучает сеть.`;
-  }
-
-  render(result, { animate = false } = {}) {
-    this.stopAnimation();
-    this.result = result;
-    this.computeActiveEdges();
-    this.outputButtons.forEach((button, row) => {
-      const classId = classForRow(row);
-      const digit = digitForClass(classId);
-      button.title = result ? `Цифра ${digit}: ${(result.probabilities[classId] * 100).toFixed(4)}%` : `Цифра ${digit}`;
-    });
-    this.animationRequested = animate;
-    this.draw(performance.now());
-    this.syncAnimation();
-  }
-
-  syncAnimation() {
-    if (this.animationFrame !== null) {
-      cancelAnimationFrame(this.animationFrame);
-      this.animationFrame = null;
-    }
-    const running = this.animationRequested && !this.paused && !this.reducedMotion.matches && !document.hidden && this.onScreen;
-    if (running) {
-      if (this.lastFrame === null) this.lastFrame = performance.now();
-      this.animationFrame = requestAnimationFrame(this.frame);
-    } else {
-      this.lastFrame = null;
-      this.draw(performance.now());
-    }
-    this.updateAnimationUI();
-  }
-
-  setPaused(paused) {
-    this.paused = paused;
-    this.syncAnimation();
-  }
-
-  setSpeed(speed) {
-    if (!Number.isFinite(speed) || speed < 0.1 || speed > 4) throw new RangeError('Speed must be between 0.1 and 4');
-    this.speed = speed;
-    this.draw(performance.now());
-  }
-
-  setMode(mode) {
-    this.outputButtons.forEach((button, row) => {
-      const digit = digitForClass(classForRow(row));
-      button.setAttribute('aria-label', mode === 'training' ? `Выбрать правильную цифру ${digit}` : `Исследовать нейрон цифры ${digit}`);
-    });
-  }
-
-  stopAnimation() {
-    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
-    this.animationFrame = null;
-    this.animationRequested = false;
-    this.paused = false;
-    this.phase = 0;
-    this.lastFrame = null;
-    this.updateAnimationUI();
-  }
-
-  setTarget(classId) {
-    this.target = classId;
-    this.outputButtons.forEach((button, row) => button.classList.toggle('target', classForRow(row) === classId));
-    this.draw(performance.now());
-  }
-
-  computeActiveEdges() {
-    this.activeEdges = [];
-    if (!this.result) return;
-    const edges = [];
-    for (let layer = 0; layer < 3; layer += 1) {
-      const weights = this.network.layers[layer].weights;
-      const input = this.result.activations[layer];
-      const inputCount = this.network.sizes[layer];
-      for (let target = 0; target < this.network.sizes[layer + 1]; target += 1) {
-        for (let source = 0; source < inputCount; source += 1) {
-          const weight = weights[target * inputCount + source];
-          const contribution = Math.abs(weight * input[source]);
-          if (contribution > 0) edges.push({ layer, source, target, weight, contribution });
-        }
-      }
-    }
-    edges.sort((a, b) => b.contribution - a.contribution || a.layer - b.layer || a.target - b.target || a.source - b.source);
-    this.activeEdges = edges.slice(0, 250);
-  }
-
-  visibleEdges() {
-    return this.focused && this.selected
-      ? this.activeEdges.filter((edge) => edge.layer === this.selected.layer - 1 && edge.target === this.selected.index)
-      : this.activeEdges;
-  }
-
-  draw(time) {
-    if (!this.width || !this.positions) return;
-    const context = this.context;
-    const colors = this.palette();
-    context.clearRect(0, 0, this.width, this.height);
-    context.fillStyle = colors.bg;
-    context.fillRect(0, 0, this.width, this.height);
-    context.drawImage(this.cache, 0, 0, this.width, this.height);
-    if (!this.result) return;
-    const maximum = this.activeEdges[0]?.contribution || 1;
-    const edges = this.visibleEdges();
-    for (const edge of edges) {
-      const start = this.positions[edge.layer][edge.source];
-      const end = this.positions[edge.layer + 1][edge.target];
-      const strength = edge.contribution / maximum;
-      const glow = this.animationRequested ? 0.92 + Math.sin(this.phase * this.speed / 1500 + edge.layer * 0.4) * 0.08 : 1;
-      context.globalAlpha = (0.14 + strength * 0.66) * glow;
-      context.strokeStyle = edge.weight >= 0 ? colors.positive : colors.negative;
-      context.lineWidth = 0.75 + strength * 1.65;
-      context.beginPath();
-      context.moveTo(start.x, start.y);
-      context.lineTo(end.x, end.y);
-      context.stroke();
-    }
-    context.globalAlpha = 1;
-    this.drawSelected(context, colors);
-    this.drawNodes(context, colors);
-    this.drawLabels(context, colors);
-    if (this.animationRequested && !this.reducedMotion.matches) this.drawPulse(context, time);
-  }
-
-  drawSelected(context, colors) {
-    if (!this.selected || this.selected.layer === 0) return;
-    const { layer, index } = this.selected;
-    const inputCount = this.network.sizes[layer - 1];
-    const weights = this.network.layers[layer - 1].weights;
-    const end = this.positions[layer][index];
-    for (let source = 0; source < inputCount; source += 1) {
-      const weight = weights[index * inputCount + source];
-      const activation = this.result.activations[layer - 1][source];
-      const strength = Math.min(1, Math.abs(weight * activation) * 4);
-      const start = this.positions[layer - 1][source];
-      context.globalAlpha = 0.3 + strength * 0.65;
-      context.strokeStyle = weight >= 0 ? colors.positive : colors.negative;
-      context.lineWidth = 1 + strength;
-      context.beginPath();
-      context.moveTo(start.x, start.y);
-      context.lineTo(end.x, end.y);
-      context.stroke();
-    }
-    context.globalAlpha = 1;
-  }
-
-  drawNodes(context, colors) {
-    const input = this.result.activations[0];
-    for (let index = 0; index < 256; index += 1) {
-      const point = this.positions[0][index];
-      const value = input[index];
-      const shade = Math.round(10 + value * 225);
-      context.fillStyle = `rgb(${Math.round(shade * 0.86)}, ${Math.round(shade * 0.93)}, ${shade})`;
-      const size = Math.max(2, this.grid.cell - 1.2);
-      context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
-    }
-    for (let layer = 1; layer < 4; layer += 1) {
-      const isOutput = layer === 3;
-      const radius = isOutput ? Math.max(17, this.nodeRadius + 5) : this.nodeRadius;
-      for (let index = 0; index < this.network.sizes[layer]; index += 1) {
-        const point = this.positions[layer][index];
-        const activation = this.result.activations[layer][index];
-        const selected = this.selected?.layer === layer && this.selected?.index === index;
-        const target = layer === 3 && this.target === index;
-        context.globalAlpha = 1;
-        if (target) {
-          context.strokeStyle = colors.negative;
-          context.lineWidth = 3;
-          context.beginPath();
-          context.arc(point.x, point.y, radius + 5, 0, Math.PI * 2);
-          context.stroke();
-        }
-        context.fillStyle = `rgba(93, 132, 220, ${0.13 + activation * 0.55})`;
-        context.strokeStyle = selected ? colors.ink : colors.signal;
-        context.lineWidth = selected ? 3 : 1.2;
+  /** All 4,408 links. They depend on the weights only, so they are painted once for each version of them. */
+  paintWeb(place) {
+    const { width, height, ratio, colors } = this.stage;
+    const key = [width, height, ratio, colors.plus, this.version].join();
+    if (this.web?.key === key) return this.web.canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const context = canvas.getContext('2d');
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.lineWidth = 0.6;
+    for (const layer of [1, 2, 3]) {
+      const { weights } = this.network.layers[layer - 1];
+      const scale = largest(weights) || 1;
+      weights.forEach((weight, position) => {
+        const [x0, y0] = this.outOf(layer - 1, position % SIZES[layer - 1]);
+        const [x1, y1] = place.nodes[layer][Math.floor(position / SIZES[layer - 1])].in;
+        context.globalAlpha = 0.02 + (layer === 1 ? 0.12 : 0.4) * Math.abs(weight) / scale;
+        context.strokeStyle = weight > 0 ? colors.plus : colors.minus;
         context.beginPath();
-        context.arc(point.x, point.y, radius, 0, Math.PI * 2);
-        context.fill();
+        context.moveTo(x0, y0);
+        context.lineTo(x1, y1);
         context.stroke();
-        context.fillStyle = colors.ink;
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `${isOutput ? 16 : 10}px "Cascadia Mono", Consolas, monospace`;
-        context.fillText(isOutput ? digitForClass(index) : activation.toFixed(2), point.x, point.y - (isOutput ? 4 : 0));
-        if (isOutput) {
-          context.fillStyle = colors.muted;
-          context.font = '11px "Cascadia Mono", Consolas, monospace';
-          context.fillText(`${Math.round(activation * 100)}%`, point.x, point.y + 10);
-        }
-      }
-    }
-  }
-
-  drawLabels(context, colors) {
-    const labels = this.width < 440
-      ? ['16×16', 'Слой 1', 'Слой 2', 'Выход']
-      : ['ВХОД · 16×16', 'СКРЫТЫЙ · 16', 'СКРЫТЫЙ · 12', 'ВЫХОД · 10'];
-    const xs = [this.grid.left + this.grid.size / 2, ...this.positions.slice(1).map((layer) => layer[0].x)];
-    context.fillStyle = colors.muted;
-    context.font = `${this.width < 440 ? 11 : 12}px "Cascadia Mono", Consolas, monospace`;
-    context.textAlign = 'center';
-    context.textBaseline = 'alphabetic';
-    labels.forEach((label, index) => context.fillText(label, xs[index], 22));
-  }
-
-  drawPulse(context, time) {
-    const colors = this.palette();
-    const edges = this.visibleEdges().slice(0, 96);
-    const maximum = edges[0]?.contribution || 1;
-    edges.forEach((edge, index) => {
-      const progress = ((this.phase * this.speed / 2600 + edge.layer * 0.27 + index * 0.137) % 1 + 1) % 1;
-      const strength = edge.contribution / maximum;
-      const start = this.positions[edge.layer][edge.source];
-      const end = this.positions[edge.layer + 1][edge.target];
-      context.globalAlpha = Math.sin(progress * Math.PI) ** 2 * (0.35 + strength * 0.65);
-      context.fillStyle = edge.weight >= 0 ? colors.positive : colors.negative;
-      context.beginPath();
-      context.arc(start.x + (end.x - start.x) * progress, start.y + (end.y - start.y) * progress, 1.8 + strength * 1.5, 0, Math.PI * 2);
-      context.fill();
-    });
-    context.globalAlpha = 1;
-  }
-
-  localPoint(event) {
-    // экранные координаты -> координаты графа: при «Крупно» (CSS zoom) и любом масштабе холста они различаются
-    const bounds = this.canvas.getBoundingClientRect();
-    const sx = bounds.width ? this.width / bounds.width : 1, sy = bounds.height ? this.height / bounds.height : 1;
-    return { x: (event.clientX - bounds.left) * sx, y: (event.clientY - bounds.top) * sy };
-  }
-
-  hitTest(point) {
-    if (!this.positions) return null;
-    let nearest = null;
-    let distance = Infinity;
-    for (let layer = 1; layer < 4; layer += 1) {
-      this.positions[layer].forEach((position, index) => {
-        const current = Math.hypot(point.x - position.x, point.y - position.y);
-        const threshold = (layer === 3 ? this.nodeRadius + 5 : this.nodeRadius) + 7;
-        if (current <= threshold && current < distance) {
-          nearest = { layer, index };
-          distance = current;
-        }
       });
     }
-    return nearest;
+    this.web = { key, canvas };
+    return canvas;
   }
 
-  pointerMove(event) {
-    const point = this.localPoint(event);
-    const hit = this.hitTest(point);
-    if (!hit || !this.result) {
-      this.tooltip.hidden = true;
-      this.canvas.style.cursor = 'default';
-      return;
+  paintInput(context, { input }) {
+    const { colors } = this.stage;
+    context.fillStyle = colors.paper;
+    context.fillRect(input.x, input.y, input.size, input.size);
+    if (this.result) {
+      paintMap(context, this.result.activations[0], { x: input.x, y: input.y, columns: 16, cellWidth: input.cell, scale: 1, colors, ink: true });
     }
-    const activation = this.result.activations[hit.layer][hit.index];
-    const bias = this.network.layers[hit.layer - 1].biases[hit.index];
-    const name = hit.layer === 3 ? `цифра ${digitForClass(hit.index)}` : `нейрон ${hit.index + 1}`;
-    this.tooltip.textContent = `Слой ${hit.layer} · ${name}\nz = ${this.result.sums[hit.layer - 1][hit.index].toFixed(5)} · a = ${activation.toFixed(5)} · b = ${bias.toFixed(5)}\nНажмите для численной инспекции`;
-    this.tooltip.style.left = `${Math.min(this.width - 210, point.x + 12)}px`;
-    this.tooltip.style.top = `${Math.max(8, point.y - 60)}px`;
-    this.tooltip.hidden = false;
-    this.canvas.style.cursor = 'pointer';
+    context.strokeStyle = colors.ink;
+    context.lineWidth = 1;
+    context.strokeRect(input.x, input.y, input.size, input.size);
   }
 
-  select(layer, index) {
-    if (layer < 1 || layer > 3 || index < 0 || index >= this.network.sizes[layer]) return;
-    this.selected = { layer, index };
-    this.draw(performance.now());
-    this.onSelection?.(this.getInspection());
+  paintLayer(context, nodes, layer, onPath) {
+    const { colors, unit } = this.stage;
+    const maps = this.result ? nodes.map((_, index) => this.mapOf(layer, index)) : [];
+    const scale = Math.max(...maps.map(largest), 0);
+    nodes.forEach((item, index) => {
+      const { x, y, w, h, bar } = item;
+      const selected = this.selection.layer === layer && this.selection.index === index;
+      context.fillStyle = colors.paper;
+      context.fillRect(Math.min(x, bar.x) - 2, y - 2, Math.max(x + w, bar.x + bar.w) - x + 4, Math.max(y + h, bar.y + bar.h) - y + 4);
+      if (this.result) {
+        paintMap(context, maps[index], { ...item, scale, colors });
+        const level = this.result.activations[layer][index];
+        context.fillStyle = colors.ink;
+        if (bar.h > bar.w) context.fillRect(bar.x, bar.y + bar.h * (1 - level), bar.w, bar.h * level);
+        else context.fillRect(bar.x, bar.y, bar.w * level, bar.h);
+      }
+      context.strokeStyle = selected || onPath.has(`${layer}:${index}`) ? colors.ink : colors.line;
+      context.lineWidth = 1;
+      context.strokeRect(bar.x, bar.y, bar.w, bar.h);
+      context.lineWidth = selected ? 0.12 * unit : 1;
+      context.strokeRect(x, y, w, h);
+    });
   }
 
-  getInspection() {
-    if (!this.selected || !this.result) return null;
-    const { layer, index } = this.selected;
-    const incoming = [];
-    const inputCount = this.network.sizes[layer - 1];
-    const weights = this.network.layers[layer - 1].weights;
-    for (let source = 0; source < inputCount; source += 1) {
-      const weight = weights[index * inputCount + source];
-      const activation = this.result.activations[layer - 1][source];
-      incoming.push({ source, weight, activation, contribution: Math.abs(weight * activation) });
+  paintAnswers(context, { nodes, flow }) {
+    const { colors, unit: u } = this.stage;
+    nodes[3].forEach(({ x, y, w, h }, digit) => {
+      const share = this.result?.probabilities[digit] ?? 0;
+      const selected = this.selection.layer === 3 && this.selection.index === digit;
+      if (flow === 'x') paintAnswerRow(this.stage, context, { digit, share, words: this.result ? this.text.percent(share, 0) : '', x, y: y + h / 2, w });
+      else {
+        context.fillStyle = colors.ink;
+        context.textBaseline = 'middle';
+        context.font = this.stage.font(0.8, { mono: true, weight: 700 });
+        context.textAlign = 'center';
+        context.fillText(String(digit), x + w / 2, y + 0.65 * u);
+        paintShare(context, { share, x: x + 0.15 * u, y: y + h - 0.35 * u, w: w - 0.3 * u, h: 0.2 * u, colors });
+      }
+      if (selected) {
+        context.strokeStyle = colors.ink;
+        context.lineWidth = 0.1 * u;
+        context.strokeRect(x, y, w, h);
+      }
+    });
+  }
+
+  paintCaptions(context, { captions, ownAnswers, flow }) {
+    const { colors } = this.stage;
+    const { t } = this.text;
+    const long = flow === 'y' || this.stage.width > 26 * this.stage.unit;
+    context.font = this.stage.font(0.62);
+    context.textBaseline = 'alphabetic';
+    captions.slice(0, ownAnswers ? 4 : 3).forEach(({ x, y, align }, index) => {
+      const words = t(`graph.column${index}${long ? '' : 'Short'}`);
+      const width = context.measureText(words).width;
+      const start = align === 'center' ? Math.min(Math.max(0, x - width / 2), this.stage.width - width) : x;
+      context.textAlign = 'left';
+      context.fillStyle = colors.paper;
+      context.fillRect(start - 3, y - 0.65 * this.stage.unit, width + 6, 0.9 * this.stage.unit);
+      context.fillStyle = colors['ink-soft'];
+      context.fillText(words, start, y);
+    });
+  }
+
+  /** The signal runs from the pixels to the answer, layer by layer. It shows the order of the sums and changes nothing. */
+  paintPulses(context) {
+    if (!this.edges?.length) return;
+    const { colors, unit, clock } = this.stage;
+    const phase = clock % PERIOD / PERIOD;
+    for (const { layer, source, target, line, addend, share } of this.edges) {
+      const [from, to] = WAVES[layer];
+      const length = to - from;
+      const lag = (source * 7 + target * 13) % 10 / 10 * length * 0.35;
+      const progress = (phase - from - lag) / (length * 0.65);
+      if (progress <= 0 || progress >= 1) continue;
+      const [x, y] = pointOn(line, progress);
+      context.fillStyle = addend > 0 ? colors.plus : colors.minus;
+      context.beginPath();
+      context.arc(x, y, (0.09 + 0.1 * share) * unit, 0, Math.PI * 2);
+      context.fill();
     }
-    incoming.sort((a, b) => b.contribution - a.contribution);
-    return {
-      layer, index,
-      z: this.result.sums[layer - 1][index],
-      activation: this.result.activations[layer][index],
-      bias: this.network.layers[layer - 1].biases[index],
-      incoming,
-    };
+  }
+
+  hit({ x, y }) {
+    if (!this.place || !this.result) return null;
+    for (const layer of this.place.ownAnswers ? [1, 2, 3] : [1, 2]) {
+      const index = this.place.nodes[layer].findIndex((item) => {
+        const right = Math.max(item.x + item.w, item.bar ? item.bar.x + item.bar.w : 0);
+        const bottom = Math.max(item.y + item.h, item.bar ? item.bar.y + item.bar.h : 0);
+        return x >= item.x - 3 && x <= right + 3 && y >= item.y - 1 && y <= bottom + 1;
+      });
+      if (index >= 0) return { layer, index };
+    }
+    const { input } = this.place;
+    const column = Math.floor((x - input.x) / input.cell);
+    const row = Math.floor((y - input.y) / input.cell);
+    return column >= 0 && column < 16 && row >= 0 && row < 16 ? { layer: 0, index: row * 16 + column } : null;
+  }
+
+  name({ layer, index }) {
+    const { t } = this.text;
+    if (layer === 0) return t('neuron.pixel', { row: Math.floor(index / 16) + 1, column: index % 16 + 1 });
+    return layer === 3 ? t('neuron.answer', { digit: index }) : t('neuron.hidden', { layer, number: index + 1 });
+  }
+
+  hideLoupe() { this.loupe.hidden = true; }
+
+  /** A magnifying glass over the picture: the map of one neuron and its two numbers. */
+  hover(event) {
+    const point = this.stage.point(event);
+    const hit = event.pointerType === 'touch' ? null : this.hit(point);
+    this.canvas.style.cursor = hit?.layer ? 'pointer' : 'default';
+    if (!hit) return this.hideLoupe();
+    const { t } = this.text;
+    const [title, numbers, hint] = this.loupe.querySelectorAll('p');
+    const map = this.loupe.querySelector('canvas');
+    title.textContent = this.name(hit);
+    map.hidden = hit.layer === 0 || hit.layer === 3;
+    hint.hidden = hit.layer === 0;
+    if (hit.layer === 0) numbers.textContent = t('loupe.pixel', { value: fixed(this.result.activations[0][hit.index]) });
+    else {
+      const { z, activation } = explainNeuron(this.network, this.result, hit);
+      numbers.textContent = `z = ${fixed(z)}   a = ${fixed(activation)}`;
+      if (!map.hidden) this.paintLoupe(map, hit);
+    }
+    this.loupe.hidden = false;
+    const { offsetWidth, offsetHeight } = this.loupe;
+    const { width, height, unit } = this.stage;
+    const x = point.x + unit + offsetWidth > width ? point.x - unit - offsetWidth : point.x + unit;
+    this.loupe.style.left = `${Math.max(0, x)}px`;
+    this.loupe.style.top = `${Math.min(Math.max(0, point.y - offsetHeight / 2), height - offsetHeight)}px`;
+    return undefined;
+  }
+
+  paintLoupe(canvas, { layer, index }) {
+    const { ratio, unit, colors } = this.stage;
+    const { columns } = this.place.nodes[layer][index];
+    const values = this.mapOf(layer, index);
+    const rows = values.length / columns;
+    const cell = 7 * unit / Math.max(rows, columns);
+    canvas.width = Math.round(cell * columns * ratio);
+    canvas.height = Math.round(cell * rows * ratio);
+    canvas.style.width = `${cell * columns}px`;
+    canvas.style.height = `${cell * rows}px`;
+    const context = canvas.getContext('2d');
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    paintMap(context, values, { x: 0, y: 0, columns, cellWidth: cell, scale: largest(values), colors, strokes: true });
   }
 }

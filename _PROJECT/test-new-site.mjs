@@ -137,7 +137,8 @@ test('preview is noindex and structured data does not call every resource a cour
     const entries = data.mainEntity.itemListElement.map(entry => entry.item);
     assert.deepEqual(entries.map(item => item.url).sort(), catalogue.lectures.map(item => item.url).sort());
     for (const item of entries) {
-      assert.deepEqual(item.inLanguage, item.url === 'https://56939-lections.pikov.expert/' ? ['ru', 'en'] : 'ru');
+      const both = { 'https://56939-lections.pikov.expert/': ['ru', 'en'], 'https://neural-network-digit-recognition.pikov.expert/': ['en', 'ru'] };
+      assert.deepEqual(item.inLanguage, both[item.url] ?? 'ru');
     }
     assert.ok(entries.some(item => item['@type'] === 'Course'));
     assert.ok(entries.some(item => item['@type'] === 'LearningResource'));

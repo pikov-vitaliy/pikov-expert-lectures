@@ -404,7 +404,9 @@ foreach ($folder in $domainFolders) {
   if ($lectureHtml -notmatch 'property="og:image"\s+content="https://[^"]+"') {
     Fail "$folder missing og:image"
   }
-  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true
+  # The digit lab opens in English; its Russian pages live under /ru/.
+  $pageLang = if ($folder -eq 'neural-network-digit-recognition') { 'en' } else { 'ru' }
+  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true -ExpectedLang $pageLang
 }
 
 foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0].EndsWith('.html') })) {

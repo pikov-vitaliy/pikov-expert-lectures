@@ -180,7 +180,8 @@ try {
     check(semantics.h1Count === 1, `${target.domain}: expected exactly one h1, got ${semantics.h1Count}`);
     // Каталог на pikov.expert двуязычный и по умолчанию открывается на
     // английском (вход с LinkedIn); сами лекции остаются русскими.
-    const expectedLang = target.folder ? "ru" : "en";
+    // «Цифра» с версии 2.0 тоже начинается с английского, русская – на /ru/.
+    const expectedLang = target.folder && target.folder !== "neural-network-digit-recognition" ? "ru" : "en";
     check(semantics.lang === expectedLang, `${target.domain}: expected html lang=${expectedLang}, got ${JSON.stringify(semantics.lang)}`);
     const confirmedPatterns = confirmedContrastText.get(target.domain) || [];
     const confirmedFailures = semantics.contrastFailures.filter((failure) => confirmedPatterns.some((pattern) => failure.text.includes(pattern)));
