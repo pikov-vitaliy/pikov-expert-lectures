@@ -13,8 +13,10 @@ const playwright = process.env.PLAYWRIGHT_DIR || path.resolve(site, '../_PROJECT
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'dast-pdf-'));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 
-function build(name, change) {
-  const root = path.join(work, name, 'dast');
+// Имя папки – только латиница: fs.cpSync в Windows с не-UTF-8 кодовой страницей (так на GitHub) портит русские пути.
+let copies = 0;
+function build(change) {
+  const root = path.join(work, `copy-${++copies}`, 'dast');
   for (const dir of ['_build', 'practice', 'assets', 'downloads']) fs.mkdirSync(path.join(root, dir), { recursive: true });
   fs.copyFileSync(path.join(site, '_build/render-pdfs.mjs'), path.join(root, '_build/render-pdfs.mjs'));
   for (const dir of ['practice', 'assets']) fs.cpSync(path.join(site, dir), path.join(root, dir), { recursive: true });
@@ -29,7 +31,7 @@ function build(name, change) {
 const lib = 'practice/libfuzzer_main_cpp_student.html';
 
 test('исправные страницы печатаются все четыре', () => {
-  const r = build('good', () => {});
+  const r = build(() => {});
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.files, ['aflpp_fuzzing_windows10_student.pdf', 'fuzzing_bug_fix_demo.pdf', 'libfuzzer_main_cpp_student.pdf', 'pns-dynamic-analysis.pdf']);
   assert.equal(r.old.subarray(0, 5).toString(), '%PDF-');
@@ -43,7 +45,7 @@ for (const [name, change] of [
   ['последний раздел оборван', root => { const s = fs.readFileSync(path.join(root, lib), 'utf8'), last = s.lastIndexOf('<h2'); fs.writeFileSync(path.join(root, lib), s.slice(0, s.indexOf('corpus/seed2', last)) + '</pre></main></body></html>'); }],
   ['нет картинки', root => fs.rmSync(path.join(root, 'assets/defect-lifecycle.svg'))],
 ]) test(`${name}: ненулевой код, прежние PDF не тронуты`, () => {
-  const r = build(name.replaceAll(' ', '-'), change);
+  const r = build(change);
   assert.notEqual(r.status, 0, r.stdout);
   assert.doesNotMatch(r.stdout, /PDF OK/);
   assert.deepEqual(r.files, ['pns-dynamic-analysis.pdf']);
