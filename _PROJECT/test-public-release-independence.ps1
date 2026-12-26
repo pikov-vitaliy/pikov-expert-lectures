@@ -89,7 +89,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '9a46df9998a7b1c4e244e504f55ba10bcb3498d8a81f5b594cf9a50f2e5912b7', # KAPO: supplied first-edition draft; text, figures and source provenance reviewed
   '260b996af059c20744d6373482970aaede0a32cbdb11adf88a9fbc9fedf287c1', # DAST: aflpp_fuzzing_windows10_student.pdf
   '5abb71c1b4b54fb4a8739d61aaa52e524a8ee68c2f1a7b0c8e195e80e16d6daa', # DAST: dynamic-analysis-explanatory-note.pdf
-  '3e8e815399898107f4f3d2694bff48ba2e9c5d245c599cde462d2516296906db', # DAST: dynamic-analysis-national-standard-draft.pdf
+  'fa5bacb49ac953d583fd0ec40ec75097df0d66e3e671c01839c75fe98a1d4801', # DAST: dynamic-analysis-national-standard-draft.pdf
   '55b6959124c4a50f557d0ca6bc3c7532b8834d0445420c2fcacae2956b9d9794', # DAST: fuzzing_bug_fix_demo.pdf
   '964f43477085729e85e8d9f66d8aca70680e5f5c56f0cd11aba887336da3324b', # DAST: gost-r-56939-2024.pdf
   '20221d577e40c2cac9deb60abac8f31e3817229261403069d3db12f1c6468369', # DAST: gost-r-71207-2024.pdf
