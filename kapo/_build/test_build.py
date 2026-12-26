@@ -80,7 +80,8 @@ class Site:
     def __init__(self, case, **changes):
         folder = tempfile.TemporaryDirectory()
         case.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name) / 'site'                     # соседние файлы теста остаются в его же временной папке
+        self.root.mkdir()
         self.source = self.root / '_build/course-source'
         self.notes = {**notes(), **changes.pop('notes', {})}
         for path, text in self.notes.items():
@@ -166,7 +167,11 @@ class Stops(unittest.TestCase):
         for address in ('../library/doc-aaaaaaaaaaaa.html', './doc-aaaaaaaaaaaa.html', '../assets/../library/doc-aaaaaaaaaaaa.html'):
             with self.subTest(address):
                 self.stop('несуществующую страницу doc-aaaaaaaaaaaa.html', tool, note('Syft', f'[файл]({address})'), lambda s: s.put('library/doc-aaaaaaaaaaaa.html', '<h1>Старая</h1>'))
-        self.stop('нет файла ../чужое.txt', tool, note('Syft', '[файл](../../чужое.txt)'), lambda s: self.addCleanup((s.root.parent / 'чужое.txt').unlink) or (s.root.parent / 'чужое.txt').write_text('x'))
+        self.stop('нет файла ../чужое.txt', tool, note('Syft', '[файл](../../чужое.txt)'), lambda s: (s.root.parent / 'чужое.txt').write_text('x'))
+        # Адрес с косой чертой в начале браузер берёт от корня сайта, а не от папки страницы.
+        self.stop('якоря «#s03» нет в index.html', tool, note('Syft', '[файл](/index.html#s03)'))
+        self.stop('нет файла index.htm', tool, note('Syft', '[файл](/index.htm)'))
+        self.assertEqual(Site(self, notes={tool: note('Syft', '[курс](/index.html#course)')}).build().page(tool).select_one('.text a')['href'], '/index.html#course')
         form = f'../library/doc-{library.page_id("08 Шаблоны/Форма.md")}.html#content'
         self.assertEqual(Site(self, notes={tool: note('Syft', f'[форма]({form})')}).build().page(tool).select_one('.text a')['href'], form)
 
@@ -304,6 +309,15 @@ class Stops(unittest.TestCase):
         site = Site(self)
         site.put('_build/redirects.csv', text)
         return site.build()
+
+    def test_hidden_canvas_is_ignored(self):
+        """Удалённая в Obsidian схема остаётся в .trash: в архив она не входит и сборку не останавливает."""
+        site = Site(self)
+        site.put('_build/course-source/.trash/Черновик.canvas', CANVAS)
+        self.assertEqual(site.build().report['pages'], 14)
+
+    def test_scheme_link_type(self):
+        self.stop('поле html – не строка', change=lambda s: s.put('_build/diagrams/schemes.json', json.dumps([{**s.schemes[0], 'html': True}, s.schemes[1]])), kind=library.SetupError)
 
     def test_archive_list(self):
         self.stop('список архива расходятся', change=lambda s: s.put('_build/course-sources.json', '[]'))
@@ -593,6 +607,7 @@ class Search(unittest.TestCase):
             return broken(lists=' '.join([codes, *lists[1:]]))
         cases = {'целый': good, 'не тот знак': first('?'), 'пустой код': first(''), 'номер вне списка': first('zz'), 'номер сразу за списком': first('0123456789abcdefghijklmnopqrstuvwxyz'[2 * len(good['docs'])]), 'страница дважды': first('2.0'), 'та же страница с отметкой': first('2.1'), 'слишком длинный код': first('100000000'),
                  'слов меньше': broken(words=good['words'].rsplit(' ', 1)[0]), 'слова не по порядку': broken(words=' '.join(reversed(good['words'].split(' ')))), 'нет страниц': broken(docs=[]),
+                 'первое слово с пробелом': broken(words=' ' + good['words'][good['words'].index(' ') + 1:]), 'первое слово с прописной': broken(words=good['words'][0] + 'Я' + good['words'][1:]),
                  'поля переставлены': broken(fields=good['fields'][::-1]), 'негодный адрес': doc(0, '../x'), 'пустое название': doc(1, ''), 'число вместо строки': doc(9, 5), 'незнакомый вид': doc(4, 'чужой'),
                  'незнакомый раздел': doc(3, '77'), 'не хватает поля': broken(docs=[good['docs'][0][:-1], *good['docs'][1:]])}
         site = Site(self)

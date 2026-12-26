@@ -20,9 +20,12 @@ OSS Review Toolkit (ORT) объединяет средства анализа з
 На 26 декабря 2026 года последний выпуск – 102.0.0 от 17 декабря, лицензия Apache-2.0. Для готовой сборки нужна Java 25 или новее, авторы советуют выделить ей 8 ГБ памяти. Вариант с контейнером:
 
 ```bash
-docker run --rm ghcr.io/oss-review-toolkit/ort:102.0.0 --version
-docker run --rm ghcr.io/oss-review-toolkit/ort:102.0.0 --help
+ort() { docker run --rm -v "$PWD":/work -w /work ghcr.io/oss-review-toolkit/ort:102.0.0 "$@"; }
+ort --version
+ort --help
 ```
+
+Функция действует до закрытия терминала. Она передаёт контейнеру текущую папку, поэтому дальше команды `ort` одинаковы для контейнера и для готовой сборки. Внутри образа работает пользователь с номером 1000. Если ваш номер другой (`id -u`), контейнер не сможет записать результаты: разрешите ему запись в папку опыта.
 
 Команда `ort requirements` перечисляет внешние программы, без которых часть проектов не разобрать. Работу без сети проверьте на своей версии.
 
@@ -34,9 +37,10 @@ docker run --rm ghcr.io/oss-review-toolkit/ort:102.0.0 --help
 mkdir -p ~/ort-lab/demo && cd ~/ort-lab/demo
 printf '%s\n' '{"name":"demo","version":"1.0.0","license":"MIT","dependencies":{"semver":"7.3.7"}}' > package.json
 npm install --package-lock-only --ignore-scripts
+cd ~/ort-lab && mkdir -p policy
 ```
 
-Правила допуска и команды `ort analyze`, `ort scan`, `ort evaluate`, `ort report` возьмите из [[03 Практикум/П12. ORT и license policy|П12]], там они запускаются по одной с проверкой каждого шага.
+Дальше работайте в `~/ort-lab`: рядом лежат папка проекта `demo` и папка правил `policy`. Правила допуска и команды `ort analyze`, `ort scan`, `ort evaluate`, `ort report` возьмите из [[03 Практикум/П12. ORT и license policy|П12]], там они запускаются по одной с проверкой каждого шага.
 
 Для библиотеки semver сопоставьте три источника. Что заявил поставщик в манифесте, какие тексты нашёл сканер и какое условие проверяет правило допуска. Сохраните версию правил вместе с отчётом.
 

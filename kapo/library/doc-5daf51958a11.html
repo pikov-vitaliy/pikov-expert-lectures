@@ -33,15 +33,18 @@
 <p>OSS Review Toolkit (ORT) объединяет средства анализа зависимостей и лицензий. Analyzer определяет зависимости, Scanner собирает сведения из исходных файлов, Evaluator применяет правила, Reporter формирует отчёты.</p>
 <h2 id="установка">Установка</h2>
 <p>На 26 декабря 2026 года последний выпуск – 102.0.0 от 17 декабря, лицензия Apache-2.0. Для готовой сборки нужна Java 25 или новее, авторы советуют выделить ей 8 ГБ памяти. Вариант с контейнером:</p>
-<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>docker run --rm ghcr.io/oss-review-toolkit/ort:102.0.0 --version
-docker run --rm ghcr.io/oss-review-toolkit/ort:102.0.0 --help</code></pre></div>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>ort() { docker run --rm -v "$PWD":/work -w /work ghcr.io/oss-review-toolkit/ort:102.0.0 "$@"; }
+ort --version
+ort --help</code></pre></div>
+<p>Функция действует до закрытия терминала. Она передаёт контейнеру текущую папку, поэтому дальше команды <code>ort</code> одинаковы для контейнера и для готовой сборки. Внутри образа работает пользователь с номером 1000. Если ваш номер другой (<code>id -u</code>), контейнер не сможет записать результаты: разрешите ему запись в папку опыта.</p>
 <p>Команда <code>ort requirements</code> перечисляет внешние программы, без которых часть проектов не разобрать. Работу без сети проверьте на своей версии.</p>
 <h2 id="учебная-проверка">Учебная проверка</h2>
 <p>Подготовьте проект npm с одной прямой зависимостью и файлом фиксации версий. ORT ищет описание проекта, поэтому одного <code>package-lock.json</code> ему мало:</p>
 <div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>mkdir -p ~/ort-lab/demo &amp;&amp; cd ~/ort-lab/demo
 printf '%s\n' '{"name":"demo","version":"1.0.0","license":"MIT","dependencies":{"semver":"7.3.7"}}' &gt; package.json
-npm install --package-lock-only --ignore-scripts</code></pre></div>
-<p>Правила допуска и команды <code>ort analyze</code>, <code>ort scan</code>, <code>ort evaluate</code>, <code>ort report</code> возьмите из <a href="doc-1e5ce9414ca8.html">П12</a>, там они запускаются по одной с проверкой каждого шага.</p>
+npm install --package-lock-only --ignore-scripts
+cd ~/ort-lab &amp;&amp; mkdir -p policy</code></pre></div>
+<p>Дальше работайте в <code>~/ort-lab</code>: рядом лежат папка проекта <code>demo</code> и папка правил <code>policy</code>. Правила допуска и команды <code>ort analyze</code>, <code>ort scan</code>, <code>ort evaluate</code>, <code>ort report</code> возьмите из <a href="doc-1e5ce9414ca8.html">П12</a>, там они запускаются по одной с проверкой каждого шага.</p>
 <p>Для библиотеки semver сопоставьте три источника. Что заявил поставщик в манифесте, какие тексты нашёл сканер и какое условие проверяет правило допуска. Сохраните версию правил вместе с отчётом.</p>
 <h2 id="что-должно-получиться">Что должно получиться</h2>
 <p>Для semver 7.3.7 у вас три записи: заявленная лицензия, лицензии из файлов и решение правила. Заявлена ISC. Лицензии из файлов появятся, только если сработал этап <code>scan</code> и исходники были доступны, иначе так и напишите. Если записи расходятся, в отчёте указано, какой файл дал другую лицензию и почему правило приняло или отклонило библиотеку. Если совпадают, это тоже результат.</p>

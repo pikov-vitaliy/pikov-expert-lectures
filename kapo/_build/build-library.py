@@ -699,6 +699,8 @@ class Schemes:
         self.table = {}
         if path.is_file():
             for item in records(path, path=str, block=int, text_sha=str, svg=str, alt=str):
+                if not isinstance(item.get('html', ''), str):
+                    raise SetupError(f'{path}: у схемы заметки {item["path"]} поле html – не строка')
                 self.table[item['path'], item['block']] = item
         elif not draft:
             raise SetupError(f'нет списка схем {path}: сначала соберите схемы (build-schemes.py)')
@@ -1097,7 +1099,7 @@ def check_pages(outputs, root, notes, draft):
             links += 1
             path, _, fragment = address.partition('#')
             # Страницы сверяем только с новым набором: файл, который ещё лежит на диске, сборка может удалить.
-            file = posixpath.normpath('library/' + (unquote(path.partition('?')[0]) or name))
+            file = posixpath.normpath(posixpath.join('library', unquote(path.partition('?')[0]) or name)).lstrip('/')     # «/index.html» – от корня сайта
             if file.startswith('library/'):
                 target = file.removeprefix('library/')
                 if target not in pages:
@@ -1253,7 +1255,8 @@ def archive_size(root, source, notes, draft):
     listed = records(path, path=str, sha256=str)
     archived = {item['path']: item['sha256'] for item in listed if not item['path'].startswith('.obsidian/')}
     now = {n['path']: n['sha'] for n in notes}
-    now.update({file.relative_to(source).as_posix(): file_sha(read(file)) for file in source.rglob('*.canvas')})
+    now.update({file.relative_to(source).as_posix(): file_sha(read(file)) for file in source.rglob('*.canvas')
+                if not any(part.startswith('.') for part in file.relative_to(source).parts)})
     differ = sorted(p for p in archived.keys() | now.keys() if archived.get(p) != now.get(p))
     if differ:
         raise BuildError(f'заметки сайта и список архива расходятся: {", ".join(differ[:5])}. Соберите архив заново: build-package.py --refresh')

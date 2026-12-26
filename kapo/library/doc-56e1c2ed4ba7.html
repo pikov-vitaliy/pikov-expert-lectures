@@ -44,8 +44,10 @@ java -version
 <div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>mkdir demo
 curl -fL https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/2.14.1/log4j-core-2.14.1.jar \
   -o demo/log4j-core-2.14.1.jar
-./dependency-check/bin/dependency-check.sh --out . --scan ./demo --nvdApiKey ВАШ_КЛЮЧ</code></pre></div>
-<p>Первый запуск загружает данные NVD. Без <a class="ext" href="https://nvd.nist.gov/developers/request-an-api-key" rel="noopener noreferrer" target="_blank">ключа NVD API</a> загрузка идёт очень медленно, поэтому получите ключ до занятия.</p>
+read -rs -p 'NVD API key: ' NVD_API_KEY; echo
+./dependency-check/bin/dependency-check.sh --out . --scan ./demo --nvdApiKey "$NVD_API_KEY"
+unset NVD_API_KEY</code></pre></div>
+<p>Первый запуск загружает данные NVD. Без <a class="ext" href="https://nvd.nist.gov/developers/request-an-api-key" rel="noopener noreferrer" target="_blank">ключа NVD API</a> загрузка идёт очень медленно, поэтому получите ключ до занятия. Команда <code>read</code> рассчитана на Bash: ключ не попадёт в историю команд. Пока программа работает, он виден в списке процессов этого компьютера.</p>
 <p>Для одного результата выпишите признаки, по которым определён продукт. Сопоставьте кандидата CPE и бюллетень поставщика. При ошибке классификации обоснуйте узкое исключение и повторите тест на другой версии библиотеки.</p>
 <h2 id="что-должно-получиться">Что должно получиться</h2>
 <p>В текущем каталоге появится отчёт HTML. Для <code>log4j-core-2.14.1.jar</code> в нём перечислены признаки, по которым выбран продукт, и кандидат CPE. Среди записей ищите CVE-2021-44228: по <a class="ext" href="https://logging.apache.org/security.html" rel="noopener noreferrer" target="_blank">бюллетеню Apache</a> версия 2.14.1 затронута. Если записи нет, проверьте журнал: база могла не загрузиться. По нему же видно, какие анализаторы отключились. Сохраните его рядом с отчётом.</p>

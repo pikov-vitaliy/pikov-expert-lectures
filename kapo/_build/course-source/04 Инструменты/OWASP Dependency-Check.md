@@ -37,10 +37,12 @@ java -version
 mkdir demo
 curl -fL https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/2.14.1/log4j-core-2.14.1.jar \
   -o demo/log4j-core-2.14.1.jar
-./dependency-check/bin/dependency-check.sh --out . --scan ./demo --nvdApiKey ВАШ_КЛЮЧ
+read -rs -p 'NVD API key: ' NVD_API_KEY; echo
+./dependency-check/bin/dependency-check.sh --out . --scan ./demo --nvdApiKey "$NVD_API_KEY"
+unset NVD_API_KEY
 ```
 
-Первый запуск загружает данные NVD. Без [ключа NVD API](https://nvd.nist.gov/developers/request-an-api-key) загрузка идёт очень медленно, поэтому получите ключ до занятия.
+Первый запуск загружает данные NVD. Без [ключа NVD API](https://nvd.nist.gov/developers/request-an-api-key) загрузка идёт очень медленно, поэтому получите ключ до занятия. Команда `read` рассчитана на Bash: ключ не попадёт в историю команд. Пока программа работает, он виден в списке процессов этого компьютера.
 
 Для одного результата выпишите признаки, по которым определён продукт. Сопоставьте кандидата CPE и бюллетень поставщика. При ошибке классификации обоснуйте узкое исключение и повторите тест на другой версии библиотеки.
 

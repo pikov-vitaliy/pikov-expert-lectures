@@ -69,17 +69,18 @@ mint slim --target mint-lab:1 --tag mint-lab:two --http-probe-cmd / --http-probe
 docker image ls mint-lab
 ```
 
-Каждый из трёх образов запустите и запросите обе страницы:
+Каждый из трёх образов запустите и запросите обе страницы. Для других образов замените тег и имя файла со списком:
 
 ```bash
 docker run -d --name mint-check -p 127.0.0.1:8000:8000 mint-lab:one
 curl http://127.0.0.1:8000/
 curl http://127.0.0.1:8000/about
 docker logs mint-check
+docker export mint-check | tar -t > files-one.txt
 docker rm -f mint-check
 ```
 
-Сохраните дайджесты образов, перечни файлов (`docker export mint-check | tar -t` до удаления контейнера) и SBOM исходного и уменьшенного образов, построенные одной версией сканера.
+Сохраните дайджесты образов, перечни файлов и SBOM исходного и уменьшенного образов, построенные одной версией сканера.
 
 ## Что должно получиться
 

@@ -63,7 +63,7 @@
   function prepare(data) {
     var names = Object.keys(FIELDS), list = data.words.split(' ');
     sound(String(data.fields) === String(names) && data.docs.length);
-    sound(list.every(function (word, i) { return !i || list[i - 1] < word; }));      // иначе двоичный поиск пропустит слова
+    sound(list.every(function (word, i) { return /^[0-9a-zа-я]+(?:[._@-][0-9a-zа-я]+)*(?:\+\+)?$/.test(word) && (!i || list[i - 1] < word); }));      // иначе двоичный поиск пропустит слова
     var lists = data.lists.split(' ').map(function (line) { return decode(line, data.docs.length); });
     sound(list.length === lists.length);
     var docs = data.docs.map(function (values) {
