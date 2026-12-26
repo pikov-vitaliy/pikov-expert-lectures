@@ -389,7 +389,7 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
         def raw_command(text: str) -> str | None:
             joined = re.sub(r"[\\`]\r?\n", " ", text)
             actions = r"(?:up|down|start|stop|restart|rm|kill|create|run)\b"
-            found = re.search(rf"\bdocker(?:\.exe)?(?:-|\s+(?:--?[\w-]+(?:[ =][^\s-]\S*)?\s+)*)(?:compose(?:\.exe)?\b[^\n]*?\s|container\s+)?{actions}", joined, re.I)
+            found = re.search(rf'''\bdocker(?:\.exe)?(?:-|\s+(?:--?[\w-]+(?:(?:\s+|=)(?:"[^"\n]*"|'[^'\n]*'|[^\s"'-]\S*))?\s+)*)(?:compose(?:\.exe)?\b[^\n]*?\s|container\s+)?{actions}''', joined, re.I)
             return found.group(0) if found else None
 
         for sample in (
@@ -397,6 +397,7 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
             "docker compose -f y.yaml \\\n  up -d", "docker compose -f y.yaml `\n  down --volumes",
             "docker run -p 3000:3000 example", "docker container rm -f example",
             "docker.exe compose down --volumes", "docker --context default compose up -d", "Docker compose up",
+            "docker --context  default compose up -d", 'docker --config "C:/Program Files/Docker" compose up -d',
         ):
             with self.subTest(sample=sample):
                 self.assertIsNotNone(raw_command(sample))
@@ -783,6 +784,8 @@ def inspect(kind):
 
 def published(compose):
     # Любая запись ports, которую тест не понимает, – ошибка: лишний порт не должен пройти молча.
+    # Пустые строки и комментарии список не заканчивают.
+    compose = re.sub(r'^[ \t]*(?:#[^\n]*)?\n', '', compose, flags=re.M)
     for block in re.findall(r'^ +ports:[^\n]*\n((?: +-[^\n]*\n)*)', compose, re.M):
         lines = block.splitlines()
         if not lines or any(not re.fullmatch(r' +- "\S+:(?:\d+|\$\{SSRF_LAB_PORT:-\d+\}):8080"', line) for line in lines):
@@ -830,6 +833,8 @@ elif args[:2] == ["compose", "--project-name"] and args[2] == setup["project"] a
     elif action[0] == "up" and "--detach" in action:
         # Настоящий Compose пишет ход работы в поток ошибок и завершается с кодом 0.
         print(" Container appsec-lab  Running", file=sys.stderr)
+        if mode == "build-fails":
+            sys.exit("boom: failed to solve: process did not complete successfully")
         objects[:] = [item for item in objects if item["kind"] != "container"]
         for kind, name, ports in (
             ("container", "c-app", []), ("container", "c-gateway", published(compose)), ("network", "n-lab", []),
@@ -1134,14 +1139,20 @@ class LabScriptRuntimeTests(unittest.TestCase):
             self.assertEqual(1, result.code, result.output)
             self.assertIn(self.flat("The earlier copy of the lab is stopped, not removed"), result.flat)
             self.assertEqual((1, 0), (result.ups, result.downs), result.commands)
-            self.assertTrue(result.left, "прежний стенд удалён")
+            left = [(item["id"], item["running"]) for item in result.left]
+            if case["case"] == "сборка":
+                self.assertEqual([("c-before", False)], left)
+            else:
+                # Новый экземпляр заменил контейнеры, но ничего не удалено командой down.
+                self.assertEqual({False}, {running for _, running in left})
+                self.assertIn("c-app", [name for name, _ in left])
             self.assertTrue(any(command[-1:] == ["stop"] for command in result.commands), result.commands)
 
         self.check_all([
             ({"stand": stand, "shell": shell, "case": name}, (stand, "start", shell),
              {**options, "objects": [self.container(stand, running=False)]})
             for stand, shell in self.cases()
-            for name, options in (("сборка", {"mode": "up-fails"}), ("нет ответа", {"status": 503, "attempts": 1}))
+            for name, options in (("сборка", {"mode": "build-fails"}), ("нет ответа", {"status": 503, "attempts": 1}))
         ], check)
 
     def test_extra_published_port_fails_the_start(self) -> None:

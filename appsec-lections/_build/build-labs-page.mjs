@@ -165,9 +165,12 @@ labs.forEach((section, index) => {
     if (plainText(body).length < 60) fail(`${section.short}: раздел «${name}» пуст или слишком короткий`);
   }
   // Работы, где ответ нельзя сверить на глаз, обязаны говорить, как проверить себя.
-  if ([2, 8, 10, 11].includes(index)) {
+  // Строка в кавычках – то, с чем слушатель сверяет результат: без неё абзац ничего не проверяет.
+  const expected = { 2: '', 8: '', 10: 'INTERNAL_METADATA=synthetic-lab-value', 11: '' };
+  if (index in expected) {
     const own = section.html.join('\n').split('<strong>Как себя проверить.</strong>')[1]?.split('</p>')[0] ?? '';
     if (plainText(own).length < 60) fail(`${section.short}: нет абзаца «Как себя проверить»`);
+    if (!own.includes(expected[index])) fail(`${section.short}: в самопроверке нет «${expected[index]}»`);
   }
   const steps = (parts.get('Ход работы').match(/<li>/g) ?? []).length;
   if (steps < 3) fail(`${section.short}: в разделе «Ход работы» шагов меньше трёх: ${steps}`);
