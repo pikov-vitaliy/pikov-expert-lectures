@@ -17,15 +17,28 @@
 <noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
 <title>Архитектурный анализ. Формирование и предоставление ППК ФСТЭК России — лекция В.А. Пикова</title>
-<meta name="description" content="Авторская лекция по архитектурному анализу и формированию Перечня программных компонентов (ППК) для ФСТЭК России. Процессы №7 и №16 ГОСТ Р 56939-2024.">
+<meta name="description" content="Авторская лекция по архитектурному анализу и формированию Перечня программных компонентов (ППК) для ФСТЭК России. Процессы № 6, 7, 16 и 17 ГОСТ Р 56939-2024.">
 <meta name="author" content="Виталий Александрович Пиков">
 <link rel="canonical" href="https://ppk.pikov.expert/">
 <meta property="og:title" content="Архитектурный анализ. Формирование и предоставление ППК ФСТЭК России — лекция В.А. Пикова">
-<meta property="og:description" content="Авторская лекция по архитектурному анализу и формированию Перечня программных компонентов (ППК) для ФСТЭК России. Процессы №7 и №16 ГОСТ Р 56939-2024.">
+<meta property="og:description" content="Авторская лекция по архитектурному анализу и формированию Перечня программных компонентов (ППК) для ФСТЭК России. Процессы № 6, 7, 16 и 17 ГОСТ Р 56939-2024.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://ppk.pikov.expert/">
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%22 y=%2270%22 text-anchor=%22middle%22 font-family=%22Segoe UI, sans-serif%22 font-size=%2238%22 font-weight=%22700%22 fill=%22white%22>ППК</text></svg>">
+<script>
+  // Тема ставится до отрисовки: 20:00–07:00 тёмная, днём светлая; ручной выбор действует до ближайшей смены
+  (function () {
+    var t = null, n = new Date(), h = n.getHours(), b = new Date(n);
+    if (h >= 20) b.setDate(b.getDate() + 1);
+    b.setHours(h >= 20 || h < 7 ? 7 : 20, 0, 0, 0);
+    try {
+      var s = JSON.parse(localStorage.getItem('theme'));
+      if (s && (s.theme === 'dark' || s.theme === 'light') && s.until > Date.now() && s.until <= b.getTime()) t = s.theme;
+    } catch (e) { /* причина: хранилище закрыто или в нём старая запись – берётся время суток */ }
+    document.documentElement.setAttribute('data-theme', t || (h >= 20 || h < 7 ? 'dark' : 'light'));
+  })();
+</script>
 <style>
   :root {
     --bg: #ffffff;
@@ -36,23 +49,24 @@
     --border-strong: #cbd5e1;
     --text: #0f172a;
     --text-muted: #475569;
-    --text-subtle: #64748b;
+    --text-subtle: #586579;
     --accent: #2563eb;
     --accent-strong: #1d4ed8;
+    --on-accent: #ffffff;
     --accent-soft: rgba(37, 99, 235, 0.08);
     --accent-softer: rgba(37, 99, 235, 0.04);
-    --warning: #d97706;
+    --warning: #92400e;
     --warning-soft: rgba(217, 119, 6, 0.1);
-    --success: #059669;
+    --success: #047857;
     --success-soft: rgba(5, 150, 105, 0.1);
-    --danger: #dc2626;
+    --danger: #b91c1c;
     --danger-soft: rgba(220, 38, 38, 0.1);
     --code-bg: #f8fafc;
     --code-border: #e2e8f0;
     --code-keyword: #7c3aed;
-    --code-string: #059669;
+    --code-string: #047857;
     --code-comment: #64748b;
-    --code-number: #ea580c;
+    --code-number: #c2410c;
     --code-fn: #2563eb;
     --code-type: #0891b2;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -72,6 +86,7 @@
     --text-subtle: #94a3b8;
     --accent: #60a5fa;
     --accent-strong: #93c5fd;
+    --on-accent: #0b1120;
     --accent-soft: rgba(96, 165, 250, 0.12);
     --accent-softer: rgba(96, 165, 250, 0.06);
     --warning: #fbbf24;
@@ -84,7 +99,7 @@
     --code-border: #1f2937;
     --code-keyword: #c084fc;
     --code-string: #34d399;
-    --code-comment: #64748b;
+    --code-comment: #94a3b8;
     --code-number: #fb923c;
     --code-fn: #60a5fa;
     --code-type: #22d3ee;
@@ -233,7 +248,7 @@
   table.data tr:last-child td { border-bottom: none; }
   table.data .num { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
   table.data .status-active { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px; background: var(--success-soft); color: var(--success); white-space: nowrap; }
-  table.data .status-draft { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px; background: var(--warning-soft); color: var(--warning); white-space: nowrap; }
+  table.data .status-draft { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px; background: var(--warning-soft); color: var(--warning); }
 
   pre.code { margin: 20px 0; padding: 18px 20px; background: var(--code-bg); border: 1px solid var(--code-border); border-radius: 10px; overflow-x: auto; font-family: "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 13.5px; line-height: 1.55; color: var(--text); }
   pre.code code { font-family: inherit; font-size: inherit; }
@@ -264,7 +279,7 @@
     width: 30px; height: 30px;
     border-radius: 8px;
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
     margin-bottom: 12px;
   }
@@ -281,6 +296,7 @@
     text-decoration: none;
     transition: all 0.15s;
   }
+  span.tool-tag { border-color: transparent; }
   a.tool-tag:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 
   .arch-cases { display: flex; flex-direction: column; gap: 28px; margin: 28px 0; }
@@ -299,17 +315,17 @@
     flex-wrap: wrap; gap: 8px;
   }
   .arch-case-title { font-size: 15px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 10px; }
-  .arch-case-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #ffffff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .arch-case-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .arch-case-tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-subtle); padding: 4px 10px; background: var(--surface-2); border-radius: 5px; }
   .arch-case-scenario { padding: 16px 20px; font-size: 15px; line-height: 1.55; color: var(--text); border-bottom: 1px solid var(--border); }
-  .arch-options { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
-  .arch-opt { padding: 16px 20px; background: var(--bg); }
+  .arch-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border); }
+  .arch-opt { padding: 16px 20px; background: var(--bg); min-width: 0; }
   .arch-opt-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
   .arch-opt-label .opt-letter { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 5px; font-size: 13px; }
-  .arch-opt.bad .opt-letter { background: var(--danger-soft); color: var(--danger); }
-  .arch-opt.good .opt-letter { background: var(--success-soft); color: var(--success); }
-  .arch-opt.bad .arch-opt-label { color: var(--danger); }
-  .arch-opt.good .arch-opt-label { color: var(--success); }
+  /* до открытия ответа оба варианта выглядят одинаково */
+  .arch-opt-label .opt-letter { background: var(--surface-2); color: var(--text); }
+  .arch-case:has(.arch-answer.open) .arch-opt.bad .arch-opt-label { color: var(--danger); }
+  .arch-case:has(.arch-answer.open) .arch-opt.good .arch-opt-label { color: var(--success); }
   .arch-opt pre.code { margin: 0; font-size: 12.5px; padding: 14px 16px; }
   .arch-opt .opt-text { font-size: 14px; line-height: 1.55; color: var(--text); }
   .arch-case-reveal { padding: 14px 20px; background: var(--surface); border-top: 1px solid var(--border); }
@@ -320,6 +336,7 @@
   .arch-answer { display: none; margin-top: 12px; padding: 14px 16px; background: var(--success-soft); border-left: 3px solid var(--success); border-radius: 0 8px 8px 0; font-size: 15px; line-height: 1.6; }
   .arch-answer.open { display: block; animation: fadeSlide 0.3s ease-out; }
   .arch-answer strong { color: var(--success); }
+  .arch-answer a { color: var(--accent-strong); text-decoration: underline; }
   .arch-answer .gost-ref { display: inline-block; font-family: "SF Mono", Monaco, Consolas, monospace; font-size: 12.5px; font-weight: 600; padding: 2px 7px; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 4px; color: var(--success); margin-right: 6px; }
   @keyframes fadeSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -423,7 +440,7 @@
     padding: 0 8px;
     border-radius: 7px;
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     font-size: 13px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -454,21 +471,39 @@
   .map-node.center .map-node-tag { color: var(--accent-strong); }
   .map-node-title { font-size: 13.5px; font-weight: 500; color: var(--text); line-height: 1.35; }
 
+  .solo {
+    margin: 0 0 24px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px;
+  }
+  .solo h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; margin-bottom: 16px; }
+  .solo dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px 20px; }
+  .solo dt { font-size: 15.5px; font-weight: 600; line-height: 1.6; }
+  .solo dd { font-size: 15.5px; line-height: 1.6; }
+  .solo-route { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.6; color: var(--text-muted); }
+  .solo-route [aria-current] { color: var(--text); font-weight: 700; }
+  .resume-link { margin-top: 20px; font-size: 15.5px; font-weight: 500; }
+  .section code.nowrap { white-space: nowrap; }
+  .steps li > pre.code { margin: 10px 0 14px; }
+
   .content-footer { margin-top: 80px; padding: 56px 0 0; border-top: 1px solid var(--border); }
   .content-footer h2 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
   .content-footer p.lead { color: var(--text-muted); font-size: 17px; margin-bottom: 28px; }
   .contact-buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 40px; }
   .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 10px; font-size: 15px; font-weight: 500; transition: all 0.2s; border: 1px solid transparent; }
   .btn svg { width: 18px; height: 18px; }
-  .btn-primary { background: var(--accent); color: #ffffff; box-shadow: var(--shadow-md); }
-  .btn-primary:hover { background: var(--accent-strong); color: #ffffff; transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-md); }
+  .btn-primary:hover { background: var(--accent-strong); color: var(--on-accent); transform: translateY(-1px); }
   .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
   .btn-secondary:hover { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
   .attribution { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-subtle); line-height: 1.6; }
   .attribution-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
   .attribution-row .copy { color: var(--text-muted); }
 
-  .back-to-top { position: fixed; bottom: 24px; right: 24px; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #ffffff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; transform: translateY(8px); transition: all 0.25s; z-index: 90; }
+  .back-to-top { position: fixed; bottom: 24px; right: 24px; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; transform: translateY(8px); transition: all 0.25s; z-index: 90; }
   .back-to-top.visible { opacity: 1; visibility: visible; transform: translateY(0); }
   .back-to-top:hover { background: var(--accent-strong); }
   .back-to-top svg { width: 20px; height: 20px; }
@@ -476,11 +511,11 @@
   @media (max-width: 1100px) { .layout { grid-template-columns: 220px 1fr; gap: 36px; } }
   @media (max-width: 900px) {
     .layout { grid-template-columns: 1fr; gap: 0; }
-    .toc { position: fixed; top: 60px; left: 0; right: 0; bottom: 0; background: var(--bg); border-right: none; border-bottom: 1px solid var(--border); padding: 20px 24px; transform: translateY(-100%); transition: transform 0.25s ease-out; z-index: 99; max-height: 100vh; overflow-y: auto; }
-    .toc.open { transform: translateY(0); }
+    .toc { position: fixed; top: 60px; left: 0; right: 0; bottom: 0; background: var(--bg); border-right: none; border-bottom: 1px solid var(--border); padding: 20px 24px; transform: translateY(-100%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s linear 0.25s; z-index: 99; max-height: 100vh; overflow-y: auto; }
+    .toc.open { transform: translateY(0); visibility: visible; transition: transform 0.25s ease-out, visibility 0s; }
     .toc-toggle { display: inline-flex; }
     .content { max-width: 100%; padding: 16px 0 60px; }
-    .arch-options { grid-template-columns: 1fr; }
+    .arch-options { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 600px) {
     .container { padding: 0 18px; }
@@ -498,12 +533,27 @@
   img, svg { max-width: 100%; }
   @media (max-width: 600px) {
     .hero h1 { font-size: clamp(30px, 10vw, 40px); }
-    .hero-meta, .key-stats, .arch-options { grid-template-columns: 1fr; }
+    .hero-meta, .key-stats { grid-template-columns: 1fr; }
+    .arch-options { grid-template-columns: minmax(0, 1fr); }
+    .solo dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .solo dd { margin-bottom: 10px; }
     .hero-eyebrow { white-space: normal; }
   }
 
+  @media (max-width: 640px) {
+    .table-wrap.wide::before { content: "Таблица прокручивается вбок"; display: block; position: sticky; left: 0; font-size: 12px; color: var(--text-subtle); padding: 6px 0; }
+  }
+
   @media print {
-    .site-header, .toc, .back-to-top, .reading-progress, .toc-toggle { display: none !important; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .hero h1, [data-theme="dark"] .hero h1 { background: none; color: #0f172a; -webkit-text-fill-color: #0f172a; }
+    pre.code { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; }
+    .table-wrap { overflow: visible; }
+    .arch-spoiler { display: none !important; }
+    .solo { break-inside: avoid; }
+    h2, h3, h4, .arch-case-head, .arch-opt-label { break-after: avoid; }
+    .proc-num, .technique-num, .arch-case-num, .btn-primary { background: none; color: #0f172a; border: 1px solid #64748b; box-shadow: none; }
+    .site-header, .toc, .back-to-top, .reading-progress, .toc-toggle, .resume-link { display: none !important; }
     .layout { grid-template-columns: 1fr; }
     .content { max-width: 100%; }
     body { font-size: 11pt; }
@@ -519,13 +569,14 @@
 {
   "@context": "https://schema.org",
   "@type": "Course",
-  "name": "Архитектурный анализ / ППК ФСТЭК",
-  "description": "Авторская лекция по архитектурному анализу и формированию Перечня программных компонентов (ППК) для ФСТЭК России. Процессы №7 и №16 ГОСТ Р 56939-2024.",
+  "name": "Архитектурный анализ и ППК для ФСТЭК России",
+  "description": "Авторская лекция по архитектурному анализу и формированию Перечня программных компонентов (ППК) для ФСТЭК России. Процессы № 6, 7, 16 и 17 ГОСТ Р 56939-2024.",
   "url": "https://ppk.pikov.expert/",
   "inLanguage": "ru",
   "provider": {
-    "@type": "CollegeOrUniversity",
-    "name": "Московский авиационный институт"
+    "@type": "Person",
+    "name": "Виталий Александрович Пиков",
+    "url": "https://pikov.expert/"
   },
   "author": {
     "@type": "Person",
@@ -540,12 +591,12 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="brand-back" href="https://pikov.expert">
+    <a class="brand-back" href="https://pikov.expert/">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       pikov.expert
     </a>
     <div class="header-actions">
-      <button class="icon-btn toc-toggle" id="tocToggle" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <button class="icon-btn toc-toggle" id="tocToggle" aria-label="Содержание" aria-controls="toc" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <button class="icon-btn theme-toggle" id="themeToggle" aria-label="Переключить тему">
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -574,7 +625,7 @@
       <li><a href="#kapo" data-section="kapo"><span class="toc-num">11</span><span>Композиционный анализ (КАПО)</span></a></li>
       <li><a href="#ppk-sbom" data-section="ppk-sbom"><span class="toc-num">12</span><span>ППК и SBOM</span></a></li>
       <li><a href="#ppk-form" data-section="ppk-form"><span class="toc-num">13</span><span>Формирование ППК</span></a></li>
-      <li><a href="#ppk-fstek" data-section="ppk-fstek"><span class="toc-num">14</span><span>Предоставление ППК ФСТЭК</span></a></li>
+      <li><a href="#ppk-fstek" data-section="ppk-fstek"><span class="toc-num">14</span><span>Предоставление ППК в ФСТЭК России</span></a></li>
       <li><a href="#kapo-problems" data-section="kapo-problems"><span class="toc-num">15</span><span>Проблематика КАПО</span></a></li>
       <li><a href="#standards-map" data-section="standards-map"><span class="toc-num">16</span><span>Связь с другими стандартами</span></a></li>
       <li><a href="#contacts" data-section="contacts"><span class="toc-num">17</span><span>Связь</span></a></li>
@@ -585,13 +636,13 @@
 
     <!-- HERO -->
     <header class="hero">
-      <span class="hero-eyebrow">Авторская лекция · РБПО · полный день</span>
+      <span class="hero-eyebrow">Авторская лекция · РБПО</span>
       <h1>Архитектурный анализ. Формирование и предоставление ППК ФСТЭК России</h1>
       <p class="hero-lead">Полный курс по практикам РБПО за пределами фаззинга и статического анализа кода: что входит в архитектурный анализ, как оценивать поверхность атаки, какие защитные опции компилятора и привилегии анализировать, как формировать Перечень программных компонентов и предоставлять его в ФСТЭК России.</p>
 
       <div class="key-stats">
         <div class="key-stat">
-          <div class="key-stat-value">17</div>
+          <div class="key-stat-value">16</div>
           <div class="key-stat-label">разделов лекции</div>
         </div>
         <div class="key-stat">
@@ -603,7 +654,7 @@
           <div class="key-stat-label">процесса РБПО ГОСТ 56939</div>
         </div>
         <div class="key-stat">
-          <div class="key-stat-value">10</div>
+          <div class="key-stat-value">11</div>
           <div class="key-stat-label">нормативных документов</div>
         </div>
       </div>
@@ -619,7 +670,7 @@
         </div>
         <div class="hero-meta-item">
           <span class="hero-meta-label">Нормативная база</span>
-          <span class="hero-meta-value">ГОСТ Р 56939-2024, Методика ВУ и НДВ, Приказы ФСТЭК №76, №121, №240</span>
+          <span class="hero-meta-value">ГОСТ Р 56939-2024, Методика ВУ и НДВ от 12.05.2026, приказы ФСТЭК России № 55, № 76, № 121, № 240</span>
         </div>
       </div>
 
@@ -646,11 +697,32 @@
       </div>
     </header>
 
+    <section class="solo" id="solo" aria-labelledby="solo-h">
+      <h2 id="solo-h">Если занимаетесь самостоятельно</h2>
+      <dl>
+        <dt>Время</dt>
+        <dd>Чтение – примерно 40 минут, с шестью кейсами – примерно час. Практика в разделе 13 займёт ещё около часа.</dd>
+        <dt>Понадобится</dt>
+        <dd>Для чтения и кейсов ставить ничего не нужно. Для практики – небольшой проект с файлом блокировки (<code class="ic">package-lock.json</code>, <code class="ic">poetry.lock</code>) или модуль Go и программы Syft, CycloneDX CLI и jq. Полезно до этого собрать первый SBOM на <a href="https://kapo.pikov.expert/">kapo.pikov.expert</a>.</dd>
+        <dt>Начните здесь</dt>
+        <dd>Разделы <a href="#what-aa">04–07</a>, затем <a href="#cases">кейсы</a> (раздел 10) и разделы <a href="#kapo">11–14</a> о ППК. Если нужен только ППК, начните сразу с раздела 11.</dd>
+        <dt>Готово, когда</dt>
+        <dd>Вы выписали для своего компонента функции, которые принимают внешние данные, и назвали обязательные поля ППК. Если делали практику – ваш перечень прошёл обе проверки.</dd>
+        <dt>Дальше</dt>
+        <dd><a href="https://appsec-lections.pikov.expert/">appsec-lections.pikov.expert</a> – моделирование угроз, затем <a href="https://p19.pikov.expert/">p19.pikov.expert</a> – нефункциональное тестирование.</dd>
+      </dl>
+      <p class="solo-route">Весь порядок: <a href="https://sast.pikov.expert/">sast</a>, <a href="https://local-triage.pikov.expert/">local-triage</a>, <a href="https://kapo.pikov.expert/">kapo</a>, <a href="https://dast.pikov.expert/">dast</a>, <span aria-current="page">ppk</span>, <a href="https://appsec-lections.pikov.expert/">appsec-lections</a>, <a href="https://p19.pikov.expert/">p19</a>. Все курсы – на <a href="https://pikov.expert/course-map.html">карте курсов</a>.</p>
+    </section>
+
     <!-- 01. WHY -->
     <section id="why" class="section">
       <div class="section-eyebrow"><span class="section-num">01</span> · Мотивация</div>
       <h2>Зачем эта лекция</h2>
       <p class="lead">Современная разработка средств защиты информации в России проходит в условиях, когда «наложенные» средства защиты (NGFW, антивирусы, SOC) необходимы, но недостаточны. Безопасность должна быть встроена в продукт с этапа проектирования.</p>
+
+      <div class="callout">
+        <p><strong>Сокращения.</strong> РБПО – разработка безопасного ПО. СЗИ – средство защиты информации. НДВ – недекларированные возможности. Методика ВУ и НДВ – методика выявления уязвимостей и НДВ. ППК – перечень программных компонентов. КАПО – композиционный анализ ПО. ПА – поверхность атаки. ФБ – функция безопасности. ПОД.1 – анализ документации и исходных данных. КАО.1 и КАО.2 – анализ архитектуры статическими и динамическими методами.</p>
+      </div>
 
       <h3>Стратегия: технологическая независимость + доверенность</h3>
       <p>Президентом РФ поставлена задача достижения технологической независимости. Импортозамещение — лишь первый шаг. На уровне разработки СЗИ критически важны:</p>
@@ -675,28 +747,28 @@
     <section id="fstek" class="section">
       <div class="section-eyebrow"><span class="section-num">02</span> · Регулирование</div>
       <h2>Требования ФСТЭК России</h2>
-      <p class="lead">Архитектурный анализ — не «ритуал лаборатории», а обязанность разработчика. Это закреплено в трёх ключевых документах ФСТЭК.</p>
+      <p class="lead">Архитектурный анализ — не «ритуал лаборатории», а обязанность разработчика. Это закреплено в трёх ключевых документах ФСТЭК России.</p>
 
       <div class="props">
         <div class="prop">
           <div class="prop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-          <h4>Приказ №76</h4>
-          <p>«Требования по безопасности информации…», раздел IV, п. 17. Тестирование, испытания по выявлению уязвимостей и НДВ <strong>проводятся изготовителем</strong> в ходе приёмочных испытаний.</p>
+          <h4>Приказ № 76</h4>
+          <p>«Требования по безопасности информации…», раздел IV, п. 17. Тестирование, испытания по выявлению уязвимостей и НДВ <strong>проводят изготовитель</strong> в ходе приёмочных испытаний и лаборатория в ходе сертификационных.</p>
         </div>
         <div class="prop">
           <div class="prop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-          <h4>Приказ №121</h4>
-          <p>«О внесении изменений в положение о системе сертификации…», п. 12. При проверке организации производства <strong>проверяется внедрение заявителем процедур безопасной разработки</strong> в соответствии с требованиями.</p>
+          <h4><a href="http://publication.pravo.gov.ru/document/0001202110270025" target="_blank" rel="noopener">Приказ № 121</a></h4>
+          <p>Пункт 47 Положения о системе сертификации (приказ № 55 в редакции приказа № 121). При проверке организации производства <strong>проверяется внедрение заявителем процедур безопасной разработки</strong> в соответствии с требованиями.</p>
         </div>
         <div class="prop">
           <div class="prop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
           <h4>Методика ВУ и НДВ</h4>
-          <p>Если по совокупности пунктов дана положительная оценка работы разработчика, исследования лаборатории <strong>ограничиваются верификацией результатов</strong>, предоставленных разработчиком.</p>
+          <p>Если результаты разработчика отвечают требованиям, лаборатория использует их, но <strong>проверяет выборочно</strong>: не меньше 10 предупреждений на каждый анализатор. Если не отвечают, она проводит анализ сама или прекращает исследования. Секреты в исходном коде лаборатория всегда ищет сама (п. 4.1.2).</p>
         </div>
       </div>
 
       <div class="callout warning">
-        <p><strong>Ключевой принцип:</strong> разработчик отвечает, лаборатория переиспользует, контролирует, частично дополняет. В проекте новой Методики ВУ и НДВ 2024 этот принцип сделан явным и недвусмысленным.</p>
+        <p><strong>Ключевой принцип:</strong> разработчик отвечает, лаборатория переиспользует, контролирует, частично дополняет. Методика 2026 года закрепляет этот порядок.</p>
       </div>
     </section>
 
@@ -704,7 +776,7 @@
     <section id="npb-map" class="section">
       <div class="section-eyebrow"><span class="section-num">03</span> · Нормативная база</div>
       <h2>Карта актуальной нормативной базы</h2>
-      <p class="lead">10 ключевых документов, формирующих регулирование РБПО и сертификации СЗИ. Часть документов уже действует, часть в поздних стадиях разработки — но рекомендуется ознакомиться с обоими типами для понимания вектора развития требований.</p>
+      <p class="lead">11 ключевых документов, формирующих регулирование РБПО и сертификации СЗИ. Часть документов уже действует, часть в поздних стадиях разработки — но рекомендуется ознакомиться с обоими типами для понимания вектора развития требований.</p>
 
       <div class="table-wrap">
         <table class="data">
@@ -730,37 +802,42 @@
             <tr>
               <td><strong>ГОСТ Р 59548-2022</strong> «Регистрация событий безопасности»</td>
               <td><span class="status-active">действует</span></td>
-              <td>Сертификационные испытания СЗИ, формат и состав событий — особенно для SIEM.</td>
+              <td>Сертификационные испытания СЗИ, состав и содержание записей о событиях — особенно для SIEM.</td>
             </tr>
             <tr>
-              <td><strong>Приказ ФСТЭК №240</strong> от 01.12.2023 <em>(с изменениями от Приказа №230 от 30.06.2025)</em></td>
+              <td><strong><a href="http://publication.pravo.gov.ru/document/0001201805140022" target="_blank" rel="noopener">Приказ ФСТЭК России № 55</a></strong> от 03.04.2018 <em>(в редакции <a href="http://publication.pravo.gov.ru/document/0001202604210031" target="_blank" rel="noopener">приказа № 9</a> от 20.01.2026)</em></td>
               <td><span class="status-active">действует</span></td>
-              <td>Порядок проведения сертификации процессов РБПО СЗИ. Изменения 2025 года привели сертификацию в соответствие с ГОСТ Р 56939-2024 и ввели обязательное Руководство по РБПО.</td>
+              <td>Положение о системе сертификации СЗИ: когда и кому подавать перечень компонентов и перечень образов контейнеров (подробно – в разделе 14).</td>
             </tr>
             <tr>
-              <td><strong>Информационное письмо ФСТЭК</strong> от 25.09.2024</td>
+              <td><strong><a href="http://publication.pravo.gov.ru/document/0001202404170002" target="_blank" rel="noopener">Приказ ФСТЭК России № 240</a></strong> от 01.12.2023 <em>(с изменениями от <a href="http://publication.pravo.gov.ru/document/0001202509190005" target="_blank" rel="noopener">приказа № 230</a> от 30.06.2025)</em></td>
               <td><span class="status-active">действует</span></td>
-              <td>О порядке испытаний и поддержки безопасности СЗИ. Взаимодействие с Центром исследования безопасности системного ПО.</td>
+              <td>Порядок проведения сертификации процессов РБПО СЗИ. Изменения 2025 года перевели сертификацию на ГОСТ Р 56939-2024 и установили, что должно быть в руководстве по безопасной разработке (п. 5.1).</td>
             </tr>
             <tr>
-              <td><strong>Информационное письмо ФСТЭК</strong> от 25.10.2024 <em>(формализовано как №240/24/39 от 10.01.2025)</em></td>
+              <td><strong>Информационное письмо ФСТЭК России</strong> от 25.09.2024</td>
+              <td><span class="status-active">действует</span></td>
+              <td>О порядке испытаний и поддержки безопасности СЗИ. Взаимодействие с Центром исследований безопасности системного ПО.</td>
+            </tr>
+            <tr>
+              <td><strong>Информационное письмо ФСТЭК России</strong> от 25.10.2024 <em>(формализовано как №240/24/39 от 10.01.2025)</em></td>
               <td><span class="status-active">действует</span></td>
               <td>О повышении безопасности СЗИ с интерпретаторами, веб-серверами и серверами приложений.</td>
             </tr>
             <tr>
-              <td><strong>Методика ВУ и НДВ ФСТЭК России 2024</strong></td>
-              <td><span class="status-draft">в разработке</span></td>
-              <td>Сертификационные испытания СЗИ. Вводит концепцию ППК на входе в испытания, требования к ПОД.1, КАО.1, КАО.2.</td>
+              <td><strong><a href="https://secure-software.ru/upload/iblock/f03/6pyq5nrvaqzb8vttfapggqk8pwnzgr7s/%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82_%D0%BE%D1%82_12_%D0%BC%D0%B0%D1%8F_2026_%D0%B3.pdf" target="_blank" rel="noopener">Методика выявления уязвимостей и НДВ ФСТЭК России</a></strong> от 12.05.2026 <em>(выписка, PDF)</em></td>
+              <td><span class="status-active">действует</span></td>
+              <td>Сертификационные испытания СЗИ: подготовка (ПОД), анализ архитектуры (КАО), статический и динамический анализ. Заменила Методику от 25.12.2020. ППК входит в исходные данные (п. 2.3); формат ППК дан в приложении 1, формат перечня образов контейнеров – в приложении 2.</td>
             </tr>
             <tr>
-              <td><strong>ГОСТ КАПО</strong> «Композиционный анализ ПО. Общие требования»</td>
-              <td><span class="status-draft">в разработке</span></td>
-              <td>Регламентация процессов композиционного анализа. Учитывается в сертификации СЗИ в части формата ППК.</td>
+              <td><strong><a href="https://secure-software.ru/upload/iblock/efd/03b6834pr0imzjjloa0ycltcv61l79b3/%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%82_%D0%93%D0%9E%D0%A1%D0%A2_%D0%A0_%D0%9A%D0%90%D0%9F%D0%9E.pdf" target="_blank" rel="noopener">Проект ГОСТ Р</a></strong> «Композиционный анализ ПО. Общие требования» (ГОСТ КАПО)</td>
+              <td><span class="status-draft">проект, окончательная редакция</span></td>
+              <td>Порядок композиционного анализа и содержание ППК. До утверждения не применяется.</td>
             </tr>
             <tr>
-              <td><strong>ГОСТ Р</strong> «Методика оценки уровней зрелости РБПО»</td>
+              <td><strong>Проект ГОСТ Р</strong> «Методика оценки уровня внедрения процессов разработки безопасного ПО»</td>
               <td><span class="status-draft">в разработке</span></td>
-              <td>Три уровня зрелости: соответствие 56939-2024 + два повышенных. Разрабатывается АО «Лаборатория Касперского».</td>
+              <td>Как оценить, насколько процессы внедрены. Разрабатывается АО «Лаборатория Касперского».</td>
             </tr>
           </tbody>
         </table>
@@ -791,12 +868,12 @@
         <div class="prop">
           <div class="prop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
           <h4>Статический анализ кода</h4>
-          <p>Поиск дефектов и уязвимостей по исходному коду без его выполнения. См. отдельную лекцию по SAST.</p>
+          <p>Поиск дефектов и уязвимостей по исходному коду без его выполнения. Подробно – в <a href="https://sast.pikov.expert/">лекции по SAST</a>.</p>
         </div>
         <div class="prop">
           <div class="prop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg></div>
           <h4>Фаззинг и сценарное тестирование</h4>
-          <p>Поиск уязвимостей через подачу некорректных или граничных входных данных. См. лекцию по нефункциональному тестированию (процесс №18).</p>
+          <p>Поиск уязвимостей через подачу некорректных или граничных входных данных. О фаззинге – <a href="https://dast.pikov.expert/">лекция по динамическому анализу</a> (процесс №11), о нефункциональном тестировании – <a href="https://p19.pikov.expert/">отдельная лекция</a> (процесс №19).</p>
         </div>
         <div class="prop">
           <div class="prop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg></div>
@@ -814,7 +891,7 @@
     <section id="attack-surface" class="section">
       <div class="section-eyebrow"><span class="section-num">05</span> · Стратегия и тактика</div>
       <h2>Поверхность атаки и приоритизация</h2>
-      <p class="lead">Перед тем как запускать инструменты, нужно понять — что именно анализировать. Поверхность атаки — это набор точек, через которые недоверенные данные могут попасть в систему.</p>
+      <p class="lead">Перед запуском инструментов решите, что именно анализировать. Поверхность атаки по ГОСТ Р 56939-2024 (п. 3.9) – это функции и модули, которые обрабатывают данные, пришедшие через интерфейсы, прямо или косвенно подверженные риску атаки. Косвенно – это когда нарушитель не может обратиться к модулю сам, но его данные туда передаёт другой компонент: например, веб-сервер принимает файл, а разбирает его внутренняя служба. Начинают с точек входа: сети, файлов, аргументов. Затем находят код, который разбирает эти данные.</p>
 
       <h3>Вендорский показатель CodeScoring: 85% в опубликованной выборке</h3>
       <p>На <a href="https://codescoring.ru/sca" target="_blank" rel="noopener">продуктовой странице CodeScoring.SCA</a> опубликован показатель: <strong>85% уязвимостей попадают в продукт через транзитивные зависимости</strong>. Этот показатель CodeScoring полезен как сигнал проверять полный граф зависимостей, но <strong>не является универсальной оценкой</strong>: доля зависит от состава портфеля, периода наблюдения, источников данных и методики подсчёта. В собственной программе SCA измеряйте прямые и транзитивные зависимости отдельно и фиксируйте выборку.</p>
@@ -827,6 +904,11 @@
         <li><strong>Парсеры пользовательского ввода</strong> — обработчики файлов, изображений, документов. Любой код, разбирающий внешние данные.</li>
       </ul>
 
+      <h3>Как получить поверхность атаки инструментом</h3>
+      <p><a href="https://www.ispras.ru/technologies/natch/" target="_blank" rel="noopener">Natch</a> (ИСП РАН) записывает работу системы в эмуляторе QEMU, помечает входящий трафик или файлы и показывает, какие процессы, модули и функции их обработали. Результат смотрят в веб-интерфейсе SNatch. Нужны Linux x86-64, не меньше 16 ГБ памяти (и втрое больше, чем у исследуемой виртуальной машины) и лицензия; на диске рекомендуется 200 ГБ. Без лицензии можно прочитать <a href="https://github.com/ispras/natch/tree/release" target="_blank" rel="noopener">документацию и разбор примеров</a>. Для уровня контроля 4 Методика ФСТЭК России требует проверять полноту поверхности атаки такими инструментами (п. 3.1).</p>
+      <p>Начать можно без Natch: <code>sudo ss -tulpn</code> покажет, какие процессы слушают порты, <code>sudo lsof -p PID</code> – какие файлы и соединения открыты у процесса. Это первое приближение: функции, которые разбирают данные, так не увидеть.</p>
+      <p>«Блесна» из раздела 07 решает другую задачу: ищет утечки паролей и ключей в памяти.</p>
+
       <h3>Тактика: приоритет по языкам программирования</h3>
       <ul>
         <li><strong>C/C++</strong> — высокий приоритет анализа (нет управляемой памяти, классические уязвимости переполнений).</li>
@@ -838,7 +920,7 @@
       <ul>
         <li>Смотрите <strong>документацию</strong> — скриншоты тестирования и рекламные материалы на сайте разработчика. Там всплывает функционал, который прячут в сертификационной документации.</li>
         <li>Различные подменю загрузки картинок для аватарки, функции загрузки превью документов и иные «незначительные» возможности часто скрывают за собой огромные библиотеки-парсеры.</li>
-        <li>Парсеры исходных текстов / байткода в составе интерпретатора, как правило, <em>не</em> являются поверхностью атаки на СЗИ — в типовых сценариях запуск доступен только администратору, а не произвольному пользователю.</li>
+        <li>Парсеры исходных текстов / байткода в составе интерпретатора, как правило, <em>не</em> являются поверхностью атаки на СЗИ — в типовых сценариях запуск доступен только администратору, а не произвольному пользователю. Но если в поверхность атаки входит ваш код на Python, JavaScript, Java или похожем языке, для уровня контроля 4 Методика 2026 года требует анализировать и среду исполнения: интерпретатор или виртуальную машину, библиотеки времени выполнения и стандартные библиотеки (п. 3.1). Если разработчик их не включил, лаборатория добавит сама.</li>
       </ul>
     </section>
 
@@ -853,19 +935,20 @@
         <div class="technique">
           <div class="technique-num">1</div>
           <h4>Анализ конфигураций</h4>
-          <p>Многие популярные службы (sshd, nginx, прокси-серверы) могут быть настроены небезопасно. Анализаторы конфигураций оценивают соответствие рекомендациям по безопасности — обычно ищутся прямо на GitHub под нужный сервис.</p>
+          <p>Многие популярные службы (sshd, nginx, прокси-серверы) могут быть настроены небезопасно. Анализаторы конфигураций сравнивают настройки с рекомендациями по безопасности. Для sshd начните с ssh-audit, для nginx – с gixy, для всей системы – с Lynis.</p>
           <div class="technique-tools">
-            <span class="tool-tag">sshd-config-check</span>
-            <span class="tool-tag">nginx-amplify</span>
+            <a class="tool-tag" href="https://github.com/jtesta/ssh-audit" target="_blank" rel="noopener">ssh-audit</a>
+            <a class="tool-tag" href="https://github.com/dvershinin/gixy" target="_blank" rel="noopener">gixy</a>
+            <a class="tool-tag" href="https://github.com/CISOfy/lynis" target="_blank" rel="noopener">Lynis</a>
           </div>
         </div>
 
         <div class="technique">
           <div class="technique-num">2</div>
           <h4>Опции компилятора и бинарных файлов</h4>
-          <p>Защитные опции, задаваемые при компиляции: ASLR (случайное размещение памяти), STACK-PROT (защита от переполнения стека), READ-ONLY-RELOC (запрет записи в исполняемые страницы), IMMEDIATE-BIND (привязка символов при загрузке), FORTIFY-SOURCE.</p>
+          <p>Защитные опции, задаваемые при компиляции: ASLR (случайное размещение в памяти, программу для этого собирают с PIE), STACK-PROT (защита от переполнения стека), READ-ONLY-RELOC (таблицы адресов, которые заполняет загрузчик, после запуска доступны только для чтения), IMMEDIATE-BIND (все внешние функции связываются при загрузке; вместе с предыдущей опцией закрывает от записи всю таблицу GOT), FORTIFY-SOURCE (опасные функции libc заменены вариантами с проверкой длины). Отдельно смотрите EXEC-STACK: эта метка показывает, что программе нужен исполняемый стек, в норме её быть не должно. Состав опций для испытаний сверяйте с ГОСТ Р 71206-2024.</p>
           <div class="technique-tools">
-            <a class="tool-tag" href="https://github.com/koutheir/binary-security-check" target="_blank" rel="noopener">binary-security-check</a>
+            <a class="tool-tag" href="https://codeberg.org/koutheir/binary-security-check" target="_blank" rel="noopener">binary-security-check</a>
             <a class="tool-tag" href="https://github.com/microsoft/binskim" target="_blank" rel="noopener">binskim</a>
           </div>
         </div>
@@ -886,8 +969,8 @@
           <h4>Анализ известных уязвимостей</h4>
           <p>Альфа и Омега работы эксперта. Постановка процесса вычищения CVE из состава продукта — самая болезненная активность для команды, впервые сталкивающейся с сертификацией. <strong>За CVE отвечает разработчик</strong>, не лаборатория: устранение либо обоснование неприменимости.</p>
           <div class="technique-tools">
-            <span class="tool-tag">Dependency-Track</span>
-            <span class="tool-tag">Trivy</span>
+            <a class="tool-tag" href="https://dependencytrack.org/" target="_blank" rel="noopener">Dependency-Track</a>
+            <a class="tool-tag" href="https://trivy.dev/" target="_blank" rel="noopener">Trivy</a>
             <a class="tool-tag" href="https://gitlab.community.ispras.ru/" target="_blank" rel="noopener">ИСП РАН gitlab</a>
           </div>
         </div>
@@ -897,9 +980,9 @@
           <h4>Поиск хардкода и лексем</h4>
           <p>Поиск в исходных текстах СЗИ хардкодной чувствительной информации (пароли, ключи, токены) и текстовых комментариев, потенциально указывающих на присутствие НДВ. Базовый анализ коммитов на маркерные слова, диапазоны IP. Встраивание в сборочный конвейер для каждого коммита.</p>
           <div class="technique-tools">
-            <span class="tool-tag">gitleaks</span>
-            <span class="tool-tag">trufflehog</span>
-            <span class="tool-tag">detect-secrets</span>
+            <a class="tool-tag" href="https://github.com/gitleaks/gitleaks" target="_blank" rel="noopener">gitleaks</a>
+            <a class="tool-tag" href="https://github.com/trufflesecurity/trufflehog" target="_blank" rel="noopener">trufflehog</a>
+            <a class="tool-tag" href="https://github.com/Yelp/detect-secrets" target="_blank" rel="noopener">detect-secrets</a>
           </div>
         </div>
 
@@ -908,8 +991,8 @@
           <h4>Бинарный поиск признаков ВПО</h4>
           <p>Поиск бинарных последовательностей, потенциально свидетельствующих о наличии типового вредоносного кода. В кодовой базе СЗИ могут быть бинарные вставки, конкретный вредоносный исходный код, механизмы динамической кодогенерации. Нельзя исключать НДВ в тулчейнах.</p>
           <div class="technique-tools">
-            <span class="tool-tag">YARA</span>
-            <span class="tool-tag">ClamAV</span>
+            <a class="tool-tag" href="https://virustotal.github.io/yara/" target="_blank" rel="noopener">YARA</a>
+            <a class="tool-tag" href="https://www.clamav.net/" target="_blank" rel="noopener">ClamAV</a>
             <span class="tool-tag">центры компетенций</span>
           </div>
         </div>
@@ -946,8 +1029,8 @@
           <p>Что ищем (выборочно): соединения с недекларированными сетевыми ресурсами; недекларированные чтение и запись файлов; запуск недекларированных процессов; присутствие чувствительной информации в открытом виде; использование небезопасных протоколов.</p>
           <div class="technique-tools">
             <a class="tool-tag" href="https://strace.io/" target="_blank" rel="noopener">strace</a>
-            <span class="tool-tag">sysdig</span>
-            <span class="tool-tag">eBPF tooling</span>
+            <a class="tool-tag" href="https://github.com/draios/sysdig" target="_blank" rel="noopener">sysdig</a>
+            <span class="tool-tag">инструменты eBPF</span>
           </div>
         </div>
 
@@ -976,7 +1059,7 @@
       <h3>Что нельзя делать</h3>
       <ul>
         <li><strong>Скачивать пресобранные образы</strong> с недоверенных репозиториев.</li>
-        <li><strong>Собирать наполнение образов самостоятельно</strong> (за исключением переиспользования компонентной базы из состава сертифицированных сред исполнения).</li>
+        <li><strong>Не собирать наполнение образов самостоятельно</strong> (исключение – компоненты из состава сертифицированных сред исполнения).</li>
         <li><strong>Не выполнять</strong> статический и динамический анализ составляющих ПА или реализующих ФБ компонентов, запущенных в контейнерах.</li>
       </ul>
 
@@ -1014,7 +1097,7 @@
           <p>Среда тестирования с открытым исходным кодом, в которой для реализации сценариев и описания конфигураций тестирования используется декларативный язык разметки. Особенно хороша для compliance-проверок.</p>
           <div class="technique-tools">
             <a class="tool-tag" href="https://docs.chef.io/inspec/" target="_blank" rel="noopener">docs.chef.io/inspec</a>
-            <span class="tool-tag">CIS Benchmarks</span>
+            <a class="tool-tag" href="https://www.cisecurity.org/cis-benchmarks" target="_blank" rel="noopener">CIS Benchmarks</a>
           </div>
         </div>
       </div>
@@ -1034,7 +1117,7 @@
             <div class="arch-case-title"><span class="arch-case-num">1</span> Парсер недоверенных данных в СЗИ</div>
             <span class="arch-case-tag">Изоляция</span>
           </div>
-          <div class="arch-case-scenario">Веб-интерфейс СЗИ принимает загрузку JSON-файлов конфигурации от администратора. Где разместить парсер JSON?</div>
+          <div class="arch-case-scenario">Веб-интерфейс СЗИ принимает JSON-файлы конфигурации от администраторов, права которых настраиваются по отдельности. Где разместить парсер JSON?</div>
           <div class="arch-options">
             <div class="arch-opt bad">
               <div class="arch-opt-label"><span class="opt-letter">A</span> Вариант A</div>
@@ -1051,7 +1134,7 @@
               Показать правильный вариант
             </button>
             <div class="arch-answer">
-              <span class="gost-ref">B · №7</span> Парсеры — критическая часть поверхности атаки (см. процесс №7 «Моделирование угроз и разработка описания поверхности атаки» ГОСТ Р 56939-2024 и ПОД.1 Методики ВУ и НДВ). При компрометации парсера в варианте A атакующий получает контроль над всем СЗИ. Изоляция в варианте B ограничивает blast radius и соответствует принципу <strong>least privilege</strong>.
+              <span class="gost-ref">B · №7</span> Парсеры — критическая часть поверхности атаки (см. процесс №7 «Моделирование угроз и разработка описания поверхности атаки» ГОСТ Р 56939-2024 и ПОД.1 Методики ВУ и НДВ). При компрометации парсера в варианте A атакующий получает контроль над всем СЗИ. Изоляция в варианте B ограничивает последствия взлома и соответствует принципу наименьших привилегий. Права администраторов здесь настраиваются, поэтому Методика ФСТЭК России (п. 3.1) относит такой интерфейс к доступным нарушителю. Если бы он был открыт только администратору с максимальными и ненастраиваемыми правами, в поверхность атаки он бы не вошёл.
             </div>
           </div>
         </div>
@@ -1064,19 +1147,19 @@
           </div>
           <div class="arch-case-scenario">СЗИ нужен пароль для подключения к внутренней БД. Где его хранить?</div>
           <div class="arch-options">
-            <div class="arch-opt bad">
-              <div class="arch-opt-label"><span class="opt-letter">A</span> Вариант A</div>
-<pre class="code"><code><span class="cm"># config.py</span>
-DB_PASSWORD = <span class="str">"S3cur3P@ss2024!"</span>  <span class="cm"># удобно для разработки</span>
-DB_HOST = <span class="str">"db.internal.local"</span></code></pre>
-            </div>
             <div class="arch-opt good">
-              <div class="arch-opt-label"><span class="opt-letter">B</span> Вариант B</div>
+              <div class="arch-opt-label"><span class="opt-letter">A</span> Вариант A</div>
 <pre class="code"><code><span class="cm"># config.py</span>
 <span class="kw">from</span> vault_client <span class="kw">import</span> get_secret
 
 DB_PASSWORD = get_secret(<span class="str">"db/credentials/password"</span>)
 DB_HOST = get_secret(<span class="str">"db/connection/host"</span>)</code></pre>
+            </div>
+            <div class="arch-opt bad">
+              <div class="arch-opt-label"><span class="opt-letter">B</span> Вариант B</div>
+<pre class="code"><code><span class="cm"># config.py</span>
+DB_PASSWORD = <span class="str">"S3cur3P@ss2024!"</span>
+DB_HOST = <span class="str">"db.internal.local"</span></code></pre>
             </div>
           </div>
           <div class="arch-case-reveal">
@@ -1085,7 +1168,7 @@ DB_HOST = get_secret(<span class="str">"db/connection/host"</span>)</code></pre>
               Показать правильный вариант
             </button>
             <div class="arch-answer">
-              <span class="gost-ref">B · техника №5</span> Поиск хардкода — обязательная часть архитектурного анализа. Хардкод секретов = потенциальная компрометация при доступе к коду или артефактам сборки. Любой случайный коммит, любая публикация скриншота с куском конфига, любой утёкший образ контейнера = инцидент. Vault, sealed-secrets, переменные окружения с restricted-доступом — все они правильнее. Базовый сканер хардкода (<code>gitleaks</code>, <code>detect-secrets</code>) должен стоять в pre-commit hook.
+              <span class="gost-ref">A · техника №5</span> Поиск хардкода — обязательная часть архитектурного анализа. Хардкод секретов = потенциальная компрометация при доступе к коду или артефактам сборки. Любой случайный коммит, любая публикация скриншота с куском конфига, любой утёкший образ контейнера = инцидент. Vault, sealed-secrets, переменные окружения с restricted-доступом — все они правильнее. Базовый сканер хардкода (<code>gitleaks</code>, <code>detect-secrets</code>) должен стоять в pre-commit hook.
             </div>
           </div>
         </div>
@@ -1100,8 +1183,7 @@ DB_HOST = get_secret(<span class="str">"db/connection/host"</span>)</code></pre>
           <div class="arch-options">
             <div class="arch-opt bad">
               <div class="arch-opt-label"><span class="opt-letter">A</span> Вариант A</div>
-<pre class="code"><code><span class="cm"># Установить SUID-бит — любой пользователь</span>
-<span class="cm"># запустит утилиту с правами root</span>
+<pre class="code"><code><span class="cm"># Установить SUID-бит</span>
 $ chmod u+s /usr/local/bin/szi-tool
 $ ls -l /usr/local/bin/szi-tool
 -rw<span class="num">s</span>r-xr-x 1 root root 12345 ... szi-tool</code></pre>
@@ -1111,13 +1193,13 @@ $ ls -l /usr/local/bin/szi-tool
 <pre class="code"><code><span class="cm"># Иллюстративный шаблон: не выполняйте дословно.</span>
 <span class="cm"># Создайте выделенную учётную запись и дайте ей доступ</span>
 <span class="cm"># только к конкретному файлу конфигурации.</span>
-$ chown szi-tool:szi-tool /etc/szi-tool/config.yaml
+$ chown root:szi-tool /etc/szi-tool/config.yaml
 $ chmod 0640 /etc/szi-tool/config.yaml
 
 <span class="cm"># Для порта &lt;1024 — только одна узкая capability.</span>
 $ setcap <span class="str">'cap_net_bind_service=+ep'</span> /usr/local/bin/szi-tool
 $ getcap /usr/local/bin/szi-tool
-/usr/local/bin/szi-tool = cap_net_bind_service+ep</code></pre>
+/usr/local/bin/szi-tool cap_net_bind_service=ep</code></pre>
             </div>
           </div>
           <div class="arch-case-reveal">
@@ -1126,7 +1208,7 @@ $ getcap /usr/local/bin/szi-tool
               Показать правильный вариант
             </button>
             <div class="arch-answer">
-              <span class="gost-ref">B · техника №3</span> SUID — расширение DAC, при котором <em>любой пользователь</em> запускает программу с правами владельца. При наличии в утилите хоть одной уязвимости вся система компрометируется. Linux capabilities реализуют более узкое делегирование: для привязки к порту &lt; 1024 достаточно <code>CAP_NET_BIND_SERVICE</code>. Чтение конфигурации предоставляется выделенной учётной записи обычными owner/group/ACL; capability, обходящая проверки DAC для произвольных файлов, принципу наименьших привилегий не соответствует. Для production дополнительно предпочтительны systemd socket activation, <code>NoNewPrivileges=yes</code>, <code>ProtectSystem=strict</code> и явный <code>ReadOnlyPaths</code>.
+              <span class="gost-ref">B · техника №3</span> SUID — расширение DAC, при котором <em>любой пользователь</em> запускает программу с правами владельца. При наличии в утилите хоть одной уязвимости вся система компрометируется. Linux capabilities реализуют более узкое делегирование: для привязки к порту &lt; 1024 достаточно <code>CAP_NET_BIND_SERVICE</code>. Файл конфигурации принадлежит root, служба читает его через группу и изменить не может; capability, обходящая проверки DAC для произвольных файлов, принципу наименьших привилегий не соответствует. Если службу запускает systemd, setcap не нужен. Есть два способа. Первый – socket activation: порт открывает systemd и передаёт службе. Второй – в файле службы указать <code>User=szi-tool</code>, <code>AmbientCapabilities=CAP_NET_BIND_SERVICE</code> и <code>CapabilityBoundingSet=CAP_NET_BIND_SERVICE</code>. В обоих случаях добавьте <code>NoNewPrivileges=yes</code> и <code>ProtectSystem=strict</code>. С <code>NoNewPrivileges=yes</code> права, заданные через setcap, <a href="https://docs.kernel.org/userspace-api/no_new_privs.html" target="_blank" rel="noopener">не действуют</a>, поэтому вместе их не используют.
             </div>
           </div>
         </div>
@@ -1139,8 +1221,24 @@ $ getcap /usr/local/bin/szi-tool
           </div>
           <div class="arch-case-scenario">В сборочный конвейер СЗИ нужно подключить npm-пакет <code>fs-extra</code> для удобной работы с файловой системой.</div>
           <div class="arch-options">
-            <div class="arch-opt bad">
+            <div class="arch-opt good">
               <div class="arch-opt-label"><span class="opt-letter">A</span> Вариант A</div>
+<pre class="code"><code><span class="cm"># .npmrc</span>
+registry=https://registry.internal.local/npm
+
+<span class="cm"># package.json</span>
+{
+  <span class="str">"dependencies"</span>: { <span class="str">"fs-extra"</span>: <span class="str">"11.2.0"</span> }
+}
+
+<span class="cm"># package-lock.json лежит в репозитории</span>
+<span class="cm"># build.yml</span>
+- run: npm ci --ignore-scripts
+- run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --spec-version 1.7 --output-file ppk.cdx.json
+- run: cyclonedx-cli validate --input-file ppk.cdx.json --input-version v1_7 --fail-on-errors</code></pre>
+            </div>
+            <div class="arch-opt bad">
+              <div class="arch-opt-label"><span class="opt-letter">B</span> Вариант B</div>
 <pre class="code"><code><span class="cm"># build.yml</span>
 - run: npm install fs-extra@latest
 
@@ -1151,20 +1249,6 @@ $ getcap /usr/local/bin/szi-tool
   }
 }</code></pre>
             </div>
-            <div class="arch-opt good">
-              <div class="arch-opt-label"><span class="opt-letter">B</span> Вариант B</div>
-<pre class="code"><code><span class="cm"># .npmrc — внутренний реестр</span>
-registry=https://registry.internal.local/npm
-
-<span class="cm"># package.json — фиксированная версия</span>
-{
-  <span class="str">"dependencies"</span>: { <span class="str">"fs-extra"</span>: <span class="str">"11.2.0"</span> }
-}
-
-<span class="cm"># build.yml — формирование ППК</span>
-- run: cyclonedx-bom &gt; ppk.cdx.json
-- run: verify-ppk ppk.cdx.json</code></pre>
-            </div>
           </div>
           <div class="arch-case-reveal">
             <button class="arch-spoiler" aria-expanded="false">
@@ -1172,7 +1256,7 @@ registry=https://registry.internal.local/npm
               Показать правильный вариант
             </button>
             <div class="arch-answer">
-              <span class="gost-ref">B · №16, №17</span> ГОСТ КАПО + ГОСТ Р 56939-2024 (процесс №16 «Использование инструментов композиционного анализа», процесс №17 «Проверка кода на предмет внедрения вредоносного программного обеспечения через цепочки поставок») требуют контролируемой цепочки поставки и формирования ППК. <code>@latest</code> — это <strong>supply-chain-уязвимость в потенциале</strong>: завтра злоумышленник публикует версию 11.2.1 с закладкой, и ваш CI её затягивает. Контролируемый репозиторий + фиксированная версия + регулярная сверка ППК с базами CVE — обязательная практика.
+              <span class="gost-ref">A · №16, №17</span> ГОСТ Р 56939-2024 (процессы №16 и №17) требует вести перечень зависимостей и контролировать сторонних поставщиков. Формат перечня для испытаний СЗИ задаёт Методика ФСТЭК России от 12.05.2026. Проект ГОСТ Р о композиционном анализе уточняет порядок, но до утверждения не применяется. <code>@latest</code> — это <strong>supply-chain-уязвимость в потенциале</strong>: завтра злоумышленник публикует новую версию с закладкой, и ваш CI её затягивает. Точная версия в <code>package.json</code> закрепляет только сам fs-extra. Его зависимости закрепляет <code>package-lock.json</code>, а <code>npm ci</code> ставит ровно то, что в нём записано. Свойства <code>GOST:</code> генератор не заполняет, их добавляет разработчик. Контролируемый репозиторий + фиксированная версия + регулярная сверка ППК с базами CVE — обязательная практика.
             </div>
           </div>
         </div>
@@ -1198,14 +1282,19 @@ registry=https://registry.internal.local/npm
             </div>
             <div class="arch-opt good">
               <div class="arch-opt-label"><span class="opt-letter">B</span> Вариант B</div>
-<pre class="code"><code><span class="kw">FROM</span> registry.internal.local/ubuntu:22.04@sha256:abc123...
+<pre class="code"><code><span class="cm"># Шаблон: подставьте свой реестр, digest и версии.</span>
+<span class="cm"># Базовый образ и пакеты внутреннего зеркала</span>
+<span class="cm"># собраны у себя, apt настроен на это зеркало.</span>
+<span class="kw">FROM</span> registry.internal.local/ubuntu:22.04@sha256:&lt;digest&gt;
 
-<span class="kw">COPY</span> ppk.cdx.json /opt/szi/
-<span class="kw">RUN</span> apt-install --from-ppk /opt/szi/ppk.cdx.json \
-    --no-install-recommends
+<span class="cm"># Версии берём из ppk.cdx.json</span>
+<span class="kw">RUN</span> apt-get update \
+ &amp;&amp; apt-get install -y --no-install-recommends \
+      python3=&lt;версия&gt; \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
 
-<span class="kw">USER</span> 10001
 <span class="kw">COPY</span> --chown=10001:10001 . /app
+<span class="kw">USER</span> 10001
 <span class="kw">CMD</span> [<span class="str">"python3"</span>, <span class="str">"/app/main.py"</span>]</code></pre>
             </div>
           </div>
@@ -1215,7 +1304,7 @@ registry=https://registry.internal.local/npm
               Показать правильный вариант
             </button>
             <div class="arch-answer">
-              <span class="gost-ref">B · раздел 08</span> Реализация СЗИ в контейнерном исполнении не тождественна возможности скачивать пресобранные образы с недоверенных репозиториев. Компонентная база контейнеров входит в состав СЗИ и подлежит анализу. <code>FROM ubuntu:latest</code> — это «движущаяся цель» (что внутри сегодня — неизвестно). Фиксация digest-а образа (<code>@sha256:...</code>), внутренний registry, установка строго из ППК и запуск под непривилегированным пользователем — минимально необходимый набор практик.
+              <span class="gost-ref">B · раздел 08</span> Реализация СЗИ в контейнерном исполнении не тождественна возможности скачивать пресобранные образы с недоверенных репозиториев. Компонентная база контейнеров входит в состав СЗИ и подлежит анализу. <code>FROM ubuntu:latest</code> — это «движущаяся цель» (что внутри сегодня — неизвестно). Фиксация digest-а образа (<code>@sha256:...</code>), внутренний registry, установка строго из ППК и запуск под непривилегированным пользователем — минимально необходимый набор практик. Внутренний адрес, digest и версии закрепляют состав, но не говорят, кто его собрал. Поэтому в условии варианта B сказано, что базовый образ и пакеты собраны у себя; готовые можно брать только из состава сертифицированных сред исполнения (<a href="#containers">раздел 08</a>). Готовый образ ещё раз проверяют генератором SBOM и сверяют результат с перечнем.
             </div>
           </div>
         </div>
@@ -1226,27 +1315,28 @@ registry=https://registry.internal.local/npm
             <div class="arch-case-title"><span class="arch-case-num">6</span> Логирование событий безопасности</div>
             <span class="arch-case-tag">ГОСТ Р 59548-2022</span>
           </div>
-          <div class="arch-case-scenario">СЗИ должно фиксировать события входа пользователя в систему. Какой формат лога выбрать?</div>
+          <div class="arch-case-scenario">СЗИ должно фиксировать события входа пользователя в систему. Какую запись выбрать?</div>
           <div class="arch-options">
-            <div class="arch-opt bad">
+            <div class="arch-opt good">
               <div class="arch-opt-label"><span class="opt-letter">A</span> Вариант A</div>
-<pre class="code"><code><span class="cm"># текстовая строка в логе</span>
-logger.info(
-    <span class="str">f"User {user.name} logged in"</span>
-    <span class="str">f" from {request.ip} at {ts}"</span>
+<pre class="code"><code>log_security_event(
+    timestamp=ts,
+    event_id=<span class="str">"1001"</span>,
+    name=<span class="str">"Успешный вход в систему"</span>,
+    type=<span class="str">"Идентификация и аутентификация субъекта доступа"</span>,
+    severity=<span class="str">"низкий"</span>,
+    subject=user.name,
+    account=user.name,
+    result=<span class="str">"успешный"</span>,
+    is_admin=<span class="str">"да"</span> if user.is_admin else <span class="str">"нет"</span>,
+    source_ip=request.ip,
 )</code></pre>
             </div>
-            <div class="arch-opt good">
+            <div class="arch-opt bad">
               <div class="arch-opt-label"><span class="opt-letter">B</span> Вариант B</div>
-<pre class="code"><code><span class="cm"># событие безопасности по 59548-2022</span>
-log_security_event(
-    event_id=<span class="str">"AUT.LOGIN.SUCCESS"</span>,
-    subject_id=user.id,
-    subject_type=<span class="str">"user"</span>,
-    timestamp=ts,
-    source_ip=request.ip,
-    severity=<span class="str">"info"</span>,
-    extra={...}
+<pre class="code"><code>logger.info(
+    <span class="str">f"User {user.name} logged in"</span>
+    <span class="str">f" from {request.ip} at {ts}"</span>
 )</code></pre>
             </div>
           </div>
@@ -1256,7 +1346,7 @@ log_security_event(
               Показать правильный вариант
             </button>
             <div class="arch-answer">
-              <span class="gost-ref">B · 59548-2022</span> ГОСТ Р 59548-2022 «Регистрация событий безопасности» регламентирует обязательные поля события: идентификатор, тип субъекта/объекта, источник, временная метка, серьёзность. Текстовая строка в варианте A не парсится автоматически и не агрегируется в SIEM. В варианте B событие машиночитаемо, попадает в SIEM в стандартизированном виде. Особенно критично для СЗИ, основная функция которых — накопление и обработка событий безопасности.
+              <span class="gost-ref">A · 59548-2022</span> ГОСТ Р 59548-2022 требует для любого события дату и время, идентификатор (числовой код), наименование, субъект доступа, тип и уровень важности. Для входа добавляются учётная запись, результат, наличие прав администратора и сетевой адрес источника. Права берут из учётной записи на сервере: постоянное значение «нет» было бы неверным при входе администратора. Формат хранения стандарт не задаёт. Текстовая строка в варианте B плоха тем, что части этих сведений в ней нет, а разбирать её в SIEM труднее. Для СЗИ, основная функция которых — накопление и обработка событий безопасности, это особенно заметно.
             </div>
           </div>
         </div>
@@ -1280,13 +1370,13 @@ log_security_event(
       <h3>Цели композиционного анализа</h3>
       <ul>
         <li><strong>Инвентаризация</strong> всех видов сторонних компонентов в продукте.</li>
-        <li><strong>Обогащение</strong> данных компонентов информацией из баз известных уязвимостей (CVE, БДУ ФСТЭК).</li>
+        <li><strong>Обогащение</strong> данных компонентов информацией из баз известных уязвимостей (CVE, БДУ ФСТЭК России).</li>
         <li><strong>Проверка</strong> лицензионной чистоты, репутации компонентов и иных особенностей.</li>
         <li><strong>Регулярный процесс</strong> в организации — не разовая активность перед сертификацией.</li>
       </ul>
 
       <div class="callout">
-        <p><strong>Ключевое решение рабочей группы:</strong> уйти от собственной нотации формата ППК и использовать расширенный стандартизованный <strong>CycloneDX</strong>. Версия 1.7 выпущена <time datetime="2025-10-21">21 октября 2025 года</time>; официальный анонс описывает, в частности, контроль распространения BOM. Дату и состав версии следует сверять по <a href="https://cyclonedx.org/news/cyclonedx-v1.7-released/" target="_blank" rel="noopener">анонсу OWASP CycloneDX</a>. Использование стандарта позволяет переиспользовать существующий tooling экосистемы SBOM.</p>
+        <p><strong>Ключевое решение рабочей группы:</strong> уйти от собственной нотации формата ППК и использовать расширенный стандартизованный <strong>CycloneDX</strong>. Версия 1.7 выпущена <time datetime="2025-10-21">21 октября 2025 года</time>; официальный анонс описывает, в частности, контроль распространения BOM. Дату и состав версии следует сверять по <a href="https://cyclonedx.org/news/cyclonedx-v1.7-released/" target="_blank" rel="noopener">анонсу OWASP CycloneDX</a>. Использование стандарта позволяет переиспользовать существующие инструменты экосистемы SBOM.</p>
       </div>
     </section>
 
@@ -1297,17 +1387,25 @@ log_security_event(
       <p class="lead">ППК — Перечень программных компонентов. По смыслу это российский эквивалент SBOM (Software Bill of Materials). Формат — CycloneDX, содержит обязательные поля для каждого компонента.</p>
 
       <h3>Что обязано быть в ППК</h3>
+      <p>Для сертификации СЗИ формат установлен: приложение 1 к <a href="https://secure-software.ru/upload/iblock/f03/6pyq5nrvaqzb8vttfapggqk8pwnzgr7s/%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82_%D0%BE%D1%82_12_%D0%BC%D0%B0%D1%8F_2026_%D0%B3.pdf" target="_blank" rel="noopener">Методике ФСТЭК России от 12.05.2026</a>. Для каждого компонента оно требует:</p>
       <ul class="checklist">
-        <li><strong>Имя и версия компонента</strong> — точная фиксация, без диапазонов.</li>
-        <li><strong>Тип компонента</strong> — библиотека, контейнерный образ, исполняемый файл, fragment кода.</li>
-        <li><strong>Source repository / origin</strong> — откуда взят компонент.</li>
-        <li><strong>Хэш</strong> — для верификации целостности.</li>
-        <li><strong>Лицензия</strong> — для проверки совместимости и лицензионной чистоты.</li>
-        <li><strong>Связи между компонентами</strong> — кто зависит от кого (transitive deps).</li>
+        <li><strong>type, name, version</strong> – тип, имя и точная версия.</li>
+        <li><strong>purl</strong> – идентификатор вида <code>pkg:npm/fs-extra@11.2.0</code>.</li>
+        <li><strong>externalReferences</strong> – ссылка на репозиторий (тип <code>vcs</code>) или на архив исходного кода (тип <code>source-distribution</code>). Для архива обязателен хэш по ГОСТ 34.11 (<code>Streebog-256</code> или <code>Streebog-512</code>).</li>
+        <li><strong>properties</strong> – свойства <code>GOST:attack_surface</code> (поверхность атаки) и <code>GOST:security_function</code> (функции безопасности) со значением <code>yes</code>, <code>indirect</code> или <code>no</code>.</li>
       </ul>
+      <p>Без ссылки на исходный код можно обойтись в трёх случаях:</p>
+      <ul>
+        <li>компонент закрытый: в <code>licenses</code> указывают name = <code>Proprietary</code>, а его заимствованные части перечисляют в поле <code>components</code>;</li>
+        <li>исходный код компонента полностью складывается из частей, которые описаны в его поле <code>components</code>;</li>
+        <li>компонент взят из сертифицированного СЗИ, входящего в среду функционирования: название этого СЗИ пишут в свойстве <code>GOST:provided_by</code>.</li>
+      </ul>
+      <p>О самом продукте нужны <code>metadata.timestamp</code> и <code>metadata.component</code>: type, name, version и manufacturer.name. О файле – <code>bomFormat</code>, <code>specVersion</code> и <code>version</code>: номер редакции перечня, который начинается с 1 и растёт при каждой правке. Сам список компонентов лежит в корне файла, в поле <code>components</code>.</p>
+      <p>Связи между компонентами, лицензии и остальные хэши полезны, но этим приложением для всех компонентов не требуются. В <a href="https://secure-software.ru/upload/iblock/efd/03b6834pr0imzjjloa0ycltcv61l79b3/%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%82_%D0%93%D0%9E%D0%A1%D0%A2_%D0%A0_%D0%9A%D0%90%D0%9F%D0%9E.pdf" target="_blank" rel="noopener">проекте ГОСТ Р о композиционном анализе</a> (окончательная редакция) зависимости, лицензии, хэши и сведения об уязвимостях рекомендуются (пп. 9.2–9.7).</p>
 
       <h3>Формат CycloneDX</h3>
-      <p>CycloneDX — открытый стандарт SBOM, который российская рабочая группа выбрала за основу. Версия 1.7 опубликована <time datetime="2025-10-21">21 октября 2025 года</time>; профиль конкретного проекта должен явно фиксировать поддерживаемую версию схемы, поскольку инструменты могут поддерживать её не одновременно. Расширения для ФСТЭК добавляют специфичные поля (классификатор по БДУ, уровень доверия и т. п.).</p>
+      <p>CycloneDX — открытый стандарт SBOM, который российская рабочая группа выбрала за основу. Версия 1.7 опубликована <time datetime="2025-10-21">21 октября 2025 года</time>; профиль конкретного проекта должен явно фиксировать поддерживаемую версию схемы, поскольку инструменты могут поддерживать её не одновременно. Методика допускает <code>specVersion</code> 1.6 или 1.7. Если указываете хэш Streebog, берите 1.7: в схеме 1.6 такого алгоритма нет, и проверка по схеме выдаст ошибку.</p>
+      <p>Методика добавляет к CycloneDX четыре свойства: <code>GOST:attack_surface</code>, <code>GOST:security_function</code>, <code>GOST:source_langs</code> (язык исходного кода) и <code>GOST:provided_by</code> (из какого сертифицированного СЗИ взят компонент). Для образов контейнеров есть отдельный формат – приложение 2 к Методике.</p>
       <div class="technique-tools">
         <a class="tool-tag" href="https://cyclonedx.org/" target="_blank" rel="noopener">cyclonedx.org</a>
         <a class="tool-tag" href="https://cyclonedx.org/specification/overview/" target="_blank" rel="noopener">CycloneDX spec</a>
@@ -1350,7 +1448,7 @@ log_security_event(
           <h4>cdxgen</h4>
           <p>Универсальный SBOM-генератор от OWASP. Поддерживает Java, JavaScript, Python, Go, Rust, .NET и десятки других стеков. Выдаёт CycloneDX из коробки.</p>
           <div class="technique-tools">
-            <a class="tool-tag" href="https://github.com/CycloneDX/cdxgen" target="_blank" rel="noopener">github.com/CycloneDX/cdxgen</a>
+            <a class="tool-tag" href="https://github.com/cdxgen/cdxgen" target="_blank" rel="noopener">github.com/cdxgen/cdxgen</a>
           </div>
         </div>
         <div class="technique">
@@ -1364,29 +1462,119 @@ log_security_event(
         <div class="technique">
           <div class="technique-num">3</div>
           <h4>Dependency-Track</h4>
-          <p>Платформа для приёма ППК и непрерывного мониторинга компонентов на наличие новых уязвимостей. Подключается к НБД (CVE, OSS Index, Snyk DB).</p>
+          <p>Платформа для приёма ППК и непрерывного мониторинга компонентов на наличие новых уязвимостей. Подключается к базам уязвимостей (NVD, OSS Index, Snyk).</p>
           <div class="technique-tools">
             <a class="tool-tag" href="https://dependencytrack.org/" target="_blank" rel="noopener">dependencytrack.org</a>
           </div>
         </div>
       </div>
+
+      <h3 id="ppk-practice">Практика: перечень для своего проекта</h3>
+      <p>Возьмите небольшой проект с файлом блокировки (<code>package-lock.json</code>, <code>poetry.lock</code>) или модуль Go. На шаге 3 каждую запись правят вручную, поэтому лучше начать с 5–10 компонентов. Если такого проекта нет и стоит Node.js, выполните в пустой папке <code class="nowrap">npm install fs-extra@11.2.0</code>: получится перечень из четырёх компонентов.</p>
+      <p>В Go файл <code>go.sum</code> состав сборки не показывает: в нём лежат контрольные суммы, в том числе <a href="https://go.dev/ref/mod#go-sum-files" target="_blank" rel="noopener">версий, которые уже не нужны</a>. Поэтому сверьте перечень с выводом двух команд. <code class="nowrap">go list -m all</code> показывает версии модулей, выбранные для сборки (<a href="https://go.dev/ref/mod#go-list-m" target="_blank" rel="noopener">описание</a>). <code class="nowrap">go version -m</code> с именем собранного файла показывает версии, с которыми он собран (<a href="https://go.dev/ref/mod#go-version-m" target="_blank" rel="noopener">описание</a>).</p>
+      <p>Нужны <a href="https://github.com/anchore/syft" target="_blank" rel="noopener">Syft</a>, <a href="https://github.com/CycloneDX/cyclonedx-cli/releases" target="_blank" rel="noopener">CycloneDX CLI</a> и <a href="https://jqlang.org/" target="_blank" rel="noopener">jq</a>, они работают в Linux и Windows. Файл CycloneDX CLI со страницы релизов переименуйте в <code>cyclonedx-cli</code> (в Windows – <code>cyclonedx-cli.exe</code>) и положите в папку, которая есть в <code>PATH</code>; в Linux ещё разрешите запуск: <code class="nowrap">chmod +x cyclonedx-cli</code>. Команды с jq записаны для bash; в Windows выполняйте их в Git Bash.</p>
+      <ol class="steps">
+        <li>В папке проекта соберите черновик:
+<pre class="code"><code>syft dir:. --source-name "Мой продукт" --source-version 1.0.0 -o cyclonedx-json@1.6=raw.cdx.json</code></pre></li>
+        <li>Уберите записи о файлах, это не компоненты:
+<pre class="code"><code>jq 'del(.components[] | select(.type=="file"))' raw.cdx.json &gt; ppk.cdx.json</code></pre>
+        Если в списке компонентов оказался сам ваш проект, удалите и эту запись: он уже описан в <code>metadata.component</code>.</li>
+        <li>Откройте <code>ppk.cdx.json</code>. В <code>metadata.component</code> поставьте type = <code>application</code> и добавьте <code>manufacturer.name</code>. Каждому компоненту добавьте ссылку <code>vcs</code> и два свойства. Массив <code>properties</code> у компонентов уже есть, Syft хранит там свои сведения; допишите в него:
+<pre class="code"><code><span class="str">"externalReferences"</span>: [
+  { <span class="str">"type"</span>: <span class="str">"vcs"</span>, <span class="str">"url"</span>: <span class="str">"https://github.com/jprichardson/node-fs-extra"</span> }
+],
+<span class="str">"properties"</span>: [
+  { <span class="str">"name"</span>: <span class="str">"GOST:attack_surface"</span>, <span class="str">"value"</span>: <span class="str">"no"</span> },
+  { <span class="str">"name"</span>: <span class="str">"GOST:security_function"</span>, <span class="str">"value"</span>: <span class="str">"no"</span> }
+]</code></pre>
+        Значения в примере условные: для своих компонентов определите их сами. Файл целиком – <a href="files/ppk-example.cdx.json" download>ppk-example.cdx.json</a>.</li>
+        <li>Проверьте схему:
+<pre class="code"><code>cyclonedx-cli validate --input-file ppk.cdx.json --input-version v1_6 --fail-on-errors</code></pre></li>
+        <li>Схема не знает требований ФСТЭК России, поэтому проверьте их отдельно. Фильтр просматривает и компоненты, вложенные в поле <code>components</code> у других компонентов и у самого продукта:
+<pre class="code"><code>jq 'def all: .components[]? | ., all;
+def blank: . // "" | tostring | test("\\S") | not;
+def title: (if .name | blank then "без имени" else .name end) + " "
+  + (if .version | blank then "без версии" else .version end);
+def values($n): [.properties[]? | select(.name == $n) | .value] | unique;
+def sources: [.externalReferences[]? | select(.type | IN("vcs", "source-distribution"))];
+def hashed: any(.hashes[]?;
+  {"STREEBOG-256": 64, "STREEBOG-512": 128}[.alg // "" | ascii_upcase] == (.content | length));
+def reason:
+  if any(.licenses[]?; .license.name == "Proprietary") then
+    "закрытый: его заимствованные части должны быть описаны в components"
+  elif any(values("GOST:provided_by")[]; blank | not) then
+    "взят из сертифицированного СЗИ: проверьте название СЗИ и действие сертификата"
+  elif (.components // []) != [] then
+    "составной: части в components должны покрывать весь его исходный код"
+  else null end;
+def errors:
+  (("name", "version") as $f | select(.[$f] | blank) | "нет " + $f),
+  (select(.purl // "" | test("^pkg:[a-zA-Z][a-zA-Z0-9.+-]*/[^@?#\\s]*[^/@?#\\s]@[^?#\\s]+"
+      + "([?][a-zA-Z._-][a-zA-Z0-9._-]*=[^?&amp;#\\s]+(&amp;[a-zA-Z._-][a-zA-Z0-9._-]*=[^?&amp;#\\s]+)*)?(#\\S+)?$") | not)
+    | "нет purl вида pkg:тип/имя@версия"),
+  (("GOST:attack_surface", "GOST:security_function") as $n
+    | select(values($n) | IN(["yes"], ["indirect"], ["no"]) | not)
+    | "\($n) – нужно одно значение: yes, indirect или no"),
+  (sources[] | select(.url // "" | test("^[a-zA-Z][a-zA-Z0-9+.-]*://"
+      + "([^/?#@\\s]+@)?[^/?#@:\\s]+(:[0-9]+)?/[^?#\\s]\\S*$") | not)
+    | "у ссылки \(.type) нет полного адреса, например https://…"),
+  (sources[] | select(.type == "source-distribution" and (hashed | not))
+    | "у архива исходного кода нет хэша Streebog-256 (64 знака) "
+      + "или Streebog-512 (128 знаков)"),
+  (select(sources == [] and reason == null) | "нет ссылки на исходный код");
+def product:
+  (select((.components // []) == []) | "общие сведения: в корне файла нет components"),
+  ((["version"], ["metadata", "timestamp"],
+    (("type", "name", "version") | ["metadata", "component", .]),
+    ["metadata", "component", "manufacturer", "name"]) as $p
+  | select(getpath($p) | blank) | "общие сведения: нет " + ($p | join(".")));
+[(.metadata.component | all), all] as $c | {
+  "проверено": ($c | length),
+  "ошибки": [product, ($c[] | "\(title): \(errors)")],
+  "посмотреть глазами": [$c[] | select(sources == [] and reason != null)
+    | "\(title): \(reason)"]
+} | ., (select(."ошибки" != []) | "" | halt_error(1))' ppk.cdx.json</code></pre></li>
+      </ol>
+      <p>В поле «проверено» фильтр выводит число компонентов, в списке «ошибки» – что исправить. Если этот список не пуст, команда завершается с кодом 1. В список «посмотреть глазами» попадают компоненты без ссылки на исходный код, для которых заявлено одно из трёх исключений <a href="#ppk-sbom">раздела 12</a>.</p>
+      <p><strong>Готово, если</strong> шаг 4 прошёл без ошибок, а на шаге 5 список «ошибки» пуст: <code>[]</code>. Компоненты из списка «посмотреть глазами» ошибками не считаются, но верно ли применено исключение, фильтр решить не может: сверьте их сами. Если в «проверено» меньше, чем вы ждали, посмотрите, тот ли файл вы проверяете.</p>
+      <p>Два неверных образца. Внесите их по очереди в копию <a href="files/ppk-example.cdx.json" download>ppk-example.cdx.json</a> и посмотрите, что ответит фильтр.</p>
+      <ul class="steps">
+        <li id="ppk-bad-value">Недопустимое значение свойства:
+<pre class="code"><code>{ <span class="str">"name"</span>: <span class="str">"GOST:attack_surface"</span>, <span class="str">"value"</span>: <span class="str">"maybe"</span> }</code></pre>
+        Ответ в списке «ошибки»: <code>fs-extra 11.2.0: GOST:attack_surface – нужно одно значение: yes, indirect или no</code></li>
+        <li id="ppk-bad-archive">Вместо репозитория указан архив, а хэша нет:
+<pre class="code"><code>{ <span class="str">"type"</span>: <span class="str">"source-distribution"</span>,
+  <span class="str">"url"</span>: <span class="str">"https://github.com/jprichardson/node-fs-extra/archive/refs/tags/11.2.0.tar.gz"</span> }</code></pre>
+        Ответ в списке «ошибки»: <code>fs-extra 11.2.0: у архива исходного кода нет хэша Streebog-256 (64 знака) или Streebog-512 (128 знаков)</code></li>
+      </ul>
+      <p>Если вместо репозитория указываете архив исходного кода, нужен хэш Streebog, а он есть только в CycloneDX 1.7: возьмите <code>1.7</code> в шаге 1 и <code>v1_7</code> в шаге 4. Старые выпуски Syft версии 1.7 не знают; если программа ответит <code>unsupported output format</code>, обновите её.</p>
+      <p>Больше упражнений – на сайте о композиционном анализе: <a href="https://kapo.pikov.expert/library/doc-1796537889fe.html">П02, чтение CycloneDX</a>, <a href="https://kapo.pikov.expert/library/doc-4a0d55cda965.html">П03, генерация SBOM через Syft</a>, <a href="https://kapo.pikov.expert/library/doc-1aa79ca94146.html">П34, проверка качества SBOM</a>.</p>
     </section>
 
     <!-- 14. PPK to FSTEK -->
     <section id="ppk-fstek" class="section">
       <div class="section-eyebrow"><span class="section-num">14</span> · Предоставление</div>
       <h2>Предоставление ППК в ФСТЭК России</h2>
-      <p class="lead">Сформированный ППК подаётся в составе сертификационных материалов. Существует выделенная инфраструктура для приёма и проверки ППК — на платформе ИСП РАН.</p>
+      <p class="lead">Порядок задан Положением о системе сертификации (<a href="http://publication.pravo.gov.ru/document/0001201805140022" target="_blank" rel="noopener">приказ ФСТЭК России от 03.04.2018 № 55</a> в редакции <a href="http://publication.pravo.gov.ru/document/0001202604210031" target="_blank" rel="noopener">приказа от 20.01.2026 № 9</a>). Перечень подают несколько раз, а после изменений обновляют в короткий срок.</p>
 
-      <h3>Инфраструктура</h3>
+      <ol>
+        <li>К заявке на сертификацию, которую подают в ФСТЭК России, прилагают перечень заимствованных компонентов с открытым кодом и перечень образов контейнеров, если они есть в продукте (п. 21).</li>
+        <li>Те же перечни заявитель передаёт в испытательную лабораторию вместе с образцом (п. 37.2).</li>
+        <li>Лаборатория проверяет, полны ли перечни и верно ли компоненты отнесены к поверхности атаки и функциям безопасности (п. 40).</li>
+        <li>Перечни прикладывают к программе и методике испытаний (п. 43) и к материалам испытаний. В материалах испытаний их сдают только в электронном виде (пп. 52¹, 52²).</li>
+        <li>Если перечень компонентов изменился, изготовитель представляет исправленный в ФСТЭК России <strong>в течение 5 календарных дней</strong> со дня внесения изменений в перечень (п. 73¹). Если об изменении не сообщить, сертификат могут приостановить (п. 83).</li>
+        <li>После испытаний, связанных с изменением продукта, перечни входят в материалы для ФСТЭК России (пп. 74, 74¹).</li>
+      </ol>
+
+      <h3>Где взять инструменты и методики</h3>
       <ul>
-        <li><strong>Платформа SBOM-инструментов:</strong> <a href="https://gitlab.community.ispras.ru/" target="_blank" rel="noopener">gitlab.community.ispras.ru</a> — gitlab-инстанс ИСП РАН, где разрабатывается tooling для работы с ППК.</li>
-        <li><strong>SBoM-updater / sbom-checker:</strong> инструменты для верификации формата и содержания ППК до отправки.</li>
-        <li><strong>Центр исследования безопасности системного ПО</strong> — подразделение ФСТЭК России. Контакт публиковался в выступлении Д. Н. Шевцова на Kaspersky CyberDay 2024.</li>
+        <li><strong>Платформа SBOM-инструментов:</strong> <a href="https://gitlab.community.ispras.ru/" target="_blank" rel="noopener">gitlab.community.ispras.ru</a> — gitlab-инстанс ИСП РАН, где разрабатываются инструменты для работы с ППК.</li>
+        <li><strong>sbom-checker и sbom-updater:</strong> две программы на Python в <a href="https://gitlab.community.ispras.ru/sdl-tools/sbom-checker" target="_blank" rel="noopener">одном проекте</a>. Первая проверяет перечень до отправки (<code>python sbom-checker.py --format=oss ppk.cdx.json</code>), вторая дописывает недостающие поля. Как поставить нужные им библиотеки, написано в README проекта. Вторая программа может поставить обоим свойствам <code>GOST:</code> значение <code>yes</code> у всех компонентов, поэтому значения после неё проверьте.</li>
+        <li><strong>Центр исследований безопасности системного ПО</strong> – создан в конце 2023 года на базе ИСП РАН под эгидой ФСТЭК России. На портале <a href="https://portal.linuxtesting.ru/" target="_blank" rel="noopener">portal.linuxtesting.ru</a> лежат методики для открытых компонентов: анализ поверхности атаки, статический анализ, тестирование, фаззинг. На них ссылается Методика ФСТЭК России от 12.05.2026 (п. 2.3). Windows не знает центр, который выдал сертификат этого сайта, поэтому браузер может показать предупреждение.</li>
       </ul>
 
       <h3>Дискуссия и обсуждения</h3>
-      <p>Активная дискуссия по инструментам и практикам генерации ППК / SBOM ведётся в открытом сообществе — в Telegram-чате <code>t.me/sdl_fld</code> (ветка <code>/6495</code>), в gitlab-issues ИСП РАН, на встречах сообщества, посвящённых особенностям внедрения.</p>
+      <p>Активная дискуссия по инструментам и практикам генерации ППК / SBOM ведётся в открытом сообществе — в Telegram-чате <a href="https://t.me/sdl_fld/6495" target="_blank" rel="noopener">t.me/sdl_fld, ветка 6495</a>, в gitlab-issues ИСП РАН, на встречах сообщества, посвящённых особенностям внедрения.</p>
 
       <div class="callout success">
         <p><strong>Что важно понимать:</strong> подача ППК — не «отправил файл и забыл», а живой процесс. ППК продукта обновляется при каждом изменении состава компонентов; для каждого CVE, найденного в компоненте, разработчик готовит обоснование (устранили / обоснованно неприменимо / ложное срабатывание). Регулярность анализа — обязательное требование.</p>
@@ -1418,7 +1606,7 @@ log_security_event(
       </div>
 
       <div class="callout">
-        <p><strong>Стратегический ответ ФСТЭК:</strong> создание Центра исследования безопасности системного ПО на базе ИСП РАН. Идея в том, чтобы анализ популярных компонентов открытого кода выполнялся <em>централизованно</em>, а конкретные разработчики переиспользовали результаты этого анализа в своих ППК. В Методике ВУ и НДВ 2024 сделан явный акцент: уровень качества и полноты исследований привязан к работам Центра.</p>
+        <p><strong>Стратегический ответ ФСТЭК России:</strong> создание Центра исследований безопасности системного ПО на базе ИСП РАН. Идея в том, чтобы анализ популярных компонентов открытого кода выполнялся <em>централизованно</em>, а конкретные разработчики переиспользовали результаты этого анализа в своих ППК. Методика 2026 года ссылается на методики Центра (п. 2.3) и засчитывает статический анализ, который разработчик выполнил по программе Центра (п. 4.2).</p>
       </div>
     </section>
 
@@ -1431,7 +1619,7 @@ log_security_event(
       <div class="map-graph">
         <div class="map-node">
           <div class="map-node-tag">ИСПЫТАНИЯ СЗИ</div>
-          <div class="map-node-title">Методика ВУ и НДВ ФСТЭК России 2024</div>
+          <div class="map-node-title">Методика ВУ и НДВ ФСТЭК России от 12.05.2026</div>
         </div>
         <div class="map-node">
           <div class="map-node-tag">№6</div>
@@ -1454,8 +1642,8 @@ log_security_event(
           <div class="map-node-title">Проверка кода на ВПО через цепочки поставок</div>
         </div>
         <div class="map-node">
-          <div class="map-node-tag">№18</div>
-          <div class="map-node-title"><a href="https://p18.pikov.expert" target="_blank" rel="noopener">Нефункциональное тестирование</a></div>
+          <div class="map-node-tag">№19</div>
+          <div class="map-node-title"><a href="https://p19.pikov.expert/" target="_blank" rel="noopener">Нефункциональное тестирование</a></div>
         </div>
         <div class="map-node">
           <div class="map-node-tag">71207</div>
@@ -1471,20 +1659,20 @@ log_security_event(
         </div>
         <div class="map-node">
           <div class="map-node-tag">ФОРМАТ ППК</div>
-          <div class="map-node-title">ГОСТ КАПО (в разработке)</div>
+          <div class="map-node-title">Приложение 1 к Методике ВУ и НДВ; ГОСТ КАПО (проект)</div>
         </div>
         <div class="map-node">
           <div class="map-node-tag">ОЦЕНКА</div>
-          <div class="map-node-title">Методика уровней зрелости РБПО (в разработке)</div>
+          <div class="map-node-title">Методика оценки уровня внедрения процессов разработки безопасного ПО (проект)</div>
         </div>
         <div class="map-node">
-          <div class="map-node-tag">ПРИКАЗ №240</div>
+          <div class="map-node-tag">ПРИКАЗ № 240</div>
           <div class="map-node-title">Сертификация процессов РБПО</div>
         </div>
       </div>
 
       <div class="callout">
-        <p><strong>Что это значит на практике.</strong> Команда, которая внедряет процессы РБПО, должна одновременно держать в голове все эти документы. Архитектурный анализ — это про №7 (поверхность атаки), КАПО — про №16, нефункциональное тестирование — про №18 (отдельная лекция), статанализ — про требования ГОСТ 71207. И всё это в рамках ГОСТ 56939-2024 как единого нормативного зонтика.</p>
+        <p><strong>Что это значит на практике.</strong> Команда, которая внедряет процессы РБПО, должна одновременно держать в голове все эти документы. Архитектурный анализ — это про №7 (поверхность атаки), КАПО — про №16, нефункциональное тестирование — про №19 (<a href="https://p19.pikov.expert/">отдельная лекция</a>), статанализ — про требования ГОСТ 71207. И всё это в рамках ГОСТ 56939-2024 как единого нормативного зонтика.</p>
       </div>
     </section>
 
@@ -1523,16 +1711,54 @@ log_security_event(
 
 <script>
 (function() {
+  // Тема: 20:00–07:00 тёмная, днём светлая; ручной выбор ☾/☀ действует до ближайшей смены дня и ночи
   const root = document.documentElement;
   const themeToggle = document.getElementById('themeToggle');
-  const stored = localStorage.getItem('theme');
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  root.setAttribute('data-theme', stored || (prefersDark ? 'dark' : 'light'));
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  // Выбор, который не удалось записать в хранилище, держится в памяти страницы до того же срока
+  let themeMemo = null;
+  const themeValid = (s) => s && s.until > Date.now() && s.until <= themeUntil() && (s.theme === 'dark' || s.theme === 'light') ? s.theme : null;
+  function themeChoice() {
+    if (themeValid(themeMemo)) return themeMemo.theme;
+    themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
+    let s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
+  }
+  function applyTheme() {
+    root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));
+  }
+  applyTheme();
   themeToggle.addEventListener('click', function() {
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const choice = { theme: next, until: themeUntil() };
     root.setAttribute('data-theme', next);
-    localStorage.setItem('theme', next);
+    try { localStorage.setItem('theme', JSON.stringify(choice)); themeMemo = null; } catch (e) { themeMemo = choice; }
   });
+  // Смена темы точно в 07:00 и 20:00: таймер до ближайшей границы, после срабатывания – до следующей.
+  // На скрытой вкладке и в кэше страниц браузер может задержать таймер, поэтому при возврате тема и таймер пересчитываются.
+  let themeTimer = 0;
+  function scheduleTheme() {
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function() { applyTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
+  }
+  scheduleTheme();
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
+  window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
+
+  // Печать: светлая тема, после печати возвращается прежняя
+  window.addEventListener('beforeprint', function() { root.setAttribute('data-theme', 'light'); });
+  window.addEventListener('afterprint', applyTheme);
 
   document.getElementById('year').textContent = new Date().getFullYear();
 
@@ -1554,35 +1780,66 @@ log_security_event(
   });
 
   const tocLinks = document.querySelectorAll('.toc-list a');
-  const sections = document.querySelectorAll('.section, .hero');
-  const linkBySection = {};
-  tocLinks.forEach(a => {
-    const id = a.getAttribute('data-section');
-    if (id) linkBySection[id] = a;
-  });
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const id = entry.target.id;
-        tocLinks.forEach(a => a.classList.remove('active'));
-        if (linkBySection[id]) linkBySection[id].classList.add('active');
-      }
-    });
-  }, { rootMargin: '-30% 0px -65% 0px', threshold: 0 });
-
-  sections.forEach(s => { if (s.id) observer.observe(s); });
-
-  const tocToggle = document.getElementById('tocToggle');
   const toc = document.getElementById('toc');
+  const sections = document.querySelectorAll('.section, #contacts');
+  const known = new Set(Array.from(tocLinks, a => a.getAttribute('data-section')));
+  let currentId = null;
+  // Место чтения: раздел хранится только в этом браузере, при новом заходе в начале появляется ссылка на него
+  const PLACE_KEY = 'last-section';
+  let lastPlace = null;
+  try { lastPlace = localStorage.getItem(PLACE_KEY); } catch (e) { /* причина: хранилище закрыто – ссылки просто не будет */ }
+  const placeLink = Array.from(tocLinks).find(a => a.getAttribute('data-section') === lastPlace);
+  if (placeLink && placeLink !== tocLinks[0] && !location.hash) {
+    const p = document.createElement('p'), a = document.createElement('a');
+    p.className = 'resume-link';
+    a.href = placeLink.getAttribute('href');
+    a.textContent = 'Продолжить: ' + Array.from(placeLink.children, s => s.textContent.trim()).join('. ');
+    p.appendChild(a);
+    document.querySelector('.hero').appendChild(p);
+  }
+  // Отметка текущего раздела; длинное оглавление прокручивается к ней. Внизу страницы отмечается «Связь»
+  function refreshActive() {
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    const id = atBottom ? 'contacts' : currentId;
+    tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('data-section') === id));
+    const cur = document.querySelector('.toc-list a.active');
+    if (cur && window.innerWidth > 900) {
+      const r = cur.getBoundingClientRect(), t = toc.getBoundingClientRect();
+      if (r.top < t.top || r.bottom > t.bottom) toc.scrollTop += r.top - t.top - t.height / 2;
+    }
+    if (id && id !== 'contacts' && id !== lastPlace) {
+      lastPlace = id;
+      try { localStorage.setItem(PLACE_KEY, id); } catch (e) { /* причина: хранилище закрыто – место не запоминается */ }
+    }
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting && known.has(entry.target.id)) currentId = entry.target.id; });
+    refreshActive();
+  }, { rootMargin: '-30% 0px -65% 0px', threshold: 0 });
+  sections.forEach(s => { if (s.id) observer.observe(s); });
+  window.addEventListener('scroll', refreshActive, { passive: true });
+
+  // Закрытое меню на телефоне скрыто и не получает фокус (CSS visibility)
+  const tocToggle = document.getElementById('tocToggle');
+  function setToc(open) {
+    toc.classList.toggle('open', open);
+    tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
   tocToggle.addEventListener('click', function() {
-    toc.classList.toggle('open');
+    setToc(!toc.classList.contains('open'));
   });
   tocLinks.forEach(a => {
     a.addEventListener('click', function() {
-      if (window.innerWidth <= 900) toc.classList.remove('open');
+      if (window.innerWidth <= 900) setToc(false);
     });
   });
+
+  // Подсказка о прокрутке – только у таблиц, которые шире экрана
+  function markWide() {
+    document.querySelectorAll('.table-wrap').forEach(w => w.classList.toggle('wide', w.scrollWidth > w.clientWidth + 1));
+  }
+  markWide();
+  window.addEventListener('resize', markWide);
 
   document.querySelectorAll('.arch-spoiler').forEach(btn => {
     btn.addEventListener('click', function() {

@@ -47,8 +47,9 @@ libfuzzer_main_cpp_student.html и fuzzing_bug_fix_demo.html.
 Каждая методичка также доступна в PDF и Markdown.
 
 Исходники: src/main.cpp и src/main_libfuzzer.cpp. Начальный корпус: in/.
-Образцы результатов автора: out*/default/queue и out*/default/crashes;
+Образцы результатов автора: sample_out*/default/queue и sample_out*/default/crashes;
 они показывают формат артефактов и не являются результатами вашего запуска.
+Свои результаты AFL++ складывает в отдельный каталог out/.
 Отдельный пример входа libFuzzer: examples/libfuzzer-crash.
 Двоеточия в именах AFL заменены на подчёркивания для распаковки в Windows;
 содержимое входных файлов сохранено побайтово.

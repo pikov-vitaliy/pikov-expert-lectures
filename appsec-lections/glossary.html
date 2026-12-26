@@ -15,7 +15,8 @@
   <link rel="canonical" href="https://appsec-lections.pikov.expert/glossary.html">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Cpath d='M17 32h30M32 17v30' stroke='%2365e5ff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>Глоссарий безопасности приложений — понятным языком</title>
-  <link rel="stylesheet" href="assets/site.css?v=20260811-theme">
+  <script>try{const h=new Date().getHours(),n=h>=20||h<7?'dark':'light',r=document.documentElement;r.dataset.theme=n;const s=localStorage.getItem('appsec-theme');if((s==='light'||s==='dark')&&Date.now()<+localStorage.getItem('appsec-theme-until'))r.dataset.theme=s}catch{}</script>
+  <link rel="stylesheet" href="assets/site.css?v=20261226">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -61,6 +62,7 @@
         <aside class="notice reveal">
           <strong>Материалы автора.</strong> Подготовлены по результатам участия в программе АО «Лаборатория Касперского» <em>«Образовательная лаборатория Kaspersky Academy | Безопасность приложений»</em>. Этот сайт не является официальным ресурсом АО «Лаборатория Касперского» и не означает его одобрения; точная атрибуция исходного события сохранена в <a href="rights.html">реестре прав и происхождения</a>.
         </aside>
+        <p class="term-find"><input type="search" id="term-search" aria-label="Найти термин" placeholder="Найти термин"> <span id="term-count" role="status"></span></p>
         <div class="callout student reveal">
           <p class="callout-label">Как этим пользоваться</p>
           <p>Не пытайтесь выучить словарь целиком. Откройте его рядом с конспектом <a href="day-01.html">первого</a> или <a href="day-02.html">второго</a> дня и возвращайтесь сюда каждый раз, когда встречаете незнакомое слово. Через один проход по материалу большая часть терминов запомнится сама — потому что вы увидите их в деле, а не в списке.</p>
@@ -138,7 +140,7 @@
           <dl class="term reveal"><dt>Источник и приёмник<small>source · sink</small></dt><dd>Источник — место, откуда пришли недоверенные данные. Приёмник — место, где они опасно используются. Разбор DOM XSS сводится к поиску пары «источник → приёмник».</dd></dl>
           <dl class="term reveal"><dt>CSRF<small>Cross-Site Request Forgery</small></dt><dd>Чужой сайт заставляет браузер пользователя выполнить действие в вашем приложении, пользуясь тем, что сессия уже открыта. Защита — токен запроса и <code>SameSite</code>.</dd></dl>
           <dl class="term reveal"><dt>Открытый редирект<small>open redirect</small></dt><dd>Приложение перенаправляет на адрес, полностью взятый из параметра. Используется, чтобы придать доверия фишинговой ссылке. Защита — список разрешённых адресов.</dd></dl>
-          <dl class="term reveal"><dt>SSRF<small>Server-Side Request Forgery</small></dt><dd>Злоумышленник заставляет сервер обратиться к адресу по своему выбору — часто во внутреннюю сеть, недоступную снаружи.</dd></dl>
+          <dl class="term reveal"><dt>SSRF<small>Server-Side Request Forgery</small></dt><dd>Злоумышленник заставляет сервер обратиться к адресу по своему выбору — часто во внутреннюю сеть, недоступную снаружи. В редакции 2025 года SSRF (CWE-918) входит в A01 – нарушение контроля доступа.</dd></dl>
           <dl class="term reveal"><dt>Переполнение буфера<small>buffer overflow</small></dt><dd>Запись за границу выделенной области памяти. Характерно для C и C++; лечится проверкой длины и безопасными функциями, а не только флагами компилятора.</dd></dl>
           <dl class="term reveal"><dt>Небезопасное проектирование<small>insecure design</small></dt><dd>Ошибка не в строке кода, а в самой модели: бизнес-правило вообще не сформулировано или проверяется не там, где нужно.</dd></dl>
         </div>
@@ -277,6 +279,24 @@
     </div>
     <div class="footer-bottom">© <span data-year>2026</span> Виталий Александрович Пиков · <a href="https://pikov.expert/">pikov.expert</a> · <a href="rights.html">права и атрибуция</a></div>
   </footer>
-  <script src="assets/site.js?v=20260811-theme" defer></script>
+  <script src="assets/site.js?v=20261226" defer></script>
+  <script>
+    (() => {
+      const field = document.getElementById('term-search');
+      const count = document.getElementById('term-count');
+      const terms = [...document.querySelectorAll('dl.term')];
+      const sections = [...document.querySelectorAll('main section')].filter((section) => section.querySelector('dl.term'));
+      field.addEventListener('input', () => {
+        const query = field.value.trim().toLowerCase();
+        let found = 0;
+        terms.forEach((term) => {
+          term.hidden = !term.textContent.toLowerCase().includes(query);
+          if (!term.hidden) found += 1;
+        });
+        sections.forEach((section) => { section.hidden = !section.querySelector('dl.term:not([hidden])'); });
+        count.textContent = query ? (found ? `Найдено: ${found}` : 'Такого термина нет') : '';
+      });
+    })();
+  </script>
 </body>
 </html>

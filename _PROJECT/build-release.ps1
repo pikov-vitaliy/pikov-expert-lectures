@@ -420,6 +420,7 @@ $script:ReviewedNestedDistributables = @{
     'downloads\day-02-edited-transcript-and-protocol.zip',
     'downloads\day-02-laboratory-materials.zip',
     'downloads\day-02-public-materials.zip',
+    'downloads\day-02\participant-materials\lr-memory\README.md',
     'downloads\day-02\participant-materials\lr-ssrf\README.md'
   )
   # Offline packages of the five course days and of the whole course.

@@ -2,17 +2,26 @@
 
 from pathlib import Path
 from datetime import date
+import html
+from html.parser import HTMLParser
+import http.server
 import io
 import json
 import os
+import random
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +47,81 @@ def install_deterministic_archive_helper(fixture_root: Path) -> None:
 def install_release_builder(project: Path) -> None:
     shutil.copy2(ROOT / "_PROJECT" / "build-release.ps1", project / "build-release.ps1")
     shutil.copy2(ROOT / "_PROJECT" / "deterministic-archive.ps1", project / "deterministic-archive.ps1")
+
+
+def pulled_images(text: str) -> list[str]:
+    """Образы из всех команд docker pull; команда без понятного образа даёт пустую строку."""
+    text = re.sub(r"[\\`]\r?\n", " ", text)
+    images = []
+    for match in re.finditer(r"\bdocker(?:\.exe)?\b([^\n|;&]*?)\bpull\b([^\n`|;&]*)", text, re.I):
+        words = [word.strip("\"'") for word in match.group(2).split()]
+        names = [word for word in words if not word.startswith("-")]
+        images.extend(names or [""])
+    return images
+
+
+def page_text(html_text: str) -> str:
+    """Текст страницы без разметки: команда не прячется за тегами и сущностями."""
+    return html.unescape(re.sub(r"<[^>]+>", " ", html_text))
+
+
+def published_texts() -> dict[str, str]:
+    """Страницы, методички и колоды, которые видит читатель (без закрытых папок дня 1)."""
+    closed = ("lab-results", "participant-materials", "program-and-environment")
+    found = {}
+    for path in sorted(APPSEC.rglob("*")):
+        relative = path.relative_to(APPSEC)
+        if path.suffix not in {".html", ".md", ".js"} or relative.parts[0] in {"_build", "release"}:
+            continue
+        if relative.parts[:2] == ("downloads", "day-01") and relative.parts[2] in closed:
+            continue
+        text = path.read_text(encoding="utf-8")
+        found[relative.as_posix()] = page_text(text) if path.suffix == ".html" else text
+    return found
+
+
+def memory_lab_problems(vulnerable: str, fixed: str) -> list[str]:
+    """Чем программы ЛР_11 нарушают обещание выполнять только безобидные команды."""
+    # Склейка строк через обратную косую черту и «//» внутри кавычек не должны прятать код.
+    piece = re.compile(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', re.S)
+
+    def code(source: str) -> str:
+        joined = re.sub(r"\\\r?\n", "", source)
+        without_comments = piece.sub(lambda match: match.group(0) if match.group(0)[0] == '"' else " ", joined)
+        return re.sub(r"\s+", " ", without_comments)
+
+    vulnerable, fixed = code(vulnerable), code(fixed)
+    problems = []
+    common = set("include stdio h stdlib string static const char int return if NULL main void name cmd system printf fflush "
+                 "stdout fgets sizeof stdin fprintf stderr strcspn n".split())
+    allowed = {
+        "vuln.c": common | set("struct session harmless run_harmless for size_t i strcmp s".split()),
+        "fixed.c": common | set("fixed_command strchr next getchar EOF while snprintf".split()),
+    }
+    for name, text in (("vuln.c", vulnerable), ("fixed.c", fixed)):
+        names = set(re.findall(r"[A-Za-z_]\w*", re.sub(r'"(?:\\.|[^"\\])*"', " ", text)))
+        if names - allowed[name]:
+            problems.append(f"{name}: неожиданные имена: {', '.join(sorted(names - allowed[name]))}")
+    for name, text in (("vuln.c", vulnerable), ("fixed.c", fixed)):
+        if text.count("system") != 1:
+            problems.append(f"{name}: вызов system() должен быть один")
+        extra = re.search(r"\b(popen|_popen|exec\w*|_exec\w*|spawn\w*|_spawn\w*|posix_spawn\w*|fork|WinExec|ShellExecute\w*|"
+                          r"CreateProcess\w*|dlsym|syscall|asm|__asm\w*|gets|socket|connect)\s*\(|#\s*define", text)
+        if extra:
+            problems.append(f"{name}: лишняя возможность: {extra.group(0)}")
+        if sorted(re.findall(r"#\s*include\s*(\S+)", text)) != ["<stdio.h>", "<stdlib.h>", "<string.h>"]:
+            problems.append(f"{name}: неожиданный заголовок")
+    if 'static const char *const harmless[] = { "echo hello", "date", "uname -s" };' not in vulnerable:
+        problems.append("vuln.c: список безобидных команд изменён")
+    if (
+        "static int run_harmless(const char *cmd) { "
+        "for (size_t i = 0; i < sizeof harmless / sizeof harmless[0]; i++) { "
+        "if (strcmp(cmd, harmless[i]) == 0) { return system(cmd); } } "
+    ) not in vulnerable:
+        problems.append("vuln.c: команда выполняется без сверки со списком")
+    if 'static const char fixed_command[] = "echo hello";' not in fixed or "system(fixed_command)" not in fixed:
+        problems.append("fixed.c: выполняется не постоянная команда")
+    return problems
 
 
 class CanonicalJuiceShopLabTests(unittest.TestCase):
@@ -103,7 +187,7 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
                     ignore=shutil.ignore_patterns("*.zip", "__pycache__"),
                 )
             (site / "_build").mkdir(parents=True)
-            for builder_name in ("build-materials-zip.ps1", "build-day-02-materials.ps1"):
+            for builder_name in ("build-materials-zip.ps1", "build-day-02-materials.ps1", "archive-executables.ps1"):
                 shutil.copy2(APPSEC / "_build" / builder_name, site / "_build" / builder_name)
 
             temp_builder = site / "_build" / builder.name
@@ -151,6 +235,7 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
             site = temp / "appsec-lections"
             (site / "_build").mkdir(parents=True)
             shutil.copy2(APPSEC / "_build" / "build-materials-zip.ps1", site / "_build")
+            shutil.copy2(APPSEC / "_build" / "archive-executables.ps1", site / "_build")
             shutil.copytree(APPSEC / "downloads" / "day-01" / "transcripts", site / "downloads" / "day-01" / "transcripts")
             shutil.copytree(APPSEC / "lab" / "juice-shop", site / "lab" / "juice-shop")
             materials = site / "materials"
@@ -186,6 +271,7 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
             site = temp / "appsec-lections"
             (site / "_build").mkdir(parents=True)
             shutil.copy2(APPSEC / "_build" / "build-day-02-materials.ps1", site / "_build")
+            shutil.copy2(APPSEC / "_build" / "archive-executables.ps1", site / "_build")
             shutil.copytree(APPSEC / "downloads" / "day-02" / "transcripts", site / "downloads" / "day-02" / "transcripts")
             shutil.copytree(APPSEC / "downloads" / "day-02" / "participant-materials", site / "downloads" / "day-02" / "participant-materials")
             materials = site / "materials"
@@ -259,9 +345,19 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
         self.assertIn("lab/juice-shop/compose.yaml", practice)
         self.assertIn("lab/juice-shop/start.ps1", practice)
         self.assertIn("lab/juice-shop/stop.ps1", practice)
-        for obsolete_command in ("docker pull ", "docker run ", "&lt;проверенный-тег&gt;"):
+        for obsolete_command in ("docker run ", "&lt;проверенный-тег&gt;"):
             with self.subTest(obsolete_command=obsolete_command):
                 self.assertNotIn(obsolete_command, practice)
+        # Скачивать разрешено только те образы, которые закреплены в compose.yaml.
+        pinned = sorted(re.findall(r"^\s+image:\s+(\S+@sha256:[0-9a-f]{64})\s*$", text, re.M))
+        self.assertEqual(2, len(pinned))
+        texts = published_texts()
+        for name in ("practice.html", "lab/juice-shop/README.md"):
+            with self.subTest(pull_commands_in=name):
+                self.assertEqual(pinned, sorted(pulled_images(texts[name])))
+        for name, body in texts.items():
+            with self.subTest(unpinned_pull_in=name):
+                self.assertEqual([], [image for image in pulled_images(body) if image not in pinned])
         for unsafe_shortcut in (
             "docker compose -f appsec-lections/lab/juice-shop/compose.yaml up",
             "docker compose -f appsec-lections/lab/juice-shop/compose.yaml down",
@@ -272,6 +368,81 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
 
         readme = (APPSEC / "lab" / "juice-shop" / "README.md").read_text(encoding="utf-8")
         self.assertIn("Docker Engine 28.0.0", readme)
+
+    def test_pull_command_check_sees_every_spelling(self) -> None:
+        for sample in (
+            "docker pull example:latest", "docker pull  example:latest", "docker\tpull\texample:latest",
+            "docker pull --quiet example:latest", "docker image pull example:latest",
+            "docker --context lab pull 'example:latest'", "docker.exe pull example:latest",
+            "docker pull \\\n  example:latest", "docker pull `\n  example:latest",
+            "Docker pull example:latest",
+            page_text("<code>docker&nbsp;pull <b>example:latest</b></code>"),
+        ):
+            with self.subTest(sample=sample):
+                self.assertEqual(["example:latest"], pulled_images(sample))
+        self.assertEqual(["a", "b"], pulled_images("docker pull a\ndocker pull b\n"))
+        self.assertEqual([""], pulled_images("docker compose pull"))
+        self.assertEqual([], pulled_images("Docker Engine 28, загрузите образы"))
+
+    def test_stands_are_started_and_stopped_only_by_scripts(self) -> None:
+        # Голый docker compose не сверяет владельца проекта и не проверяет адрес порта.
+        def raw_command(text: str) -> str | None:
+            joined = re.sub(r"[\\`]\r?\n", " ", text)
+            actions = r"(?:up|down|start|stop|restart|rm|kill|create|run)\b"
+            found = re.search(rf"\bdocker(?:\.exe)?(?:-|\s+(?:--?[\w-]+(?:[ =][^\s-]\S*)?\s+)*)(?:compose(?:\.exe)?\b[^\n]*?\s|container\s+)?{actions}", joined, re.I)
+            return found.group(0) if found else None
+
+        for sample in (
+            "docker compose --project-name x -f y.yaml up -d --wait", "docker-compose down", "docker compose restart",
+            "docker compose -f y.yaml \\\n  up -d", "docker compose -f y.yaml `\n  down --volumes",
+            "docker run -p 3000:3000 example", "docker container rm -f example",
+            "docker.exe compose down --volumes", "docker --context default compose up -d", "Docker compose up",
+        ):
+            with self.subTest(sample=sample):
+                self.assertIsNotNone(raw_command(sample))
+        self.assertIsNone(raw_command("docker compose --project-name appsec-day2-ssrf -f docker-compose.yml logs internal"))
+        texts = published_texts()
+        self.assertGreater(len(texts), 25)
+        for name, body in texts.items():
+            with self.subTest(text=name):
+                self.assertIsNone(raw_command(body))
+        practice = html.unescape((APPSEC / "practice.html").read_text(encoding="utf-8"))
+        for command in ("bash lab/juice-shop/start.sh", "bash lab/juice-shop/stop.sh"):
+            self.assertIn(f"<code>{command}</code>", practice)
+        for name in ("lab/juice-shop/README.md", "downloads/day-02/participant-materials/lr-ssrf/README.md"):
+            for command in ("bash start.sh", "bash stop.sh"):
+                with self.subTest(text=name, command=command):
+                    self.assertIn(f"```bash\n{command}\n```", texts[name])
+
+    def test_archives_carry_linux_scripts_ready_to_run(self) -> None:
+        downloads = APPSEC / "downloads"
+        lab, ssrf = APPSEC / "lab" / "juice-shop", SsrfFixtureTests.fixture_root()
+        expected = {
+            "day-01-edited-transcript-and-summaries.zip": {},
+            "day-01-canonical-safe-package.zip": {
+                f"lab/juice-shop/{name}": lab / name for name in ("start.sh", "stop.sh")
+            },
+            "day-02-edited-transcript-and-protocol.zip": {},
+            **{
+                archive: {f"participant-materials/lr-ssrf/{name}": ssrf / name for name in ("start.sh", "stop.sh")}
+                for archive in ("day-02-laboratory-materials.zip", "day-02-public-materials.zip")
+            },
+        }
+        self.assertEqual(set(expected), {path.name for path in downloads.glob("*.zip")})
+        for archive, scripts in expected.items():
+            with self.subTest(archive=archive), zipfile.ZipFile(downloads / archive) as package:
+                self.assertIsNone(package.testzip())
+                entries = {item.filename: item for item in package.infolist()}
+                self.assertEqual(set(scripts), {name for name in entries if name.endswith(".sh")})
+                for name, item in entries.items():
+                    executable = name in scripts
+                    self.assertEqual(0o100755 if executable else 0o100644, item.external_attr >> 16, name)
+                    if executable:
+                        self.assertEqual(3, item.create_system, name)
+                        body = package.read(name)
+                        self.assertTrue(body.startswith(b"#!/usr/bin/env bash\n"), name)
+                        self.assertNotIn(b"\r", body, name)
+                        self.assertEqual(scripts[name].read_bytes(), body, name)
 
     def test_day_one_wrappers_validate_ownership_before_cleanup(self) -> None:
         lab = APPSEC / "lab" / "juice-shop"
@@ -396,7 +567,9 @@ class CanonicalJuiceShopLabTests(unittest.TestCase):
             "lab/juice-shop/compose.yaml",
             "lab/juice-shop/README.md",
             "lab/juice-shop/start.ps1",
+            "lab/juice-shop/start.sh",
             "lab/juice-shop/stop.ps1",
+            "lab/juice-shop/stop.sh",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, safe_names)
@@ -512,7 +685,7 @@ class SsrfFixtureTests(unittest.TestCase):
     def test_public_package_descriptions_match_the_actual_archive_contents(self) -> None:
         index = (APPSEC / "index.html").read_text(encoding="utf-8")
         day_two = (APPSEC / "day-02.html").read_text(encoding="utf-8")
-        self.assertIn("отредактированные стенограммы, протокол и пересказы", index)
+        self.assertIn("отредактированные стенограмма и протокол", index)
         self.assertIn("Markdown-версия веб‑колоды", day_two)
         self.assertNotIn("Стенограмма, конспект, веб‑колода, практикум", day_two)
 
@@ -532,6 +705,995 @@ class SsrfFixtureTests(unittest.TestCase):
         self.assertIn(".\\stop.ps1", readme)
         self.assertNotIn("docker compose down --volumes", readme)
         CanonicalJuiceShopLabTests().assert_foreign_compose_project_is_not_deleted(lab / "stop.ps1")
+
+
+class SiteHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.send_response(self.server.reply_status)
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, *_args) -> None:
+        pass
+
+
+# Подставной docker помнит контейнеры, сети и тома между вызовами. Список образов
+# и адрес порта он берёт из файлов стенда, а не из полученных аргументов.
+# Незнакомая команда – ошибка, а не молчаливый успех.
+FAKE_DOCKER = r'''
+import json, os, re, sys
+from pathlib import Path
+
+# Настоящий docker и в Windows заканчивает строки одним LF.
+sys.stdout.reconfigure(newline="\n")
+here = Path(__file__).resolve().parent
+args = sys.argv[1:]
+with open(here / "docker.log", "a", encoding="utf-8") as log:
+    log.write(json.dumps(args) + "\n")
+setup = json.loads((here / "setup.json").read_text(encoding="utf-8"))
+if setup["mode"] == "warnings":
+    # Так docker предупреждает, например, о недоступном файле настроек: код при этом 0.
+    print("WARNING: Error loading config file", file=sys.stderr, flush=True)
+store = here / "objects.json"
+objects = json.loads(store.read_text(encoding="utf-8"))
+mode = setup["mode"]
+LISTS = {("ps",): ("container", "{{.ID}}"), ("network", "ls"): ("network", "{{.ID}}"), ("volume", "ls"): ("volume", "{{.Name}}")}
+
+
+def save():
+    store.write_text(json.dumps(objects), encoding="utf-8")
+
+
+def find(kind, name):
+    for item in objects:
+        if item["kind"] == kind and item["id"] == name:
+            return item
+    sys.exit("Error response from daemon: No such " + kind + ": " + name)
+
+
+def listing(command):
+    kind, template = LISTS[command]
+    rest = args[len(command):]
+    show_all = "--all" in rest
+    rest = [item for item in rest if item != "--all"]
+    if rest != ["--filter", "label=com.docker.compose.project=" + setup["project"], "--format", template]:
+        sys.exit("fake docker: unexpected list arguments: " + repr(args))
+    for item in objects:
+        if item["kind"] == kind and (kind != "container" or show_all or item["running"]):
+            print(item["id"])
+
+
+def inspect(kind):
+    if args[2] != "--format":
+        item = find(kind, args[2])
+        body = {"Labels": item["labels"]}
+        print(json.dumps([{"Config": body} if kind == "container" else body]))
+        return
+    item = find(kind, args[4])
+    path = ".Config.Labels" if kind == "container" else ".Labels"
+    text = re.sub(
+        r'\{\{index ' + re.escape(path) + r' "([^"]+)"\}\}',
+        lambda match: (item["labels"] or {}).get(match.group(1), ""),
+        args[3],
+    )
+    if "{{" in text:
+        sys.exit("template parsing error: " + args[3])
+    print(text)
+
+
+def published(compose):
+    # Любая запись ports, которую тест не понимает, – ошибка: лишний порт не должен пройти молча.
+    for block in re.findall(r'^ +ports:[^\n]*\n((?: +-[^\n]*\n)*)', compose, re.M):
+        lines = block.splitlines()
+        if not lines or any(not re.fullmatch(r' +- "\S+:(?:\d+|\$\{SSRF_LAB_PORT:-\d+\}):8080"', line) for line in lines):
+            sys.exit("fake docker: unexpected ports: " + repr(block))
+    found = re.findall(r'^\s+- "(\S+):(\d+|\$\{SSRF_LAB_PORT:-\d+\}):8080"$', compose, re.M)
+    if not found:
+        sys.exit("fake docker: no published port in the compose file")
+    result = []
+    for address, port in found:
+        if port.startswith("$"):
+            port = os.environ.get("SSRF_LAB_PORT") or port[len("${SSRF_LAB_PORT:-"):-1]
+        result.append(address + ":" + port)
+    return result
+
+
+if args[:1] == ["version"]:
+    if mode == "no-daemon":
+        sys.exit("Cannot connect to the Docker daemon")
+    print("27.5.1" if mode == "old-engine" else "28.1.1")
+elif args[:2] == ["image", "inspect"]:
+    # Идентификатор образа в overlay2 – это digest конфигурации, поэтому сверяются RepoDigests.
+    if args[2:4] != ["--format", "{{json .RepoDigests}}"]:
+        sys.exit("fake docker: unexpected image inspect: " + repr(args))
+    if mode == "missing-image" or args[4] not in setup["images"]:
+        sys.exit("Error response from daemon: No such image: " + args[4])
+    name = args[4].split("@")[0]
+    print(json.dumps([name + "@sha256:" + "0" * 64 if mode == "wrong-digest" else args[4]]))
+elif args[:1] == ["ps"]:
+    listing(("ps",))
+elif tuple(args[:2]) in LISTS:
+    listing(tuple(args[:2]))
+elif args[:1] in (["container"], ["network"], ["volume"]) and args[1:2] == ["inspect"]:
+    inspect(args[0])
+elif args[:1] == ["port"] and len(args) == 2:
+    for address in find("container", args[1])["ports"]:
+        print("8080/tcp -> " + address)
+elif args == ["compose", "version"]:
+    print("Docker Compose version v2.35.1")
+elif args[:2] == ["compose", "--project-name"] and args[2] == setup["project"] and args[3] == "-f":
+    compose = Path(args[4]).read_text(encoding="utf-8")
+    action = args[5:]
+    if action == ["config", "--quiet"]:
+        if mode == "bad-config":
+            sys.exit("yaml: line 3: mapping values are not allowed in this context")
+    elif action[0] == "up" and "--detach" in action:
+        # Настоящий Compose пишет ход работы в поток ошибок и завершается с кодом 0.
+        print(" Container appsec-lab  Running", file=sys.stderr)
+        objects[:] = [item for item in objects if item["kind"] != "container"]
+        for kind, name, ports in (
+            ("container", "c-app", []), ("container", "c-gateway", published(compose)), ("network", "n-lab", []),
+        ):
+            objects.append({"kind": kind, "id": name, "labels": setup["labels"], "running": mode != "up-fails", "ports": ports})
+        save()
+        if mode in ("up-fails", "up-fails-late"):
+            sys.exit("boom: failed to solve: process did not complete successfully")
+    elif action == ["stop"]:
+        for item in objects:
+            item["running"] = False
+        save()
+    elif action[0] == "down":
+        if mode in ("down-fails",):
+            sys.exit("boom: network has active endpoints")
+        if "--volumes" not in action:
+            sys.exit("fake docker: down without --volumes")
+        if mode != "stuck":
+            objects[:] = []
+        save()
+    else:
+        sys.exit("fake docker: unexpected compose command: " + repr(args))
+else:
+    sys.exit("fake docker: unexpected command: " + repr(args))
+'''
+
+
+def find_bash() -> str | None:
+    """Bash из Git for Windows: в PATH первым может стоять bash из WSL, он здесь не подходит."""
+    if os.name != "nt":
+        return shutil.which("bash")
+    git = shutil.which("git")
+    for parent in Path(git).resolve().parents if git else ():
+        candidate = parent / "usr" / "bin" / "bash.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+class LabScriptRuntimeTests(unittest.TestCase):
+    """Сценарии стендов выполняются целиком, вместо Docker – подставная команда.
+
+    Пары start.ps1/stop.ps1 и start.sh/stop.sh проходят одни и те же случаи.
+    """
+
+    STANDS = {
+        "juice-shop": APPSEC / "lab" / "juice-shop",
+        "lr-ssrf": APPSEC / "downloads" / "day-02" / "participant-materials" / "lr-ssrf",
+    }
+    COMPOSE = {"juice-shop": "compose.yaml", "lr-ssrf": "docker-compose.yml"}
+    PROJECT = {"juice-shop": "appsec-day1-juice-shop", "lr-ssrf": "appsec-day2-ssrf"}
+
+    def labels(self, stand: str) -> dict[str, str]:
+        project = self.PROJECT[stand]
+        return {"expert.pikov.lab": project, "expert.pikov.config": project + "-v1"}
+
+    def container(self, stand: str, running: bool = True, **changes) -> dict:
+        item = {"kind": "container", "id": "c-before", "labels": self.labels(stand), "running": running, "ports": []}
+        return {**item, **changes}
+
+    def shells(self, with_pwsh: bool = False) -> list[str]:
+        bash = find_bash()
+        self.assertIsNotNone(bash, "для сценариев .sh нужен bash (в Windows – из Git for Windows)")
+        if os.name != "nt":
+            return ["bash"]
+        self.assertIsNotNone(shutil.which("powershell"), "Windows PowerShell 5.1 обязателен для этой проверки")
+        return ["powershell", *(["pwsh"] if with_pwsh and shutil.which("pwsh") else []), "bash"]
+
+    def cases(self, with_pwsh: bool = False):
+        for stand in self.STANDS:
+            for shell in self.shells(with_pwsh):
+                yield stand, shell
+
+    ports_taken: set[int] = set()
+    ports_lock = threading.Lock()
+
+    @classmethod
+    def free_port(cls) -> int:
+        """Свободный порт, который не достанется ни соседнему случаю, ни чужой программе.
+
+        Порты выше 32767 система сама раздаёт программам: такой порт могут занять между выбором и запуском.
+        """
+        with cls.ports_lock:
+            for port in random.sample(range(20000, 32000), 500):
+                with socket.socket() as probe:
+                    try:
+                        probe.bind(("127.0.0.1", port))
+                    except OSError:
+                        continue
+                if port not in cls.ports_taken:
+                    cls.ports_taken.add(port)
+                    return port
+        raise RuntimeError("нет свободного порта от 20000 до 32000")
+
+    @staticmethod
+    def flat(text: str) -> str:
+        """Windows PowerShell переносит сообщение об ошибке по ширине окна."""
+        return re.sub(r"\s+", "", text)
+
+    def run_script(
+        self, stand: str, script: str, shell: str, *, mode: str = "", objects=(), edit_script=None,
+        edit_compose=None, arguments=None, serve: str = "after-up", status: int = 200, attempts: int = 30,
+    ):
+        with tempfile.TemporaryDirectory(prefix="appsec-stand-") as temp_name:
+            temp = Path(temp_name)
+            lab = temp / "lab"
+            lab.mkdir()
+            for source in self.STANDS[stand].iterdir():
+                if source.is_file():
+                    shutil.copy2(source, lab / source.name)
+            port = self.free_port()
+            name = script + (".sh" if shell == "bash" else ".ps1")
+
+            def edit(path: Path, change) -> None:
+                before = path.read_bytes().decode("utf-8")
+                after = change(before)
+                self.assertTrue(before != after, f"в {path.name} нечего менять")
+                path.write_bytes(after.encode("utf-8"))
+
+            compose = lab / self.COMPOSE[stand]
+            if stand == "juice-shop":
+                # Порт 3000 на компьютере может быть занят, поэтому в копии он заменён свободным.
+                for path in (lab / "start.sh", lab / "start.ps1", compose):
+                    edit(path, lambda text: re.sub(r"(?<![0-9])3000(?=[/:' \r\n]|$)(?!\"\])", str(port), text))
+            elif arguments is None and script == "start":
+                arguments = ["--port", str(port)] if shell == "bash" else ["-LabPort", str(port)]
+            if attempts != 30:
+                edit(lab / name, lambda text: text.replace("1..30", f"1..{attempts}"))
+            if edit_script:
+                edit(lab / name, edit_script)
+            if edit_compose:
+                edit(compose, edit_compose)
+
+            (temp / "fake_docker.py").write_text(FAKE_DOCKER, encoding="utf-8")
+            (temp / "objects.json").write_text(
+                json.dumps(objects).replace("<port>", str(port)), encoding="utf-8"
+            )
+            images = re.findall(r"^\s+image:\s+(\S+)\s*$", JUICE_COMPOSE.read_text(encoding="utf-8"), re.M)
+            (temp / "setup.json").write_text(json.dumps({
+                "mode": mode, "project": self.PROJECT[stand], "labels": self.labels(stand), "images": images,
+            }), encoding="utf-8")
+            python = Path(sys.executable).as_posix()
+            fake = (temp / "fake_docker.py").as_posix()
+            (temp / "docker.cmd").write_text(f'@"{sys.executable}" -S -E -X utf8 "{fake}" %*\r\n', encoding="utf-8")
+            shim = temp / "docker"
+            shim.write_bytes(f'#!/bin/sh\nexec "{python}" -S -E -X utf8 "{fake}" "$@"\n'.encode("utf-8"))
+            shim.chmod(0o755)
+            env = {key: value for key, value in os.environ.items() if key.upper() not in ("PSMODULEPATH", "SSRF_LAB_PORT")}
+            search = [str(temp)]
+            if shell == "bash":
+                bash = find_bash()
+                search.append(str(Path(bash).parent))
+                # Как на странице practice.html: путь от корня архива. CDPATH не должен увести в другую папку.
+                command = [bash, f"lab/{name}"]
+                env["CDPATH"] = "."
+            else:
+                command = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(lab / name)]
+            env["PATH"] = os.pathsep.join([*search, env.get("PATH", "")])
+            log = temp / "docker.log"
+
+            def commands() -> list[list[str]]:
+                if not log.exists():
+                    return []
+                return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+            def start_server():
+                server = http.server.HTTPServer(("127.0.0.1", port), SiteHandler)
+                server.reply_status = status
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                return server
+
+            server = start_server() if serve == "before" else None
+            process = subprocess.Popen(
+                [*command, *(arguments or [])],
+                cwd=temp if shell == "bash" else lab, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                encoding="utf-8", errors="replace",
+            )
+            try:
+                deadline = time.monotonic() + 60
+                while serve == "after-up" and process.poll() is None and time.monotonic() < deadline:
+                    if any("up" in item for item in commands()):
+                        server = start_server()
+                        break
+                    time.sleep(0.05)
+                output, _ = process.communicate(timeout=90)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.communicate()
+                if server:
+                    server.shutdown()
+                    server.server_close()
+            log_items = commands()
+            return SimpleNamespace(
+                code=process.returncode, output=output, flat=self.flat(output), port=port, commands=log_items,
+                ups=sum("up" in item for item in log_items), downs=sum("down" in item for item in log_items),
+                left=json.loads((temp / "objects.json").read_text(encoding="utf-8")),
+            )
+
+    def assert_refused_untouched(self, result, message: str, objects=()) -> None:
+        """Сценарий отказался работать: ничего не запустил, не остановил и не удалил."""
+        self.assertEqual(1, result.code, result.output)
+        self.assertIn(self.flat(message), result.flat)
+        self.assertNotIn("LABREADY", result.flat)
+        self.assertNotIn("CLEANUPOK", result.flat)
+        self.assertEqual((0, 0), (result.ups, result.downs), result.commands)
+        self.assertEqual(list(objects), [item["id"] for item in result.left])
+
+    def assert_failed_and_cleaned_up(self, result, message: str) -> None:
+        self.assertEqual(1, result.code, result.output)
+        self.assertIn(self.flat(message), result.flat)
+        self.assertNotIn("LABREADY", result.flat)
+        self.assertEqual((1, 1), (result.ups, result.downs), result.commands)
+        self.assertEqual([], result.left)
+
+    def check_all(self, jobs, check) -> None:
+        """Выполняет случаи параллельно и проверяет каждый отдельно.
+
+        Случай: параметры для отчёта, позиционные и именованные аргументы run_script.
+        """
+        self.assertTrue(jobs)
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
+            running = [(case, pool.submit(self.run_script, *args, **options)) for case, args, options in jobs]
+            for case, future in running:
+                with self.subTest(**case):
+                    check(future.result(), case)
+
+    def test_clean_start_reaches_ready_and_publishes_only_the_loopback_port(self) -> None:
+        def check(result, _case) -> None:
+            self.assertEqual(0, result.code, result.output)
+            self.assertIn(f"LAB READY http://127.0.0.1:{result.port}/", result.output)
+            self.assertEqual((1, 0), (result.ups, result.downs), result.commands)
+            ports = [port for item in result.left for port in item["ports"]]
+            self.assertEqual([f"127.0.0.1:{result.port}"], ports)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "start", shell), {})
+            for stand, shell in self.cases(with_pwsh=True)
+        ], check)
+
+    def test_docker_warnings_are_not_taken_for_answers(self) -> None:
+        def check(result, case) -> None:
+            self.assertEqual(0, result.code, result.output)
+            self.assertIn("LAB READY" if case["script"] == "start" else "CLEANUP OK", result.output)
+            self.assertEqual((1, 0) if case["script"] == "start" else (0, 1), (result.ups, result.downs), result.commands)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell, "script": script}, (stand, script, shell),
+             {"mode": "warnings", "objects": [self.container(stand, running=False)]})
+            for stand, shell in self.cases(with_pwsh=True) for script in ("start", "stop")
+        ], check)
+
+    def test_start_replaces_stopped_containers_of_this_stand(self) -> None:
+        def check(result, _case) -> None:
+            self.assertEqual(0, result.code, result.output)
+            self.assertEqual((1, 0), (result.ups, result.downs), result.commands)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "start", shell), {"objects": [self.container(stand, running=False)]})
+            for stand, shell in self.cases()
+        ], check)
+
+    def test_objects_of_another_project_with_the_same_name_are_never_touched(self) -> None:
+        def check(result, case) -> None:
+            self.assert_refused_untouched(result, f"Foreign {case['kind']} object 'foreign-1'", ["c-before", "foreign-1"])
+
+        jobs = []
+        for stand, shell in self.cases():
+            own = self.labels(stand)
+            strangers = [
+                ("container", {"expert.pikov.lab": "foreign", "expert.pikov.config": own["expert.pikov.config"]}),
+                ("container", {**own, "expert.pikov.config": "appsec-other-v2"}),
+                ("network", {}),
+                ("volume", None),
+            ]
+            for number, (kind, labels) in enumerate(strangers):
+                objects = [self.container(stand, running=False), {
+                    "kind": kind, "id": "foreign-1", "labels": labels, "running": False, "ports": [],
+                }]
+                for script in ("start", "stop") if number == 0 else ("stop",):
+                    case = {"stand": stand, "shell": shell, "script": script, "kind": kind, "labels": labels}
+                    jobs.append((case, (stand, script, shell), {"objects": objects}))
+        self.check_all(jobs, check)
+
+    def test_occupied_port_stops_the_start_and_nothing_else(self) -> None:
+        self.check_all([
+            ({"stand": stand, "shell": shell, "status": status}, (stand, "start", shell), {"serve": "before", "status": status})
+            for stand, shell in self.cases() for status in (200, 503)
+        ], lambda result, _case: self.assert_refused_untouched(result, f"Local port {result.port} is occupied"))
+
+    def test_second_start_leaves_the_running_stand_alone(self) -> None:
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "start", shell),
+             {"objects": [self.container(stand, ports=["127.0.0.1:<port>"])], "serve": "before"})
+            for stand, shell in self.cases()
+        ], lambda result, _case: self.assert_refused_untouched(
+            result, f"The lab is already running (127.0.0.1:{result.port})", ["c-before"]
+        ))
+
+    def test_failed_start_keeps_the_earlier_stopped_copy(self) -> None:
+        def check(result, case) -> None:
+            self.assertEqual(1, result.code, result.output)
+            self.assertIn(self.flat("The earlier copy of the lab is stopped, not removed"), result.flat)
+            self.assertEqual((1, 0), (result.ups, result.downs), result.commands)
+            self.assertTrue(result.left, "прежний стенд удалён")
+            self.assertTrue(any(command[-1:] == ["stop"] for command in result.commands), result.commands)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell, "case": name}, (stand, "start", shell),
+             {**options, "objects": [self.container(stand, running=False)]})
+            for stand, shell in self.cases()
+            for name, options in (("сборка", {"mode": "up-fails"}), ("нет ответа", {"status": 503, "attempts": 1}))
+        ], check)
+
+    def test_extra_published_port_fails_the_start(self) -> None:
+        extra = lambda text: re.sub(r'^( +- )"\S+:8080"(?=\r?$)', r'\g<0>\n\1"0.0.0.0:9000:9000"', text, flags=re.M)
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "start", shell), {"edit_compose": extra}) for stand, shell in self.cases()
+        ], lambda result, _case: self.assertIn("unexpectedports", result.flat))
+
+    def test_errors_before_the_start_do_not_stop_anything(self) -> None:
+        messages = {
+            "no-daemon": "Cannot connect to the Docker daemon",
+            "old-engine": "Docker Engine 28.0.0 or newer is required; found '27.5.1'",
+            "bad-config": "mapping values are not allowed",
+        }
+        self.check_all([
+            ({"stand": stand, "shell": shell, "mode": mode}, (stand, "start", shell),
+             {"mode": mode, "objects": [self.container(stand, running=False)]})
+            for stand, shell in self.cases() for mode in messages
+        ], lambda result, case: self.assert_refused_untouched(result, messages[case["mode"]], ["c-before"]))
+
+    def test_failed_build_is_reported_and_cleaned_up(self) -> None:
+        # up-fails-late: часть контейнеров уже работает и отвечает, но команда завершилась ошибкой.
+        def check(result, _case) -> None:
+            self.assert_failed_and_cleaned_up(result, "boom: failed to solve")
+            self.assertIn(self.flat("Docker command failed: docker compose"), result.flat)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell, "mode": mode}, (stand, "start", shell), {"mode": mode})
+            for stand, shell in self.cases() for mode in ("up-fails", "up-fails-late")
+        ], check)
+
+    def test_stand_that_never_answers_is_reported_and_cleaned_up(self) -> None:
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "start", shell), {"status": 503, "attempts": 3})
+            for stand, shell in self.cases()
+        ], lambda result, _case: self.assert_failed_and_cleaned_up(
+            result, "did not become HTTP-ready within the bounded wait"
+        ))
+
+    def test_port_open_beyond_loopback_is_reported_and_cleaned_up(self) -> None:
+        changes = {
+            "0.0.0.0:": lambda text: re.sub(r'"127\.0\.0\.1:(\S+:8080")', r'"0.0.0.0:\1', text),
+            "[::]:": lambda text: re.sub(
+                r'^(\s+- ")127\.0\.0\.1:(\S+:8080")(?=\r?$)', r"\g<0>\n\g<1>[::]:\2", text, flags=re.M
+            ),
+        }
+
+        def check(result, case) -> None:
+            self.assert_failed_and_cleaned_up(
+                result, f"The lab must be published on 127.0.0.1:{result.port} only; found: "
+            )
+            self.assertIn(case["address"], result.flat)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell, "address": address}, (stand, "start", shell), {"edit_compose": change})
+            for stand, shell in self.cases() for address, change in changes.items()
+        ], check)
+
+    def test_failed_cleanup_after_a_failed_start_is_reported(self) -> None:
+        def check(result, _case) -> None:
+            self.assertEqual(1, result.code, result.output)
+            self.assertIn("didnotbecomeHTTP-ready", result.flat)
+            self.assertIn("Cleanupalsofailed", result.flat)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "start", shell),
+             {"mode": "down-fails", "status": 503, "attempts": 1})
+            for stand, shell in self.cases()
+        ], check)
+
+    def test_stop_removes_only_this_stand_and_checks_the_result(self) -> None:
+        def check(result, case) -> None:
+            if case["mode"] == "stuck":
+                self.assertEqual(1, result.code, result.output)
+                self.assertIn("Cleanupincomplete", result.flat)
+                self.assertNotIn("CLEANUPOK", result.flat)
+                return
+            self.assertEqual(0, result.code, result.output)
+            self.assertIn("CLEANUP OK", result.output)
+            self.assertEqual((0, 1), (result.ups, result.downs), result.commands)
+            self.assertEqual([], result.left)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell, "mode": mode}, (stand, "stop", shell), {
+                "mode": mode,
+                "objects": [self.container(stand), {**self.container(stand), "kind": "network", "id": "n-lab"}],
+            })
+            for stand, shell in self.cases(with_pwsh=True) for mode in ("", "stuck")
+        ], check)
+
+    def test_validation_alone_changes_nothing(self) -> None:
+        def check(result, _case) -> None:
+            self.assertEqual(0, result.code, result.output)
+            self.assertIn("OWNERSHIP OK", result.output)
+            self.assertEqual((0, 0), (result.ups, result.downs), result.commands)
+
+        self.check_all([
+            ({"stand": stand, "shell": shell}, (stand, "stop", shell), {
+                "objects": [self.container(stand)],
+                "arguments": ["--validate-only" if shell == "bash" else "-ValidateOnly"],
+            })
+            for stand, shell in self.cases()
+        ], check)
+
+    def test_unknown_arguments_and_wrong_ports_change_nothing(self) -> None:
+        def check(result, case) -> None:
+            self.assertEqual(1, result.code, result.output)
+            self.assertIn(case["message"], result.output)
+            self.assertEqual([], result.commands)
+
+        self.check_all([
+            ({"stand": stand, "script": script, "arguments": arguments, "message": message},
+             (stand, script, "bash"), {"arguments": arguments})
+            for stand, script, arguments, message in (
+                ("juice-shop", "start", ["--port", "3001"], "Unexpected argument: --port"),
+                ("juice-shop", "stop", ["--force"], "Unexpected argument: --force"),
+                ("lr-ssrf", "start", ["8090"], "Usage: bash start.sh [--port 1024-65535]"),
+                ("lr-ssrf", "start", ["--port", "1023"], "Port must be a number from 1024 to 65535; found '1023'"),
+                ("lr-ssrf", "start", ["--port", "65536"], "Port must be a number from 1024 to 65535; found '65536'"),
+                ("lr-ssrf", "start", ["--port", "80a0"], "Port must be a number from 1024 to 65535; found '80a0'"),
+                ("lr-ssrf", "stop", ["--validate-only", "--force"], "Unexpected argument"),
+            )
+        ], check)
+
+    def test_missing_or_foreign_juice_shop_image_stops_the_start(self) -> None:
+        # Опечатка в одной цифре закреплённого digest: такого образа на компьютере нет.
+        self.check_all([
+            ({"shell": shell, "message": message}, ("juice-shop", "start", shell), {"mode": mode, "edit_script": change})
+            for shell in self.shells()
+            for mode, message, change in (
+                ("missing-image", "No such image", None),
+                ("wrong-digest", "Local image identity mismatch", None),
+                ("", "No such image: bkimminich/juice-shop@sha256:cd58d79d", lambda text: text.replace("cd58d79c", "cd58d79d")),
+                ("", "No such image: alpine@sha256:28bd5fe9", lambda text: text.replace("28bd5fe8", "28bd5fe9")),
+            )
+        ], lambda result, case: self.assert_refused_untouched(result, case["message"]))
+
+    def test_both_start_scripts_check_exactly_the_images_pinned_in_compose(self) -> None:
+        pinned = re.findall(r"^\s+image:\s+(\S+)\s*$", JUICE_COMPOSE.read_text(encoding="utf-8"), re.M)
+        self.assertEqual(2, len(pinned))
+        self.check_all([
+            ({"shell": shell}, ("juice-shop", "start", shell), {}) for shell in self.shells()
+        ], lambda result, _case: self.assertEqual(
+            sorted(pinned), sorted(item[-1] for item in result.commands if item[:2] == ["image", "inspect"])
+        ))
+
+
+class SelfStudySiteTests(unittest.TestCase):
+    """Проверки того, без чего самостоятельное занятие не получается."""
+
+    # Верные ответы выписаны здесь отдельно: из страницы они не берутся.
+    QUIZ_ANSWERS = (
+        'На сервере приложения',
+        'Проверка принадлежности объекта пользователю',
+        'Полностью отключить или удалить эндпоинт на сервере',
+        'Typosquatting (похожее по написанию имя пакета)',
+        'Запрет alg:none и проверка допустимых алгоритмов подписи',
+        'Параметризованные запросы вместо конкатенации строк',
+        'Stored XSS',
+        'Проверка на сервере, что количество – целое число от 1 до предела, а итог и списание неотрицательны',
+        'Credential stuffing',
+        'Парсер с ограничением глубины разворачивания алиасов и schema-валидацией',
+        'Контекст «кто-что-когда-откуда» для привилегированных действий',
+        'Allowlist доменов и блокировка запросов к внутренним/приватным IP',
+        'Переполнение буфера, повреждающее соседние данные в памяти',
+        'Проектирование',
+        'Проверка авторизации и деталей операции в обработчике deep link и на сервере, а не только в UI',
+    )
+
+    @staticmethod
+    def quiz_questions(html: str) -> list[tuple[list[str], int]]:
+        found = []
+        for match in re.finditer(r"\bo: \[(.+?)\], a: (\d+)", html):
+            options = re.findall(r"'((?:[^'\\]|\\.)*)'", match.group(1))
+            found.append((options, int(match.group(2))))
+        return found
+
+    def test_quiz_right_answers_are_correct_and_not_always_first(self) -> None:
+        html = (APPSEC / "quiz.html").read_text(encoding="utf-8")
+        questions = self.quiz_questions(html)
+        self.assertEqual(15, len(questions))
+        for number, ((options, answer), expected) in enumerate(zip(questions, self.QUIZ_ANSWERS), 1):
+            with self.subTest(question=number):
+                self.assertEqual(4, len(options))
+                self.assertEqual(4, len(set(options)))
+                self.assertEqual(expected, options[answer])
+        positions = [answer for _, answer in questions]
+        for place in range(4):
+            with self.subTest(place=place):
+                self.assertGreaterEqual(positions.count(place), 2)
+                self.assertLessEqual(positions.count(place), 5)
+        self.assertNotRegex(html, r"Math\.random")
+
+    def test_generated_pages_match_their_sources(self) -> None:
+        for script in ("build-labs-page.mjs", "build-slides-markdown.mjs", "build-day-02-slides-markdown.mjs"):
+            with self.subTest(script=script):
+                result = subprocess.run(
+                    ["node", str(APPSEC / "_build" / script), "--check"],
+                    cwd=APPSEC,
+                    encoding="utf-8",
+                    errors="replace",
+                    capture_output=True,
+                    timeout=60,
+                    check=False,
+                )
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_labs_page_has_every_task_and_practice_links_reach_it(self) -> None:
+        labs = (APPSEC / "labs.html").read_text(encoding="utf-8")
+        ids = re.findall(r'\bid="([^"]+)"', labs)
+        self.assertEqual(len(ids), len(set(ids)))
+        for number in range(12):
+            with self.subTest(lab=number):
+                self.assertIn(f"lr-{number}", ids)
+        for page in ("practice.html", "quiz.html", "for-teachers.html", "day-02.html", "index.html"):
+            html = (APPSEC / page).read_text(encoding="utf-8")
+            for anchor in re.findall(r'href="labs\.html#([^"]+)"', html):
+                with self.subTest(page=page, anchor=anchor):
+                    self.assertIn(anchor, ids)
+        self.assertIn('href="labs.html', (APPSEC / "practice.html").read_text(encoding="utf-8"))
+
+    def test_memory_lab_sources_are_present_and_run_only_safe_commands(self) -> None:
+        lab = APPSEC / "downloads" / "day-02" / "participant-materials" / "lr-memory"
+        for name in ("README.md", "Makefile", "vuln.c", "fixed.c"):
+            with self.subTest(file=name):
+                self.assertTrue((lab / name).is_file())
+        vulnerable = (lab / "vuln.c").read_text(encoding="utf-8")
+        fixed = (lab / "fixed.c").read_text(encoding="utf-8")
+        self.assertEqual([], memory_lab_problems(vulnerable, fixed))
+        self.assertIn("fgets(name, sizeof name, stdin)", fixed)
+        self.assertNotIn("fgets(name, sizeof name, stdin)", vulnerable)
+
+        # Проверка сама проверяется: каждое снятие ограничения она обязана заметить.
+        broken = {
+            "лишняя команда": (vulnerable.replace('"uname -s" }', '"uname -s", "pwd" }'), fixed),
+            "сверка отключена": (vulnerable.replace("strcmp(cmd, harmless[i]) == 0", "1"), fixed),
+            "сверка наоборот": (vulnerable.replace("harmless[i]) == 0", "harmless[i]) != 0"), fixed),
+            "вызов в обход сверки": (vulnerable.replace("return run_harmless(s.cmd) == 0 ? 0 : 1;", "return system(s.cmd);"), fixed),
+            "другой запуск": (vulnerable.replace("return 1;\n}\n\nint main", "popen(cmd, \"r\");\n    return 1;\n}\n\nint main"), fixed),
+            "подмена через макрос": ("#define strcmp(a, b) 0\n" + vulnerable, fixed),
+            "ввод в исправленной версии": (vulnerable, fixed.replace("system(fixed_command)", "system(name)")),
+            "другая постоянная команда": (vulnerable, fixed.replace('[] = "echo hello"', '[] = "sh"')),
+            "запись на диск": (vulnerable, fixed.replace("fflush(stdout);", 'fflush(stdout);\n    fopen("x", "w");', 1)),
+            "запуск через указатель": (vulnerable.replace("fflush(stdout);", "fflush(stdout);\n    void *run = popen;", 1), fixed),
+            "запуск после // в строке": (vulnerable.replace("fflush(stdout);", 'puts("//"); popen(s.name, "r");', 1), fixed),
+            "имя разорвано переносом": (vulnerable.replace("fflush(stdout);", "sys\\\ntem(s.name);", 1), fixed),
+        }
+        for name, (first, second) in broken.items():
+            with self.subTest(broken=name):
+                self.assertTrue((first, second) != (vulnerable, fixed), "замена не сработала")
+                self.assertTrue(memory_lab_problems(first, second))
+
+    def test_memory_demo_runs_both_versions_on_both_inputs(self) -> None:
+        lab = APPSEC / "downloads" / "day-02" / "participant-materials" / "lr-memory"
+        makefile = (lab / "Makefile").read_text(encoding="utf-8")
+        demo = re.search(r"^demo: vuln fixed\n((?:\t.*\n)+)", makefile, re.M)
+        self.assertIsNotNone(demo)
+        self.assertEqual(
+            ["echo Анна | ./vuln", "echo Анна | ./fixed", "$(LONG) | ./vuln", "$(LONG) | ./fixed"],
+            [line.split("; ", 1)[1] for line in demo.group(1).splitlines()],
+        )
+        self.assertIn("Все четыре запуска подряд делает `make demo`.", (lab / "README.md").read_text(encoding="utf-8"))
+
+    def test_labs_builder_refuses_a_task_without_content(self) -> None:
+        source = (APPSEC / "materials" / "практикум-день-2-набор-заданий.md").read_text(encoding="utf-8")
+
+        def section(number: int) -> str:
+            return re.search(rf"^## ЛР_{number}\..*?(?=^## )", source, re.M | re.S).group(0)
+
+        heading = section(3).split("\n", 1)[0] + "\n\n"
+        samples = {
+            "как есть": (source, 0, ""),
+            "только заголовок": (source.replace(section(3), heading), 3, "ЛР_3: нет раздела «Цель»"),
+            "пустая цель": (source.replace(section(0), re.sub(r"(### Цель\n).*?(?=### )", r"\1\nТекст.\n\n", section(0), flags=re.S)),
+                            3, "ЛР_0: раздел «Цель» пуст"),
+            "без шагов": (source.replace(section(7), re.sub(r"^\d+\. .*\n", "", section(7), flags=re.M)),
+                          3, "ЛР_7: "),
+            "без доказательств": (source.replace(section(11), section(11).replace("### Доказательства", "### Прочее")),
+                                  3, "ЛР_11: нет раздела «Доказательства»"),
+            "без исправления": (source.replace(section(5), section(5).replace("### Исправление и регрессия", "### Прочее")),
+                                3, "ЛР_5: нет раздела «Исправление и регрессия»"),
+            "без самопроверки": (re.sub(r"\*\*Как себя проверить\.\*\* Команда `docker compose[^\n]*\n", "", source),
+                                 3, "ЛР_10: нет абзаца «Как себя проверить»"),
+        }
+        for name, (text, code, message) in samples.items():
+            with self.subTest(sample=name), tempfile.TemporaryDirectory(prefix="appsec-labs-") as temp_name:
+                site = Path(temp_name)
+                (site / "materials").mkdir()
+                self.assertTrue(code == 0 or text != source, "замена не сработала")
+                (site / "materials" / "практикум-день-2-набор-заданий.md").write_text(text, encoding="utf-8", newline="\n")
+                shutil.copy2(APPSEC / "quiz.html", site)
+                result = subprocess.run(
+                    ["node", str(APPSEC / "_build" / "build-labs-page.mjs"), "--root", str(site)],
+                    encoding="utf-8", errors="replace", capture_output=True, timeout=60, check=False,
+                )
+                self.assertEqual(code, result.returncode, result.stdout + result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertEqual(code == 0, (site / "labs.html").exists())
+
+    def test_published_texts_carry_no_timecodes_or_preparation_traces(self) -> None:
+        transcripts = sorted((APPSEC / "downloads").glob("day-0*/transcripts/*.md"))
+        self.assertEqual(4, len(transcripts))
+        for path in transcripts:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.name):
+                self.assertNotRegex(text, r"\d\d:\d\d:\d\d")
+                self.assertGreater(len(text), 5000)
+        checked = 0
+        for path in sorted(APPSEC.rglob("*")):
+            if path.suffix not in {".html", ".md", ".js", ".txt"} or "_build" in path.parts:
+                continue
+            checked += 1
+            text = path.read_text(encoding="utf-8")
+            for trace in (
+                r"(?i)(?:не |частично |неуверенно )распозна\w*|распозна\w* (?:не|частично|неуверенно|фрагментарно)",
+                r"(?i)raw[-‑ ]?ASR",
+                r"(?i)автоматическ\w+ (?:расшифровк|пересказ)\w*",
+                r"\bCodex\b",
+                r"\bClaude\b",
+            ):
+                with self.subTest(path=path.name, trace=trace):
+                    self.assertNotRegex(text, trace)
+        self.assertGreater(checked, 25)
+
+    @staticmethod
+    def scripts_before_styles(page: str) -> str:
+        """Сценарии из <head>, которые браузер выполнит до таблицы стилей.
+
+        Комментарии не в счёт, type="module" тоже: он выполняется после разбора страницы.
+        """
+        class Head(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.found, self.inside, self.open = [], False, True
+
+            def handle_starttag(self, tag, attributes) -> None:
+                values = dict(attributes)
+                if tag == "body" or (tag == "link" and "stylesheet" in (values.get("rel") or "")):
+                    self.open = False
+                self.inside = tag == "script" and self.open and "src" not in values and (
+                    values.get("type") in (None, "", "text/javascript")
+                    and not {"defer", "async", "nomodule"} & set(values))
+
+            def handle_endtag(self, _tag) -> None:
+                self.inside = False
+
+            def handle_data(self, data) -> None:
+                if self.inside:
+                    self.found.append(data)
+
+        parser = Head()
+        parser.feed(page)
+        return "\n".join(parser.found)
+
+    # Час суток, запись в хранилище (срок – часы от текущего времени) и ожидаемая тема.
+    THEME_CASES = (
+        ("полночь", 0, 0, None, "dark"), ("06:59", 6, 59, None, "dark"), ("07:00", 7, 0, None, "light"),
+        ("19:59", 19, 59, None, "light"), ("20:00", 20, 0, None, "dark"),
+        ("ручной выбор днём", 12, 0, ("dark", 2), "dark"), ("ручной выбор ночью", 23, 0, ("light", 2), "light"),
+        ("выбор просрочен", 12, 0, ("dark", -1), "light"), ("выбор без срока", 12, 0, ("dark", None), "light"),
+        ("испорченная запись", 23, 0, ("синяя", 2), "dark"), ("испорченный срок", 12, 0, ("dark", "abc"), "light"),
+        ("хранилище запрещено", 23, 0, "denied", "dark"),
+    )
+
+    THEME_RUNNER = r"""
+const vm = require('node:vm');
+let input = '';
+process.stdin.on('data', (part) => { input += part; }).on('end', () => {
+  const { scripts, cases } = JSON.parse(input);
+  const run = (code, [, hour, minute, stored]) => {
+    const now = new Date(2030, 4, 15, hour, minute, 0).getTime();
+    const root = { dataset: {} };
+    const values = {};
+    if (Array.isArray(stored)) {
+      values['appsec-theme'] = stored[0];
+      if (stored[1] !== null) values['appsec-theme-until'] = typeof stored[1] === 'number' ? String(now + stored[1] * 3600e3) : stored[1];
+    }
+    const localStorage = { getItem: (key) => {
+      if (stored === 'denied') throw new Error('SecurityError');
+      return key in values ? values[key] : null;
+    } };
+    class FixedDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
+    const context = { document: { documentElement: root }, localStorage, Date: FixedDate };
+    context.window = context;
+    vm.runInNewContext(code, context);
+    return root.dataset.theme ?? null;
+  };
+  console.log(JSON.stringify(scripts.map((code) => cases.map((item) => run(code, item)))));
+});
+"""
+
+    def early_themes(self, scripts: list[str]) -> list[list[str | None]]:
+        result = subprocess.run(
+            ["node", "-e", self.THEME_RUNNER], input=json.dumps({"scripts": scripts, "cases": self.THEME_CASES}),
+            encoding="utf-8", capture_output=True, timeout=60, check=False,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        return json.loads(result.stdout)
+
+    @staticmethod
+    def theme_scripts_only(page: str) -> str:
+        """Счётчик посещений к теме не относится и в проверке не выполняется."""
+        return re.sub(r"<script>\s*\(function\(m,e,t,r,i,k,a\).*?</script>", "", page, flags=re.S)
+
+    def test_themes_are_set_before_the_first_paint(self) -> None:
+        expected = [case[-1] for case in self.THEME_CASES]
+        pages = sorted(APPSEC.glob("*.html"))
+        self.assertGreaterEqual(len(pages), 11)
+        texts = [self.theme_scripts_only(page.read_text(encoding="utf-8")) for page in pages]
+        for page, themes in zip(pages, self.early_themes([self.scripts_before_styles(text) for text in texts]), strict=True):
+            for case, wanted, got in zip(self.THEME_CASES, expected, themes, strict=True):
+                with self.subTest(page=page.name, case=case[0]):
+                    self.assertEqual(wanted, got)
+
+        # Имя ключа на месте, а сценарий не работает: проверка обязана это заметить.
+        sample = texts[pages.index(APPSEC / "quiz.html")]
+        script = re.search(r"  <script>try\{const h=new Date\(\)[^\n]*</script>\n", sample).group(0)
+        broken = {
+            "закомментирован": sample.replace(script, f"<!-- {script} -->"),
+            "после стилей": sample.replace(script, "").replace("</head>", script + "</head>"),
+            "отложен до конца разбора": sample.replace("<script>try{const h", '<script type="module">try{const h'),
+            "пропущен современным браузером": sample.replace("<script>try{const h", "<script nomodule>try{const h"),
+            "тема не ставится": sample.replace("r.dataset.theme=n;", ""),
+            "выбор не читается": sample.replace("r.dataset.theme=s", "0"),
+            "граница сдвинута": sample.replace("h>=20", "h>20"),
+        }
+        for (name, page), themes in zip(
+            broken.items(), self.early_themes([self.scripts_before_styles(page) for page in broken.values()]), strict=True
+        ):
+            with self.subTest(broken=name):
+                self.assertNotEqual(sample, page, "замена не сработала")
+                self.assertNotEqual(expected, themes)
+
+    # Упрощённая страница для самопроверки: дерево элементов, поиск по классу и события.
+    QUIZ_RUNNER = r"""
+const vm = require('node:vm');
+let page = '';
+process.stdin.on('data', (part) => { page += part; }).on('end', () => {
+  const code = /<script>\s*(\(function \(\) \{\s*'use strict';\s*var QUESTIONS[\s\S]*?)<\/script>/.exec(page)[1];
+  const byId = {};
+  class Element {
+    constructor(tag) {
+      this.tag = tag; this.children = []; this.handlers = {}; this.names = new Set(); this.disabled = false; this.hidden = false; this.checked = false;
+      this.classList = { add: (name) => this.names.add(name), contains: (name) => this.names.has(name) };
+    }
+    set className(value) { this.names = new Set(value.split(' ')); }
+    set id(value) { byId[value] = this; }
+    append(...items) { this.children.push(...items); }
+    replaceChildren(...items) { this.children = items; }
+    addEventListener(name, handler) { (this.handlers[name] ??= []).push(handler); }
+    fire(name, event = {}) { if (!this.disabled) for (const handler of this.handlers[name] ?? []) handler({ preventDefault() {}, ...event }); }
+    focus() { focused = this; }
+    all(test) { return this.children.flatMap((item) => (item instanceof Element ? [...(test(item) ? [item] : []), ...item.all(test)] : [])); }
+    querySelectorAll(selector) {
+      if (selector === 'input') return this.all((item) => item.tag === 'input');
+      if (selector === 'input:checked') return this.all((item) => item.tag === 'input' && item.checked);
+      if (/^\.[\w-]+$/.test(selector)) return this.all((item) => item.names.has(selector.slice(1)));
+      throw new Error(`неизвестный селектор ${selector}`);
+    }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+  }
+  let focused = null;
+  for (const id of ['quiz', 'quiz-correct', 'quiz-hint', 'quiz-reset']) byId[id] = new Element('div');
+  const document = { createElement: (tag) => new Element(tag), createTextNode: (text) => text, getElementById: (id) => byId[id] ?? null };
+  vm.runInNewContext(code, { document, window: { scrollTo() {} } });
+  const question = byId.q0;
+  const inputs = question.querySelectorAll('input');
+  const button = question.querySelector('.quiz-check');
+  const explain = question.querySelector('.quiz-explain');
+  const log = [];
+  const state = (step) => log.push([step, byId['quiz-correct'].textContent ?? '0', !explain.hidden, inputs.some((item) => item.disabled), button ? button.disabled : null]);
+  const pick = (index) => { inputs.forEach((item, place) => { item.checked = place === index; }); inputs[index].fire('change'); };
+  const confirm = () => (process.argv[1] === 'enter' ? (inputs.find((item) => item.checked) ?? inputs[0]).fire('keydown', { key: 'Enter' }) : button?.fire('click'));
+  confirm(); state('без выбора');
+  for (const index of [1, 3, 2]) { pick(index); state(`выбран ${index}`); }
+  confirm(); state('проверен');
+  confirm(); state('ещё раз');
+  log.push(['фокус на разборе', focused === explain]);
+  byId['quiz-reset'].fire('click');
+  log.push(['сброс', byId['quiz-correct'].textContent, byId.q0.querySelectorAll('input:checked').length]);
+  console.log(JSON.stringify(log));
+});
+"""
+
+    def test_quiz_counts_an_answer_only_after_confirmation(self) -> None:
+        page = (APPSEC / "quiz.html").read_text(encoding="utf-8")
+        self.assertEqual(2, self.quiz_questions(page)[0][1], "в первом вопросе верен третий вариант")
+        for way in ("click", "enter"):
+            with self.subTest(way=way):
+                result = subprocess.run(
+                    ["node", "-e", self.QUIZ_RUNNER, way], input=page,
+                    encoding="utf-8", capture_output=True, timeout=60, check=False,
+                )
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual([
+                    ["без выбора", "0", False, False, True],
+                    ["выбран 1", "0", False, False, False],
+                    ["выбран 3", "0", False, False, False],
+                    ["выбран 2", "0", False, False, False],
+                    ["проверен", "1", True, True, False],
+                    ["ещё раз", "1", True, True, False],
+                    ["фокус на разборе", True],
+                    ["сброс", "0", 0],
+                ], json.loads(result.stdout))
+
+    # Самая простая страница: элементы запоминают детей и обработчики, больше колоде ничего не нужно.
+    DECK_RUNNER = r"""
+const fs = require('node:fs');
+const vm = require('node:vm');
+const [file, name, ...values] = process.argv.slice(1);
+class Element {
+  constructor() { this.dataset = {}; this.children = []; this.style = { setProperty() {} }; this.classList = { add() {}, remove() {}, toggle() {} }; }
+  append(...items) { this.children.push(...items); }
+  replaceChildren(...items) { this.children = items; }
+  setAttribute() {} removeAttribute() {} addEventListener() {} focus() {}
+  querySelectorAll() { return []; }
+  querySelector() { return null; }
+}
+const open = (stored, hash) => {
+  const saved = {};
+  const page = new Element();
+  const context = {
+    document: { createElement: () => new Element(), createTextNode: (text) => text, addEventListener() {}, querySelector: () => page, getElementById: () => page, head: page, body: page },
+    location: { pathname: '/slides.html', hash }, history: { replaceState() {} },
+    localStorage: { getItem: () => (stored === 'за последним' ? String(context[name].slideCount) : stored), setItem: (key, value) => { saved[key] = value; } },
+  };
+  context.window = context;
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), context);
+  const deck = context[name];
+  try { deck.mount(page); } catch (error) { return [String(error), deck.slideCount]; }
+  return [saved['appsec-slide-/slides.html'], deck.slideCount];
+};
+console.log(JSON.stringify(values.map((value) => { const [stored, hash] = JSON.parse(value); return open(stored, hash); })));
+"""
+
+    def test_damaged_slide_record_opens_the_first_slide(self) -> None:
+        cases = [
+            ("нет записи", None, "", "0"), ("пятый слайд", "4", "", "4"), ("дробь", "1.5", "", "0"),
+            ("текст", "abc", "", "0"), ("отрицательный", "-3", "", "0"), ("вне колоды", "100000", "", "0"), ("сразу за последним", "за последним", "", "0"),
+            ("бесконечность", "Infinity", "", "0"), ("ссылка важнее записи", "1.5", "#s3", "2"),
+        ]
+        for day in ("01", "02"):
+            result = subprocess.run(
+                ["node", "-e", self.DECK_RUNNER, str(APPSEC / "assets" / f"day-{day}-reconstructed-slides.js"),
+                 f"AppSecDay{day}ReconstructedSlides", *(json.dumps([stored, link]) for _, stored, link, _ in cases)],
+                encoding="utf-8", capture_output=True, timeout=60, check=False,
+            )
+            self.assertEqual(0, result.returncode, result.stderr)
+            for (name, _, _, expected), (shown, count) in zip(cases, json.loads(result.stdout), strict=True):
+                with self.subTest(day=day, case=name):
+                    self.assertGreater(count, 40)
+                    self.assertEqual(expected, shown)
 
 
 class AiTaxonomyTests(unittest.TestCase):

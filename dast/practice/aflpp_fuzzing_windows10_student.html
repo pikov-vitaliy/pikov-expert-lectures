@@ -2,7 +2,19 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>Практикум: фаззинг C++ программы с AFL++ на Windows 10</title>
+<script>
+  // Тема до отрисовки: 20:00–07:00 тёмная, днём светлая; ручной выбор действует до ближайшей смены дня и ночи.
+  (function () {
+    var n = new Date(), b = new Date(n), h = n.getHours(), theme = (h >= 20 || h < 7) ? 'dark' : 'light';
+    if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0);
+    try {
+      var s = JSON.parse(localStorage.getItem('theme') || 'null');
+      if (s && s.until > Date.now() && s.until <= b.getTime() && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+  <title>Практикум: фаззинг программы на C++ с AFL++ (Windows 10, Windows 11, Linux)</title>
   <style>
     @page { size: A4; margin: 16mm 15mm; }
     body {
@@ -60,9 +72,32 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://dast.pikov.expert/practice/aflpp_fuzzing_windows10_student.html">
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "AFL++: от первого запуска до исправления", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice/aflpp_fuzzing_windows10_student.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>@media screen{:not(pre)>code{overflow-wrap:anywhere;white-space:normal}p,li{overflow-wrap:anywhere}body{font-size:17px;line-height:1.65;max-width:1000px;margin:0 auto;padding:24px;background:#f5f7fb}pre{overflow:auto;max-width:100%;font-size:14px}table{display:block;overflow:auto;max-width:100%}img{max-width:100%}.lab-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid #cbd5e1;margin-bottom:24px}.lab-nav a{color:#184b80;min-height:44px;display:inline-flex;align-items:center}h1{font-size:30px;line-height:1.2;overflow-wrap:anywhere}:focus-visible{outline:3px solid #2f80ed;outline-offset:4px}}@media print{.lab-nav{display:none}}@media(max-width:600px){body{padding:16px}h1{font-size:25px}}</style></head>
-<body><nav class="lab-nav" aria-label="Материалы практикума"><a class="brand-back" href="https://pikov.expert/">Каталог</a><a href="../index.html#student-materials">Лекция DAST</a><a href="../practice.html">Все практикумы</a><a href="../downloads/aflpp_fuzzing_windows10_student.pdf" download>PDF</a><a href="../downloads/aflpp_fuzzing_windows10_student.md" download>Markdown</a><a href="../downloads/my-first-python-project-v02.zip" download>Исходники · ZIP</a></nav><main>
-<h1>Практикум: фаззинг C++ программы с AFL++ на Windows 10</h1>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "AFL++: от первого запуска до исправления", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice/aflpp_fuzzing_windows10_student.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>@media screen{:not(pre)>code{overflow-wrap:anywhere;white-space:normal}p,li{overflow-wrap:anywhere}body{font-size:17px;line-height:1.65;max-width:1000px;margin:0 auto;padding:24px;background:#f5f7fb}pre{overflow:auto;max-width:100%;font-size:14px}table{display:block;overflow:auto;max-width:100%}img{max-width:100%}.lab-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid #cbd5e1;margin-bottom:24px}.lab-nav a{color:#184b80;min-height:44px;display:inline-flex;align-items:center}h1{font-size:30px;line-height:1.2;overflow-wrap:anywhere}:focus-visible{outline:3px solid #2f80ed;outline-offset:4px}}@media print{.lab-nav{display:none}}@media(max-width:600px){body{padding:16px}h1{font-size:25px}}</style><style>@media screen{
+:root[data-theme="dark"]{color-scheme:dark}
+[data-theme="dark"] body{background:#0b1120;color:#f1f5f9}
+[data-theme="dark"] :is(h1,h2,h3){color:#dbeafe}
+[data-theme="dark"] a{color:#93c5fd}
+[data-theme="dark"] :is(pre,code){background:#16213a;border-color:#26344b;color:#e2e8f0}
+[data-theme="dark"] pre{border-left-color:#60a5fa}
+[data-theme="dark"] .note{background:#2a2213}
+[data-theme="dark"] .task{background:#16243d}
+[data-theme="dark"] :is(.check,.good){background:#10261a}
+[data-theme="dark"] :is(.warn,.bad){background:#2c1618}
+[data-theme="dark"] .mark{background:#5b1f24;color:#fecaca}
+[data-theme="dark"] :is(.small,.meta){color:#94a3b8}
+[data-theme="dark"] :is(th,td){border-color:#26344b}
+[data-theme="dark"] th{background:#1b2940;color:#dbeafe}
+[data-theme="dark"] .theme-toggle{background:#1b2940;color:#dbeafe;border-color:#26344b}
+.theme-toggle{position:fixed;top:10px;right:16px;z-index:60;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid #9fb3c8;background:#fff;color:#12355b;font-size:18px;line-height:1;cursor:pointer}
+[data-theme="dark"] .theme-toggle{background:#1b2940;color:#dbeafe;border-color:#26344b}
+details{border:1px solid #d9e2ec;border-radius:8px;padding:10px 16px;margin:14px 0}
+[data-theme="dark"] details{border-color:#26344b}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+}
+@media screen and (max-width:1120px){.theme-toggle{position:absolute}.lab-nav{padding-right:56px}main>h1:first-child{padding-right:48px}.lab-nav+main>h1:first-child{padding-right:0}}
+@media print{.theme-toggle{display:none}summary{font-weight:700;list-style:none}h1,h2,h3,summary,p:has(+pre),h3+p,tr:first-child{break-after:avoid}tr{break-inside:avoid}}</style></head>
+<body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button><nav class="lab-nav" aria-label="Материалы практикума"><a class="brand-back" href="https://pikov.expert/">Каталог</a><a href="../index.html#student-materials">Лекция о динамическом анализе</a><a href="../practice.html">Все практикумы</a><a href="../downloads/aflpp_fuzzing_windows10_student.pdf" download>PDF</a><a href="../downloads/aflpp_fuzzing_windows10_student.md" download>Markdown</a><a href="../downloads/my-first-python-project-v02.zip" download>Исходники · ZIP</a></nav><main>
+<h1>Практикум: фаззинг программы на C++ с AFL++ (Windows 10, Windows 11, Linux)</h1>
 
 <p><strong>Цель занятия:</strong> показать полный цикл фаззинг-тестирования: подготовка среды, написание простой уязвимой программы, инструментированная сборка, запуск AFL++, анализ найденного падения и минимальное исправление.</p>
 
@@ -71,20 +106,26 @@
 </div>
 
 <div class="check">
-  <strong>Проверено на стенде.</strong> Все команды методички прогнаны на WSL2 с Ubuntu 24.04.4 LTS (afl-fuzz++4.09c, clang 18.1.3, g++ 13.3.0). Учебный проект <code>my-first-python-project</code> в архиве уже содержит <code>src/main.cpp</code>, seed-файлы в <code>in/</code> и примеры каталогов результатов <code>out*/</code>. В публичный архив включены исходники; бинарники необходимо собрать командами из разделов 6 и 7.
+  <strong>Проверено на стенде.</strong> Сборка, запуск AFL++ и воспроизведение падения проверены на WSL2 с Ubuntu 24.04.4 LTS (afl-fuzz++4.09c, clang 18.1.3, g++ 13.3.0). Учебный проект <code>my-first-python-project</code> в архиве уже содержит <code>src/main.cpp</code>, seed-файлы в <code>in/</code> и образцы результатов в каталогах <code>sample_out*/</code>. В публичный архив включены исходники; бинарники необходимо собрать командами из разделов 6 и 7.
 </div>
 
-<h2>1. Что понадобится на ПК слушателя</h2>
+<div class="note">
+  <strong>Если занимаетесь самостоятельно.</strong> Методичка подходит для Windows 10, Windows 11 и Linux. Закладывайте примерно 2 часа. Повторное падение на найденном файле (раздел 9) – только половина работы. Готово, когда ошибка исправлена, прежний файл больше не роняет программу, а прогон накопленных входов из раздела 10 завершился с кодом 0. Незнакомые слова (seed, корпус, harness) объяснены на странице <a href="https://dast.pikov.expert/practice.html#words">«Практикум»</a>.
+</div>
+
+<h2>1. Что понадобится на компьютере</h2>
 
 <ul>
-  <li>Windows 10 версии 2004 или новее, сборка 19041 или новее.</li>
+  <li>Windows 11 или Windows 10 версии 2004 и новее (сборка 19041 и новее).</li>
   <li>Права администратора для первичной установки WSL.</li>
   <li>Включенная виртуализация в BIOS/UEFI, если WSL2 не стартует.</li>
   <li>Visual Studio Code для Windows.</li>
   <li>Интернет для загрузки Ubuntu, пакетов и расширений VS Code.</li>
 </ul>
 
-<p>AFL++ ориентирован на Unix/Linux-среду. На Windows 10 самый простой учебный вариант - использовать WSL2 с Ubuntu, а VS Code подключить к проекту внутри Linux через расширение WSL.</p>
+<p>AFL++ ориентирован на Unix/Linux-среду. На Windows самый простой учебный вариант - использовать WSL2 с Ubuntu, а VS Code подключить к проекту внутри Linux через расширение WSL.</p>
+
+<p>Если у вас уже стоит Ubuntu 24.04 или другой Linux с apt, пропустите раздел 2, создайте папку проекта по разделу 3 и переходите к разделу 4. VS Code не обязателен, подойдёт любой редактор.</p>
 
 <h2>2. Установка WSL2 и Ubuntu</h2>
 
@@ -92,7 +133,9 @@
 
 <p>Откройте <strong>PowerShell от имени администратора</strong> и выполните:</p>
 
-<pre>wsl --install -d Ubuntu</pre>
+<pre>wsl --install -d Ubuntu-24.04</pre>
+
+<p>Методичка проверена на Ubuntu 24.04. Команда без номера версии поставит более новую Ubuntu, и вывод программ там может отличаться. Если установка стоит на 0 %, выполните: <code>wsl --install --web-download -d Ubuntu-24.04</code>.</p>
 
 <p>Перезагрузите компьютер, если установщик попросит это сделать. После первого запуска Ubuntu создайте Linux-пользователя и пароль.</p>
 
@@ -100,13 +143,13 @@
 
 <pre>wsl -l -v</pre>
 
-<p>В строке Ubuntu желательно видеть <code>VERSION 2</code>. Если указана версия 1:</p>
+<p>В строке Ubuntu-24.04 желательно видеть <code>VERSION 2</code>. Если указана версия 1:</p>
 
-<pre>wsl --set-version Ubuntu 2</pre>
+<pre>wsl --set-version Ubuntu-24.04 2</pre>
 
 <h3>2.2. Базовое обновление Ubuntu</h3>
 
-<p>Откройте приложение Ubuntu из меню Пуск и выполните:</p>
+<p>Откройте Ubuntu 24.04 из меню Пуск или выполните в PowerShell <code>wsl -d Ubuntu-24.04</code>, затем:</p>
 
 <pre>sudo apt update
 sudo apt upgrade -y</pre>
@@ -123,7 +166,7 @@ sudo apt upgrade -y</pre>
 cd ~/fuzzing-lab/aflpp-demo
 code .</pre>
 
-<p>После команды <code>code .</code> VS Code откроет папку уже внутри WSL. В левом нижнем углу окна должен быть индикатор вида <code>WSL: Ubuntu</code>.</p>
+<p>После команды <code>code .</code> VS Code откроет папку уже внутри WSL. В левом нижнем углу окна должен быть индикатор вида <code>WSL: Ubuntu-24.04</code>.</p>
 
 <div class="note">
   Храните учебный проект в файловой системе WSL, например в <code>~/fuzzing-lab</code>, а не в <code>/mnt/c/...</code>. Так сборка и фаззинг обычно работают заметно быстрее.
@@ -161,16 +204,34 @@ sudo apt install -y build-essential python3-dev automake cmake git flex bison \
 git clone https://github.com/AFLplusplus/AFLplusplus.git
 cd AFLplusplus
 make source-only
-sudo make install</pre>
+sudo make install
+cd ~/fuzzing-lab/aflpp-demo</pre>
+
+<p>Последняя команда возвращает в папку учебного проекта. Если работаете с архивом, перейдите в <code>~/fuzzing-lab/my-first-python-project</code>.</p>
 
 <p>Проверка:</p>
 
-<pre>afl-fuzz -V
+<pre>afl-fuzz --version
 afl-cc -hh</pre>
+
+<h3>Архив с примерами</h3>
+
+<p>Архив не обязателен. Можно создать файл самому по разделу 5 – код тот же. Если берёте архив, раздел 5 только прочитайте и переходите к разделу 6. Скачайте <a href="https://dast.pikov.expert/downloads/my-first-python-project-v02.zip">my-first-python-project-v02.zip</a> и выполните в терминале Ubuntu:</p>
+
+<pre>sudo apt install -y unzip
+mkdir -p ~/fuzzing-lab
+cd ~/fuzzing-lab
+cp '/mnt/c/Users/ИМЯ/Downloads/my-first-python-project-v02.zip' .
+unzip -n my-first-python-project-v02.zip
+cd my-first-python-project
+mkdir -p build
+ls src</pre>
+
+<p><code>ИМЯ</code> – папка вашего пользователя Windows. Если вы работаете в Linux, скопируйте архив из своей папки загрузок. Последняя команда должна показать <code>main.cpp</code> и <code>main_libfuzzer.cpp</code>. Имя папки осталось от прежней версии, внутри код на C++. Все следующие команды выполняйте из этой папки. Ключ <code>-n</code> не даёт <code>unzip</code> заменить файлы, которые вы уже изменили. В каталогах <code>sample_out*/</code> лежат образцы результатов: по ним видно, как выглядит вывод AFL++.</p>
 
 <h2>5. Создание простой C++ программы</h2>
 
-<p>В VS Code создайте папку и файл <code>src/main.cpp</code>:</p>
+<p>Создайте папки и файл <code>src/main.cpp</code>. Вместо VS Code подойдёт любой редактор, например <code>nano src/main.cpp</code>:</p>
 
 <pre>mkdir -p src in out build
 code src/main.cpp</pre>
@@ -251,6 +312,8 @@ printf 'FUZ1\x03ABC' &gt; in/seed1
 
 <p>С большой вероятностью AddressSanitizer покажет ошибку записи за границы стека. Это подтверждает, что дефект достижим.</p>
 
+<p>В отчёте должны быть строки <code>ERROR: AddressSanitizer: stack-buffer-overflow</code>, <code>WRITE of size 1</code> и <code>src/main.cpp:29</code>. Если вместо имени файла и строки видны только адреса, установите пакет llvm (<code>sudo apt install -y llvm</code>) и повторите.</p>
+
 <h2>8. Запуск AFL++</h2>
 
 <p>Создайте начальный корпус. Для AFL++ достаточно одного-двух маленьких валидных примеров:</p>
@@ -258,11 +321,12 @@ printf 'FUZ1\x03ABC' &gt; in/seed1
 <pre>printf 'FUZ1\x01A' &gt; in/seed1
 printf 'hello' &gt; in/seed2</pre>
 
-<p>Запустите фаззинг:</p>
+<p>Запустите фаззинг. Имя каталога результатов хранится в переменной <code>OUT</code>, её берут все следующие команды:</p>
 
-<pre>ASAN_OPTIONS=abort_on_error=1:symbolize=0 AFL_SKIP_CPUFREQ=1 \
+<pre>OUT=out
+ASAN_OPTIONS=abort_on_error=1:symbolize=0 AFL_SKIP_CPUFREQ=1 \
   AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 \
-  afl-fuzz -i in -o out -m none -- ./build/fuzz_target @@</pre>
+  afl-fuzz -i in -o "$OUT" -m none -- ./build/fuzz_target @@</pre>
 
 <div class="note">
   <strong>Про WSL2 и <code>core_pattern</code>.</strong> Проверьте значение:
@@ -276,30 +340,34 @@ printf 'hello' &gt; in/seed2</pre>
 <table>
   <tr><th>Параметр</th><th>Назначение</th></tr>
   <tr><td><code>-i in</code></td><td>Каталог с начальными входными файлами.</td></tr>
-  <tr><td><code>-o out</code></td><td>Каталог, куда AFL++ пишет очередь, статистику и найденные падения.</td></tr>
+  <tr><td><code>-o "$OUT"</code></td><td>Каталог, куда AFL++ пишет очередь, статистику и найденные падения.</td></tr>
   <tr><td><code>-m none</code></td><td>Отключает лимит памяти AFL++; удобно при запуске с ASAN.</td></tr>
   <tr><td><code>@@</code></td><td>Место, куда AFL++ подставляет путь к текущему тестовому файлу.</td></tr>
   <tr><td><code>AFL_SKIP_CPUFREQ=1</code></td><td>Для учебного стенда пропускает предупреждение о governor CPU.</td></tr>
   <tr><td><code>AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1</code></td><td>Нужна, если <code>/proc/sys/kernel/core_pattern</code> в WSL начинается с <code>|</code>: обходит проверку, из-за которой AFL++ прерывается с сообщением <code>Pipe at the beginning of 'core_pattern'</code>.</td></tr>
 </table>
 
-<p>Остановить фаззинг можно сочетанием <code>Ctrl+C</code>. Для демонстрационной программы падение обычно находится быстро.</p>
+<p>В новом окне терминала перейдите в папку проекта и снова задайте <code>OUT</code>. Остановить фаззинг можно сочетанием <code>Ctrl+C</code>. Для демонстрационной программы падение обычно находится быстро.</p>
+
+<p>Следите за полем <code>saved crashes</code> в правом верхнем углу экрана. Когда там появится 1 или больше, нажмите <code>Ctrl+C</code>. В образце из архива первое падение нашлось чуть позже чем через секунду, у вас время может отличаться. Если через пять минут там всё ещё 0, проверьте, что цель собрана с <code>AFL_USE_ASAN=1</code>, а файл <code>in/seed1</code> начинается с <code>FUZ1</code>.</p>
 
 <h2>9. Где смотреть результат</h2>
 
-<p>Основные артефакты AFL++ находятся в каталоге <code>out/default</code>:</p>
+<p>Основные артефакты AFL++ находятся в подкаталоге <code>default</code> каталога результатов:</p>
 
-<pre>ls out/default
-ls out/default/crashes
-cat out/default/fuzzer_stats</pre>
+<pre>ls "$OUT/default"
+ls "$OUT/default/crashes"
+cat "$OUT/default/fuzzer_stats"</pre>
 
-<p>Если найдено падение, имя файла будет начинаться с <code>id:</code>. Воспроизведите его:</p>
+<p>Если найдено падение, имя файла будет начинаться с <code>id:</code>. Файлов может быть несколько, а программа принимает один. Выберите первый и воспроизведите падение:</p>
 
-<pre>./build/fuzz_target out/default/crashes/id:000000*</pre>
+<pre>CRASH=$(ls "$OUT"/default/crashes/id:* | head -n 1)
+echo "Файл: $CRASH"
+[ -f "$CRASH" ] &amp;&amp; ./build/fuzz_target "$CRASH"</pre>
 
-<p>Если shell не подставляет имя из-за специальных символов, скопируйте точное имя файла из вывода <code>ls out/default/crashes</code> и передайте его программе в кавычках.</p>
+<p>Чтобы взять другой файл, подставьте его имя: <code>CRASH="$OUT/default/crashes/ИМЯ"</code>. Если после слова «Файл:» пусто, в этом каталоге падений нет.</p>
 
-<h2>10. Исправление ошибки</h2>
+<h2 id="fix">10. Исправление ошибки</h2>
 
 <p>В учебной программе ошибка находится в цикле копирования. Минимальное исправление - ограничить копирование размером буфера:</p>
 
@@ -320,33 +388,66 @@ for (size_t i = 0; i &lt; copy_size &amp;&amp; 5 + i &lt; data.size(); ++i) {
 <pre>AFL_USE_ASAN=1 afl-clang-fast++ -std=c++17 -g -O1 -fno-omit-frame-pointer \
   src/main.cpp -o build/fuzz_target
 
-./build/fuzz_target out/default/crashes/id:000000*</pre>
+[ -f "$CRASH" ] &amp;&amp; ./build/fuzz_target "$CRASH"
+echo "Код выхода: $?"</pre>
 
-<h2>11. Мини-сценарий для преподавателя</h2>
+<p>Код должен быть 0. Код 1 без отчёта ASan значит, что файл не найден: задайте <code>OUT</code> и <code>CRASH</code> заново.</p>
+
+<p>Теперь прогоните через исправленную программу все входы, которые накопил фаззер:</p>
+
+<pre>(
+  failed=0
+  for dir in queue crashes; do
+    found=0
+    for f in "$OUT/default/$dir"/id:*; do
+      [ -e "$f" ] || continue
+      found=$((found + 1))
+      [ -f "$f" ] &amp;&amp; [ -r "$f" ] &amp;&amp; ./build/fuzz_target "$f" || { echo "FAIL $f"; failed=$((failed + 1)); }
+    done
+    echo "$dir: проверено $found"
+    [ "$found" -gt 0 ] || { echo "ОШИБКА: в $OUT/default/$dir нет входов"; failed=$((failed + 1)); }
+  done
+  [ "$failed" -eq 0 ]
+  code=$?
+  echo "Код проверки: $code"
+  exit "$code"
+)</pre>
+
+<p>Код проверки должен быть 0, числа в строках <code>queue</code> и <code>crashes</code> – больше нуля. Если входов не нашлось, проверьте имя в <code>OUT</code>. Затем запустите фаззер на пять минут; результаты лягут в новый каталог, к имени которого добавится <code>_fixed</code>:</p>
+
+<pre>ASAN_OPTIONS=abort_on_error=1:symbolize=0 AFL_SKIP_CPUFREQ=1 \
+  AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 \
+  afl-fuzz -V 300 -i in -o "${OUT}_fixed" -m none -- ./build/fuzz_target @@</pre>
+
+<p>Через 300 секунд AFL++ остановится сам. Поле <code>saved crashes</code> должно остаться равным 0. Это не доказывает, что ошибок больше нет, но прежняя за это время не проявилась.</p>
+
+<h2>11. Порядок работы коротко</h2>
 
 <ol>
-  <li>Показать, что программа принимает нормальный seed-файл.</li>
-  <li>Пояснить идею покрытия: AFL++ сохраняет мутации, которые открывают новые ветки исполнения.</li>
+  <li>Проверить, что программа принимает нормальный seed-файл.</li>
+  <li>Вспомнить идею покрытия: AFL++ сохраняет мутации, которые открывают новые ветки исполнения.</li>
   <li>Собрать цель через <code>afl-clang-fast++</code>, чтобы вставить instrumentation.</li>
-  <li>Запустить <code>afl-fuzz</code> и обратить внимание на поля <code>cycles done</code>, <code>total paths</code>, <code>unique crashes</code>.</li>
+  <li>Запустить <code>afl-fuzz</code> и обратить внимание на поля <code>cycles done</code> (сколько полных проходов по корпусу), <code>corpus count</code> (сколько входов сохранено) и <code>saved crashes</code> (сколько разных падений найдено).</li>
   <li>Воспроизвести crash-файл как обычный входной файл программы.</li>
-  <li>Исправить проверку границ и показать, что crash больше не воспроизводится.</li>
+  <li>Исправить проверку границ и убедиться, что crash больше не воспроизводится.</li>
+  <li>Прогнать накопленные входы и запустить AFL++ ещё на пять минут.</li>
 </ol>
 
 <h2>12. Типовые проблемы</h2>
 
 <table>
   <tr><th>Симптом</th><th>Что проверить</th></tr>
-  <tr><td><code>wsl --install</code> не работает</td><td>Версию Windows 10: нужна 2004 / build 19041 или новее. На старых версиях используйте ручную установку WSL из документации Microsoft.</td></tr>
+  <tr><td><code>wsl --install</code> не работает</td><td>Проверьте версию: нужна Windows 11 или Windows 10 версии 2004 (сборка 19041) и новее. На старых версиях используйте ручную установку WSL из документации Microsoft.</td></tr>
   <tr><td>Команда <code>code .</code> не найдена</td><td>Переустановить VS Code с опцией добавления в PATH или запустить VS Code и открыть папку через Remote - WSL.</td></tr>
   <tr><td><code>afl-clang-fast++</code> не найден</td><td>Проверить установку <code>afl++</code> или выполнить сборку из исходников. Команда <code>which afl-clang-fast++</code> должна вернуть путь.</td></tr>
   <tr><td>AFL++ ругается на лимит памяти при ASAN</td><td>Запускать с <code>-m none</code>.</td></tr>
   <tr><td>Фаззинг идет очень медленно</td><td>Проект должен лежать внутри WSL, например в <code>~/fuzzing-lab</code>, а не на Windows-диске <code>/mnt/c</code>.</td></tr>
   <tr><td>Нет падений</td><td>Проверить, что цель собрана с <code>AFL_USE_ASAN=1</code>, seed начинается с <code>FUZ1</code>, а запуск использует <code>@@</code>.</td></tr>
+  <tr><td><code>Output directory cleanup failed</code></td><td>В каталоге результатов лежат посторонние файлы, например образцы из прежней версии архива. В команде запуска из раздела 8 замените <code>OUT=out</code> на <code>OUT=out_my</code> и повторите её: следующие команды возьмут новый каталог.</td></tr>
   <tr><td><code>PROGRAM ABORT: Pipe at the beginning of 'core_pattern'</code></td><td>Проверьте <code>cat /proc/sys/kernel/core_pattern</code>: в WSL шаблон может начинаться с <code>|</code> (передача core dump внешней утилите). Добавьте <code>AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1</code> в команду запуска (см. раздел 8).</td></tr>
   <tr><td><code>unzip: command not found</code></td><td>Установите пакет: <code>sudo apt install -y unzip</code>. Либо распакуйте архив средствами Windows.</td></tr>
   <tr><td><code>option requires an argument -- 'V'</code> при проверке установки</td><td>Так ведёт себя <code>afl-fuzz -V</code> без аргумента. Для проверки версии используйте <code>afl-fuzz --version</code>.</td></tr>
-  <tr><td><code>Permission denied</code> при запуске <code>./build/fuzz_target</code></td><td>Файл потерял бит исполнения (например, при распаковке архива сторонним распаковщиком). Выполните <code>chmod +x build/fuzz_target</code> или соберите цель заново — бинарники в архиве собраны на другой машине и всё равно подлежат пересборке.</td></tr>
+  <tr><td><code>Permission denied</code> при запуске <code>./build/fuzz_target</code></td><td>Файл потерял бит исполнения. Выполните <code>chmod +x build/fuzz_target</code> или соберите цель заново.</td></tr>
 </table>
 
 <h2>13. Контрольные вопросы</h2>
@@ -359,6 +460,17 @@ for (size_t i = 0; i &lt; copy_size &amp;&amp; 5 + i &lt; data.size(); ++i) {
   <li>Почему crash-файл нужно воспроизводить отдельно от AFL++?</li>
 </ol>
 
+<details>
+<summary>Ответы</summary>
+<ol>
+  <li>Она сообщает фаззеру, какие переходы в коде выполнены, и тот развивает входы, открывшие новый путь.</li>
+  <li>Начальный корпус готовите вы; в <code>queue</code> лежат он сам и найденные входы с новым покрытием.</li>
+  <li>Вместо <code>@@</code> подставляется путь к файлу; без него данные идут на стандартный ввод, а наша программа его не читает.</li>
+  <li>ASan останавливает программу в момент записи за границу и показывает строку.</li>
+  <li>Чтобы убедиться, что ошибка повторяется, получить полный отчёт и потом проверить исправление.</li>
+</ol>
+</details>
+
 <h2>14. Источники</h2>
 
 <ul class="small">
@@ -369,5 +481,74 @@ for (size_t i = 0; i &lt; copy_size &amp;&amp; 5 + i &lt; data.size(); ++i) {
   <li>Microsoft Learn, VS Code with WSL: https://learn.microsoft.com/windows/wsl/tutorials/wsl-vscode</li>
 </ul>
 
-</main><script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body>
+</main><script>
+(function() {
+  // Тема: 20:00–07:00 тёмная, днём светлая; ручной выбор ☾/☀ действует до ближайшей смены дня и ночи
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  // Выбор, который не удалось записать в хранилище, держится в памяти страницы до того же срока
+  let themeMemo = null;
+  const themeValid = (s) => s && s.until > Date.now() && s.until <= themeUntil() && (s.theme === 'dark' || s.theme === 'light') ? s.theme : null;
+  function themeChoice() {
+    if (themeValid(themeMemo)) return themeMemo.theme;
+    themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
+    let s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
+  }
+  function applyTheme() {
+    root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));
+    labelTheme();
+  }
+  function labelTheme() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeToggle.textContent = dark ? '☀' : '☾';
+    themeToggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    themeToggle.setAttribute('aria-label', themeToggle.title);
+  }
+  applyTheme();
+  themeToggle.addEventListener('click', function() {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const choice = { theme: next, until: themeUntil() };
+    root.setAttribute('data-theme', next);
+    labelTheme();
+    try { localStorage.setItem('theme', JSON.stringify(choice)); themeMemo = null; } catch (e) { themeMemo = choice; }
+  });
+  // Смена темы точно в 07:00 и 20:00: таймер до ближайшей границы, после срабатывания – до следующей.
+  // На скрытой вкладке и в кэше страниц браузер может задержать таймер, поэтому при возврате тема и таймер пересчитываются.
+  let themeTimer = 0;
+  function scheduleTheme() {
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function() { applyTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
+  }
+  scheduleTheme();
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
+  window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
+
+  // Печать: светлая тема и раскрытые блоки; после печати блоки закрываются, тема снова по времени суток или по выбору.
+  // Событие может прийти дважды подряд, поэтому открытые для печати блоки накапливаются, а не запоминаются заново.
+  let printOpened = [];
+  window.addEventListener('beforeprint', function() {
+    root.setAttribute('data-theme', 'light');
+    document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; printOpened.push(d); });
+  });
+  window.addEventListener('afterprint', function() {
+    printOpened.forEach(d => { d.open = false; });
+    printOpened = [];
+    applyTheme();
+  });
+})();
+</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body>
 </html>

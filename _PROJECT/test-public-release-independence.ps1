@@ -87,14 +87,14 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   'b876810b65c3ac2d64fee2a073ec7e8d85d8e0cfc8169b11f0c15b52f56fc598', # 5485-1: 24-slide author presentation; all rendered slides, text and attribution reviewed
   '7c1178b7ccadd333d128c2c7e7fc277124ae0a0b77cb905428edda705fbfbd46', # 5485-1: author lecture, 30 pages; text, private-reference scan and rendered pages reviewed
   '9a46df9998a7b1c4e244e504f55ba10bcb3498d8a81f5b594cf9a50f2e5912b7', # KAPO: supplied first-edition draft; text, figures and source provenance reviewed
-  '260b996af059c20744d6373482970aaede0a32cbdb11adf88a9fbc9fedf287c1', # DAST: aflpp_fuzzing_windows10_student.pdf
+  '238100d6d232f111246b4eea29bb7fb9102c7a8c5bbbf724c5fef5d21c13811c', # DAST: aflpp_fuzzing_windows10_student.pdf
   '5abb71c1b4b54fb4a8739d61aaa52e524a8ee68c2f1a7b0c8e195e80e16d6daa', # DAST: dynamic-analysis-explanatory-note.pdf
   'fa5bacb49ac953d583fd0ec40ec75097df0d66e3e671c01839c75fe98a1d4801', # DAST: dynamic-analysis-national-standard-draft.pdf
-  '55b6959124c4a50f557d0ca6bc3c7532b8834d0445420c2fcacae2956b9d9794', # DAST: fuzzing_bug_fix_demo.pdf
+  '76d12f77a882846331853b11401fb27eefda2033a5044e4a58f45f2c03b578ac', # DAST: fuzzing_bug_fix_demo.pdf
   '964f43477085729e85e8d9f66d8aca70680e5f5c56f0cd11aba887336da3324b', # DAST: gost-r-56939-2024.pdf
   '20221d577e40c2cac9deb60abac8f31e3817229261403069d3db12f1c6468369', # DAST: gost-r-71207-2024.pdf
-  '1a8d09e8a577fa5bd1891bee0d8aa9b20cc6748999dcf65b6845e07a80f4cc51', # DAST: libfuzzer_main_cpp_student.pdf
-  'dbaebf824745f31c2e1bb474807ade098ee9243cb5378fc20f20b270df5307ea', # DAST: pns-dynamic-analysis.pdf
+  '33e1168151f9611a501cfc0279208d77725a1988b41d2663e87ba8e0360c64fe', # DAST: libfuzzer_main_cpp_student.pdf
+  'cc4b09421ed7c63d47b5348def7a944a78ab2a4b245778c9580cea7f4343ac18', # DAST: pns-dynamic-analysis.pdf
   '5637fc29cb8f3c61ed22bd429e6cdbd7ac7f99cb31876f14b3edf2c6b394dde7',
   '251c5d734a73b94ac43577e2a7234bedd943f2b172461cdbd45ac043304e19ef',
   '2826c15b97cc7ffeada52f2000a4b0712a7cf4a81a38d7ba4087de350049c350',

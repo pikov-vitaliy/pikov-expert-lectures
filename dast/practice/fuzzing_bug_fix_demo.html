@@ -2,6 +2,18 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+<script>
+  // Тема до отрисовки: 20:00–07:00 тёмная, днём светлая; ручной выбор действует до ближайшей смены дня и ночи.
+  (function () {
+    var n = new Date(), b = new Date(n), h = n.getHours(), theme = (h >= 20 || h < 7) ? 'dark' : 'light';
+    if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0);
+    try {
+      var s = JSON.parse(localStorage.getItem('theme') || 'null');
+      if (s && s.until > Date.now() && s.until <= b.getTime() && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
   <title>Демонстрация: ошибка, найденная фаззером AFL++</title>
   <style>
     @page { size: A4; margin: 16mm 15mm; }
@@ -100,8 +112,31 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://dast.pikov.expert/practice/fuzzing_bug_fix_demo.html">
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Разбор ошибки и её исправления", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice/fuzzing_bug_fix_demo.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>@media screen{:not(pre)>code{overflow-wrap:anywhere;white-space:normal}p,li{overflow-wrap:anywhere}body{font-size:17px;line-height:1.65;max-width:1000px;margin:0 auto;padding:24px;background:#f5f7fb}pre{overflow:auto;max-width:100%;font-size:14px}table{display:block;overflow:auto;max-width:100%}img{max-width:100%}.lab-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid #cbd5e1;margin-bottom:24px}.lab-nav a{color:#184b80;min-height:44px;display:inline-flex;align-items:center}h1{font-size:30px;line-height:1.2;overflow-wrap:anywhere}:focus-visible{outline:3px solid #2f80ed;outline-offset:4px}}@media print{.lab-nav{display:none}}@media(max-width:600px){body{padding:16px}h1{font-size:25px}}</style></head>
-<body><nav class="lab-nav" aria-label="Материалы практикума"><a class="brand-back" href="https://pikov.expert/">Каталог</a><a href="../index.html#student-materials">Лекция DAST</a><a href="../practice.html">Все практикумы</a><a href="../downloads/fuzzing_bug_fix_demo.pdf" download>PDF</a><a href="../downloads/fuzzing_bug_fix_demo.md" download>Markdown</a><a href="../downloads/my-first-python-project-v02.zip" download>Исходники · ZIP</a></nav><main>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Разбор ошибки и её исправления", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice/fuzzing_bug_fix_demo.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>@media screen{:not(pre)>code{overflow-wrap:anywhere;white-space:normal}p,li{overflow-wrap:anywhere}body{font-size:17px;line-height:1.65;max-width:1000px;margin:0 auto;padding:24px;background:#f5f7fb}pre{overflow:auto;max-width:100%;font-size:14px}table{display:block;overflow:auto;max-width:100%}img{max-width:100%}.lab-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid #cbd5e1;margin-bottom:24px}.lab-nav a{color:#184b80;min-height:44px;display:inline-flex;align-items:center}h1{font-size:30px;line-height:1.2;overflow-wrap:anywhere}:focus-visible{outline:3px solid #2f80ed;outline-offset:4px}}@media print{.lab-nav{display:none}}@media(max-width:600px){body{padding:16px}h1{font-size:25px}}</style><style>@media screen{
+:root[data-theme="dark"]{color-scheme:dark}
+[data-theme="dark"] body{background:#0b1120;color:#f1f5f9}
+[data-theme="dark"] :is(h1,h2,h3){color:#dbeafe}
+[data-theme="dark"] a{color:#93c5fd}
+[data-theme="dark"] :is(pre,code){background:#16213a;border-color:#26344b;color:#e2e8f0}
+[data-theme="dark"] pre{border-left-color:#60a5fa}
+[data-theme="dark"] .note{background:#2a2213}
+[data-theme="dark"] .task{background:#16243d}
+[data-theme="dark"] :is(.check,.good){background:#10261a}
+[data-theme="dark"] :is(.warn,.bad){background:#2c1618}
+[data-theme="dark"] .mark{background:#5b1f24;color:#fecaca}
+[data-theme="dark"] :is(.small,.meta){color:#94a3b8}
+[data-theme="dark"] :is(th,td){border-color:#26344b}
+[data-theme="dark"] th{background:#1b2940;color:#dbeafe}
+[data-theme="dark"] .theme-toggle{background:#1b2940;color:#dbeafe;border-color:#26344b}
+.theme-toggle{position:fixed;top:10px;right:16px;z-index:60;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid #9fb3c8;background:#fff;color:#12355b;font-size:18px;line-height:1;cursor:pointer}
+[data-theme="dark"] .theme-toggle{background:#1b2940;color:#dbeafe;border-color:#26344b}
+details{border:1px solid #d9e2ec;border-radius:8px;padding:10px 16px;margin:14px 0}
+[data-theme="dark"] details{border-color:#26344b}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+}
+@media screen and (max-width:1120px){.theme-toggle{position:absolute}.lab-nav{padding-right:56px}main>h1:first-child{padding-right:48px}.lab-nav+main>h1:first-child{padding-right:0}}
+@media print{.theme-toggle{display:none}summary{font-weight:700;list-style:none}h1,h2,h3,summary,p:has(+pre),h3+p,tr:first-child{break-after:avoid}tr{break-inside:avoid}}</style></head>
+<body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button><nav class="lab-nav" aria-label="Материалы практикума"><a class="brand-back" href="https://pikov.expert/">Каталог</a><a href="../index.html#student-materials">Лекция о динамическом анализе</a><a href="../practice.html">Все практикумы</a><a href="../downloads/fuzzing_bug_fix_demo.pdf" download>PDF</a><a href="../downloads/fuzzing_bug_fix_demo.md" download>Markdown</a><a href="../downloads/my-first-python-project-v02.zip" download>Исходники · ZIP</a></nav><main>
   <h1>Демонстрация: ошибка, найденная фаззером AFL++</h1>
 
   <p><strong>Цель:</strong> показать студенту, как фаззер находит ошибку записи за пределы буфера в простой C++ программе и как программист исправляет такую ошибку.</p>
@@ -221,18 +256,35 @@ for (size_t i = 0; i &lt; copy_size; ++i) {
 
   <h2>5. Как фаззер показывает проблему</h2>
 
+<p>Команды ниже выполняйте в папке проекта из методички <a href="aflpp_fuzzing_windows10_student.html">AFL++</a>: в ней должны быть <code>src/main.cpp</code>, <code>in/</code> и <code>build/</code>. Нужен исходный вариант <code>src/main.cpp</code> с ошибкой.</p>
+
+<p>Если вы его уже исправили, не заменяйте свой файл, а распакуйте архив ещё раз в отдельную папку. Архив должен лежать в <code>~/fuzzing-lab</code>; если его там нет, скопируйте его, как в разделе 4 той же методички.</p>
+
+  <pre>mkdir -p ~/fuzzing-lab/bug-demo
+cd ~/fuzzing-lab/bug-demo
+unzip -n ../my-first-python-project-v02.zip
+cd my-first-python-project
+mkdir -p build</pre>
+
   <p>Сборка с AFL++ и AddressSanitizer:</p>
 
   <pre>AFL_USE_ASAN=1 afl-clang-fast++ -g -O1 src/main.cpp -o build/demo_afl_asan</pre>
 
-  <p>Запуск фаззера:</p>
+  <p>Запуск фаззера, каталог результатов – в переменной <code>OUT</code>:</p>
 
-  <pre>AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 AFL_SKIP_CPUFREQ=1 \
-afl-fuzz -i in -o out_afl_asan_demo -- build/demo_afl_asan @@</pre>
+  <pre>OUT=out_afl_asan_demo
+AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 AFL_SKIP_CPUFREQ=1 \
+afl-fuzz -i in -o "$OUT" -- build/demo_afl_asan @@</pre>
+
+<p>Когда в поле <code>saved crashes</code> появится 1 или больше, нажмите <code>Ctrl+C</code>. Если AFL++ пишет <code>Output directory cleanup failed</code>, в каталоге лежат образцы из прежней версии архива: в первой строке команды замените <code>OUT=out_afl_asan_demo</code> на <code>OUT=out_my</code> и повторите запуск.</p>
 
   <p>Воспроизведение найденного падения:</p>
 
-  <pre>build/demo_afl_asan out_afl_asan_demo/default/crashes/id*</pre>
+  <pre>CRASH=$(ls "$OUT"/default/crashes/id:* | head -n 1)
+echo "Файл: $CRASH"
+[ -f "$CRASH" ] &amp;&amp; build/demo_afl_asan "$CRASH"</pre>
+
+<p>Программа принимает только один файл, поэтому команда берёт первый. Если после слова «Файл:» пусто, падений в этом каталоге нет.</p>
 
   <p>Типичный результат:</p>
 
@@ -247,5 +299,74 @@ src/main.cpp:29:17 in parse_demo_format</pre>
   </div>
 
   <p class="small">Учебный пример предназначен для демонстрации фаззинга собственного кода в изолированной среде.</p>
-</main><script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body>
+</main><script>
+(function() {
+  // Тема: 20:00–07:00 тёмная, днём светлая; ручной выбор ☾/☀ действует до ближайшей смены дня и ночи
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  // Выбор, который не удалось записать в хранилище, держится в памяти страницы до того же срока
+  let themeMemo = null;
+  const themeValid = (s) => s && s.until > Date.now() && s.until <= themeUntil() && (s.theme === 'dark' || s.theme === 'light') ? s.theme : null;
+  function themeChoice() {
+    if (themeValid(themeMemo)) return themeMemo.theme;
+    themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
+    let s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
+  }
+  function applyTheme() {
+    root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));
+    labelTheme();
+  }
+  function labelTheme() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeToggle.textContent = dark ? '☀' : '☾';
+    themeToggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    themeToggle.setAttribute('aria-label', themeToggle.title);
+  }
+  applyTheme();
+  themeToggle.addEventListener('click', function() {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const choice = { theme: next, until: themeUntil() };
+    root.setAttribute('data-theme', next);
+    labelTheme();
+    try { localStorage.setItem('theme', JSON.stringify(choice)); themeMemo = null; } catch (e) { themeMemo = choice; }
+  });
+  // Смена темы точно в 07:00 и 20:00: таймер до ближайшей границы, после срабатывания – до следующей.
+  // На скрытой вкладке и в кэше страниц браузер может задержать таймер, поэтому при возврате тема и таймер пересчитываются.
+  let themeTimer = 0;
+  function scheduleTheme() {
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function() { applyTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
+  }
+  scheduleTheme();
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
+  window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
+
+  // Печать: светлая тема и раскрытые блоки; после печати блоки закрываются, тема снова по времени суток или по выбору.
+  // Событие может прийти дважды подряд, поэтому открытые для печати блоки накапливаются, а не запоминаются заново.
+  let printOpened = [];
+  window.addEventListener('beforeprint', function() {
+    root.setAttribute('data-theme', 'light');
+    document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; printOpened.push(d); });
+  });
+  window.addEventListener('afterprint', function() {
+    printOpened.forEach(d => { d.open = false; });
+    printOpened = [];
+    applyTheme();
+  });
+})();
+</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body>
 </html>
