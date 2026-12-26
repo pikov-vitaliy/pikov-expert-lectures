@@ -675,7 +675,7 @@ class Browser(unittest.TestCase):
         return page
 
     def state(self, page):
-        return page.evaluate('''() => ({ src: document.querySelector('.srcs [aria-pressed=true]').dataset.src, on: document.querySelectorAll('.srcs [aria-pressed=true]').length,
+        return page.evaluate('''() => ({ src: document.querySelector('.srcs [aria-pressed=true]').dataset.source, on: document.querySelectorAll('.srcs [aria-pressed=true]').length,
           see: document.getElementById('st-see').textContent, sum: document.getElementById('st-sum').textContent,
           parts: [...document.querySelectorAll('#unit .det:not([data-off])')].map(e => +e.dataset.n), calls: [...document.querySelectorAll('#unit .call:not([data-off])')].map(e => +e.dataset.n),
           rows: [...document.querySelectorAll('.spec tbody tr')].filter(r => getComputedStyle(r.querySelector('.gone')).visibility === 'hidden' && getComputedStyle(r.querySelector('.tag')).visibility === 'visible').map(r => +r.dataset.n),
@@ -740,7 +740,7 @@ class Browser(unittest.TestCase):
         for key, source in (('ArrowRight', 'lock'), ('ArrowDown', 'image'), ('ArrowLeft', 'lock'), ('End', 'all'), ('ArrowRight', 'manifest'), ('ArrowLeft', 'all'), ('Home', 'manifest')):
             page.keyboard.press(key)
             self.expect(page, source)
-            self.assertEqual(page.evaluate('document.activeElement.dataset.src'), source)
+            self.assertEqual(page.evaluate('document.activeElement.dataset.source'), source)
         page = self.open()
         page.keyboard.press('Tab')
         page.wait_for_timeout(100)
@@ -801,7 +801,7 @@ class Browser(unittest.TestCase):
 
     def test_still_when_asked(self):
         """При сокращённой анимации источник не меняется ни разу. Обычный показ за то же время меняет его шесть раз и возвращается к началу."""
-        watch = """() => { window.shown = []; new MutationObserver(all => all.forEach(m => { if (m.target.getAttribute('aria-pressed') === 'true' && m.oldValue === 'false') window.shown.push(m.target.dataset.src); }))
+        watch = """() => { window.shown = []; new MutationObserver(all => all.forEach(m => { if (m.target.getAttribute('aria-pressed') === 'true' && m.oldValue === 'false') window.shown.push(m.target.dataset.source); }))
           .observe(document.querySelector('.srcs'), { subtree: true, attributeFilter: ['aria-pressed'], attributeOldValue: true }); }"""
         for still, shown in ((False, list(SEES)), (True, [])):
             with self.subTest(still=still):
