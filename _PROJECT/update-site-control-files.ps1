@@ -428,6 +428,11 @@ foreach ($folder in $uniqueFolders) {
       # is noindex, and nested materials (teacher keys included) are reached from
       # the day pages rather than advertised to search engines.
       if ($folder -eq 'kamaz-ai' -and ($relative.Replace('\', '/') -eq 'teachers.html' -or $relative.Replace('\', '/').StartsWith('materials/'))) { return }
+      # The digit lab: the Russian start page is published as /ru/, its canonical address.
+      if ($folder -eq 'neural-network-digit-recognition' -and $relative.Replace('\', '/') -eq 'ru/index.html') {
+        Add-UniqueUrl -List $urls -Url ($baseUrl + 'ru/')
+        return
+      }
       if (-not (Should-SkipSitemapPath $relative)) {
         Add-UniqueUrl -List $urls -Url (HtmlPathToUrl -RelativePath $relative -BaseUrl $baseUrl)
       }

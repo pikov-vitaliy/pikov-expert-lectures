@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script src="/js/start.js"></script>
+  <title>Цифра. Слой за слоем: нейросеть, в которую можно заглянуть</title>
+  <meta name="description" content="Нарисуйте цифру и посмотрите, как её читают две небольшие нейросети. Обучите их прямо в браузере, разберите один шаг в числах и откройте любой нейрон.">
+  <meta name="author" content="Виталий Александрович Пиков">
+  <link rel="canonical" href="https://neural-network-digit-recognition.pikov.expert/ru/">
+  <link rel="alternate" hreflang="en" href="https://neural-network-digit-recognition.pikov.expert/">
+  <link rel="alternate" hreflang="ru" href="https://neural-network-digit-recognition.pikov.expert/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://neural-network-digit-recognition.pikov.expert/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Цифра. Слой за слоем: как нейросеть распознаёт цифру">
+  <meta property="og:description" content="Нарисуйте цифру и посмотрите, как её читают две небольшие нейросети. Обучите их прямо в браузере, разберите один шаг в числах и откройте любой нейрон.">
+  <meta property="og:url" content="https://neural-network-digit-recognition.pikov.expert/ru/">
+  <meta property="og:image" content="https://neural-network-digit-recognition.pikov.expert/og-image.ru.jpg">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Цифра. Слой за слоем: как нейросеть распознаёт цифру", "inLanguage": "ru", "url": "https://neural-network-digit-recognition.pikov.expert/ru/", "description": "Нарисуйте цифру и посмотрите, как её читают две небольшие нейросети. Обучите их прямо в браузере, разберите один шаг в числах и откройте любой нейрон.", "learningResourceType": "Интерактивная лаборатория", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Виталий Александрович Пиков", "url": "https://pikov.expert/"}}</script>
+  <script>
+    // Counts visits of the online version only. A local copy (npx, npm start) never loads it.
+    if (location.hostname === 'neural-network-digit-recognition.pikov.expert') {
+      (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+      ym(109116119, 'init', {clickmap:false, trackLinks:true, accurateTrackBounce:true, webvisor:false});
+    }
+  </script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lab">К лаборатории</a>
+  <div class="page">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 5 7" aria-hidden="true"><path d="M0 0h5v1H1v1h3v1h1v3H4v1H1V6H0V5h1v1h3V3H0z"/></svg>
+      <h1>Цифра. Слой за слоем</h1>
+    </div>
+    <nav class="tabs" aria-label="Сети">
+      <button type="button" id="tab-mlp" aria-current="true">Полносвязная</button>
+      <button type="button" id="tab-cnn" aria-current="false">Свёрточная</button>
+    </nav>
+    <div class="top-tools">
+      <a class="quiet wide-only" href="/ru/guide.html" target="_blank" rel="noopener">Инструкция</a>
+      <button type="button" class="quiet wide-only" id="plan-open">План занятия</button>
+      <button type="button" class="quiet wide-only" id="large" aria-pressed="false" title="Крупная страница для проектора и большого экрана">Крупно</button>
+      <a class="quiet" id="language" href="/" lang="en" hreflang="en" aria-label="English"><span class="long">English</span><span class="short">EN</span></a>
+      <button type="button" class="icon" id="theme" aria-label="Сменить тему">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <noscript><p class="noscript">Лаборатория работает на JavaScript в вашем браузере. Включите его, чтобы рисовать цифры и обучать сети.</p></noscript>
+
+  <main id="lab" class="lab" tabindex="-1">
+    <section class="area-input" id="sheet" aria-labelledby="sheet-title">
+      <div class="head">
+        <div><h2 id="sheet-title">Нарисуйте цифру</h2><p class="note" id="sheet-note"></p></div>
+        <div class="tools">
+          <button type="button" class="icon" id="undo" aria-label="Отменить" title="Отменить" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button type="button" class="icon" id="clear" aria-label="Очистить лист" title="Очистить лист" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        </div>
+      </div>
+      <canvas class="pad" id="pad" role="application" tabindex="0" aria-label="Лист для рисования, 16 на 16 клеток. Стрелки двигают перо, пробел ставит точку, Shift со стрелкой ведёт линию"></canvas>
+      <div class="quick" id="quick-digits" role="group" aria-label="Примеры"></div>
+      <div class="actions">
+        <button type="button" class="link" id="gallery-open" disabled>Все 100 примеров</button>
+        <label class="link upload"><input class="unseen" type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"><span>Загрузить картинку</span></label>
+      </div>
+      <div class="actions">
+        <label class="check"><input type="checkbox" id="live" checked><span>Отвечать, пока я рисую</span></label>
+        <button type="button" class="button" id="recognize" hidden>Распознать</button>
+      </div>
+    </section>
+
+    <section class="area-answer" id="answer" tabindex="-1" aria-labelledby="answer-title">
+      <div class="verdict">
+        <svg class="pixel-digit" id="answer-digit" aria-hidden="true"></svg>
+        <div>
+          <h2 id="answer-title">Ответ сети</h2>
+          <p class="answer-line" id="answer-line"></p>
+          <p id="answer-share"></p>
+          <p class="note" id="answer-note"></p>
+          <button type="button" class="link" id="answer-train" hidden>Обучить на 80 примерах</button>
+        </div>
+      </div>
+      <ul class="rows" id="answer-rows" aria-label="Доли десяти цифр"></ul>
+      <p class="note" id="second-opinion"></p>
+    </section>
+
+    <section class="area-teach" aria-labelledby="teach-title">
+      <h2 id="teach-title">Научить на этой картинке</h2>
+      <p id="teach-lead"></p>
+      <div class="choices" id="teach-digits" role="radiogroup" aria-labelledby="teach-lead"></div>
+      <div class="actions">
+        <button type="button" class="button primary" id="teach-step" disabled></button>
+        <button type="button" class="button" id="teach-walk" disabled>Разобрать шаг</button>
+        <button type="button" class="link" id="teach-weight" disabled hidden>Что шаг сделал с одним весом</button>
+      </div>
+      <p class="note" id="teach-note"></p>
+    </section>
+
+    <section class="area-train" aria-labelledby="train-title">
+      <div class="head">
+        <h2 id="train-title">Обучение</h2>
+        <label class="check"><input type="checkbox" id="frozen"><span>Заморозить веса</span></label>
+      </div>
+      <button type="button" class="button primary" id="train-all" disabled></button>
+      <ol class="epochs" id="epochs" aria-hidden="true"></ol>
+      <p class="note" id="train-state"></p>
+      <dl class="numbers">
+        <div><dt>Ошибка на обучающих</dt><dd id="loss-value">–</dd></div>
+        <div><dt><i class="key"></i>Верно на обучающих</dt><dd id="train-accuracy">–</dd></div>
+        <div><dt><i class="key held"></i>Верно на проверочных</dt><dd id="validation-accuracy">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="area-graph" aria-labelledby="graph-title">
+      <div class="head">
+        <h2 id="graph-title">Внутри сети</h2>
+        <div class="tools">
+          <div class="switch" role="group" aria-label="Какие связи показать" data-kind="mlp">
+            <button type="button" id="show-path" aria-pressed="true">Главный путь</button><button type="button" id="show-all" aria-pressed="false">Все 4408 связей</button>
+          </div>
+          <button type="button" class="quiet" id="motion" disabled></button>
+          <select id="speed" aria-label="Скорость сигнала" title="Скорость сигнала"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+      </div>
+      <div class="stage" data-kind="mlp">
+        <canvas id="network-canvas" role="img" aria-label="Сигнал идёт от 256 пикселей через 16 и 12 нейронов к десяти ответам. Числа каждого нейрона – в части «Откуда взялось это число»"></canvas>
+        <div class="loupe" id="loupe" hidden><p class="strong"></p><canvas aria-hidden="true"></canvas><p class="mono"></p><p class="note">Нажмите, чтобы увидеть всю сумму</p></div>
+      </div>
+      <div class="stage" data-kind="cnn" hidden>
+        <div class="stages" id="cnn-stages" role="group" aria-label="Этапы сети">
+          <button type="button" data-stage="input" aria-pressed="false">Вход<small>16 × 16</small></button>
+          <button type="button" data-stage="conv1" aria-pressed="false" title="Свёртка 1"><span class="full">Свёртка 1</span><span class="brief">Св. 1</span><small>16 × 16 × 8</small></button>
+          <button type="button" data-stage="pool1" aria-pressed="false" title="Максимум 1"><span class="full">Максимум 1</span><span class="brief">Макс. 1</span><small>8 × 8 × 8</small></button>
+          <button type="button" data-stage="conv2" aria-pressed="false" title="Свёртка 2"><span class="full">Свёртка 2</span><span class="brief">Св. 2</span><small>8 × 8 × 16</small></button>
+          <button type="button" data-stage="pool2" aria-pressed="false" title="Максимум 2"><span class="full">Максимум 2</span><span class="brief">Макс. 2</span><small>4 × 4 × 16</small></button>
+          <button type="button" data-stage="flat" aria-pressed="false" title="Один ряд"><span class="full">Один ряд</span><span class="brief">Ряд</span><small>256</small></button>
+          <button type="button" data-stage="output" aria-pressed="false">Ответ<small>10</small></button>
+        </div>
+        <canvas id="cnn-canvas" role="img" aria-label="Картинка проходит две свёртки и два выбора максимума, превращается в ряд из 256 чисел и даёт десять ответов. Числа каждой клетки – в части «Откуда взялось это число»"></canvas>
+      </div>
+      <p class="note" id="motion-note" hidden></p>
+      <p class="note" id="cnn-caption" data-kind="cnn" hidden></p>
+      <div class="actions picked">
+        <p class="note" id="neuron-line" data-kind="mlp"></p>
+        <button type="button" class="link" id="number-open">Показать всю сумму</button>
+      </div>
+    </section>
+
+    <section class="area-note">
+      <p class="note" data-kind="mlp">Линии ведут от выбранного нейрона назад по самым большим слагаемым. Сплошная зелёная увеличивает сумму нейрона, в который входит, пунктирная оранжевая уменьшает. Чем толще линия, тем больше слагаемое. Остальные связи тоже участвуют в суммах. Линии показывают, как посчитан ответ, но не доказывают, что сеть видит цифру так же, как мы.</p>
+      <p class="note" data-kind="cnn" hidden>Каждый квадрат – карта чисел: чем плотнее цвет клетки, тем больше число. Рамка – это окно. Оно идёт по картам, а линии ведут к клетке, которую оно заполняет. Справа сплошные зелёные линии увеличивают сумму выбранной цифры, пунктирные оранжевые уменьшают. Нажмите на любую клетку, чтобы остановить на ней окно и увидеть её числа.</p>
+    </section>
+
+    <section class="area-number" id="number" tabindex="-1" aria-labelledby="number-title">
+      <div class="head">
+        <h2 id="number-title">Откуда взялось это число</h2>
+        <select id="neuron-picker" aria-label="Нейрон" data-kind="mlp"></select>
+      </div>
+      <div data-kind="mlp">
+        <p class="note" id="neuron-empty">Нарисуйте цифру, и здесь можно будет открыть расчёт любого числа сети.</p>
+        <div class="neuron" id="neuron-body" hidden>
+          <figure>
+            <canvas id="neuron-map" aria-hidden="true"></canvas>
+            <div class="switch" role="group" aria-label="Что показывает карта">
+              <button type="button" id="values-addend" aria-pressed="true">w × a</button><button type="button" id="values-weight" aria-pressed="false">w</button>
+            </div>
+            <figcaption class="note" id="neuron-map-note"></figcaption>
+          </figure>
+          <div>
+            <div id="neuron-sum"></div>
+            <p class="note">Показаны 4 знака после запятой. Сеть считает точнее.</p>
+            <div class="actions">
+              <button type="button" class="link" id="neuron-all"></button>
+              <button type="button" class="link" id="follow" hidden>Вернуться к ответу</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-kind="cnn" hidden>
+        <p class="note" id="cnn-empty">Нарисуйте цифру, и здесь можно будет открыть расчёт любого числа сети.</p>
+        <div id="cnn-body" hidden>
+          <div class="fields" id="cnn-fields"></div>
+          <p class="note" id="cnn-lead"></p>
+          <div id="cnn-calculation"></div>
+          <div id="cnn-sum"></div>
+          <div id="cnn-score"></div>
+          <p class="note" id="cnn-rounded"></p>
+          <button type="button" class="link" id="cnn-all"></button>
+          <div class="change" id="cnn-change" tabindex="-1" hidden>
+            <h3>Один вес до и после шага</h3>
+            <p id="cnn-change-name"></p>
+            <p class="mono" id="cnn-change-formula"></p>
+            <p class="note" id="cnn-change-note"></p>
+            <button type="button" class="link" id="cnn-contributions">Все вклады</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="area-log" aria-labelledby="log-title">
+      <div class="head">
+        <h2 id="log-title">Журнал обучения</h2>
+        <div class="tools">
+          <button type="button" class="button" id="export-model">Сохранить модель</button>
+          <button type="button" class="button" id="import-model">Загрузить модель</button>
+          <input type="file" id="model-file" accept="application/json,.json" hidden>
+          <button type="button" class="button" id="reset-model">Сбросить</button>
+        </div>
+      </div>
+      <div class="warning" id="save-note" hidden>
+        <p id="save-reason"></p>
+        <div class="tools" id="save-choice">
+          <button type="button" class="button" id="save-mine">Сохранить эту</button>
+          <button type="button" class="button" id="save-other">Открыть сохранённую</button>
+        </div>
+      </div>
+      <p class="note" id="log-empty">Обучите сеть, и здесь появятся ошибка и доля верных ответов после каждой эпохи.</p>
+      <div class="log-body">
+        <div class="charts" id="log-charts" hidden>
+          <figure><figcaption>Ошибка на обучающих примерах после каждой эпохи</figcaption><div class="chart-host" id="loss-chart"></div></figure>
+          <figure><figcaption>Доля верных ответов после каждой эпохи</figcaption><div class="chart-host" id="accuracy-chart"></div></figure>
+        </div>
+        <div id="misses-block" hidden>
+          <h3 id="misses-title"></h3>
+          <ul class="misses" id="misses"></ul>
+        </div>
+      </div>
+      <details id="history-details" hidden>
+        <summary>Эпохи таблицей</summary>
+        <div class="scroll"><table class="data"><caption class="unseen">Эпохи таблицей</caption><thead><tr><th scope="col">Эпоха</th><th scope="col">Шаги</th><th scope="col">Ошибка на обучающих</th><th scope="col">Верно на обучающих</th><th scope="col">Верно на проверочных</th></tr></thead><tbody id="history-body"></tbody></table></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <p>Сети работают в этом браузере. Ваши рисунки и модели никуда не отправляются.</p>
+    <p><a href="/ru/guide.html" target="_blank" rel="noopener">Инструкция</a> <a href="https://github.com/pikov-vitaliy/neural-network-digit-recognition#readme" target="_blank" rel="noopener">Исходный код</a> <a class="brand-back" href="https://pikov.expert/">Все курсы на pikov.expert</a></p>
+  </footer>
+  </div>
+
+  <dialog id="gallery-dialog" class="wide" aria-labelledby="gallery-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="gallery-title">Все 100 примеров</h2>
+        <div class="tools">
+          <label class="check">Показать <select id="gallery-filter"><option value="all">все 100</option><option value="train">обучающие, 80</option><option value="validation">проверочные, 20</option></select></label>
+          <button type="button" class="icon" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        </div>
+      </div>
+      <p class="note">На 80 примерах сеть учится. На остальных 20, они подчёркнуты, её только проверяют.</p>
+      <ul class="gallery" id="gallery-grid"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="teacher-dialog" class="wide" aria-labelledby="teacher-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="teacher-title">Один шаг обучения по частям</h2>
+        <button type="button" class="icon" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <p id="teacher-lead"></p>
+      <ol class="steps" id="teacher-stages">
+        <li><button type="button"><span>Вход</span></button></li><li><button type="button"><span>Сумма</span></button></li><li><button type="button"><span>Активация</span></button></li><li><button type="button"><span>Ошибка</span></button></li><li><button type="button"><span>Градиент</span></button></li><li><button type="button"><span>Новый вес</span></button></li>
+      </ol>
+      <div class="step-body" aria-live="polite">
+        <h3 id="teacher-stage-title"></h3>
+        <p id="teacher-explanation"></p>
+        <p class="formula" id="teacher-formula"></p>
+        <canvas id="teacher-input" width="16" height="16" aria-hidden="true"></canvas>
+      </div>
+      <dl class="numbers five">
+        <div><dt>Вес сейчас</dt><dd id="teacher-old">–</dd></div>
+        <div><dt>Градиент</dt><dd id="teacher-gradient">–</dd></div>
+        <div><dt>Скорость η</dt><dd id="teacher-rate">–</dd></div>
+        <div><dt>Изменение</dt><dd id="teacher-delta">–</dd></div>
+        <div><dt>Новый вес</dt><dd id="teacher-new">–</dd></div>
+      </dl>
+      <p class="note">Шаг посчитан, но не сделан. Сеть изменится, только если нажать последнюю кнопку.</p>
+      <div class="actions">
+        <button type="button" class="button" id="teacher-previous">Назад</button>
+        <button type="button" class="button" id="teacher-next" autofocus>Дальше</button>
+        <button type="button" class="button" id="teacher-play"></button>
+        <button type="button" class="button primary" id="teacher-apply" disabled>Сделать этот шаг</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="table-dialog" class="wide" aria-labelledby="table-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="table-title"></h2>
+        <button type="button" class="icon" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <p class="note" id="table-lead"></p>
+      <div class="scroll tall" id="table-scroll" tabindex="0" role="region" aria-labelledby="table-title"><table class="data"><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+    </div>
+  </dialog>
+
+  <dialog id="plan-dialog" class="wide" aria-labelledby="plan-title">
+    <div class="sheet-of-paper">
+      <div class="head">
+        <h2 id="plan-title">План занятия</h2>
+        <button type="button" class="icon" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <ol class="plan">
+        <li><strong>Нарисуйте цифру.</strong> Спросите группу, что ответит сеть, пока ответа ещё нет. Чтобы придержать его, снимите флажок «Отвечать, пока я рисую». Потом нажмите «Распознать» и верните флажок.</li>
+        <li><strong>Покажите, что сеть отвечает наугад.</strong> Сначала веса случайные. Нажмите на цифру с самой большой долей и посмотрите, из какой суммы она получилась.</li>
+        <li><strong>Поправьте сеть один раз.</strong> Выберите правильную цифру и сделайте один шаг обучения. Сравните доли до и после. Потом возьмите из примеров другие цифры: сеть и в них видит ту же самую. Одной картинки мало.</li>
+        <li><strong>Разберите шаг по частям.</strong> Откройте «Разобрать шаг»: там посчитан следующий шаг для картинки на листе. Пройдите от входа до нового веса. До последней кнопки ничего не меняется.</li>
+        <li><strong>Обучите сеть на примерах.</strong> Двенадцать эпох занимают несколько секунд. Сравните обучающие примеры с проверочными и спросите, почему линии расходятся.</li>
+        <li><strong>Откройте любое число.</strong> Выберите на схеме нейрон слоя 1. Карта покажет, какие пиксели увеличивают его сумму, а какие уменьшают.</li>
+        <li><strong>Перейдите к свёрточной сети.</strong> Рисунок останется, но учится эта сеть отдельно. Проследите за окном по этапам и сравните два ответа.</li>
+      </ol>
+      <p class="formula">w ← w − η × ∂L/∂w</p>
+      <p class="note">Скорость обучения η: у полносвязной сети 0,35 для одного шага и 0,3 для эпох, у свёрточной 0,03.</p>
+      <p><a href="/ru/guide.html" target="_blank" rel="noopener">Инструкция объясняет каждую часть страницы</a></p>
+    </div>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <div class="sheet-of-paper">
+      <h2 id="reset-title">Начать заново со случайных весов?</h2>
+      <p data-kind="mlp">Всё, чему научилась полносвязная сеть, удалится из этого браузера. Файл, если вы его сохранили, останется у вас.</p>
+      <p data-kind="cnn" hidden>Всё, чему научилась свёрточная сеть, удалится из этого браузера. Файл, если вы его сохранили, останется у вас.</p>
+      <div class="actions">
+        <button type="button" class="button" data-close autofocus>Отмена</button>
+        <button type="button" class="button primary" id="reset-go">Сбросить сеть</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="leave-dialog" aria-labelledby="leave-title">
+    <div class="sheet-of-paper">
+      <h2 id="leave-title">Сохранено не всё</h2>
+      <p>Другой язык открывается новой страницей. Того, что не сохранено в браузере, там не будет:</p>
+      <ul class="lost">
+        <li class="actions" id="leave-mlp"><span id="leave-mlp-name"></span><button type="button" class="button" data-export="mlp" aria-describedby="leave-mlp-name">Сохранить модель</button></li>
+        <li class="actions" id="leave-cnn"><span id="leave-cnn-name"></span><button type="button" class="button" data-export="cnn" aria-describedby="leave-cnn-name">Сохранить модель</button></li>
+        <li id="leave-sheet">рисунок на листе</li>
+      </ul>
+      <p class="note" id="leave-hint">Сохраните модель в файл, и её можно будет загрузить на новой странице.</p>
+      <div class="actions">
+        <button type="button" class="button primary" data-close autofocus>Остаться</button>
+        <button type="button" class="button" id="leave-go">Всё равно перейти</button>
+      </div>
+    </div>
+  </dialog>
+
+  <button type="button" class="peek" id="peek" hidden></button>
+  <div class="notice" id="notice" role="alert" hidden><p id="notice-text"></p><button type="button" class="icon" id="notice-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <p class="unseen" id="announcer" aria-live="polite"></p>
+</body>
+</html>
