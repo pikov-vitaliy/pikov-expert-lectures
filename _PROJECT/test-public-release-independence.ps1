@@ -158,13 +158,13 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '4baab9a84b7c3d7c193d5e421759a7fedb4f86ebe7c92f6d4d3ec23010a3e7ca', # seclab: materials/security-functions.pdf reviewed student reference on security functions
   '8af389f4005fbd83e9308875de2f3f891bc6217dea5ab4e406610364c28bf21c', # reverse: materials/handout.pdf reviewed student handout
   '4f7d3b1d57d0ef6144ebee4a022c147f50b9731a556c4505b4d0d10a805398dd', # reverse: materials/slides.pdf reviewed lecture slides, two lectures
-  'd8d2246ac949c0cc384f1bfebf51c5e02d5452862ac0adb32242c4a2ba2685b5', # fstec-sdlc: files/selfcheck.pdf reviewed self-check questions
-  'd50d2820716d70847df84750d0f87805bb3e79875bcf89a88123e10016946403', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
-  '1a54ae412f26651a617fa69d83fa412a3db756d0daaf214b9e3d4c251997dbb8', # fstec-sdlc: files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
-  'c1bea941f5c87d74dd365829549d1cff6c7d382a7eb6b55cfddb9beb6bf57ec4', # fstec-sdlc: files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
-  '05bcceb9703a2dbfe37f1d220a97dc348632348dee12945cdf45c5ec10f82e2f', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
-  '2ab8fa40a242ba3f59215904eda420063c004467077669a2bf08476138466c54', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
-  '1c16bf54bc27b24297dda93e37fdf1be5024d7d1ee2ea2171ac3dd4b8a1834be', # fstec-sdlc: files/workbook.pdf reviewed student workbook
+  'b9c10da2a6ee15d5db876240f5dbf3d9b7c94f3996520be14d19538bdb5a9e58', # fstec-sdlc: files/selfcheck.pdf reviewed self-check questions
+  'f7779d5aa7fcd4e4174d3ed9b035aeaa270b11b12fb1c9dd53303319415d3aee', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
+  '55ef38ff117161bd87443f764d142c0984b53b0ee9f52048613bb43e18911166', # fstec-sdlc: files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
+  '284645baf61876d2c8d3ab74f2844731da7ca37e577d2e5028906c846447517f', # fstec-sdlc: files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
+  'a1dd7588cfb92b7b41715fcc620589aa3f8147647879df859376f3e688c12eab', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
+  '86528b51bcb0ccb9438e8cd2fe1395e9acde77d641d992321248e21da5a1cc3a', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
+  '0a660209ff98645e1409384d7f7a1a6960c9197b445befea60087105c73e8295', # fstec-sdlc: files/workbook.pdf reviewed student workbook
   'c0b938ef0e20c26bbabbfb810ac62a0404eb7d4b61c16fe9ce5b77489d60be8c', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
   '6216c28c14fa4f12c717d0d18c55432797fbdd7a8f3f7e2ae3f00f930199c190', # kapo: lesson/files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
   'c6d429ab5598d79442f5d55872672ccc10f1d0cbdde74c628e275f03527a3db5', # kapo: lesson/files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov

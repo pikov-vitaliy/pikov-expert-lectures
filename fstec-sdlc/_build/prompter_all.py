@@ -2,18 +2,19 @@
 
 load_extra проверяет _src/data/qa.json и norms.json, body собирает разметку. Шапку страницы и файл без сети делает build.py.
 """
-import json
 import re
 from collections import Counter
 from html import escape
 
 import slides
-from core import HOST, SRC, BuildError, Page, load, nbsp, read_fragment, soup_of
+from core import HOST, SRC, BuildError, Page, load, nbsp, pack, read_fragment, soup_of, text
 
 QA = {'id', 'lesson', 'slide', 'q', 'short', 'more', 'basis'}
 NORM = {'id', 'group', 'src', 'p', 'quote', 'note', 'slides'}
 STYLE = re.compile(r'—|→|ФСТЭК(?!\sРоссии)')
-TRIAL = 'proba-'                      # так помечены пробные строки: сборка о них напоминает
+TRIAL = 'proba-'                      # так помечены пробные строки: с ними собирается только черновик
+RECORD = '_build/files.json'          # запись общей сборки о готовых файлах
+KIT = {'file', 'pages', 'tasks', 'input', 'answers'}
 FILES = {'workbook': ('Рабочая тетрадь', ('docx', 'pdf')), 'blanks': ('Бланки', ('docx',)), 'teacher-plan': ('План преподавателя', ('docx', 'pdf'))}
 KINDS = {'task': 'задание', 'answer': 'разбор', 'question': 'вопрос залу'}
 e = lambda t: escape(nbsp(str(t)), quote=False)
@@ -21,10 +22,6 @@ q = lambda t: escape(nbsp(str(t)), quote=True)
 
 
 # ---------- данные ----------
-
-def text(v):
-    return isinstance(v, str) and bool(v.strip())
-
 
 def same(t):
     """Вопрос без знаков и регистра – чтобы узнать повтор."""
@@ -51,7 +48,7 @@ def where_wrong(at, known):
     n, s = at.get('lesson'), at.get('slide')
     if type(n) is not int or n not in known:
         return f'занятия {n!r} нет'
-    return None if s in known[n] else f'в занятии {n} нет слайда {s!r}'
+    return None if isinstance(s, str) and s in known[n] else f'в занятии {n} нет слайда {s!r}'
 
 
 def load_extra(lessons, sources):
@@ -69,7 +66,7 @@ def load_extra(lessons, sources):
             off.append('нет основания ответа')
         else:
             for b in x['basis']:
-                if b == {'advice': True}:
+                if isinstance(b, dict) and set(b) == {'advice'} and b['advice'] is True:       # 1 и 1.0 Python считает равными True
                     continue
                 if not isinstance(b, dict) or not {'src'} <= set(b) <= {'src', 'p'} or not isinstance(b.get('p', ''), str):
                     off.append(f'основание {b!r}: нужно src и p или advice')
@@ -98,8 +95,29 @@ def load_extra(lessons, sources):
 
 
 def trial(ctx):
-    """Сколько пробных строк попало бы на сайт."""
-    return sum(x['id'].startswith(TRIAL) for x in ctx.qa + ctx.norms)
+    """Пробные строки, которые попали бы на сайт."""
+    return [x['id'] for x in ctx.qa + ctx.norms if x['id'].startswith(TRIAL)]
+
+
+def task_slide(x, task):
+    """Слайд, к которому раздают задание: первый, чьё название начинается с задания. З-1.1 – это не З-1.10."""
+    return next((s['id'] for s in x['slides'] if re.match(re.escape(task) + r'(?!\w|\.\d)', s['title'])), None)
+
+
+def check_kit(x, handouts):
+    """Раздатки занятия: известный файл и задания, которые есть в слайдах. handouts – перечень готовых файлов или None, если его ещё нет."""
+    for i, k in enumerate(x['kit'], 1):
+        at = f'lesson-{x["n"]}.json, раздатка {i}'
+        if set(k) != KIT:
+            raise BuildError(f'{at}: нужны поля {", ".join(sorted(KIT))}; расходятся: {", ".join(sorted(set(k) ^ KIT))}')
+        if not text(k['input']) or not isinstance(k['pages'], str) or not all(isinstance(k[f], list) and all(map(text, k[f])) for f in ('tasks', 'answers')):
+            raise BuildError(f'{at}: input – непустая строка, pages – строка, tasks и answers – списки непустых строк')
+        f = k['file']
+        if not isinstance(f, str) or not (re.fullmatch(r'files/[a-z0-9-]+\.(docx|pdf|pptx|xlsx|zip|html)', f) if handouts is None else f in handouts):
+            raise BuildError(f'{at}: файла {f!r} нет в перечне {RECORD}. Исправьте путь; новый файл сначала добавьте в make_all.py и соберите, потом укажите в занятии')
+        lost = [t for t in k['tasks'] if task_slide(x, t) is None]
+        if lost:
+            raise BuildError(f'{at}, {f}: ни один слайд не называется как задание {", ".join(f"«{t}»" for t in lost)}. Исправьте tasks или название слайда')
 
 
 # ---------- разметка ----------
@@ -141,17 +159,25 @@ class Deck:
         return f'<button type="button" class="x-go" data-go="{k}">{"К слайду: " if slide else ""}занятие {lesson}, слайд {self.rows[k][1]}</button>'
 
 
+def spoken(t, short=False):
+    """Абзац ответа. Часть в квадратных скобках – подсказка ведущему, вслух её не читают: вид как у подсказок в речи."""
+    whole = re.fullmatch(r'\[([^\[\]]+)\]', t.strip())
+    if whole:
+        return f'<p class="x-cue">{e(whole.group(1))}</p>'
+    return ('<p class="short">' if short else '<p>') + re.sub(r'\[([^\[\]]+)\]', r'<span class="x-cue">\1</span>', e(t)) + '</p>'
+
+
 def finder(view, hint, total, chips=()):
     b = ''.join(f'<button type="button" class="chip" data-value="{q(v)}" aria-pressed="{"false" if v else "true"}">{e(t)}</button>' for v, t in chips)
-    return (f'<div class="finder"><label class="unseen" for="f-{view}">{e(hint)}</label><input type="search" id="f-{view}" placeholder="{q(hint)}" autocomplete="off"><button type="button" data-act="clear">Очистить</button></div>'
-            + (f'<div class="picks" role="group" aria-label="Отбор">{b}</div>' if b else '') + f'<p class="x-count" role="status" data-total="{total}">всего {total}</p><p class="x-none" hidden>Ничего не найдено. Уберите слово или нажмите «Очистить».</p>')
+    return (f'<div class="finder"><label class="unseen" for="f-{view}">{e(hint)}</label><input type="search" id="f-{view}" placeholder="{q(hint)}" autocomplete="off"><button type="button" data-act="clear">Очистить</button><p class="x-key">Клавиша <kbd>/</kbd> – сразу в это поле</p></div>'
+            + (f'<div class="picks" role="group" aria-label="Отбор">{b}</div>' if b else '') + f'<p class="x-count" role="status" data-total="{total}">всего {total}</p><div class="x-none" hidden><span></span><button type="button" data-act="all" hidden>Показать все</button></div><div class="x-found"></div>')
 
 
 def question(q_, short, more, basis, at, deck):
     """at – (занятие, id слайда) или None, если вопрос задают после занятия."""
     data = f' data-s="{deck.index[at]}"' if at else ''
     tag = f'<i class="x-tag">слайд {deck.rows[deck.index[at]][1]}</i>' if at else ''
-    return (f'<details class="x-q" data-item{data}><summary>{tag}<span>{e(q_)}</span></summary><div class="x-ans"><p class="short">{e(short)}</p>' + ''.join(f'<p>{e(t)}</p>' for t in more)
+    return (f'<details class="x-q" data-item{data}><summary>{tag}<span>{e(q_)}</span></summary><div class="x-ans">{spoken(short, True)}' + ''.join(spoken(t) for t in more)
             + (f'<p class="basis">Основание: {e(basis)}</p>' if basis else '') + (deck.go(*at) if at else '') + '</div></details>')
 
 
@@ -171,23 +197,23 @@ def questions(ctx, deck):
         rows.sort(key=lambda r: r[0])                            # порядок слайдов; вопросы одного слайда – как в исходниках
         after = [question(y['q'], y['a'], [], full(ctx.sources.line(y['ref'], f'занятие {n}')) if y.get('ref') else '', None, deck) for y in x.get('questions', [])]
         total += len(rows) + len(after)
-        out += f'<div class="group" data-group="{n}"><h3>Занятие {n}. {e(x["title"])}</h3>{"".join(r for _, r in rows)}</div>'
+        out += f'<div class="group" data-group="{n}" data-of="занятие {n}"><h3>Занятие {n}. {e(x["title"])}</h3>{"".join(r for _, r in rows)}</div>'
         if after:
-            out += f'<div class="group" data-group="{n}"><h3>Занятие {n}. Вопросы после занятия</h3>{"".join(after)}</div>'
+            out += f'<div class="group" data-group="{n}" data-of="занятие {n}, после занятия"><h3>Занятие {n}. Вопросы после занятия</h3>{"".join(after)}</div>'
     chips = [('', 'Все занятия')] + [(str(x['n']), f'Занятие {x["n"]}') for x in ctx.lessons]
     return total, finder('questions', 'Слова из вопроса или ответа', total, chips) + out
 
 
 def norms(ctx, deck, base):
-    groups, out = list(dict.fromkeys(x['group'] for x in ctx.norms)), ''
+    groups, out = list(dict.fromkeys(nbsp(x['group']) for x in ctx.norms)), ''          # «№ 240» с обычным и с неразрывным пробелом – один документ
     for g in groups:
         out += f'<div class="group" data-group="{q(g)}"><h3>{e(full(g))}</h3>'
-        for x in (x for x in ctx.norms if x['group'] == g):
+        for x in (x for x in ctx.norms if nbsp(x['group']) == g):
             title = big(full(ctx.sources.text(x['src'], x['p'], f'norms.json, {x["id"]}')))
             at = [(y['lesson'], y['slide']) for y in x['slides']]
             quote = x['quote'].strip()
             quote = quote if quote[0] in '«„"' else f'«{quote}»'
-            out += (f'<article class="x-norm" data-item data-s="{" ".join(str(deck.index[y]) for y in at)}"><h4>{e(title)}</h4><blockquote>{e(quote)}</blockquote>' + (f'<p>{e(x["note"])}</p>' if x['note'].strip() else '')
+            out += (f'<article class="x-norm" data-item data-point="{q(x["p"])}" data-s="{" ".join(str(deck.index[y]) for y in at)}"><h4>{e(title)}</h4><blockquote>{e(quote)}</blockquote>' + (f'<p>{e(x["note"])}</p>' if x['note'].strip() else '')
                     + f'<div class="gos">{"".join(deck.go(*y) for y in at)}<a href="{base}sources.html#{x["src"]}">Источник</a></div></article>')
         out += '</div>'
     return finder('norms', 'Слова или номер пункта, например 5.10.2', len(ctx.norms), [('', 'Все документы')] + [(g, full(g)) for g in groups]) + out
@@ -205,10 +231,10 @@ def plan(ctx, deck, times):
             k = deck.index[n, s['id']]
             kind = f'<em>{KINDS[s["kind"]]}</em>' if s['kind'] in KINDS else ''
             rows += f'<li data-item data-s="{k}"><button type="button" class="row" data-go="{k}"><b>{k + 1}</b><time></time><span>{e(s["title"])}<small>слайд {i}</small></span>{kind}<strong hidden>сейчас по плану</strong></button></li>'
-        out += f'<div class="group" data-lesson="{n}"><h3><time>{clock(a)}–{clock(b)}</time> Занятие {n}. {e(x["title"])}</h3><ol class="rows-list">{rows}</ol></div>'
+        out += f'<div class="group" data-lesson="{n}"><h3><time>{clock(a)}–{clock(b)}</time><small></small> Занятие {n}. {e(x["title"])}</h3><ol class="rows-list">{rows}</ol></div>'
         if n in breaks:
             z = breaks[n]
-            out += f'<p class="pause" data-pause="{n}"><time>{clock(z["start"])}–{clock(z["end"])}</time> {z["name"]}, {minutes(z["end"]) - minutes(z["start"])} минут<strong hidden>сейчас</strong></p>'
+            out += f'<p class="pause" data-pause="{n}"><time>{clock(z["start"])}–{clock(z["end"])}</time> {z["name"]}, {minutes(z["end"]) - minutes(z["start"])} минут<strong hidden>сейчас</strong><em hidden></em></p>'
     return finder('plan', 'Слова из названия слайда или речи', len(deck.rows)) + out
 
 
@@ -249,12 +275,12 @@ def handout(x, deck, base, file_title):
     rows = ''
     for k in x.get('kit', []):
         tasks = k.get('tasks', [])
-        at = [next((s['id'] for s in x['slides'] if s['title'].startswith(t)), None) for t in tasks]
-        when = [f'к слайду {deck.index[x["n"], a] + 1}, <time data-at="{deck.index[x["n"], a]}"></time> {deck.go(x["n"], a)}' for a in at if a]
+        at = [task_slide(x, t) for t in tasks]
+        when = [f'к слайду {deck.index[x["n"], a] + 1}, <time data-at="{deck.index[x["n"], a]}"></time> {deck.go(x["n"], a)}' for a in at]
         if not when:
             when = ['после занятия, если задания решают без подсказки: в слайдах есть разбор' if 'slides-' in k['file'] else 'после занятия' if 'после занятия' in k['input'] else 'до начала занятия']
         names = f'<b>{e(", ".join(tasks))}.</b> ' if tasks else ''
-        rows += f'<li><a class="file" href="{base}{k["file"]}">{e(file_title(k["file"]))}</a><p>{names}{e(k["input"])}</p><p class="when">Когда: {"; ".join(when)}</p></li>'
+        rows += f'<li><a class="file" href="{escape(base + k["file"], quote=True)}">{e(file_title(k["file"]))}</a><p>{names}{e(k["input"])}</p><p class="when">Когда: {"; ".join(when)}</p></li>'
     return f'<ul class="hand">{rows}</ul>'
 
 
@@ -266,7 +292,8 @@ def materials(ctx, deck, base, file_title):
     def group(key, title, boxes, extra=''):
         nonlocal out, total
         total += len(boxes)
-        out += f'<div class="group" data-group="{key}"><h3>{e(title)}</h3>{extra}{"".join(boxes)}</div>'
+        of = {'common': 'ко всем занятиям', 'workbook': 'тетрадь', 'blanks': 'бланки'}.get(key, f'занятие {key}')          # подпись в общем списке найденного
+        out += f'<div class="group" data-group="{key}" data-of="{of}"><h3>{e(title)}</h3>{extra}{"".join(boxes)}</div>'
     order = list(plan_)
     for x in ctx.lessons:
         n = x['n']
@@ -305,32 +332,32 @@ def body(ctx, times, said, file_title, offline):
         if abs(sum(s['min'] for s in x['slides']) - (b - a)) > .01:
             raise BuildError(f'lesson-{x["n"]}.json: слайды занимают {sum(s["min"] for s in x["slides"]):g} мин, а по расписанию {b - a}')
     show = '\n'.join(re.sub(r' id="s(\d+)" data-id=', rf' id="a{x["n"]}-\1" data-id=', slides.deck(x, ctx)) for x in ctx.lessons)
-    data = json.dumps(talk(ctx, times, said), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    data = pack(talk(ctx, times, said), 'общий суфлёр')
     total, asked = questions(ctx, deck)
     tab = lambda key, name, small: f'<button type="button" data-view="{key}">{name}<small>{small}</small></button>'
     home = f'<a href="{base}teacher.html" aria-label="Страница преподавателя" title="Страница преподавателя">⌂</a>'
-    where = ('Тексты лежат в этом файле и открываются без сети. Ссылки на DOCX, PDF и XLSX ведут на сайт; в архиве преподавателя раздатки лежат в соседней папке «Слушателям».' if offline
-             else 'Тексты открываются здесь же, рядом ссылки на файлы для печати.')
+    where = ('Ссылки на DOCX, PDF и XLSX ведут на сайт; в архиве преподавателя раздатки лежат в соседней папке «Слушателям».' if offline else 'Рядом с текстами – ссылки на файлы для печати.')
+    here = ('Тексты открываются без сети.' if offline else 'Тексты открываются здесь же.') + ' В них номер слайда – внутри занятия, как на самом слайде.'
     view = lambda key, title, lead, inside: f'<section class="view" id="v-{key}" hidden><h2>{title}</h2><p class="lead">{lead}</p>{inside}</section>'
     html = f'''<header class="a-top"><h1 class="unseen">Общий суфлёр на все занятия</h1>
 <div class="a-bar"><button type="button" class="a-pos" data-act="where" title="Открыть план"><b>1</b><span>из {len(deck.rows)}<small></small></span></button>
 <div class="a-clock"><b></b><span class="a-state"></span><span class="a-day"></span></div>
 <button type="button" data-act="fit" title="Разложить оставшиеся слайды до конца занятия">Пересчитать</button><button type="button" data-act="start" title="Занятие идёт не по расписанию: считать время с этой минуты">Начинаем сейчас</button><button type="button" data-act="reset" title="Вернуть время по расписанию" hidden>Сброс</button>
-<button type="button" class="a-more" data-act="tools" aria-expanded="false">Ещё</button></div>
+<button type="button" class="a-more" data-act="tools" aria-expanded="false">Ещё<small class="a-seen" hidden></small></button></div>
 <div class="a-two"><nav class="a-tabs" aria-label="Разделы суфлёра">{tab("slides", "Слайды", "речь")}{tab("questions", "Вопросы", f"{total} с ответами")}{tab("norms", "Нормы", f"{len(ctx.norms)} выписок")}{tab("plan", "План", "весь день")}{tab("materials", "Материалы", "ответы, раздатки")}</nav>
-<div class="a-tools"><button type="button" data-act="screen" title="Слушатели видят только слайды, речь остаётся здесь">Окно для слушателей</button><button type="button" data-act="only" aria-pressed="false">Только речь</button><button type="button" data-act="less" aria-label="Мельче">А−</button><button type="button" data-act="more" aria-label="Крупнее">А+</button><button type="button" data-act="theme" aria-label="Сменить тему">◐</button>{home}</div></div>
-<div class="a-line" aria-hidden="true"><i></i></div><p class="a-told" role="status" hidden></p></header>
+<div class="a-tools"><button type="button" data-act="screen" title="Слушатели видят только слайды, речь остаётся здесь">Окно для слушателей<small class="a-seen" hidden></small></button><button type="button" data-act="only" aria-pressed="false">Только речь</button><button type="button" data-act="less" aria-label="Мельче">А−</button><button type="button" data-act="more" aria-label="Крупнее">А+</button><button type="button" data-act="theme" aria-label="Сменить тему">◐</button>{home}</div></div>
+<div class="a-line" aria-hidden="true"><i></i></div><p class="a-other" role="status" hidden><span></span><button type="button" data-act="take" title="Слайд в зале не сменится: на него перейдёт суфлёр">Забрать окно</button></p><p class="a-told" role="status" hidden></p></header>
 <main>
 <section class="view" id="v-slides"><div class="s-head" tabindex="-1"><p class="s-block"></p><h2></h2><p class="s-time"></p></div>
 <div class="thumb">{show}</div>
 <div class="s-say"></div>
 <div class="s-more"><div class="s-qa" hidden><h3>Если спросят</h3><div></div></div><div class="s-no" hidden><h3>Чего не говорить</h3><p></p></div><details class="s-norms" hidden><summary></summary><div></div></details></div></section>
 {view("questions", "Вопросы и ответы", "На зелёном – что сказать сразу, ниже подробности.", asked)}
-{view("norms", "Нормы дословно", "Цитаты с номерами пунктов. Поиск понимает и номер: 5.10 найдёт 5.10.2.2, но не 5.1.", norms(ctx, deck, base))}
+{view("norms", "Нормы дословно", "Цитаты с номерами пунктов. Поиск понимает номер: 5.10 найдёт 5.10.2.2, но не 5.1.", norms(ctx, deck, base))}
 {view("plan", "План дня", "Время московское. Нажмите на строку – откроется слайд. Начали позже или отстали – откройте свой слайд и нажмите «Пересчитать»: оставшиеся слайды уложатся до конца занятия. Если занятие идёт не по расписанию, нажмите «Начинаем сейчас». «Сброс» вернёт расписание.", plan(ctx, deck, times))}
-{view("materials", "Материалы", where + " В планах и ответах номер слайда – внутри занятия, он же стоит на слайде справа внизу.", materials(ctx, deck, base, file_title))}
+{view("materials", "Материалы", f'{here}<span class="x-wide"> {where}</span>', materials(ctx, deck, base, file_title) + f'<p class="lead x-slim">{where}</p>')}
 </main>
-<footer class="a-nav"><div class="a-next"><button type="button" data-act="return" hidden>‹ Вернуться</button><p></p></div><button type="button" data-act="back"></button><button type="button" class="main" data-act="on"></button></footer>
-<div class="screen"><div class="mat"></div></div>
+<footer class="a-nav"><div class="a-next"><button type="button" data-act="return" hidden></button><span class="a-place" hidden><button type="button" data-act="place"></button><button type="button" data-act="forget" aria-label="Не возвращаться, убрать кнопку" title="Не возвращаться, убрать кнопку">×</button></span><p></p></div><button type="button" data-act="back"></button><button type="button" class="main" data-act="on"></button></footer>
+<div class="screen"><div class="mat"></div><p class="lost" hidden>Связь с суфлёром потеряна. Это окно можно закрыть.</p></div>
 <script type="application/json" id="talk">{data}</script>'''
     return re.sub(r'<a (?=[^>]*href="(?!#))(?![^>]*target=)', '<a target="_blank" rel="noopener" ', re.sub(r'(<a [^>]*?) rel="noopener"', r'\1', html))

@@ -86,3 +86,25 @@ test('Суфлёр из архива открывается без сайта', 
     assert.doesNotMatch(page, /mc\.yandex/, `prompter-${n}`);
   }
 });
+
+test('Общий суфлёр: на сайте и без сети одна разметка для поиска, возврата к слайду и окна слушателей', () => {
+  const pair = [html['prompter-all.html'], read(`${folder}/files/prompter-all.html`)];
+  const count = (page, what) => page.split(what).length - 1;
+  const norms = count(pair[0], '<article class="x-norm"');
+  assert.ok(norms > 100, `выписок: ${norms}`);
+  for (const page of pair) {
+    assert.equal(count(page, ' data-point="'), norms, 'номер пункта есть у каждой выписки');
+    for (const [what, times] of [['class="x-found"', 4], ['data-act="all"', 4], ['data-act="place"', 1], ['data-act="forget"', 1], ['class="lost"', 1], ['data-act="take"', 1]]) assert.equal(count(page, what), times, what);
+  }
+});
+
+test('Ответы преподавателя: говорит от себя, а решение по найденной уязвимости принимают по оценке', () => {
+  const data = name => JSON.parse(read(`${folder}/_src/data/${name}.json`).replace(/\u00a0/g, ' '));
+  const qa = data('qa'), said = qa.map(q => [q.id, [q.short, ...q.more].join(' ')]);
+  assert.ok(said.length > 200, `ответов: ${said.length}`);
+  assert.deepEqual(said.filter(([, text]) => /(подсчёт|подборка|мнение|вывод|совет|расчёт) автора/i.test(text)).map(([id]) => id), [], 'ответ произносит сам автор: «мой подсчёт», «моя подборка»');
+  // п. 5.23.2.4: «…принимать решение о необходимости их устранения по результатам оценки»
+  const rule = [...said.filter(([, text]) => text.includes('5.23.2.4')), ...data('norms').filter(x => x.p === 'п. 5.23.2.4').map(x => [x.id, x.note]), ...data('matrix').requirements.filter(x => x.req === '5.23.2.4').map(x => [x.req, x.text])];
+  assert.ok(rule.length >= 3, `мест о п. 5.23.2.4: ${rule.length}`);
+  for (const [id, text] of rule) assert.match(text, /по результатам оценки/, id);
+});

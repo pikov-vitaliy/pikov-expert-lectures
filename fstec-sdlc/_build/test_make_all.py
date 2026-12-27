@@ -9,6 +9,8 @@ import contextlib
 import io
 import json
 import os
+import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -31,6 +33,13 @@ STUDENT = ['25 процессов, 118 требований, 51 документ
            'Слайды/Занятие 1.pdf', 'Слайды/Занятие 2.pdf', 'Слайды/Занятие 3.pdf', 'Слайды/Занятие 4.pdf']
 TEACHER = ['План преподавателя.docx', 'План преподавателя.pdf', *[f'Презентации/Занятие {n}.pptx' for n in (1, 2, 3, 4)], 'Прочитайте.txt',
            *[f'Слушателям/{n}' for n in STUDENT if n != 'Прочитайте.txt'], 'Суфлёр/Все занятия.html', *[f'Суфлёр/Занятие {n}.html' for n in (1, 2, 3, 4)]]
+# что лежит в архивах под каждым именем: написано отдельно от таблиц упаковщика
+FOR_ALL = {'25 процессов, 118 требований, 51 документ.xlsx': 'processes.xlsx', 'Бланки.docx': 'blanks.docx', 'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Самопроверка.pdf': 'selfcheck.pdf',
+           'Слайды/Занятие 1.pdf': 'slides-1.pdf', 'Слайды/Занятие 2.pdf': 'slides-2.pdf', 'Слайды/Занятие 3.pdf': 'slides-3.pdf', 'Слайды/Занятие 4.pdf': 'slides-4.pdf'}
+INSIDE = {'student': FOR_ALL,
+          'teacher': {'План преподавателя.docx': 'teacher-plan.docx', 'План преподавателя.pdf': 'teacher-plan.pdf', 'Суфлёр/Все занятия.html': 'prompter-all.html',
+                      'Презентации/Занятие 1.pptx': 'lesson-1.pptx', 'Презентации/Занятие 2.pptx': 'lesson-2.pptx', 'Презентации/Занятие 3.pptx': 'lesson-3.pptx', 'Презентации/Занятие 4.pptx': 'lesson-4.pptx',
+                      'Суфлёр/Занятие 1.html': 'prompter-1.html', 'Суфлёр/Занятие 2.html': 'prompter-2.html', 'Суфлёр/Занятие 3.html': 'prompter-3.html', 'Суфлёр/Занятие 4.html': 'prompter-4.html', **{f'Слушателям/{k}': v for k, v in FOR_ALL.items()}}}
 FAKE = '''import sys, os, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
 with open(root / 'runs.txt', 'a', encoding='utf-8') as f: f.write({name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')
@@ -53,6 +62,16 @@ if (root / 'edit.txt').exists():
         (root / what).write_text('правка во время сборки', encoding='utf-8')
 sys.exit(4 if '--draft' in sys.argv and not (root / 'files/teacher.zip').exists() else 0)
 '''
+
+
+def same_inside(test, root):
+    """Каждый файл архива побайтно равен своему источнику, лишних и забытых нет."""
+    for kind, files in INSIDE.items():
+        with zipfile.ZipFile(root / f'files/{kind}.zip') as z:
+            test.assertEqual(sorted(z.namelist()), sorted([*files, 'Прочитайте.txt']))
+            for name, file in files.items():
+                data = (root / 'files' / file).read_bytes()
+                test.assertTrue(z.read(name) == (data.replace(b'\r\n', b'\n') if file.endswith('.html') else data), f'{kind}.zip: {name} – не files/{file}')
 
 
 class Site(unittest.TestCase):
@@ -213,9 +232,7 @@ class Spoiled(Site):
                 self.assertIsNone(z.testzip())
                 self.assertEqual({i.date_time for i in z.infolist()}, {(2027, 1, 5, 0, 0, 0)})
                 self.assertIn('Редакция от 05.01.2027', z.read('Прочитайте.txt').decode('utf-8'))
-        with zipfile.ZipFile(self.root / 'files/teacher.zip') as z:
-            for name, file in (('Презентации/Занятие 4.pptx', 'lesson-4.pptx'), ('Суфлёр/Занятие 2.html', 'prompter-2.html'), ('Слушателям/Слайды/Занятие 3.pdf', 'slides-3.pdf'), ('План преподавателя.pdf', 'teacher-plan.pdf')):
-                self.assertEqual(z.read(name), (self.root / 'files' / file).read_bytes(), name)
+        same_inside(self, self.root)
 
     def test_same_files_same_archive(self):
         self.built()
@@ -434,7 +451,8 @@ class Refusals(Site):
 
     def test_broken_record_is_not_an_empty_one(self):
         self.built()
-        for text in ('{', '[]', '{"архивы": 5}', '{"архивы": {"из": {}}}'):
+        one = '"архивы": {"из": {}, "файлы": {}}'
+        for text in (f'{{{one}, {one}}}', '{"архивы": {"из": {"a": NaN}, "файлы": {}}}', '{', '[]', '{"архивы": 5}', '{"архивы": {"из": {}}}'):
             with self.subTest(text):
                 self.write('_build/files.json', text)
                 for key in ((), ('--check',)):
@@ -480,6 +498,20 @@ class RealSite(unittest.TestCase):
         self.assertLessEqual({'_build/tables.py', '_build/core.py', '_build/office.py', '_src/data/matrix.json'}, needs['раздатки'])
         self.assertEqual(needs['презентации'], {'_build/make_pptx.py', '_build/core.py', '_build/schemes.py', '_src/data/sources.json', '_src/data/route.json'})
         self.assertLessEqual({'_build/build.py', '_build/route_svg.py', '_src/data/processes.json'}, needs['слайды PDF'])
+
+    def test_real_archives(self):
+        """Архивы из настоящих файлов сайта: общий суфлёр – это все 148 слайдов, отдельный – только своё занятие."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ['_build/core.py', *[f'files/{f}' for f in {f for x in INSIDE.values() for f in x.values()}]]:
+                (root / name).parent.mkdir(exist_ok=True)
+                shutil.copyfile(REAL / name, root / name)
+            make_all.make_zips(root)
+            same_inside(self, root)
+            with zipfile.ZipFile(root / 'files/teacher.zip') as z:
+                count = lambda name: len(re.findall('<article class="slide ', z.read(f'Суфлёр/{name}.html').decode('utf-8')))
+                each = [len(json.loads((REAL / f'_src/lessons/lesson-{n}.json').read_text(encoding='utf-8'))['slides']) for n in (1, 2, 3, 4)]
+                self.assertEqual((count('Все занятия'), [count(f'Занятие {n}') for n in (1, 2, 3, 4)]), (148, each))
 
     def test_lists_name_every_page(self):
         self.assertEqual({p.name for p in REAL.glob('*.html')}, {*PAGES})

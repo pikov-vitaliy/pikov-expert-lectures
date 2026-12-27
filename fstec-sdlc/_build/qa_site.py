@@ -1,5 +1,5 @@
 """Проверка собранного сайта в браузере: ширина страниц, ошибки, расписание, схемы крупно, самопроверка, тренировка, фильтры, слайды и суфлёр в двух окнах,
-общий суфлёр (разделы, поиск, время, пересчёт, контраст), смена темы по часам, клавиатура, испорченная память браузера, обращения наружу и политика CSP.
+общий суфлёр (разделы, поиск, время, пересчёт, контраст, связь двух окон, телефон), смена темы по часам, клавиатура, испорченная память браузера, обращения наружу и политика CSP.
 
   python _build/qa_site.py [--shots ПАПКА]
 
@@ -15,6 +15,8 @@ from pathlib import Path
 
 from playwright.sync_api import TimeoutError, sync_playwright
 
+import qa_asks
+
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'fstec-sdlc-theme'
 OUTSIDE = re.compile(r'^(?:https?|wss?)://(?!127\.0\.0\.1[:/])')
@@ -26,7 +28,8 @@ PROBE = '''<!DOCTYPE html><title>Проба</title><img src="https://example.inv
 SHOWN = """(all => { const place = document.querySelector('.show .screen, body:not(.show) .thumb, .stage'); if (!place) return 0; const box = place.getBoundingClientRect(), seen = all.filter(s => s.checkVisibility({visibilityProperty: true, opacityProperty: true}));
     const r = seen.length === 1 && seen[0].getBoundingClientRect(); return r && r.width > 100 && r.height > 50 && r.left > box.left - 2 && r.top > box.top - 2 && r.right < box.right + 2 && r.bottom < box.bottom + 2 ? all.indexOf(seen[0]) + 1 : 0; })([...document.querySelectorAll('.slide')])"""
 THEME = 'document.documentElement.dataset.theme'
-NO_STORAGE = "Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('нет доступа', 'SecurityError') }})"
+# причина: общий суфлёр помнит место ещё и в памяти вкладки; браузер, который закрывает память, закрывает обе
+NO_STORAGE = "for (const x of ['localStorage', 'sessionStorage']) Object.defineProperty(window, x, {get() { throw new DOMException('нет доступа', 'SecurityError') }})"
 bad, done, outside, broken_csp = [], 0, [], []
 
 
@@ -100,6 +103,7 @@ def context(browser, w=1440, h=900, dark=False, clock=None, **more):
     c.add_init_script("addEventListener('message', e => { if (window.held) { held.push(e); e.stopImmediatePropagation(); } })")
     if clock:
         c.clock.install(time=clock)
+        c.clock.pause_at(clock)                                                          # без паузы часы страницы идут вместе с настоящими, и медленная загрузка сдвигает границу 7:00
     else:
         c.add_init_script(f"if (!localStorage.getItem('{KEY}')) localStorage.setItem('{KEY}', JSON.stringify({{t: '{'dark' if dark else 'light'}', u: Date.now() + 8e7}}))")
     return c
@@ -154,6 +158,28 @@ def watch(page, errors):
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and not page.url.startswith('file:') and not m.location['url'].startswith(COUNTER) else None)
 
 
+# подсказка в пустом поле бледнее 4.5:1 на своём фоне
+PALE = """() => { const rgb = c => c.match(/[\\d.]+/g).map(Number), lum = c => { const [r, g, b] = c.slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+    const fields = [...document.querySelectorAll('input[placeholder], textarea[placeholder]')].filter(x => x.checkVisibility()); return {seen: fields.length, out: fields.flatMap(x => { let y = x, b; for (; y; y = y.parentElement) { b = rgb(getComputedStyle(y).backgroundColor); if (b.length < 4 || b[3] === 1) break; }
+    const h = getComputedStyle(x, '::placeholder'), [p, q] = [lum(rgb(h.color)), lum(y ? b : [255, 255, 255])].sort((a, b) => b - a), k = (p + .05) / (q + .05); return k < 4.5 || h.opacity !== '1' ? [k.toFixed(2) + ' ' + x.placeholder] : []; })}; }"""
+
+
+def placeholders(browser, base):
+    """Подсказки в полях поиска на страницах сайта и в суфлёрах к занятиям видны в обеих темах."""
+    for dark in (False, True):
+        c = context(browser, dark=dark)
+        page = c.new_page()
+        for name in ('processes.html', 'guide.html', *(f'prompter-{n}.html' for n in range(1, 5))):
+            page.goto(base + name)
+            if name.startswith('prompter'):
+                page.click('[data-act=list]')
+            got = page.evaluate(PALE)
+            check(got['seen'] and not got['out'], f'{name}{" тёмная" if dark else ""}: полей {got["seen"]}, бледные подсказки {got["out"]}')
+        page.evaluate("document.head.append(Object.assign(document.createElement('style'), {textContent: '::placeholder{color:var(--line-2)!important}'}))")
+        check(page.evaluate(PALE)['out'], 'проверка подсказок в полях не узнала бледную')
+        c.close()
+
+
 def layout(browser, base, pages, shots):
     for w, h in ((1440, 900), (768, 1024), (390, 844)):
         for dark in (False, True):
@@ -206,6 +232,13 @@ def timetable(browser, base):
 def themes(browser, base):
     day = lambda t: f'2026-01-15T{t}+03:00'
     names = ('index.html', 'slides-1.html', 'prompter-1.html')
+    c = context(browser, clock=day('06:59:30'), timezone_id='Europe/Moscow')
+    page = c.new_page()
+    page.goto(base + 'index.html')
+    began = page.evaluate('Date.now()')
+    page.wait_for_timeout(300)
+    check(page.evaluate('Date.now()') == began, 'часы страницы идут сами: проверки темы и расписания зависят от скорости компьютера')
+    c.close()
     for name in names:
         for start, was, now in (('19:59:30', 'light', 'dark'), ('06:59:30', 'dark', 'light')):
             for blocked in (False, True):
@@ -716,7 +749,7 @@ def common_layout(browser, base, shots):
     told = ' '.join(page.evaluate(FAULTS)['out'])
     check(all(x in told for x in ('контраст', 'мелкая цель', 'мельче 13')), f'проверка вида общего суфлёра не узнала плохую страницу: {told}')
     c.close()
-    for w, h in ((320, 640), (390, 844), (820, 1180), (1100, 800), (1440, 900), (1920, 1080)):
+    for w, h in ((320, 640), (390, 844), (820, 1180), (1024, 768), (1100, 800), (1440, 900), (1920, 1080)):
         for dark in (False, True):
             c = context(browser, w, h, dark)
             page, errors = c.new_page(), []
@@ -782,6 +815,7 @@ def common_search(browser, base):
     check(found('questions') == 0 and page.locator('#v-questions .x-none').is_visible(), 'пустой поиск ничего не говорит')
     page.keyboard.press('Escape')
     check(found('questions') == sum(by_lesson) and page.evaluate('document.activeElement.id') == 'f-questions', 'Esc в поиске не вернул все вопросы')
+    page.keyboard.press('Tab')                                                           # причина: теперь курсор стоит в поле, и цифра набралась бы в него
     # место в списке: ушли к слайду из середины и вернулись туда же
     page.locator('#v-questions .x-q[data-s]').nth(40).locator('summary').click()
     page.wait_for_timeout(50)
@@ -789,34 +823,44 @@ def common_search(browser, base):
     page.locator('#v-questions .x-q[data-s]').nth(40).locator('.x-go').evaluate('b => b.click()')
     page.keyboard.press('ArrowRight')
     page.click('[data-act=return]')
+    page.focus('.a-pos')
     check(y > 500 and abs(page.evaluate('scrollY') - y) < 3, f'возврат к вопросу: прокрутка {page.evaluate("scrollY")}, а была {y}')
 
     page.keyboard.press('3')
     check(found('norms') == len(norms), f'норм видно {found("norms")}, а нужно {len(norms)}')
     head = lambda: page.locator('#v-norms .x-norm:visible').evaluate_all("a => a.map(x => x.dataset.qa)")
     page.evaluate("document.querySelectorAll('.x-norm').forEach((x, k) => { x.dataset.qa = k; })")
-    # номера ставим свои: проверка правила не должна зависеть от того, какие выписки лежат в данных
+    # номера ставим свои: проверка правила не должна зависеть от того, какие выписки лежат в данных; кнопки – как у настоящих карточек
     c2 = context(browser)
     two = c2.new_page()
     html = (ROOT / 'files/prompter-all.html').read_text(encoding='utf-8')
-    cards = ''.join(f'<article class="x-norm" data-item data-s=""><h4>{x}</h4><blockquote>текст</blockquote></article>' for x in ('ГОСТ, 5.1', 'ГОСТ, 5.1.2', 'ГОСТ, 5.10', 'ГОСТ, 5.10.2.2', 'ГОСТ, 15.1', 'приказ № 240, п. 7', 'приказ № 240, пп. 17, 71.1'))
-    html = re.sub(r'(<section class="view" id="v-norms".*?<p class="x-none".*?</p>).*?</section>', lambda m: m.group(1) + f'<div class="group" data-group="а">{cards}</div></section>', html, count=1, flags=re.S)
+    fake = (('ГОСТ', 'п. 3.1', 'сказано в п. 7, 19 и 5.10'), ('ГОСТ', 'п. 5.1', 'текст'), ('ГОСТ', 'п. 5.1.2', 'текст'), ('ГОСТ', 'п. 5.10', 'текст'), ('ГОСТ', 'примечание к п. 5.10.2.2', 'текст'), ('ГОСТ', 'п. 15.1', 'текст'), ('приказ № 240', 'п. 7', 'текст'), ('приказ № 240', 'пп. 17, 71.1', 'текст'))
+    cards = ''.join(f'<article class="x-norm" data-item data-point="{p}" data-s="6 16"><h4>{d}, {p}</h4><blockquote>{t}</blockquote><div class="gos"><button type="button" class="x-go" data-go="6">К слайду: занятие 1, слайд 7</button><button type="button" class="x-go" data-go="16">К слайду: занятие 1, слайд 17</button><a href="#">Источник</a></div></article>' for d, p, t in fake)
+    html, put = re.subn(r'(<section class="view" id="v-norms".*?<div class="x-found"></div>).*?</section>', lambda m: m.group(1) + f'<div class="group" data-group="а">{cards}</div></section>', html, count=1, flags=re.S)
+    check(put == 1, 'поиск норм: свои карточки не подставились')
     two.set_content(html)
     two.click('[data-view=norms]')
-    for ask, want in (('5.1', [0, 1]), ('5.10', [2, 3]), ('п. 5.10.2', [3]), ('7', [5]), ('п.7', [5]), ('17', [6]), ('71.1', [6]), ('240', [5, 6]), ('240 17', [6]), ('гост 5.10.', [2, 3]), ('5.1 текст', [0, 1]), ('ГОСТ', [0, 1, 2, 3, 4]), ('1', [])):
+    # причина: порядок изменён по решению – сначала карточки, где номер стоит в реквизитах, точный номер выше вложенных; «п.» и «пункт» ищут только в реквизитах
+    for ask, want in (('5.1', [1, 2]), ('5.10', [3, 4, 0]), ('п. 5.10', [3, 4]), ('п. 5.10.2', [4]), ('7', [6, 0]), ('п.7', [6]), ('п. 7', [6]), ('пункт 7', [6]), ('в пункте 7', [6]), ('п. 19', []), ('19', [0]), ('17', [7]), ('п. 17', [7]), ('пп. 17, 71.1', [7]), ('71.1', [7]), ('240', [6, 7]), ('240 17', [7]), ('17 приказа 240', [7]),
+                      ('гост 5.10.', [3, 4, 0]), ('5.1 текст', [1, 2]), ('ГОСТ', [0, 1, 2, 3, 4, 5]), ('1', []), ('источник', []), ('слайду', [])):
         two.fill('#f-norms', ask)
-        got = two.locator('#v-norms .x-norm').evaluate_all('a => a.flatMap((x, k) => x.hidden ? [] : [k])')
-        check(got == want, f'поиск норм «{ask}»: найдены {got}, а нужны {want}')
+        got = two.locator('#v-norms .x-norm:visible').evaluate_all("a => { const all = [...document.querySelectorAll('#v-norms .group')].length; return a.map(x => x.dataset.point); }")
+        points = [x[1] for x in fake]
+        check([points.index(x) for x in got] == want and 'слов сразу нет' not in two.inner_text('#v-norms .x-count'), f'поиск норм «{ask}»: найдены {[points.index(x) for x in got]}, а нужны {want}')
+    two.fill('#f-norms', '')
+    check(two.locator('#v-norms .group .x-norm').evaluate_all('a => a.map(x => x.dataset.point)') == [x[1] for x in fake], 'после поиска нормы не вернулись на свои места')
     c2.close()
-    groups = list(dict.fromkeys(x['group'] for x in norms))
+    flat = lambda t: re.sub(r'\s', ' ', t)                                              # обычный и неразрывный пробел – одно и то же
+    groups = list(dict.fromkeys(flat(x['group']) for x in norms))
+    check(page.locator('#v-norms .chip').count() == len(groups) + 1, f'кнопок отбора норм {page.locator("#v-norms .chip").count()}, а документов {len(groups)}')
     page.locator('#v-norms .chip').nth(1).click()
-    check(len(head()) == sum(x['group'] == groups[0] for x in norms), f'отбор норм «{groups[0]}»: {len(head())}')
+    check(len(head()) == sum(flat(x['group']) == groups[0] for x in norms), f'отбор норм «{groups[0]}»: {len(head())}')
     page.locator('#v-norms .x-go:visible').first.click()
-    first = next(x for x in norms if x['group'] == groups[0] and x['slides'])['slides'][0]
+    first = next(x for x in norms if flat(x['group']) == groups[0] and x['slides'])['slides'][0]
     want = sum(len(x['slides']) for x in lessons[:first['lesson'] - 1]) + [s['id'] for s in lessons[first['lesson'] - 1]['slides']].index(first['slide']) + 1
     check(page.evaluate(SHOWN) == want and page.locator('[data-act=return]').inner_text() == '‹ К норме' and page.locator('.s-norms').is_visible(), f'из нормы попали на слайд {page.evaluate(SHOWN)}, а нужен {want}')
 
-    page.keyboard.press('4')
+    page.click('[data-view=plan]')
     check(found('plan') == 148 and page.locator('#v-plan .pause:visible').count() == 3, f'в плане слайдов {found("plan")}, перерывов {page.locator("#v-plan .pause:visible").count()}')
     marked = page.locator('#v-plan .row').evaluate_all("a => { const c = a.map(x => getComputedStyle(x).backgroundColor); return a.flatMap((x, k) => c[k] !== c[(k + 5) % 148] && c[k] !== c[(k + 9) % 148] ? [k + 1] : []); }")
     check(marked == [int(page.locator('.a-pos b').inner_text())] == [k + 1 for k, x in enumerate(page.locator('#v-plan .row').evaluate_all("a => a.map(x => x.getAttribute('aria-current'))")) if x], f'в плане выделены строки {marked}, а открыт слайд {page.locator(".a-pos b").inner_text()}')
@@ -825,7 +869,12 @@ def common_search(browser, base):
     page.locator('#v-plan .row:visible').first.click()
     check(page.locator('#v-slides').is_visible() and page.locator('[data-act=return]').is_hidden(), 'из плана слайд не открылся')
 
-    page.keyboard.press('5')
+    page.click('[data-view=plan]')
+    for ask in ('сейчас по плану', 'слайд 12', 'пройден'):                               # служебные подписи строк: в названиях и речи таких слов подряд нет
+        page.fill('#f-plan', ask)
+        heard = sum(all(re.search(rf'(?<!\w){w}', ' '.join([s['title'], *s['say']]).lower()) for w in ask.split()) for x in lessons for s in x['slides'])
+        check(found('plan') <= heard + 30 and found('plan') < 100, f'поиск в плане «{ask}» нашёл служебную подпись: строк {found("plan")}, а слова есть в {heard}')
+    page.click('[data-view=materials]')
     total = found('materials')
     page.fill('#f-materials', 'критерии')
     some = found('materials')
@@ -931,7 +980,7 @@ def common_time(browser, base):
     check(page.locator('.a-told').is_hidden() and page.locator('.a-pos b').inner_text() == '41', 'сообщение о пересчёте висит и на следующем слайде')
     c.clock.fast_forward(6 * 3600 * 1000)
     page.reload()
-    check(row(40) == '11:10' and page.locator('[data-act=reset]').is_hidden(), 'вчерашний пересчёт не забылся')
+    check(row(40) == '11:10' and page.locator('[data-act=reset]').is_hidden(), 'пересчёт, который закончился раньше расписания, не забылся')
     check(not errors, f'общий суфлёр, время: ошибки {errors[:2]}')
     c.close()
 
@@ -949,13 +998,15 @@ def common_memory(browser, base):
         check(got == (str(i), 'v-' + view, '9:30', True) and not errors, f'общий суфлёр, память {junk[:60]}: {got}, ошибки {errors[:1]}')
         c.close()
     noon = 1768460400000                                                                 # 10:00 по Москве; свой ход занятия берётся, только если он возможен
-    for own, want in (({}, '10:00'), ({'k': 0}, '9:30'), ({'end': noon}, '9:30'), ({'t': noon + 120000}, '9:30'), ({'from': -1}, '9:30'), ({'t': noon - 14400000, 'end': noon - 179 * 60000}, '6:00'), ({'t': noon - 14400000, 'end': noon - 181 * 60000}, '9:30')):
+    # причина: коэффициент больше не хранится – негодное k в старой записи ничего не значит; ход, который закончился раньше расписания, забывается сразу, а не через три часа
+    for own, want in (({}, '10:00'), ({'k': 0}, '10:00'), ({'k': 1e300}, '10:00'), ({'end': noon}, '9:30'), ({'end': noon + 36000000}, '9:30'), ({'end': 'x'}, '9:30'), ({'t': noon + 120000}, '9:30'), ({'from': -1}, '9:30'), ({'begin': noon + 1000}, '9:30'), ({'begin': None}, '9:30'), ({'begin': noon - 1200000}, '10:00'),
+                      ({'t': noon - 14400000, 'end': noon - 60000}, '9:30'), ({'t': noon - 86400000, 'end': noon - 82800000}, '9:30')):
         c = context(browser, clock='2026-01-15T07:00:00Z')
         c.add_init_script(f"localStorage.setItem('{ALL_KEY}', {json.dumps(json.dumps({**good, 'shift': {'1': {'from': 0, 't': noon, 'k': 1, 'end': noon + 3600000, **own}}}))})")
         page = c.new_page()
         page.goto(base + 'prompter-all.html')
-        got = page.locator('#v-plan .row time').first.text_content()
-        check(got == want, f'общий суфлёр, свой ход занятия из памяти {own}: первый слайд в {got}, а нужно {want}')
+        got, last = page.locator('#v-plan .row time').first.text_content(), page.locator('#v-plan .row time').nth(38).text_content()
+        check(got == want and re.fullmatch(r'10:5\d', last), f'общий суфлёр, свой ход занятия из памяти {own}: первый слайд в {got}, а нужно {want}; последний в {last}, а занятие кончается в 11:00')
         c.close()
     c = context(browser)
     c.add_init_script(NO_STORAGE)
@@ -985,10 +1036,15 @@ def common_keys(browser, base):
     page.keyboard.press('Enter')
     check(page.evaluate(SHOWN) == 1 and page.locator('[data-act=back]').is_disabled() and page.evaluate('document.activeElement.className') == 's-head', 'на первом слайде фокус потерян')
     for k, v in enumerate(VIEWS, 1):
+        page.focus('.a-pos')                                                             # причина: в разделах с поиском курсор теперь стоит в поле, там цифра – это текст
         page.keyboard.press(str(k))
         check(page.locator('.view:visible').get_attribute('id') == 'v-' + v and page.locator('.a-tabs [aria-current]').get_attribute('data-view') == v, f'клавиша {k}: открыт не раздел {v}')
         page.keyboard.press('ArrowRight')
         check(page.locator('.a-pos b').inner_text() == '2', f'раздел {v}: стрелка сменила слайд')
+        if v in ('questions', 'norms'):
+            page.focus('.a-pos')
+            page.keyboard.press('ArrowRight')
+            check(page.locator('.a-pos b').inner_text() == '2', f'раздел {v}: стрелка вне поля сменила слайд')
         page.focus('.a-tabs [data-view=materials]')
         for _ in range(12):                                                               # фокус не прячется под шапкой и нижней полосой
             page.keyboard.press('Tab')
@@ -1049,17 +1105,23 @@ def common_windows(browser, where, name):
     both(100, 'переход из плана')
     check(screen.evaluate("[...document.body.innerText].length > 0 && !document.querySelector('.a-top').checkVisibility() && !document.querySelector('main').checkVisibility() && !document.querySelector('.a-nav').checkVisibility()"), f'общий суфлёр {name}: слушатели видят речь')
     page.reload()
+    page.keyboard.press('ArrowRight')                                                    # первым листает сам суфлёр: окно слушателей ещё ничего не нажимало
+    both(101, 'после перезагрузки листает суфлёр')
+    page.reload()
     page.wait_for_timeout(700)
+    page.keyboard.press('ArrowLeft')
+    both(100, 'после перезагрузки листает суфлёр, назад')
     screen.keyboard.press('ArrowLeft')
-    both(99, 'после перезагрузки')
+    both(99, 'после перезагрузки листает окно слушателей')
     page.keyboard.press('2')
     screen.keyboard.press('ArrowLeft')
     until(screen, f'{SHOWN} === 98', f'общий суфлёр {name}: в разделе вопросов окно слушателей не листается')
-    page.keyboard.press('1')
+    page.click('[data-view=slides]')                                                     # причина: курсор стоит в поле поиска вопросов, цифра набралась бы в него
     both(98, 'возврат к слайдам')
-    page.evaluate("postMessage({kind: 'fstec-sdlc-all', step: 1}, '*')")
-    screen.evaluate("""() => { opener.postMessage({kind: 'fstec-sdlc', n: 1, step: 1}, '*'); opener.postMessage({kind: 'fstec-sdlc-all', step: 5}, '*'); const ok = {kind: 'fstec-sdlc-all', to: 7}; postMessage(ok, '*'); window.moved = false;
-        for (const x of [null, 5, {...ok, kind: 'fstec-sdlc', n: 1}, {...ok, to: 999}, {...ok, to: '7'}, {...ok, to: -1}]) { dispatchEvent(new MessageEvent('message', {source: opener, data: x})); window.moved = window.moved || !document.querySelectorAll('.screen .slide')[97].classList.contains('on'); } }""")
+    page.evaluate("postMessage({kind: 'fstec-sdlc-all', from: 'show', id: 'a', at: 5, step: 1}, '*')")
+    screen.evaluate("""() => { const say = {kind: 'fstec-sdlc-all', from: 'show', id: 'a', at: 5, step: 0}; for (const x of [{kind: 'fstec-sdlc', n: 1, step: 1}, {...say, step: 5}, {...say, step: 1, at: 999}, {...say, step: 1, id: 7}, {...say, step: 1, from: 'talk'}, {step: 1}]) opener.postMessage(x, '*');
+        const ok = {kind: 'fstec-sdlc-all', from: 'talk', host: 'b', to: 7}; postMessage(ok, '*'); window.moved = false;
+        for (const x of [null, 5, {...ok, kind: 'fstec-sdlc', n: 1}, {...ok, to: 999}, {...ok, to: '7'}, {...ok, to: -1}, {...ok, from: 'show'}]) { dispatchEvent(new MessageEvent('message', {source: opener, data: x})); window.moved = window.moved || !document.querySelectorAll('.screen .slide')[97].classList.contains('on'); } }""")
     page.wait_for_timeout(150)
     check(screen.evaluate('window.moved') is False, f'общий суфлёр {name}: окно слушателей послушалось негодного сообщения')
     both(98, 'чужие сообщения')
@@ -1071,6 +1133,740 @@ def common_windows(browser, where, name):
     screen.wait_for_timeout(200)
     check(screen.evaluate(THEME) == page.evaluate(THEME) == 'dark', f'общий суфлёр {name}: темы окон разные')
     check(not errors, f'общий суфлёр {name}: ошибки {errors[:2]}')
+    c.close()
+    return foreign(asked)
+
+
+def flat_text(t):
+    return re.sub(r'\s+', ' ', t.replace('\u2011', '-')).lower().replace('ё', 'е').strip()
+
+
+def common_asks(browser, base):
+    """Живые запросы слушателей: нужный вопрос стоит в первых трёх."""
+    c = context(browser)
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    page.click('[data-view=questions]')
+    titles = '#v-questions .x-q > summary > span'
+    home = page.locator(titles).all_text_contents()
+    known, order = [flat_text(x) for x in home], lambda: page.locator(titles).all_text_contents()
+
+    def place(ask, want):
+        lost = [w for w in want if not any(flat_text(w) in x for x in known)]
+        check(not lost, f'запрос «{ask}»: в вопросах нет слов {lost}, поправьте qa_asks.py')
+        page.fill('#f-questions', ask)
+        got = [flat_text(x) for x in page.locator('#v-questions .x-found .x-q:visible > summary > span').all_text_contents()]
+        return next((k for k, x in enumerate(got, 1) if any(flat_text(w) in x for w in want)), 0)
+    named = qa_asks.rows(qa_asks.NAMED)
+    for ask, want in named:
+        k = place(ask, want)
+        check(0 < k <= 3, f'запрос «{ask}»: нужный вопрос на месте {k}, а должен быть в первых трёх')
+    live = qa_asks.rows(qa_asks.LIVE)
+    missed = [ask for ask, want in live if not 0 < place(ask, want) <= 3]
+    print(f'поиск: названных запросов {len(named)}, живых {len(live)}, из них нужное в первых трёх у {len(live) - len(missed)}; мимо: {"; ".join(missed)}')
+    check(len(live) >= 40 and len(live) - len(missed) >= qa_asks.LEAST, f'живых запросов {len(live)}, нужное нашли {len(live) - len(missed)}, а надо не меньше {qa_asks.LEAST}')
+
+    page.fill('#f-questions', 'цена')
+    check(not any('сценари' in flat_text(x) and 'стоит' not in flat_text(x) for x in page.locator('#v-questions .x-found .x-q').all_text_contents()), '«цена» нашла «сценарий»')
+    count, shown = lambda: page.locator('#v-questions .x-count').inner_text().replace('\u00a0', ' '), lambda: page.locator('#v-questions .x-found .x-q:visible').count()
+    page.fill('#f-questions', 'ноутбук ыыыы')                                            # второго слова нет нигде
+    check('всех слов сразу нет' in count() and 0 < shown() <= 30 and 'ноутбуке' in page.locator('#v-questions .x-found .x-q').first.inner_text(), f'неполное совпадение: {count()}')
+    page.fill('#f-questions', 'на сколько лет сертификат')                               # полных совпадений мало: ниже под заголовком стоят похожие
+    parts = page.locator('#v-questions .x-found > *').evaluate_all("a => a.map(x => x.matches('.x-alike') ? '' : x.querySelector('summary > span:last-child').textContent.replace(/\\u00a0/g, ' '))")
+    line = parts.index('') if '' in parts else 0
+    check(0 < line < 5 and len(parts) - line > 5 and any('меньше пяти лет' in x for x in parts[:line]) and count() == f'найдено {line} из {len(home)}, ниже похожее: {len(parts) - line - 1}', f'похожее под найденным: {count()}, заголовок на месте {line} из {len(parts)}')
+    page.fill('#f-questions', 'ноутбук')
+    check(page.locator('#v-questions .x-alike').count() == 0, 'заголовок «Похожее» остался от прежнего запроса')
+    check('всех слов' not in count() and count().startswith(f'найдено {shown()} из'), f'полное совпадение: {count()}')
+    alone = shown()
+    page.fill('#f-questions', 'а можно ли нам это на ноутбуке')                          # служебные слова не обязаны стоять в карточке
+    check(shown() == alone and count().startswith('найдено'), f'служебные слова мешают поиску: {count()}, а без них {alone}')
+    page.fill('#f-questions', 'как')                                                     # запрос из одного служебного слова тоже ищется
+    check(0 < shown() < len(home), f'служебное слово: {count()}')
+    page.fill('#f-questions', 'уязвим')                                                  # слово ещё не дописали
+    check(shown() > 10, f'начало слова: {count()}')
+    first = page.locator('#v-questions .x-found .x-q').first
+    page.fill('#f-questions', 'сколько страниц должно быть в руководстве')
+    of = first.evaluate("x => getComputedStyle(x.querySelector('summary'), '::before').content")
+    check('занятие 2' in of, f'в списке найденного не видно, из какого занятия вопрос: {of}')
+    page.fill('#f-questions', '')
+    check(order() == home and page.locator('#v-questions .x-found > *').count() == 0, 'после поиска вопросы не вернулись на свои места')
+
+    # В-10: отбор и «Очистить»
+    page.click('#v-questions .chip[data-value="1"]')
+    page.fill('#f-questions', 'BPMN')                                                    # такой вопрос есть только в занятии 2
+    none = page.locator('#v-questions .x-none')
+    said = none.inner_text().replace('\u00a0', ' ')
+    check(none.is_visible() and '«Занятие 1»: ничего не найдено. В остальных: ' in said and page.locator('#v-questions [data-act=all]').is_visible(), f'пусто в выбранном занятии: {said}')
+    page.click('#v-questions [data-act=all]')
+    check(shown() >= 1 and page.input_value('#f-questions') == 'BPMN' and page.get_attribute('#v-questions .chip[data-value=""]', 'aria-pressed') == 'true' and none.is_hidden(), f'«Показать все»: {count()}')
+    page.click('#v-questions .chip[data-value="1"]')
+    page.click('#v-questions [data-act=clear]')
+    check(page.locator('#v-questions [data-item]:visible').count() == len(home) and page.get_attribute('#v-questions .chip[data-value=""]', 'aria-pressed') == 'true' and page.input_value('#f-questions') == '', '«Очистить» не сняла отбор')
+    page.fill('#f-questions', 'ыыыы')
+    check('Ничего не найдено' in none.inner_text() and page.locator('#v-questions [data-act=all]').is_hidden(), f'пусто везде: {none.inner_text()}')
+    check(not errors, f'общий суфлёр, запросы: ошибки {errors[:2]}')
+    c.close()
+
+
+def common_field(browser, base):
+    """Курсор в поле поиска, клавиша «/», план у текущего слайда, подсказки ведущему, знак раскрытия у норм."""
+    c = context(browser)
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    active, view = lambda: page.evaluate('document.activeElement.id'), lambda: page.locator('.view:visible').get_attribute('id')
+    for v in ('norms', 'questions'):
+        page.click(f'[data-view={v}]')
+        page.keyboard.type('5.10.2')
+        check(view() == 'v-' + v and page.input_value(f'#f-{v}') == '5.10.2', f'{v}: номер набран не в поле, открыт {view()}, в поле «{page.input_value(f"#f-{v}")}»')
+        page.click('[data-view=slides]')
+        page.keyboard.press({'norms': '3', 'questions': '2'}[v])
+        page.keyboard.type('7')                                                          # прежний запрос выделен и заменяется целиком
+        check(page.input_value(f'#f-{v}') == '7', f'{v}: прежний запрос не выделен, в поле «{page.input_value(f"#f-{v}")}»')
+        page.click(f'[data-act=clear]:visible')
+        page.click('[data-view=slides]')
+    for v in ('plan', 'materials'):
+        page.click(f'[data-view={v}]')
+        check(active() != f'f-{v}', f'{v}: курсор встал в поле сам')
+        page.evaluate('scrollTo(0, 900)')
+        page.keyboard.press('/')
+        check(active() == f'f-{v}' and page.input_value(f'#f-{v}') == '' and page.evaluate('scrollY') == 0, f'{v}: «/» не поставила курсор в поле')
+    page.click('[data-view=slides]')
+    page.keyboard.press('/')
+    check(view() == 'v-questions' and active() == 'f-questions' and page.input_value('#f-questions') == '', '«/» из слайдов не открыла вопросы с курсором в поле')
+    page.keyboard.type('5/6')
+    check(page.input_value('#f-questions') == '5/6', '«/» внутри поля не набирается')
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    check(view() == 'v-slides', f'два раза Esc из поиска: открыт {view()}')
+    page.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown', {key: '.', code: 'Slash', bubbles: true, cancelable: true}))")     # русская раскладка
+    check(view() == 'v-questions' and active() == 'f-questions', 'та же клавиша в русской раскладке не открыла вопросы')
+    check(page.locator('#v-questions .x-key').is_visible() and '/' in page.locator('#v-questions .x-key').inner_text(), 'у поля не сказано о клавише «/»')
+    page.click('[data-view=slides]')
+
+    # план открывается у текущего слайда каждый раз
+    seen = lambda k: page.locator('#v-plan .row').nth(k - 1).evaluate("x => { const r = x.getBoundingClientRect(); return r.top >= document.querySelector('.a-top').offsetHeight && r.bottom <= innerHeight - document.querySelector('.a-nav').offsetHeight; }")
+    page.click('[data-view=plan]')
+    check(seen(1), 'план: первого слайда не видно')
+    page.click('[data-view=slides]')
+    for _ in range(60):
+        page.keyboard.press('ArrowRight')
+    page.click('.a-pos')
+    check(view() == 'v-plan' and seen(61), 'план открылся не у текущего слайда')
+    page.fill('#f-plan', 'приказ')
+    page.evaluate('scrollTo(0, 300)')
+    y = page.evaluate('scrollY')
+    page.click('.a-pos')
+    page.click('.a-pos')
+    check(abs(page.evaluate('scrollY') - y) < 3, 'план с запросом в поле открылся не там, где его оставили')
+    page.click('[data-view=slides]')
+
+    # часть ответа в квадратных скобках – подсказка ведущему, вид как в речи
+    import prompter_all
+    page.evaluate("html => { document.querySelector('.s-say').innerHTML = '<p class=\"x-cue\">Показать схему</p>'; document.querySelector('.s-qa').hidden = false; document.querySelector('.s-qa div').innerHTML = '<details class=\"x-q\" open><summary>В</summary><div class=\"x-ans\">' + html + '</div></details>'; }",
+                  prompter_all.spoken('Да. [Показать приказ.] Срок назван в п. 7.', True) + prompter_all.spoken('[Дальше – только если спросят.]') + prompter_all.spoken('Без подсказок.'))
+    look = page.evaluate("[...document.querySelectorAll('.s-say .x-cue, .s-qa .x-cue')].map(x => { const s = getComputedStyle(x); return [x.textContent.replace(/\\s/g, ' '), s.color, s.backgroundColor, s.fontWeight].join('|'); })")
+    check([x.split('|')[0] for x in look] == ['Показать схему', 'Показать приказ.', 'Дальше – только если спросят.'] and len({x.split('|', 1)[1] for x in look}) == 1, f'подсказки ведущему в ответах выглядят не так, как в речи: {look}')
+    check('[' not in page.locator('.s-qa').inner_text() and page.locator('.s-qa .short').inner_text().startswith('Да.'), 'в ответе остались квадратные скобки')
+    c.close()
+
+    c = context(browser)
+    page = c.new_page()
+    page.goto(base + 'prompter-all.html')
+    for _ in range(150):
+        if page.locator('.s-norms').is_visible() and page.locator('.s-qa').is_visible():
+            break
+        page.keyboard.press('ArrowRight')
+    sign = "x => [getComputedStyle(x, '::after').content, getComputedStyle(x).borderTopWidth, getComputedStyle(x).borderTopColor]"
+    box = lambda css: page.locator(css).first.evaluate("x => { const s = getComputedStyle(x), f = x.localName === 'details' ? getComputedStyle(x.querySelector('summary'), '::after').content : getComputedStyle(x, '::after').content; return [f, s.borderTopWidth, s.borderTopColor, s.borderTopStyle]; }")
+    check(box('.s-norms > summary') == box('.s-qa .x-q') and '+' in box('.s-norms > summary')[0], f'«Нормы к слайду» выглядит не как вопросы: {box(".s-norms > summary")}, {box(".s-qa .x-q")}')
+    page.click('.s-norms > summary')
+    check('–' in box('.s-norms > summary')[0], 'у раскрытых норм знак не сменился')
+    c.close()
+
+    c = context(browser, 820, 1180, has_touch=True)                                      # пальцем: клавиатура сама не выскакивает
+    page = c.new_page()
+    page.goto(base + 'prompter-all.html')
+    for v in ('questions', 'norms'):
+        page.locator(f'[data-view={v}]').tap()
+        check(page.locator(f'#v-{v}').is_visible() and page.evaluate('document.activeElement.localName') != 'input', f'{v}: касание поставило курсор в поле')
+    c.close()
+    check(not errors, f'общий суфлёр, поле поиска: ошибки {errors[:2]}')
+
+
+def common_place(browser, base):
+    """Место, с которого ушли к чужому слайду, и строка сообщения."""
+    c = context(browser, clock='2026-01-15T07:00:00Z')                                   # 10:00 по Москве
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    at, back = lambda: page.locator('.a-pos b').inner_text(), page.locator('[data-act=place]')
+    c.clock.run_for(2000)
+
+    def from_norm(ask, n=0):
+        page.click('[data-view=norms]')
+        page.fill('#f-norms', ask)
+        page.locator('#v-norms .x-found .x-go').nth(n).click()
+        return at()
+    for _ in range(19):
+        page.keyboard.press('ArrowRight')
+    check(at() == '20' and back.is_hidden(), 'кнопка возврата к слайду есть до ухода')
+    far = from_norm('5.10.2')
+    check(far != '20' and back.inner_text() == '‹ Вернуться на слайд 20' and page.locator('[data-act=return]').inner_text() == '‹ К норме', f'ушли на слайд {far}: {back.inner_text()}')
+    page.click('[data-act=return]')
+    check(page.locator('#v-norms').is_visible() and back.inner_text() == '‹ Вернуться на слайд 20', 'возврат к норме стёр место')
+    page.click('[data-view=slides]')
+    page.keyboard.press('ArrowRight')
+    from_norm('5.13.2.4')
+    check(back.inner_text() == '‹ Вернуться на слайд 20', f'второй переход сменил место: {back.inner_text()}')
+    back.click()
+    check(at() == '20' and page.locator('#v-slides').is_visible() and back.is_hidden() and page.locator('[data-act=return]').is_hidden() and page.evaluate('document.activeElement.className') == 's-head', f'возврат на место: слайд {at()}')
+    from_norm('5.10.2')
+    page.click('[data-act=forget]')
+    check(at() == far and back.is_hidden() and page.evaluate("document.activeElement !== document.body"), 'крестик не убрал кнопку возврата или потерял фокус')
+    page.keyboard.press('Home')
+    for _ in range(19):
+        page.keyboard.press('ArrowRight')
+    from_norm('5.10.2')
+    page.click('[data-view=plan]')
+    check(back.is_visible(), 'в другом разделе кнопки возврата не видно')
+    page.locator('#v-plan .row').nth(18).click()
+    check(back.is_visible() and at() == '19', 'переход из плана стёр место')
+    page.keyboard.press('ArrowRight')
+    check(at() == '20' and back.is_hidden(), 'дошли до места сами, а кнопка осталась')
+    page.click('[data-view=plan]')
+    page.locator('#v-plan .row').nth(100).click()
+    check(back.is_hidden(), 'обычный переход из плана оставил кнопку возврата')
+
+    # сообщение живёт до смены слайда, каким бы способом он ни сменился
+    told = page.locator('.a-told')
+    page.keyboard.press('Home')
+    swipe = '''() => { const at = document.querySelector('.s-say'), t = x => new Touch({identifier: 1, target: at, clientX: x, clientY: 300});
+        at.dispatchEvent(new TouchEvent('touchstart', {bubbles: true, touches: [t(400)]})); at.dispatchEvent(new TouchEvent('touchend', {bubbles: true, changedTouches: [t(200)]})); }'''
+    for name, move in (('стрелка', lambda: page.keyboard.press('ArrowRight')), ('End', lambda: page.keyboard.press('End')), ('палец', lambda: page.evaluate(swipe)), ('кнопка', lambda: page.click('[data-act=on]'))):
+        page.keyboard.press('Home')
+        page.click('[data-act=fit]')
+        check(told.is_visible(), f'сообщения о пересчёте нет ({name})')
+        c.clock.run_for(3000)
+        check(told.is_visible(), f'сообщение пропало само ({name})')
+        move()
+        check(told.is_hidden(), f'сообщение осталось после смены слайда: {name}')
+    check(not errors, f'общий суфлёр, возврат к слайду: ошибки {errors[:2]}')
+    c.close()
+
+
+def common_course(browser, base):
+    """Ход занятий: последний старт главный, конец своего хода, полночь, настоящее время в плане."""
+    def begin(utc, slide=1):
+        c = context(browser, clock=f'2026-01-15T{utc}:00Z')
+        page = c.new_page()
+        page.goto(base + 'prompter-all.html')
+        c.clock.run_for(2000)
+        lead(page, slide)
+        return c, page
+    row = lambda page, k: page.locator('#v-plan .row').nth(k - 1).locator('time').text_content()
+    text = lambda page, css: page.locator(css).first.text_content().replace('\u00a0', ' ')
+    due = lambda page: page.locator('#v-plan .row').evaluate_all("a => a.flatMap((r, k) => r.querySelector('strong').hidden ? [] : [k + 1])")
+    saved = lambda page: sorted(page.evaluate(f"JSON.parse(localStorage.getItem('{ALL_KEY}')).shift"))
+
+    def lead(page, slide):
+        page.click('[data-view=plan]')
+        page.locator('#v-plan .row').nth(slide - 1).click()
+
+    def head(page, n):
+        return text(page, f'#v-plan [data-lesson="{n}"] h3')
+
+    c, page = begin('07:00')                                                             # 10:00: занятие 1, потом занятие 2, пока первое по своему ходу ещё идёт
+    page.click('[data-act=start]')
+    c.clock.fast_forward(70 * 60000)
+    lead(page, 40)
+    page.click('[data-act=start]')
+    check('идёт занятие 2' in text(page, '.a-day') and due(page) == [40] and saved(page) == ['2'], f'второй старт: {text(page, ".a-day")}, по плану {due(page)}, свой ход у {saved(page)}')
+    page.click('[data-act=reset]')
+    check(row(page, 1) == '9:30' and saved(page) == [], f'после «Сброса» остался ход прежнего занятия: {row(page, 1)}')
+    c.close()
+
+    c, page = begin('05:00')                                                             # в 8:00 прорепетировали занятие 1
+    page.click('[data-act=start]')
+    check(row(page, 1) == '8:00', f'репетиция в 8:00: {row(page, 1)}')
+    c.clock.fast_forward(91 * 60000)
+    check(text(page, '.a-day').startswith('идёт занятие 1') and row(page, 1) == '9:30' and page.locator('[data-act=reset]').is_hidden() and saved(page) == [], f'после репетиции в 9:31: {text(page, ".a-day")}, {row(page, 1)}')
+    check(text(page, '.a-told') == 'Занятие 1 по вашему старту закончилось в 9:30. Время снова по расписанию: 9:30–11:00.' and page.locator('.a-told').is_visible(), f'о забытом ходе не сказано: {text(page, ".a-told")}')
+    c.close()
+
+    for utc, first, own in (('05:10', '9:30', False), ('05:20', '8:20', True)):          # кончилось в 9:40 – репетиция, в 9:50 – уже занятие
+        c, page = begin(utc)
+        page.click('[data-act=start]')
+        c.clock.fast_forward(92 * 60000)
+        check(row(page, 1) == first and page.locator('[data-act=reset]').is_visible() == own, f'граница репетиции, старт в {utc} UTC: первый слайд в {row(page, 1)}, а нужно {first}')
+        c.close()
+
+    c, page = begin('07:50', 40)                                                         # 10:50: занятие 2 начали раньше и не уложились
+    page.click('[data-act=start]')
+    c.clock.fast_forward(5 * 60000)
+    lead(page, 70)
+    c.clock.fast_forward(86 * 60000)
+    check('занятие 2 закончилось в 12:20' in text(page, '.a-state') and row(page, 40) == '10:50' and page.locator('[data-act=reset]').is_visible() and saved(page) == ['2'], f'в 12:21 ход занятия 2, начатого в 10:50, забылся: {text(page, ".a-state")}, {row(page, 40)}')
+    c.clock.fast_forward(20 * 60000)
+    check(row(page, 40) == '11:10' and saved(page) == [] and 'по вашему старту закончилось в 12:20' in text(page, '.a-told'), f'в 12:41, после конца по расписанию, ход занятия 2 остался: {row(page, 40)}, {text(page, ".a-told")}')
+    c.close()
+
+    c, page = begin('08:10', 40)                                                         # занятие 2 начали вовремя, но не в ноль секунд
+    page.click('[data-act=start]')
+    notes = page.locator('#v-plan .pause em').evaluate_all('a => a.filter(x => !x.hidden || x.textContent).map(x => x.textContent)')
+    check(text(page, '.a-told') == 'Занятие 2 идёт с 11:10 до 12:40.' and notes == [], f'старт вовремя, а в плане заметки: {notes}; {text(page, ".a-told")}')
+    c.close()
+
+    c, page = begin('07:00')                                                             # началось позже и закончилось позже расписания: до конца дня помним
+    page.click('[data-act=start]')
+    c.clock.fast_forward(105 * 60000)
+    check('закончилось в 11:30' in text(page, '.a-state') and row(page, 1) == '10:00', f'свой ход, который длиннее расписания: {text(page, ".a-state")}, {row(page, 1)}')
+    c.clock.fast_forward(5 * 3600000)
+    check(row(page, 1) == '10:00', f'свой ход забыт в тот же день: {row(page, 1)}')
+    c.clock.fast_forward(8 * 3600000)
+    check(row(page, 1) == '9:30' and saved(page) == [], f'свой ход помнится на следующие сутки: {row(page, 1)}')
+    c.close()
+
+    c, page = begin('19:00')                                                             # 22:00 – 23:30, потом полночь
+    page.click('[data-act=start]')
+    c.clock.fast_forward(150 * 60000)
+    check(text(page, '.a-day') == 'занятие 1 через 9 ч' and row(page, 1) == '9:30', f'после полуночи вчерашний ход: {text(page, ".a-day")}, {row(page, 1)}')
+    c.close()
+    c, page = begin('20:00')                                                             # 23:00 – 0:30: через полночь ход продолжается
+    page.click('[data-act=start]')
+    c.clock.fast_forward(80 * 60000)
+    page.reload()
+    check(text(page, '.a-day').startswith('идёт занятие 1, ещё 10 мин') or text(page, '.a-day').startswith('идёт занятие 1, ещё 11 мин'), f'через полночь ход прервался: {text(page, ".a-day")}')
+    c.clock.fast_forward(12 * 60000)
+    check(text(page, '.a-day').startswith('занятие 1 через') and row(page, 1) == '9:30', f'ход, закончившийся после полуночи: {text(page, ".a-day")}')
+    c.close()
+
+    c, page = begin('06:50')                                                             # 9:50: занятие 1 заходит на перерыв и на занятие 2
+    pause = lambda n: text(page, f'#v-plan [data-pause="{n}"]')
+    check(head(page, 1).startswith('9:30–11:00 Занятие 1') and 'расписанию' not in head(page, 1) and 'заходит' not in pause(1), f'план до пересчёта: {head(page, 1)}, {pause(1)}')
+    page.click('[data-act=start]')
+    told = text(page, '.a-told')
+    check(told == 'Занятие 1 идёт с 9:50 до 11:20. Оно заходит на перерыв и на 10 мин занятия 2.', f'сообщение после «Начинаем сейчас»: {told}')
+    check(head(page, 1).startswith('9:50–11:20, по расписанию 9:30–11:00 Занятие 1') and head(page, 2).startswith('11:10–12:40 Занятие 2'), f'заголовки плана: {head(page, 1)}; {head(page, 2)}')
+    check('сюда заходит занятие 1, идёт до 11:20' in pause(1) and 'заходит' not in pause(2), f'перерывы: {pause(1)}; {pause(2)}')
+    page.click('[data-act=reset]')
+    check(head(page, 1).startswith('9:30–11:00 Занятие 1') and 'заходит' not in pause(1), f'план после «Сброса»: {head(page, 1)}, {pause(1)}')
+    page.keyboard.press('ArrowRight')
+    page.click('[data-act=fit]')
+    check(head(page, 1).startswith('9:30–11:00 Занятие 1'), f'пересчёт до того же конца сменил время занятия: {head(page, 1)}')
+    lead(page, 40)
+    page.click('[data-act=start]')
+    check(text(page, '.a-told') == 'Занятие 2 идёт с 9:50 до 11:20. Оно заходит на перерыв.', f'старт занятия 2 в 9:50: {text(page, ".a-told")}')
+    c.close()
+    c, page = begin('08:10')                                                             # 11:10: занятие 1 вместо второго
+    page.click('[data-act=start]')
+    check(text(page, '.a-told') == 'Занятие 1 идёт с 11:10 до 12:40. Оно заходит на всё занятие 2.', f'старт в 11:10: {text(page, ".a-told")}')
+    c.close()
+    c, page = begin('08:05')                                                             # 11:05, занятие 1: 11:05–12:35
+    page.click('[data-act=start]')
+    check('Оно заходит на 1 ч 25 мин занятия 2.' in text(page, '.a-told') and 'занятие 1 началось в 11:05' in pause(1), f'старт в перерыв: {text(page, ".a-told")}; {pause(1)}')
+    c.close()
+    c, page = begin('10:20', 73)                                                         # 13:20, занятие 3: кончится в 14:50, раньше перерыва
+    check('по плану в 13:30' in text(page, '.s-time') and '13:30–13:30' not in text(page, '.s-time'), f'короткий слайд: {text(page, ".s-time")}')
+    page.click('[data-act=start]')
+    check('заходит' not in text(page, '.a-told') and 'занятие 3 началось в 13:20' in pause(2), f'старт раньше расписания: {text(page, ".a-told")}; {pause(2)}')
+    lead(page, 40)
+    page.click('[data-act=start]')                                                       # 13:20–14:50: занятие 3 по расписанию накрыто на 1 ч 20 мин
+    check('Оно заходит на 1 ч 20 мин занятия 3.' in text(page, '.a-told'), f'старт в обед: {text(page, ".a-told")}')
+    c.close()
+
+
+def common_phone(browser, where, name):
+    """Телефон: отбор одной строкой, поле, счёт и первый результат на первом экране; самые крупные буквы не раздвигают страницу."""
+    c = context(browser, 390, 844, has_touch=True)
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(where)
+    page.evaluate('document.fonts.ready.then(() => 1)')
+    look = """v => { const box = document.querySelector('#v-' + v), r = x => x.getBoundingClientRect(), low = r(document.querySelector('.a-nav')).top, high = r(document.querySelector('.a-top')).bottom, p = box.querySelector('.picks'), hit = box.querySelector('.x-found > *'), lead = box.querySelector('.lead'), line = parseFloat(getComputedStyle(lead).lineHeight);
+        return {row: Math.round(r(p).height), rolls: p.scrollWidth > p.clientWidth, field: r(box.querySelector('input')).top >= high && r(box.querySelector('input')).bottom <= low, count: r(box.querySelector('.x-count')).bottom <= low, hit: !!hit && r(hit).top + 90 <= low, lines: Math.round(r(lead).height / line), y: scrollY}; }"""
+    for v, ask in (('questions', 'подрядчик'), ('norms', '5.10.2'), ('materials', 'критерии')):
+        page.locator(f'[data-view={v}]').tap()
+        page.fill(f'#f-{v}', ask)
+        got = page.evaluate(look, v)
+        check(got['row'] < 62 and got['rolls'] and got['field'] and got['count'] and got['hit'] and got['y'] == 0 and (v != 'materials' or got['lines'] <= 2), f'телефон {name}, {v}: {got}')
+        page.locator(f'#v-{v} .picks button').last.click()                               # последняя кнопка достаётся прокруткой строки
+        check(page.locator(f'#v-{v} .picks button').last.get_attribute('aria-pressed') == 'true' and page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'телефон {name}, {v}: до последней кнопки отбора не добраться')
+    check(not errors, f'телефон {name}: ошибки {errors[:2]}')
+    c.close()
+    edge = """() => { const all = [...document.querySelectorAll('.a-nav button, .a-top button')].filter(x => x.checkVisibility()), r = x => x.getBoundingClientRect(); return {seen: all.length, out: all.filter(x => r(x).left < 0 || r(x).right > innerWidth || r(x).height < 44).map(x => x.innerText + ' ' + Math.round(r(x).right))}; }"""
+    high = "document.querySelector('.a-top').offsetHeight"
+    for w in (320, 360, 375, 390, 412):                                                  # нижняя строка с возвратом к слайду целиком на экране, шапка не прыгает
+        c = context(browser, w, 844, has_touch=True)
+        page = c.new_page()
+        page.goto(where)
+        page.evaluate('document.fonts.ready.then(() => 1)')
+        for v in ('questions', 'norms', 'materials'):
+            for at in (20, 120):
+                page.locator('[data-act=forget]').evaluate('b => b.click()')
+                page.locator('#v-plan .row').nth(at - 1).evaluate('b => b.click()')
+                page.locator('[data-act=forget]').evaluate('b => b.click()')
+                page.locator(f'[data-view={v}]').tap()
+                page.locator(f'#v-{v} .x-go').nth(3).evaluate('b => b.click()')
+                got = page.evaluate(edge)
+                check(page.locator('[data-act=forget]').is_visible() and page.locator('[data-act=return]').is_visible() and f'На слайд {at}' in page.locator('[data-act=place]').inner_text() and got['seen'] > 8 and not got['out'], f'телефон {name}, ширина {w}, {v}, слайд {at}: за краем или мелкие {got}')
+        page.locator('#v-plan .row').nth(147).evaluate('b => b.click()')
+        was = page.evaluate(high)
+        with c.expect_page() as win:
+            page.locator('[data-act=screen]').evaluate('b => b.click()')
+        page.keyboard.press('ArrowLeft')
+        label = lambda words: until(page, f"document.querySelector('.a-more .a-seen').textContent === '{words}'", f'телефон {name}, ширина {w}: под «Ещё» нет слова «{words}»')
+        label('открыто')
+        now = page.evaluate(high)
+        win.value.close()
+        label('закрыто')
+        check(was == now == page.evaluate(high) and not page.evaluate(edge)['out'], f'телефон {name}, ширина {w}: шапка выросла: {was}, с окном {now}, без окна {page.evaluate(high)}')
+        page.keyboard.press('Home')
+        check(page.evaluate(high) == was, f'телефон {name}, ширина {w}: шапка на слайде 1 {page.evaluate(high)}, на слайде 148 {was}')
+        c.close()
+    for w in (390, 320):
+        c = context(browser, w, 844)
+        c.add_init_script(f"localStorage.setItem('{ALL_KEY}', JSON.stringify({{i: 0, fs: 60}}))")
+        page = c.new_page()
+        page.goto(where)
+        page.evaluate('document.fonts.ready.then(() => 1)')
+        wide = page.evaluate("""() => { const bad = [], d = document.documentElement, next = document.querySelector('[data-act=on]'); if (getComputedStyle(document.body).getPropertyValue('--fs') !== '60px') return ['размер букв не взят из памяти'];
+            for (let k = 1; k <= 148; k++) { document.querySelectorAll('#v-slides details').forEach(x => { x.open = true; }); if (d.scrollWidth > d.clientWidth) bad.push(k + ': ' + d.scrollWidth); next.click(); } return bad; }""")
+        check(not wide, f'{name}, ширина {w}, буквы 60 px: слайды шире экрана {wide[:5]}, всего {len(wide)}')
+        for v in VIEWS[1:]:
+            page.click(f'[data-view={v}]')
+            over = page.evaluate("v => { document.querySelectorAll('#v-' + v + ' details').forEach(x => { x.open = true; }); return document.documentElement.scrollWidth - document.documentElement.clientWidth; }", v)
+            check(over <= 0, f'{name}, ширина {w}, буквы 60 px, {v}: прокрутка вбок {over} px')
+        c.close()
+
+
+def common_link(browser, where, name):
+    """Связь двух окон общего суфлёра: перезагрузки, закрытая и испорченная память, суфлёр, открытый заново."""
+    asked = []
+
+    def pair(slide, *scripts):
+        """Суфлёр и окно слушателей на слайде slide."""
+        c = context(browser)
+        c.on('request', lambda r: asked.append(r.url))
+        for x in scripts:
+            c.add_init_script(x)
+        page = c.new_page()
+        page.goto(where)
+        check(page.locator('.a-seen').first.is_hidden(), f'{name}: окно ещё не открывали, а о нём что-то сказано')
+        with c.expect_page() as win:
+            page.click('[data-act=screen]')
+        screen = win.value
+        screen.wait_for_load_state()
+        page.click('[data-view=plan]')
+        page.locator('#v-plan .row').nth(slide - 1).click()
+        both(page, screen, slide, 'начало')
+        return c, page, screen
+
+    def both(page, screen, k, what):
+        for p, who in ((page, 'суфлёр'), (screen, 'окно слушателей')):
+            until(p, f'{SHOWN} === {k}', f'связь окон {name}, {what}: {who} не на слайде {k}')
+
+    def seen(page, words, what):
+        until(page, f"document.querySelector('.a-tools .a-seen').textContent === {json.dumps(words)}", f'связь окон {name}, {what}: в шапке «{page.locator(".a-tools .a-seen").text_content()}», а нужно «{words}»')
+    strip = lambda page: page.locator('.a-other span').text_content() if page.locator('.a-other').is_visible() else ''
+    FREE, BUSY = 'Окно слушателей свободно, на нём слайд {}.', 'Окном слушателей управляет другая вкладка, на нём слайд {}.'
+
+    def told_other(page, words, what):
+        until(page, f"document.querySelector('.a-other').checkVisibility() && document.querySelector('.a-other span').textContent === {json.dumps(words)}", f'связь окон {name}, {what}: о чужом окне сказано «{strip(page)}», а нужно «{words}»')
+
+    def beside(c, slide):
+        """Ещё одна вкладка суфлёра, открытая давно и на своём слайде."""
+        page = c.new_page()
+        page.goto(where)
+        page.wait_for_timeout(1700)
+        page.click('[data-view=plan]')
+        page.locator('#v-plan .row').nth(slide - 1).click()
+        return page
+    log = "() => { window.jumps = []; new MutationObserver(() => jumps.push([...document.querySelectorAll('.slide')].findIndex(s => s.classList.contains('on')) + 1)).observe(document.querySelector('.mat'), {subtree: true, attributeFilter: ['class']}); }"
+    lost = lambda screen: screen.locator('.lost').is_visible()
+
+    c, page, screen = pair(100)
+    told = page.locator('.a-told')
+    seen(page, 'видят слайд 100', 'начало')
+    page.keyboard.press('ArrowRight')
+    seen(page, 'видят слайд 101', 'листание')
+    page.keyboard.press('ArrowLeft')
+    page.click('[data-act=screen]')                                                      # окно уже есть: второе не открывается, подсказка про F стоит
+    check(len(c.pages) == 2 and 'нажмите в нём F: слайд займёт весь экран' in told.inner_text(), f'связь окон {name}: страниц {len(c.pages)}, сообщение «{told.inner_text()}»')
+    screen.keyboard.press('ArrowRight')
+    both(page, screen, 101, 'листание из окна слушателей')
+    check(told.is_hidden(), f'связь окон {name}: сообщение осталось после листания из окна слушателей')
+    page.keyboard.press('ArrowLeft')
+    both(page, screen, 100, 'назад')
+
+    # щелчок, которым в окно только перешли, слайд не листает, следующий – листает
+    enter = "() => { const send = (t, x) => x.dispatchEvent(new PointerEvent(t, {bubbles: true})); dispatchEvent(new Event('focus')); send('pointerdown', document.body); send('click', document.body); }"
+    screen.evaluate(enter)
+    page.wait_for_timeout(250)
+    check(page.evaluate(SHOWN) == 100, f'связь окон {name}: первый щелчок в окне перелистнул слайд')
+    screen.wait_for_timeout(300)
+    screen.mouse.click(400, 300)
+    both(page, screen, 101, 'второй щелчок')
+    page.keyboard.press('ArrowLeft')
+    both(page, screen, 100, 'назад')
+
+    # окно слушателей перезагрузили, а ответ суфлёра задержался
+    steps = screen.evaluate('history.length')
+    check(screen.url.endswith('#show-100'), f'связь окон {name}: в адресе окна {screen.url[-12:]}')
+    check(steps <= 2, f'связь окон {name}: листание добавляет записи в историю окна, их {steps}')
+    page.evaluate('window.held = []')                                                    # просьбы окна до суфлёра не доходят, сам он пока молчит: ответа нет
+    screen.add_init_script("window.held = []")
+    screen.reload()
+    check(screen.evaluate(SHOWN) == 100, f'связь окон {name}: после перезагрузки окно слушателей показало слайд {screen.evaluate(SHOWN)}, а было 100')
+    release(page, screen)
+    both(page, screen, 100, 'окно слушателей перезагружено')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 101, 'листание после перезагрузки окна')
+    page.keyboard.press('ArrowLeft')
+    seen(page, 'видят слайд 100', 'после перезагрузки окна')
+
+    # окно молчит, потом отвечает, потом закрыто
+    hold(page)
+    seen(page, 'окно не отвечает', 'молчание')
+    check(page.locator('.a-tools .a-seen').evaluate("x => x.classList.contains('bad')"), f'связь окон {name}: молчание окна не выделено')
+    release(page)
+    seen(page, 'видят слайд 100', 'окно снова отвечает')
+    screen.close()
+    seen(page, 'окно закрыто', 'закрытие')
+    with c.expect_page() as win:
+        page.click('[data-act=screen]')
+    both(page, win.value, 100, 'окно открыто снова')
+    seen(page, 'видят слайд 100', 'окно открыто снова')
+    c.close()
+
+    # суфлёр закрыли и открыли заново: прежнее окно подключается само
+    c, page, screen = pair(7)
+    page.close()
+    screen.wait_for_timeout(600)
+    screen.keyboard.press('ArrowRight')
+    check(screen.evaluate(SHOWN) == 7 and not lost(screen), f'связь окон {name}: без суфлёра окно ушло со своего слайда или поспешило с надписью')
+    screen.wait_for_timeout(2500)
+    until(screen, "document.querySelector('.lost').checkVisibility()", f'связь окон {name}: надписи о потере связи нет')
+    check('Связь с суфлёром потеряна' in screen.locator('.lost').inner_text() and screen.evaluate(SHOWN) == 7, f'связь окон {name}: {screen.locator(".lost").inner_text()}')
+    page = c.new_page()
+    page.goto(where)
+    both(page, screen, 7, 'суфлёр открыт заново')
+    until(screen, "!document.querySelector('.lost').checkVisibility()", f'связь окон {name}: связь есть, а надпись осталась')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 8, 'листает суфлёр, открытый заново')
+    screen.keyboard.press('ArrowRight')
+    both(page, screen, 9, 'листает окно, которое подключилось заново')
+    seen(page, 'видят слайд 9', 'суфлёр открыт заново')
+    page.reload()
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 10, 'и после перезагрузки')
+    seen(page, 'видят слайд 10', 'и после перезагрузки')
+    page.click('[data-act=screen]')
+    check(len(c.pages) == 2 and 'уже открыто и показывает слайд 10' in page.locator('.a-told').inner_text(), f'связь окон {name}: вместо подсказки открылось второе окно, страниц {len(c.pages)}')
+    with c.expect_page() as win:
+        page.click('[data-act=screen]')
+    both(page, win.value, 10, 'второе окно по просьбе')
+    page.keyboard.press('ArrowRight')
+    both(page, win.value, 11, 'второе окно листается')
+    both(page, screen, 11, 'и первое тоже')
+    win.value.close()
+    screen.close()
+    seen(page, 'окно закрыто', 'окно, подключённое заново, закрыто')
+    c.close()
+
+    # два суфлёра сразу: окно слушает своего
+    c, page, screen = pair(5)
+    second = c.new_page()
+    second.goto(where)
+    second.wait_for_timeout(1200)
+    second.keyboard.press('End')
+    second.wait_for_timeout(700)
+    check(screen.evaluate(SHOWN) == 5 and page.evaluate(SHOWN) == 5 and second.locator('.a-tools .a-seen').is_hidden(), f'связь окон {name}: окно ушло к чужому суфлёру, слайд {screen.evaluate(SHOWN)}')
+    told_other(second, BUSY.format(5), 'два суфлёра')
+    check(strip(page) == '', f'связь окон {name}: хозяину окна сказано «{strip(page)}»')
+    second.click('[data-act=screen]')
+    check(len(c.pages) == 3 and 'нажмите «Забрать окно»' in second.locator('.a-told').inner_text(), f'связь окон {name}: второе окно открылось без вопроса, страниц {len(c.pages)}')
+    with c.expect_page() as win:
+        second.click('[data-act=screen]')
+    both(second, win.value, 148, 'своё окно второй вкладки')
+    both(page, screen, 5, 'а первое на месте')
+    c.close()
+
+    # причина: по решению подключение не меняет слайд в зале – раньше окно само уходило к одному из оставшихся суфлёров; теперь стоит на месте, пока его не заберут кнопкой
+    c, page, screen = pair(50)
+    others = [beside(c, at) for at in (20, 50)]                                          # вторая вкладка случайно стоит на том же слайде: и она без спроса окно не берёт
+    others[1].wait_for_timeout(5200)
+    screen.evaluate(log)
+    page.close()
+    for other in others:
+        told_other(other, FREE.format(50), 'хозяина закрыли')
+    screen.wait_for_timeout(4200)                                                        # дольше, чем окно ждёт прежнего хозяина
+    others[1].keyboard.press('ArrowRight')
+    others[1].wait_for_timeout(700)
+    check(screen.evaluate('jumps') == [] and lost(screen), f'связь окон {name}: хозяина закрыли, и окно ушло на {screen.evaluate("jumps")[:6]}')
+    others[0].click('[data-act=take]')
+    both(others[0], screen, 50, 'окно забрали кнопкой')
+    seen(others[0], 'видят слайд 50', 'окно забрали кнопкой')
+    told_other(others[1], BUSY.format(50), 'окно забрал другой')
+    check(screen.evaluate('jumps') == [] and strip(others[0]) == '' and 'не сменился: 50' in others[0].locator('.a-told').inner_text() and others[0].locator('[data-act=place]').inner_text() == '‹ Вернуться на слайд 20' and others[0].evaluate('document.activeElement.className') == 's-head',
+          f'связь окон {name}: забрали окно – слайд в зале прыгал на {screen.evaluate("jumps")}, сказано «{others[0].locator(".a-told").inner_text()}»')
+    screen.keyboard.press('ArrowRight')
+    both(others[0], screen, 51, 'листает окно, которое забрали')
+    screen.reload()                                                                      # окно помнит нового хозяина
+    both(others[0], screen, 51, 'окно, которое забрали, перезагружено')
+    others[1].keyboard.press('ArrowRight')
+    others[0].keyboard.press('ArrowRight')
+    both(others[0], screen, 52, 'листает новый хозяин')
+    c.close()
+
+    # окно забрали у живого хозяина: он это видит, листает без зала и может вернуть окно; зал всё время на своём слайде
+    c, page, screen = pair(50)
+    other = beside(c, 5)
+    screen.evaluate(log)
+    other.click('[data-act=take]')
+    both(other, screen, 50, 'окно забрали у живого суфлёра')
+    told_other(page, BUSY.format(50), 'окно забрали у живого суфлёра')
+    check(page.locator('.a-tools .a-seen').is_hidden(), f'связь окон {name}: окно забрали, а прежний хозяин считает его своим')
+    page.keyboard.press('ArrowRight')
+    page.wait_for_timeout(700)
+    check(screen.evaluate('jumps') == [] and page.evaluate(SHOWN) == 51, f'связь окон {name}: прежний хозяин листает чужое окно: {screen.evaluate("jumps")}')
+    page.click('[data-act=take]')
+    both(page, screen, 50, 'окно вернули')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 51, 'окно вернули, вперёд')
+    told_other(other, BUSY.format(51), 'окно вернули')
+    page.click('[data-act=screen]')
+    check(len(c.pages) == 3 and 'нажмите в нём F' in page.locator('.a-told').inner_text(), f'связь окон {name}: вернул своё окно, а кнопка открыла ещё одно, страниц {len(c.pages)}')
+    other.click('[data-act=take]')
+    both(other, screen, 51, 'окно забрали ещё раз')
+    screen.reload()                                                                      # открыл окно прежний хозяин, а ведёт новый
+    both(other, screen, 51, 'окно перезагружено у нового хозяина')
+    page.keyboard.press('Home')
+    other.keyboard.press('ArrowRight')
+    both(other, screen, 52, 'окно перезагружено у нового хозяина, вперёд')
+    c.close()
+
+    # суфлёр, открытый заново, перезагружен рядом с другой вкладкой: окно возвращается к нему, зал не прыгает, а место и ход занятия у каждой вкладки свои
+    c, page, screen = pair(50)
+    page.close()
+    screen.wait_for_timeout(3200)
+    page = c.new_page()
+    page.goto(where)
+    seen(page, 'видят слайд 50', 'открыт заново')
+    other = beside(c, 5)
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 51, 'открыт заново, вперёд')
+    page.click('[data-act=start]')
+    other.keyboard.press('ArrowRight')
+    screen.evaluate(log)
+    page.reload()
+    seen(page, 'видят слайд 51', 'перезагружен рядом с другой вкладкой')
+    check(page.locator('[data-act=reset]').is_visible(), f'связь окон {name}: соседняя вкладка стёрла ход занятия')
+    other.wait_for_timeout(4200)
+    check(screen.evaluate('jumps') == [] and page.evaluate(SHOWN) == 51 and other.evaluate(SHOWN) == 6, f'связь окон {name}: перезагрузка рядом с другой вкладкой, зал прыгал на {screen.evaluate("jumps")}, суфлёры на {page.evaluate(SHOWN)} и {other.evaluate(SHOWN)}')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 52, 'перезагружен рядом с другой вкладкой, вперёд')
+    # вкладку скопировали вместе с её памятью: окно остаётся у первой
+    copy = c.new_page()
+    copy.add_init_script(f"if (!sessionStorage.length) Object.entries({json.dumps(page.evaluate('({...sessionStorage})'))}).forEach(([k, v]) => sessionStorage.setItem(k, v))")
+    copy.goto(where)
+    told_other(copy, BUSY.format(52), 'копия вкладки')
+    copy.keyboard.press('ArrowRight')
+    copy.wait_for_timeout(700)
+    both(page, screen, 52, 'копия вкладки листает только себя')
+    page.keyboard.press('ArrowLeft')
+    both(page, screen, 51, 'рядом с копией вкладки')
+    c.close()
+
+    # суфлёр открыли заново, а в общей памяти чужое место: окно не берёт, но говорит о нём; потом то же место – и окно ждёт прежнего хозяина, прежде чем уйти к новому
+    c, page, screen = pair(50)
+    page.evaluate(f"localStorage.setItem('{ALL_KEY}', JSON.stringify({{i: 4}}))")
+    page.close()
+    screen.evaluate(log)
+    page = c.new_page()
+    page.goto(where)
+    told_other(page, FREE.format(50), 'открыт заново на другом слайде')
+    page.wait_for_timeout(700)
+    check(page.evaluate(SHOWN) == 5 and screen.evaluate('jumps') == [], f'связь окон {name}: открыт заново на слайде {page.evaluate(SHOWN)}, а зал прыгал на {screen.evaluate("jumps")}')
+    page.click('[data-act=take]')
+    both(page, screen, 50, 'открыт заново на другом слайде, окно забрали')
+    other = c.new_page()
+    other.goto(where)
+    told_other(other, BUSY.format(50), 'рядом на том же слайде')
+    page.close()
+    other.wait_for_timeout(1200)
+    check(other.locator('.a-tools .a-seen').is_hidden() and strip(other) != FREE.format(50), f'связь окон {name}: окно не стало ждать прежнего хозяина: {strip(other)}')
+    c.close()
+
+    # просьбы и слова чужого суфлёра через общий канал окно не слушает
+    c, page, screen = pair(50)
+    screen.evaluate(log)
+    page.evaluate("""() => { const c = new BroadcastChannel('fstec-sdlc-all'), say = {kind: 'fstec-sdlc-all', from: 'talk', host: 'чужой'}; let id = '';
+        c.onmessage = e => { if (e.data.notice && !id) { id = e.data.id; for (const x of [{to: 7}, {take: 'free'}, {bye: true}, {take: 'any', host: 5}]) c.postMessage({...say, id, ...x}); } }; c.postMessage({...say, hello: true}); }""")
+    page.wait_for_timeout(700)
+    check(screen.evaluate('jumps') == [], f'связь окон {name}: окно послушалось чужого суфлёра: {screen.evaluate("jumps")}')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 51, 'после чужих сообщений')
+    c.close()
+
+    # память не помогла: место подсказывает окно слушателей, и само оно никуда не прыгает
+    for what, script, spoil in (('память закрыта', NO_STORAGE, ''), ('память испорчена', '', f"[localStorage, sessionStorage].forEach(x => x.setItem('{ALL_KEY}', '{{'))"), ('память пуста', '', f"[localStorage, sessionStorage].forEach(x => x.removeItem('{ALL_KEY}'))"), ('номер слайда негодный', '', f"[localStorage, sessionStorage].forEach(x => x.setItem('{ALL_KEY}', '{{\"i\":999}}'))")):
+        c, page, screen = pair(100, *([script] if script else []))
+        screen.evaluate(log)
+        if spoil:
+            page.evaluate(spoil)
+        page.reload()
+        both(page, screen, 100, what)
+        page.keyboard.press('ArrowRight')
+        both(page, screen, 101, f'{what}, вперёд')
+        check([x for x in screen.evaluate('jumps') if x not in (100, 101)] == [], f'связь окон {name}, {what}: окно слушателей прыгало на {screen.evaluate("jumps")}')
+        c.close()
+    c, page, screen = pair(50)                                                           # запись перестала проходить: старый номер в памяти хуже пустой
+    page.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('нет места'); }; }")
+    page.click('[data-view=plan]')
+    page.locator('#v-plan .row').nth(119).click()
+    both(page, screen, 120, 'запись в память не проходит')                               # причина: перезагрузка сразу после щелчка обгоняла сообщение окну, и проверка через раз падала и на прежнем сценарии
+    page.reload()
+    both(page, screen, 120, 'запись в память не проходила')
+    c.close()
+    c, page, screen = pair(100, NO_STORAGE)                                              # успели нажать «Вперёд», пока окно не отозвалось
+    page.add_init_script('window.held = []')
+    page.reload()
+    page.keyboard.press('ArrowRight')
+    release(page)
+    both(page, screen, 101, 'нажали раньше, чем отозвалось окно')
+    c.close()
+    c = context(browser)                                                                 # первый запуск: сразу листают и открывают окно
+    page = c.new_page()
+    page.goto(where)
+    for _ in range(5):
+        page.keyboard.press('ArrowRight')
+    with c.expect_page() as win:
+        page.click('[data-act=screen]')
+    win.value.wait_for_timeout(700)
+    both(page, win.value, 6, 'первый запуск, окно открыли сразу')
+    c.close()
+    c = context(browser)                                                                 # окна нет: через полторы секунды суфлёр ведёт сам
+    page = c.new_page()
+    page.goto(where)
+    page.wait_for_timeout(1700)
+    check(page.evaluate(f"JSON.parse(localStorage.getItem('{ALL_KEY}')).i") == 0, f'связь окон {name}: без окна слушателей место не запоминается')
+    c.close()
+
+    # годная память главнее окна; общего канала в браузере нет – прямая связь работает
+    c, page, screen = pair(30, 'delete window.BroadcastChannel')
+    page.evaluate(f"[localStorage, sessionStorage].forEach(x => x.setItem('{ALL_KEY}', JSON.stringify({{i: 59}})))")
+    page.reload()
+    both(page, screen, 60, 'годная память главная, общего канала нет')
+    page.reload()
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 61, 'листание без общего канала')
+    page.close()
+    screen.wait_for_timeout(3600)
+    until(screen, "document.querySelector('.lost').checkVisibility()", f'связь окон {name}: без общего канала окно не сказало о потере связи')
+    check(screen.evaluate(SHOWN) == 61, f'связь окон {name}: без суфлёра окно ушло на слайд {screen.evaluate(SHOWN)}')
     c.close()
     return foreign(asked)
 
@@ -1105,6 +1901,7 @@ def main(argv):
             print(f'ОШИБКА: проверка видимого слайда не узнала плохой показ: {got}')
             return 3
         layout(browser, base, pages, shots)
+        placeholders(browser, base)
         timetable(browser, base)
         themes(browser, base)
         memory(browser, base)
@@ -1123,8 +1920,16 @@ def main(argv):
         common_time(browser, base)
         common_memory(browser, base)
         common_keys(browser, base)
+        common_asks(browser, base)
+        common_field(browser, base)
+        common_place(browser, base)
+        common_course(browser, base)
+        common_phone(browser, base + 'prompter-all.html', 'на сайте')
         common_windows(browser, base + 'prompter-all.html', 'на сайте')
-        asked = common_windows(browser, (ROOT / 'files/prompter-all.html').as_uri(), 'без сети')
+        common_link(browser, base + 'prompter-all.html', 'на сайте')
+        disk = (ROOT / 'files/prompter-all.html').as_uri()
+        common_phone(browser, disk, 'без сети')
+        asked = common_windows(browser, disk, 'без сети') + common_link(browser, disk, 'без сети')
         check(not asked, f'общий суфлёр без сети обращается наружу: {asked[:3]}')
         show(browser, ROOT.as_uri() + '/', lessons[:1])  # страницы, открытые с диска
         browser.close()

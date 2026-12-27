@@ -2,7 +2,7 @@
 
   python build.py            собрать и записать; если не хватает файла для скачивания, ничего не записывать
   python build.py --check    собрать и сравнить с диском; расхождение – код 1 и имя файла
-  python build.py --draft    то же, но записать страницы и без файлов для скачивания; нарушения не прощаются
+  python build.py --draft    то же, но записать страницы и без файлов для скачивания и с пробными строками; остальные нарушения не прощаются
 
 Коды выхода: 0 – готово; 1 – найдено нарушение или расхождение, ничего не записано; 2 – неверный вызов;
 3 – страницы не собраны или не записаны: ошибка в исходнике, отказ диска, без --draft не хватает файла для скачивания;
@@ -10,7 +10,6 @@
 """
 import base64
 import hashlib
-import json
 import os
 import re
 import sys
@@ -47,6 +46,19 @@ def repeated(items):
     return sorted(str(k) for k, n in Counter(items).items() if n > 1)
 
 
+def handouts(draft):
+    """Файлы для скачивания из записи о сборке. None – записи ещё нет или она неполная: страницы собираются раньше самих файлов, поэтому черновику хватает вида пути."""
+    path = ROOT / prompter_all.RECORD
+    record = core.read_json(path) if path.exists() else {}
+    if not isinstance(record, dict) or not all(isinstance(x, dict) and isinstance(x.get('файлы'), dict) for x in record.values()):
+        raise BuildError(f'{prompter_all.RECORD} повреждён. Удалите его и запустите python _build/make_all.py --force')
+    if 'страницы' in record:                                     # последний шаг общей сборки: перечислены все файлы
+        return {f for x in record.values() for f in x['файлы'] if f.startswith('files/')}
+    if not draft:
+        raise BuildError(f'{prompter_all.RECORD}: нет полного перечня готовых файлов. Запустите python _build/make_all.py')
+    return None
+
+
 class Ctx:
     def __init__(self, draft=False):
         self.draft, self.missing = draft, []
@@ -56,7 +68,7 @@ class Ctx:
         self.matrix = load('matrix.json')
         self.selfcheck = load('selfcheck.json')
         self.docs51 = load('docs51.json')
-        self.lessons = [load(f'lesson-{n}.json', 'lessons') for n in range(1, 5)]
+        self.lessons = [core.load_lesson(n) for n in range(1, 5)]
         self.names = {p['n']: p['name'] for p in self.processes}
         for n in (f'5.{i}' for i in range(1, 26)):
             self.names.setdefault(n, route_svg.SHORT[n])
@@ -70,6 +82,7 @@ class Ctx:
         self.images = {}
         self.count = 0
         self.drawn = set()
+        self.handouts = handouts(draft)
         self.verify()
         self.qa, self.norms = prompter_all.load_extra(self.lessons, self.sources)          # после занятий: при ошибке в занятии причина в нём, а не в вопросах
 
@@ -94,16 +107,17 @@ class Ctx:
             if not m or m.group(1) not in known:
                 raise BuildError(f'matrix.json: номер требования {r}, а нужен вид 5.N.2.M с номером процесса из processes.json')
         for x in self.selfcheck:
-            if x['dir'] not in range(1, len(tables.DIRS) + 1):
+            if type(x['id']) is not int:
+                raise BuildError(f'selfcheck.json: номер вопроса {x["id"]!r} – не целое число')
+            if type(x['dir']) is not int or x['dir'] not in range(1, len(tables.DIRS) + 1):
                 raise BuildError(f'selfcheck.json: у вопроса {x["id"]} направление {x["dir"]}, а нужно от 1 до {len(tables.DIRS)}')
         own = [(f'lesson-{n}.json: id слайдов', [s['id'] for s in x['slides']]) for n, x in enumerate(self.lessons, 1)]
         for what, items in (('matrix.json: номера требований', reqs), ('selfcheck.json: номера вопросов', [x['id'] for x in self.selfcheck]), *own):
             if repeated(items):
                 raise BuildError(f'{what} повторяются: {", ".join(repeated(items))}')
         for n, x in enumerate(self.lessons, 1):
-            if x['n'] != n:
-                raise BuildError(f'lesson-{n}.json: внутри номер занятия {x["n"]}, а в имени файла {n}')
-            lost = [a for k in x.get('kit', []) for a in k.get('answers', []) if a not in own[n - 1][1]]
+            prompter_all.check_kit(x, self.handouts)
+            lost = [a for k in x['kit'] for a in k['answers'] if a not in own[n - 1][1]]
             if lost:
                 raise BuildError(f'lesson-{n}.json: ответы к заданиям ссылаются на слайды, которых нет: {", ".join(lost)}')
 
@@ -159,7 +173,7 @@ def hero(ctx, meta):
         ring = sorted((p for p, q in g['stations'].items() if q['side'] in ('hub', 'right', 'left')), key=lambda p: g['stations'][p]['s'])
         geo[k] = dict(g, order=ring)
     still = next(i for i, x in enumerate(steps) if x['id'] == 'accept')
-    data = json.dumps(dict(base='processes.html', names=ctx.shorts, steps=steps, geo=geo, still=still), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    data = core.pack(dict(base='processes.html', names=ctx.shorts, steps=steps, geo=geo, still=still), 'route.json')
     s = steps[still]
     links = ' '.join(f'<a href="processes.html#{tables.anchor(p)}">{p}</a>' for p in s['p'])
     done = {p for x in steps[:still + 1] for p in x['p']}
@@ -245,8 +259,8 @@ def lesson_page(lesson, ctx, stamp):
     for k in lesson.get('kit', []):
         names = ', '.join(k.get('tasks', []))
         ans = ''.join(f'<li><a href="#slide-{ids[a][0]}">Слайд {ids[a][0]}. {e(ids[a][1]["title"])}</a></li>' for a in k.get('answers', []))
-        page = f', с. {k["pages"]}' if k.get('pages') else ''
-        tasks += f'<article class="card"><h3>{e(names) if names else "Материал к занятию"}</h3><p>{e(k["input"])}</p><p><a href="{k["file"]}">{file_title(k["file"])}</a>{page}</p>{f"<details><summary>Где разобран ответ</summary><ul>{ans}</ul></details>" if ans else ""}</article>'
+        page = f', с. {e(k["pages"])}' if k['pages'] else ''
+        tasks += f'<article class="card"><h3>{e(names) if names else "Материал к занятию"}</h3><p>{e(k["input"])}</p><p><a href="{escape(k["file"], quote=True)}">{e(file_title(k["file"]))}</a>{page}</p>{f"<details><summary>Где разобран ответ</summary><ul>{ans}</ul></details>" if ans else ""}</article>'
     refs = lambda r: f' <span class="refs">({S.many(r, "занятие " + str(n))})</span>' if r else ''
     qs = ''.join(f'<details class="qa"><summary>{e(x["q"])}</summary><p>{e(x["a"])}{refs(x.get("ref"))}</p></details>' for x in lesson.get('questions', []))
     act = lesson['action']
@@ -305,7 +319,7 @@ def prompter(lesson, ctx, stamp, offline=False):
     n = lesson['n']
     blocks = {b['id']: b['t'] for b in lesson['plan']}
     talk = dict(n=n, title=lesson['title'], slides=[dict(title=nbsp(s['title']), min=s['min'], block=blocks[s['b']], say=[nbsp(t) for t in said(s)], qa=[dict(q=nbsp(x['q']), a=nbsp(x['a'])) for x in s.get('qa', [])], warn=nbsp(s.get('warn') or '')) for s in lesson['slides']])
-    data = json.dumps(talk, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    data = core.pack(talk, f'lesson-{n}.json')
     items, last = '', None
     for i, s in enumerate(lesson['slides']):
         if s['b'] != last:
@@ -374,7 +388,7 @@ def assemble(ctx):
         html, toc = page.build(str(doc))
         extra = ''
         if slug == 'index':
-            table = json.dumps(OLD, separators=(',', ':'))
+            table = core.pack(OLD, 'build.py, OLD')
             extra = f'<script>(function(){{var o={table},h=location.hash.slice(1);if(Object.prototype.hasOwnProperty.call(o,h))location.replace(o[h])}})();</script>\n'
         out[f'{slug}.html'] = shell(meta, slug, html, toc if slug != 'index' else None, hero=hero(ctx, meta) if slug == 'index' else None, scripts=SCRIPTS.get(slug, []), noindex=slug in HIDDEN, stamp=stamp, extra=extra)
     for x in ctx.lessons:
@@ -496,6 +510,9 @@ def write(path, data):
 def deliver(ctx, check):
     out = assemble(ctx)
     problems = check_links(ctx, out)
+    trial = prompter_all.trial(ctx)
+    if trial and not ctx.draft:
+        problems.append(f'в qa.json и norms.json пробных строк {len(trial)}: {", ".join(trial[:8])}. Замените их настоящими; посмотреть страницы с ними можно с --draft')
     for p in problems:
         print('НАРУШЕНИЕ:', p)
     if check:
@@ -516,8 +533,8 @@ def deliver(ctx, check):
             write(ROOT / name, data)
     for m in ctx.missing:
         print('НЕ ХВАТАЕТ:', m)
-    if prompter_all.trial(ctx):
-        print(f'ВНИМАНИЕ: в qa.json и norms.json пробных строк {prompter_all.trial(ctx)}, выкладывать рано')
+    if trial and ctx.draft:
+        print(f'ВНИМАНИЕ: в qa.json и norms.json пробных строк {len(trial)}, выкладывать рано')
     print(f'страниц {sum(1 for x in out if x.endswith(".html"))}, схем {len(ctx.drawn)}, файлов {len(out)}, {size_text(sum(map(len, out.values())))}; нарушений {len(problems)}, не хватает {len(ctx.missing)}')
     return 1 if problems else 0 if not ctx.missing else 4 if ctx.draft else 3
 

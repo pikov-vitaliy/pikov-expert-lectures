@@ -1,5 +1,6 @@
 """Общее для сборщика: данные, ссылки на нормы, разметка авторов, шапка и подвал страницы."""
 import json
+import math
 import re
 from html import escape
 from pathlib import Path
@@ -34,16 +35,78 @@ def read_text(path):
         raise BuildError(f'{path}: не читается – {e.strerror}. Проверьте доступ и закройте файл в других программах') from None
 
 
+def endless(v, at=()):
+    """Где в прочитанном JSON лежит NaN или бесконечность: путь из ключей и id записей. None – таких чисел нет."""
+    if isinstance(v, float) and not math.isfinite(v):
+        return ', '.join(map(str, at)) or 'весь файл'
+    if isinstance(v, dict):
+        at = (*at, v['id']) if isinstance(v.get('id'), str) else at
+        inside = v.items()
+    else:
+        inside = enumerate(v, 1) if isinstance(v, list) else ()
+    return next((found for k, x in inside if (found := endless(x, at if isinstance(x, dict) and 'id' in x else (*at, k)))), None)
+
+
 def read_json(path, text=None):
-    """Любой JSON проекта. text – если JSON лежит внутри другого файла и уже прочитан."""
+    """Любой JSON проекта. text – если JSON лежит внутри другого файла и уже прочитан.
+
+    json.loads сам принимает NaN и Infinity, которых нет в JSON и которых не прочтёт браузер, а из двух одинаковых ключей молча берёт последний."""
+    def record(pairs):
+        out = dict(pairs)
+        if len(out) < len(pairs):
+            keys = [k for k, _ in pairs]
+            raise BuildError(f'{path}: в одной записи повторяется ключ {", ".join(sorted({k for k in keys if keys.count(k) > 1}))}; запись начинается с {json.dumps(dict(pairs[:2]), ensure_ascii=False)[:120]}. Оставьте один')
+        return out
+    text = read_text(path) if text is None else text
     try:
-        return json.loads(read_text(path) if text is None else text)
+        value = json.loads(text, object_pairs_hook=record)
     except json.JSONDecodeError as e:
         raise BuildError(f'{path}, строка {e.lineno}, столбец {e.colno}: ошибка в JSON – {e.msg}') from None
+    except ValueError as e:                                       # целое длиннее, чем Python согласен читать
+        raise BuildError(f'{path}: ошибка в JSON – {e}') from None
+    lost = endless(value)
+    if lost:
+        raise BuildError(f'{path}: {lost}: NaN и бесконечность – не числа для JSON. Впишите обычное число')
+    return value
+
+
+def pack(value, where):
+    """JSON внутрь страницы: без NaN и Infinity, на которых в браузере остановится весь сценарий, и без закрывающих тегов."""
+    try:
+        return json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False).replace('</', '<\\/')
+    except ValueError as e:
+        raise BuildError(f'{where}: данные для страницы не записать в JSON – {e}') from None
 
 
 def load(name, folder='data'):
     return read_json(SRC / folder / name)
+
+
+def text(v):
+    return isinstance(v, str) and bool(v.strip())
+
+
+def lasts(v):
+    """Длительность: обычное число больше нуля и меньше суток. True – не число, хотя Python и считает его единицей."""
+    return type(v) in (int, float) and 0 < v < 1440
+
+
+def load_lesson(n):
+    """Занятие, в котором целы номер, обозначения слайдов и все длительности: по ним суфлёр ведёт время."""
+    name = f'lesson-{n}.json'
+    x = load(name, 'lessons')
+    if not isinstance(x, dict) or not all(isinstance(x.get(k), list) and x[k] and all(isinstance(y, dict) for y in x[k]) for k in ('slides', 'plan', 'kit')):
+        raise BuildError(f'{name}: нужна запись, в которой slides, plan и kit – непустые списки записей')
+    if type(x.get('n')) is not int or x['n'] != n:
+        raise BuildError(f'{name}: внутри номер занятия {x.get("n")!r}, а в имени файла {n}')
+    for i, s in enumerate(x['slides'], 1):
+        if not isinstance(s.get('id'), str) or not re.fullmatch('[a-z0-9-]+', s['id']):
+            raise BuildError(f'{name}: у слайда {i} обозначение id {s.get("id")!r}, а нужны латинские буквы и цифры')
+    bad = [] if lasts(x.get('min')) else [f'занятие: min {x.get("min")!r}']
+    bad += [f'{what} {y.get("id")}: {k} {y.get(k)!r}' for what, key, k in (('часть плана', 'plan', 'min'), ('слайд', 'slides', 'min'), ('слайд', 'slides', 'time')) for y in x[key] if not lasts(y.get(k)) and (k == 'min' or k in y)]
+    if bad:
+        raise BuildError(f'{name}: длительность – число минут больше нуля, а здесь {"; ".join(bad[:8])}')
+    return x
 
 
 def nbsp(text):
@@ -63,6 +126,9 @@ def nbsp(text):
 class Sources:
     def __init__(self, items):
         self.items = {x['id']: x for x in items}
+        if len(self.items) < len(items):
+            ids = [x['id'] for x in items]
+            raise BuildError(f'sources.json: источники повторяются: {", ".join(sorted({k for k in ids if ids.count(k) > 1}))}')
 
     def get(self, key, where):
         if key not in self.items:
@@ -279,7 +345,7 @@ def head(meta, slug, noindex=False, extra='', stamp=''):
 <link rel="icon" href="{ICON}">
 <link rel="preload" href="assets/fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css{stamp}">
-{extra}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
+{extra}<script type="application/ld+json">{pack(ld, slug)}</script>
 {COUNTER}
 </head>'''
 

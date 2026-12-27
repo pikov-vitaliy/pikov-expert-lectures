@@ -144,19 +144,31 @@ def sums(root, patterns):
     return out
 
 
+def once(pairs):
+    """Запись JSON без повторов ключа: после слияния веток их бывает по два, и json.loads молча берёт последний."""
+    out = dict(pairs)
+    if len(out) < len(pairs):
+        raise ValueError('повторяется ключ ' + ', '.join(sorted({k for k, _ in pairs if [x for x, _ in pairs].count(k) > 1})))
+    return out
+
+
+def no_number(t):
+    raise ValueError(f'{t} – не число для JSON')
+
+
 def read_record(root):
     path = root / RECORD
     if not path.exists():
         return {}
     try:
-        record = json.loads(path.read_text(encoding='utf-8'))
+        record = json.loads(path.read_text(encoding='utf-8'), parse_constant=no_number, object_pairs_hook=once)
         return {step: ({**r['из']}, {**r['файлы']}) for step, r in record.items()}
     except (ValueError, KeyError, TypeError, AttributeError) as x:
         raise SystemExit(f'ОШИБКА: {RECORD} повреждён ({type(x).__name__}: {x}). Удалите его и запустите python _build/make_all.py --force') from None
 
 
 def write_record(root, record):
-    text = json.dumps({step: {'из': a, 'файлы': b} for step, (a, b) in record.items()}, ensure_ascii=False, indent=1) + '\n'
+    text = json.dumps({step: {'из': a, 'файлы': b} for step, (a, b) in record.items()}, ensure_ascii=False, indent=1, allow_nan=False) + '\n'
     save(root / RECORD, text.encode('utf-8'))
 
 

@@ -1,155 +1,1007 @@
 /* Общий суфлёр: все занятия в одном файле. Тот же файл открывается во втором окне с #show и показывает слушателям только слайды.
-   Время считается по расписанию занятий, московское, без календарной даты; проверка – ?now=10:15. Ключи памяти и сообщений свои: суфлёры к отдельным занятиям этот файл не слышат. */
+   Время считается по расписанию занятий, московское, без календарной даты; проверка – ?now=10:15.
+   Ключи памяти и сообщений свои: суфлёры к отдельным занятиям этот файл не слышат. */
 (() => {
   'use strict';
-  const D = JSON.parse(document.getElementById('talk').textContent), root = document.documentElement, body = document.body, KEY = 'fstec-sdlc-prompter-all', KIND = 'fstec-sdlc-all';
-  const $ = (s, box = document) => box.querySelector(s), $$ = (s, box = document) => [...box.querySelectorAll(s)], slides = $$('.thumb .slide'), total = D.slides.length, VIEWS = ['slides', 'questions', 'norms', 'plan', 'materials'];
+  const D = JSON.parse(document.getElementById('talk').textContent);
+  const root = document.documentElement, body = document.body;
+  const $ = (selector, box = document) => box.querySelector(selector);
+  const $$ = (selector, box = document) => [...box.querySelectorAll(selector)];
+  const slides = $$('.thumb .slide'), total = D.slides.length;
+  const KEY = 'fstec-sdlc-prompter-all', KIND = 'fstec-sdlc-all';
+  const BEAT = 500;                                          // так часто окна напоминают о себе друг другу, мс
 
-  /* окно слушателей: два раза в секунду напоминает о себе, так суфлёр находит его после перезагрузки */
-  if (location.hash.startsWith('#show')) {
-    body.classList.add('show'); const mat = $('.screen .mat'); slides.forEach(s => mat.append(s)); document.title = 'Слайды занятий';
-    const fit = () => { mat.style.transform = 'translate(-50%,-50%) scale(' + Math.min(innerWidth / 1280, innerHeight / 720) + ')'; }, put = n => slides.forEach((s, k) => s.classList.toggle('on', k === n)), first = +location.hash.slice(6);
-    addEventListener('resize', fit); fit(); put(slides[first] ? first : 0);
-    addEventListener('message', e => { const d = e.data; if (e.source === window.opener && d && d.kind === KIND && Number.isInteger(d.to) && slides[d.to]) { put(d.to); window.siteTheme.follow(d.theme); } });
-    const ask = step => { if (window.opener) window.opener.postMessage({ kind: KIND, step }, '*'); };
-    addEventListener('keydown', e => { const d = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (d) { ask(d); e.preventDefault(); } else if ('fFаА'.includes(e.key)) { if (document.fullscreenElement) document.exitFullscreen(); else if (root.requestFullscreen) root.requestFullscreen().catch(() => { /* причина: полный экран запрещён, слайд и так занимает всё окно */ }); } });
-    document.addEventListener('click', () => ask(1)); ask(0); setInterval(ask, 500, 0); return;
+  /* Общий канал нужен, когда вкладку суфлёра закрыли и открыли заново: прежнее окно слушателей ей уже не «своё». */
+  function openChannel() {
+    try {
+      return new BroadcastChannel(KIND);
+    } catch (e) {
+      return null;                                           // причина: браузер не даёт общий канал; окно, открытое этой вкладкой, работает и без него
+    }
   }
+  const channel = openChannel(), newId = () => Math.random().toString(36).slice(2);
 
-  /* ---------- время ---------- */
-  const MIN = 60000, DAY = 1440 * MIN, MSK = 180 * MIN, dayOf = t => Math.floor((t + MSK) / DAY) * DAY - MSK;
-  const asked = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(new URLSearchParams(location.search).get('now') || ''), skew = asked ? dayOf(Date.now()) + (+asked[1] * 60 + +asked[2]) * MIN - Date.now() : 0;
-  const now = () => Date.now() + skew, hm = t => { const m = Math.floor((t + MSK) / MIN) % 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
-  const ms = m => { const s = Math.round(Math.abs(m) * 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const long = m => { m = Math.max(1, Math.ceil(m)); return m < 60 ? m + ' мин' : Math.floor(m / 60) + ' ч' + (m % 60 ? ' ' + m % 60 + ' мин' : ''); };
-  const about = m => m < 1 ? 'минуту' : long(Math.floor(m));
-  D.lessons.forEach(L => { L.first = D.slides.findIndex(s => s.n === L.n); L.count = D.slides.filter(s => s.n === L.n).length; });
-  const lessonOf = i => D.lessons.find(L => L.n === D.slides[i].n), starts = [];
-  D.lessons.forEach(L => { let a = 0; for (let k = L.first; k < L.first + L.count; k++) { starts.push(a); a += D.slides[k].min; } L.min = a; });
-
-  /* ---------- память ---------- */
-  const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, near = v => Number.isFinite(v) && Math.abs(v - now()) < DAY;
-  /* свой ход занятия: со слайда from, с минуты t, время слайдов умножено на k, конец в end; через три часа после конца забывается */
-  const goodShift = (L, o) => !!o && whole(o.from, L.first, L.first + L.count - 1) && near(o.t) && near(o.end) && Number.isFinite(o.k) && o.k > 0 && o.end > o.t && o.t <= now() + MIN && o.end > now() - 180 * MIN;
-  const keep = (() => {
-    let k = null; try { k = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* причина: память закрыта или запись испорчена – начинаем сначала */ }
-    k = k && typeof k === 'object' ? k : {}; const old = k.shift && typeof k.shift === 'object' ? k.shift : {}, shift = {}; D.lessons.forEach(L => { if (goodShift(L, old[L.n])) shift[L.n] = old[L.n]; });
-    return { i: whole(k.i, 0, total - 1) ? k.i : 0, view: VIEWS.includes(k.view) ? k.view : 'slides', fs: whole(k.fs, 17, 60) ? k.fs : 0, only: k.only === true, shift };
-  })();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) { /* причина: место не запомнится, показ работает */ } };
-
-  /* ---------- ход занятий ---------- */
-  function plan(L) { const o = keep.shift[L.n]; if (goodShift(L, o)) return { from: o.from, t: o.t, k: o.k, begin: o.t, end: o.end, own: true }; const d = dayOf(now()); return { from: L.first, t: d + L.start * MIN, k: 1, begin: d + L.start * MIN, end: d + L.end * MIN, own: false }; }
-  /* начало слайда; null – слайд остался до места, с которого пересчитали */
-  function begins(i) { const p = plan(lessonOf(i)); return i < p.from ? null : p.t + (starts[i] - starts[p.from]) * p.k * MIN; }
-  const ends = i => begins(i) + D.slides[i].min * plan(lessonOf(i)).k * MIN;
-  const running = () => { const t = now(), on = D.lessons.filter(L => { const p = plan(L); return t >= p.begin && t < p.end; }); return on.find(L => plan(L).own) || on[0] || null; };
-  function due() { const L = running(), t = now(); if (!L) return -1; for (let k = L.first; k < L.first + L.count; k++) if (begins(k) !== null && t >= begins(k) && t < ends(k)) return k; return -1; }
-  function dayLine(L) {
-    const t = now(); if (L) return 'идёт занятие ' + L.n + ', ещё ' + long((plan(L).end - t) / MIN);
-    const next = D.lessons.find(x => plan(x).begin > t); if (!next) return 'занятия дня закончились';
-    const m = (t - dayOf(t)) / MIN, gap = D.pauses.find(p => m >= p.start && m < p.end), wait = 'занятие ' + next.n + ' через ' + long((plan(next).begin - t) / MIN); return gap && gap.after === next.n - 1 ? gap.name + ', ' + wait : wait;
+  /* Память вкладки (sessionStorage) переживает перезагрузку и не смешивается с соседней вкладкой, общая (localStorage) – закрытие вкладки. */
+  function remembered(place, key) {
+    try {
+      return JSON.parse(window[place].getItem(key));
+    } catch (e) {
+      return null;                                           // причина: память закрыта или запись испорчена – место подскажет окно слушателей, иначе начинаем сначала
+    }
   }
-  function state(i) {
-    const L = lessonOf(i), p = plan(L), t = now(), a = begins(i); if (t < p.begin) return ['занятие ' + L.n + ' начнётся в ' + hm(p.begin), '']; if (t >= p.end) return ['занятие ' + L.n + ' закончилось в ' + hm(p.end), ''];
-    if (a === null) return ['этот слайд уже пройден', '']; if (t > ends(i) + MIN / 2) return ['отстаём на ' + about((t - ends(i)) / MIN), 'late']; if (t < a - MIN / 2) return ['опережаем на ' + about((a - t) / MIN), 'early']; return ['по плану, слайд до ' + hm(ends(i)), ''];
+  function remember(place, key, value) {
+    try {
+      window[place].setItem(key, JSON.stringify(value));
+    } catch (e) {
+      try {
+        window[place].removeItem(key);                       // прежняя запись уже неверна: лучше пустая память, чем старый слайд
+      } catch (e2) { /* причина: память закрыта совсем; место не запомнится, показ работает */ }
+    }
   }
 
-  /* ---------- показ ---------- */
-  const views = Object.fromEntries(VIEWS.map(v => [v, $('#v-' + v)])), btn = a => $('[data-act=' + a + ']'), rows = $$('.row'), told = $('.a-told'), items = $$('#v-questions .x-q[data-s]'), cards = $$('#v-norms .x-norm');
-  let i = 0, view = 'slides', screen = null, from = null, shown = ''; const places = {};
-  const send = () => { if (screen && !screen.closed) screen.postMessage({ kind: KIND, to: i, theme: root.dataset.theme }, '*'); };
-  const say = t => { told.textContent = t; told.hidden = !t; };
-  const el = (tag, text, cls) => { const x = document.createElement(tag); x.textContent = text; if (cls) x.className = cls; return x; };
-  function times() {
-    rows.forEach((r, k) => { const a = begins(k); $('time', r).textContent = a === null ? 'пройден' : hm(a); });
-    $$('[data-at]').forEach(x => { const a = begins(+x.dataset.at); x.textContent = a === null ? 'уже пройден' : 'в ' + hm(a); });
-    const p = plan(lessonOf(i)), a = begins(i), s = D.slides[i]; $('.s-time').textContent = 'на слайд ' + ms(s.min * p.k) + (a === null ? ', уже пройден' : ', по плану ' + hm(a) + '–' + hm(ends(i)));
-  }
-  function tick() {
-    const t = now(), L = running(), [text, cls] = state(i), d = due(), p = plan(lessonOf(i)), m = (t - dayOf(t)) / MIN;
-    const clock = $('.a-clock b'); clock.textContent = hm(t); clock.append(el('small', 'МСК')); const line = $('.a-state'); line.textContent = text; line.className = 'a-state ' + cls; $('.a-day').textContent = dayLine(L);
-    btn('reset').hidden = !p.own; btn('start').hidden = p.own && t < p.end;                                             /* свой ход занятия: вместо «Начинаем сейчас» – «Сброс» */
-    $('.a-line i').style.width = Math.max(0, Math.min(100, (t - p.begin) / (p.end - p.begin) * 100)) + '%';
-    rows.forEach((r, k) => { const on = k === d; r.classList.toggle('due', on); $('strong', r).hidden = !on; });
-    $$('.pause').forEach(x => { const g = D.pauses.find(y => y.after === +x.dataset.pause); $('strong', x).hidden = !!L || m < g.start || m >= g.end; });
-    const now_ = JSON.stringify(D.lessons.map(x => plan(x).begin)); if (now_ !== shown) { shown = now_; times(); }          /* наступили другие сутки или истёк пересчёт */
-  }
-  function foot() {
-    const s = view === 'slides', next = D.slides[i + 1]; btn('back').textContent = s ? '‹ Назад' : '‹ К слайду ' + (i + 1); btn('on').textContent = s ? 'Вперёд ›' : 'В начало'; btn('back').disabled = s && !i; btn('on').disabled = s && i === total - 1;
-    btn('return').hidden = !(s && from); $('.a-next p').textContent = !s ? 'Слайд ' + (i + 1) + ' остался на месте' : next ? 'Дальше: ' + (i + 2) + '. ' + next.title + (next.n !== D.slides[i].n ? ' (занятие ' + next.n + ')' : '') : 'Это последний слайд';
-  }
-  function go(n) {
-    const hot = document.activeElement; i = Math.max(0, Math.min(total - 1, n)); const s = D.slides[i]; keep.i = i; save();
-    slides.forEach((x, k) => x.classList.toggle('on', k === i)); $('.a-pos b').textContent = i + 1; $('.a-pos small').textContent = 'занятие ' + s.n + ', слайд ' + s.i; $('.s-block').textContent = 'Занятие ' + s.n + ', слайд ' + s.i + ' · ' + s.block; $('.s-head h2').textContent = s.title;
-    $('.s-say').replaceChildren(...s.say.map(t => { const m = /^\[([^]*)\]$/.exec(t); return el('p', m ? m[1] : t, m ? 'x-cue' : ''); }));
-    const copy = (list, box) => { box.replaceChildren(...list.map(x => { const c = x.cloneNode(true); c.hidden = false; c.open = false; return c; })); return list.length; };
-    $('.s-qa').hidden = !copy(items.filter(x => +x.dataset.s === i), $('.s-qa div')); $('.s-no').hidden = !s.warn; $('.s-no p').textContent = s.warn;
-    const n2 = copy(cards.filter(x => x.dataset.s.split(' ').includes(String(i))), $('.s-norms div')); $('.s-norms').hidden = !n2; $('.s-norms summary').textContent = 'Нормы к слайду: ' + n2;
-    rows.forEach((r, k) => { r.classList.toggle('x-cur', k === i); if (k === i) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
-    if (view === 'slides') scrollTo(0, 0); foot(); times(); tick(); send();
-    if (hot && hot.disabled) $('.s-head').focus({ preventScroll: true });                                               /* кнопка отключилась на краю: клавиатура остаётся на странице */
-  }
-  const head = () => getComputedStyle($('.a-top')).position === 'fixed' ? $('.a-top').offsetHeight : 0;
-  function open(v, back) {
-    if (v === view && !back) return scrollTo(0, 0); places[view] = scrollY; view = v; keep.view = v; save(); VIEWS.forEach(x => { views[x].hidden = x !== v; }); $$('.a-tabs button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    if (v !== 'slides') from = null; foot(); fit(); const at = v === 'plan' && !(v in places) ? scrollY + rows[i].getBoundingClientRect().top - head() - innerHeight / 4 : v === 'slides' ? 0 : places[v] || 0; scrollTo(0, Math.max(0, at));
-  }
-  function jump(n, b) { const was = view; go(n); open('slides'); from = was === 'slides' || was === 'plan' ? null : { view: was, b }; foot(); if (from) btn('return').textContent = { questions: '‹ К вопросу', norms: '‹ К норме', materials: '‹ К материалам' }[was]; $('.s-head').focus({ preventScroll: true }); }
+  if (location.hash.startsWith('#show')) showWindow(); else prompter();
 
-  const size = d => { keep.fs = Math.max(17, Math.min(60, (keep.fs || parseInt(getComputedStyle(body).getPropertyValue('--fs'), 10)) + d)); body.style.setProperty('--fs', keep.fs + 'px'); save(); };
-  const only = on => { keep.only = on; body.classList.toggle('only', on); btn('only').setAttribute('aria-pressed', String(on)); fit(); };
-  const act = {
-    where: () => open(view === 'plan' ? 'slides' : 'plan'), back: () => { if (view === 'slides') go(i - 1); else open('slides'); }, on: () => { if (view === 'slides') go(i + 1); else scrollTo(0, 0); },
-    return: () => { const f = from; open(f.view, true); f.b.focus({ preventScroll: true }); },
-    fit: () => {
-      const L = lessonOf(i), p = plan(L), t = now(), rest = L.min - starts[i], left = (p.end - t) / MIN;
-      if (t < p.begin || t >= p.end) { if (!btn('start').offsetParent) act.tools(btn('tools')); return say('Занятие ' + L.n + (t < p.begin ? ' начнётся в ' + hm(p.begin) : ' закончилось в ' + hm(p.end)) + '. Если вы ведёте его сейчас, нажмите «Начинаем сейчас».'); }
-      keep.shift[L.n] = { from: i, t, k: left / rest, end: p.end }; save(); times(); tick();
-      say('Пересчитано до ' + hm(p.end) + ': осталось ' + long(left) + ', слайдов ' + (L.first + L.count - i) + ', на этот – ' + ms(D.slides[i].min * left / rest) + '.' + (left < rest * .7 ? ' По плану на них нужно ' + long(rest) + ': что сократить, написано в «Материалах», в советах ведущему.' : ''));
-    },
-    start: () => { const L = lessonOf(i), t = now(), rest = L.min - starts[i]; keep.shift[L.n] = { from: i, t, k: 1, end: t + rest * MIN }; save(); times(); tick(); say('Занятие ' + L.n + ' идёт с ' + hm(t) + ' до ' + hm(t + rest * MIN) + (i > L.first ? ', начиная со слайда ' + D.slides[i].i : '') + '.'); btn('reset').focus(); },
-    reset: () => { const L = lessonOf(i); delete keep.shift[L.n]; save(); times(); tick(); const p = plan(L); say('Занятие ' + L.n + ' снова по расписанию: ' + hm(p.begin) + '–' + hm(p.end) + '.'); btn('start').focus(); },
-    tools: b => b.setAttribute('aria-expanded', String($('.a-tools').classList.toggle('open'))),
-    screen: () => { screen = window.open(location.pathname + location.search + '#show-' + i, 'fstec-sdlc-show-all', 'popup,width=1280,height=760'); say(screen ? '' : 'Браузер не открыл второе окно. Разрешите всплывающие окна для этой страницы и нажмите ещё раз.'); },
-    only: () => { only(!keep.only); save(); if (view !== 'slides') open('slides'); }, less: () => size(-2), more: () => size(2), theme: () => window.siteTheme.flip(),
-    clear: b => { const f = $('input', b.parentElement); f.value = ''; f.dispatchEvent(new Event('input')); f.focus(); }
-  };
-  document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.act !== 'fit' && b.dataset.act !== 'start' && b.dataset.act !== 'reset') say('');
-    if (b.dataset.act) act[b.dataset.act](b); else if (b.dataset.view) open(b.dataset.view); else if (b.dataset.go) jump(+b.dataset.go, b);
-  });
-  addEventListener('sitetheme', send);
-  addEventListener('message', e => { const d = e.data; if (!e.source || e.source.opener !== window || !d || d.kind !== KIND) return; screen = e.source; if ([1, -1].includes(d.step)) go(i + d.step); else send(); });
-  addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return; const field = e.target.closest('input'), k = e.key;
-    if (k === 'Escape') { if (field && field.value) act.clear(field); else if (view !== 'slides') open('slides'); else return; return e.preventDefault(); }
-    if (field) return; if (/^[1-5]$/.test(k)) { open(VIEWS[k - 1]); return e.preventDefault(); }
-    if (view !== 'slides') return; if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.target.closest('button,summary,a'))) go(i + 1); else if (k === 'ArrowLeft' || k === 'PageUp') go(i - 1); else if (k === 'Home') go(0); else if (k === 'End') go(total - 1); else return; e.preventDefault();
-  });
-  let hand = null;
-  addEventListener('touchstart', e => { hand = view === 'slides' && e.touches.length === 1 && !e.target.closest('.a-top,.a-nav,.s-more') ? e.touches[0] : null; }, { passive: true });
-  addEventListener('touchend', e => { if (!hand) return; const u = e.changedTouches[0], x = hand.clientX - u.clientX, y = hand.clientY - u.clientY; hand = null; if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) go(i + (x > 0 ? 1 : -1)); }, { passive: true });
 
-  /* ---------- поиск: должны встретиться все слова; номер пункта ищется целиком, 5.1 не находит 5.10 ---------- */
-  const plain = s => s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').replace(/\u2011/g, '-');
-  const rule = w => { const n = /^(\d{1,2}|\d+(?:\.\d+)+)\.?$/.exec(w); if (!n) return t => t.includes(w); const r = new RegExp('(?:^|[^\\d.])' + n[1].replace(/\./g, '\\.') + '(?!\\d)'); return t => r.test(t); };
-  VIEWS.slice(1).forEach(v => {
-    const box = views[v], input = $('input', box), picks = $$('.picks button', box), list = $$('[data-item]', box), count = $('.x-count', box), texts = list.map(x => plain(x.textContent + (v === 'plan' ? ' ' + D.slides[+x.dataset.s].say.join(' ') : ''))); let pick = '';
-    const apply = () => {
-      const rules = plain(input.value).replace(/(^|\s)пп?\.\s*(?=\d)/g, '$1').split(/[\s,;]+/).filter(Boolean).map(rule); let n = 0;
-      list.forEach((x, k) => { const g = x.closest('.group'), ok = (!pick || g.dataset.group === pick) && rules.every(f => f(texts[k])); x.hidden = !ok; n += ok; });
-      $$('.group', box).forEach(g => { g.hidden = !$('[data-item]:not([hidden])', g); }); $$('.x-part,.pause', box).forEach(x => { x.hidden = rules.length > 0; }); $('.x-none', box).hidden = n > 0; count.textContent = rules.length || pick ? 'найдено ' + n + ' из ' + list.length : 'всего ' + list.length;
+  /* ==================== окно слушателей ====================
+     Окно ведёт один суфлёр – хозяин, у него есть номер. Говорят они прямо, если хозяин сам открыл окно, или через общий канал, если суфлёр открыли заново.
+     Хозяин пропал: окно стоит на своём слайде и ждёт его. Не дождалось – объявляет всем, что свободно, и переходит только к тому, кто его попросил.
+     Смена хозяина слайд не меняет: новый суфлёр сам встаёт на слайд, который видят слушатели. */
+  function showWindow() {
+    const mat = $('.screen .mat'), lostNote = $('.screen .lost'), opener = window.opener, myId = newId(), HOST = KEY + '-host';
+    const WAIT = 6;                                          // столько напоминаний ждём прежнего хозяина, 3 с: перезагрузка суфлёра успевает
+    const before = remembered('sessionStorage', HOST) || {};  // окно перезагрузили: хозяин прежний
+    let owner = typeof before.owner === 'string' ? before.owner : null;
+    let direct = !!opener && (owner === null || before.direct === true);   // говорим с хозяином прямо, а не через канал
+    let here = false;                                        // хозяин на связи
+    let silence = 0;                                         // сколько напоминаний подряд он молчит
+    let shown = 0;                                           // какой слайд на экране
+    body.classList.add('show');
+    slides.forEach(s => mat.append(s));
+    document.title = 'Слайды занятий';
+
+    function fit() {
+      mat.style.transform = 'translate(-50%,-50%) scale(' + Math.min(innerWidth / 1280, innerHeight / 720) + ')';
+    }
+    function put(n) {
+      shown = n;
+      slides.forEach((s, k) => s.classList.toggle('on', k === n));
+      try {
+        history.replaceState(null, '', '#show-' + (n + 1));
+      } catch (e) { /* причина: браузер ограничивает частую смену адреса; номер запишется со следующим слайдом */ }
+    }
+    const openerGone = () => !opener || opener.closed;
+    function state() {                                       // on – хозяин на связи, wait – ждём прежнего, free – окно может взять другой суфлёр
+      if (here) return 'on';
+      return !direct && !owner || direct && openerGone() || silence > WAIT ? 'free' : 'wait';
+    }
+
+    /* хозяину – напоминание или просьба листать, остальным – чьё окно и какой в нём слайд */
+    function say(extra) {
+      const message = { kind: KIND, from: 'show', id: myId, at: shown, step: 0, host: owner, ...extra };
+      if (direct) {
+        if (!openerGone()) opener.postMessage(message, '*');
+      } else if (channel && owner) channel.postMessage(message);
+    }
+    function tellOthers(extra) {
+      if (channel) channel.postMessage({ kind: KIND, from: 'show', notice: true, id: myId, at: shown, step: 0, host: owner, state: state(), ...extra });
+    }
+    function report(extra) {
+      say(extra);
+      tellOthers(extra);
+    }
+    function follow(host, way) {
+      if (host !== owner || direct !== (way === 'opener')) remember('sessionStorage', HOST, { owner: host, direct: way === 'opener' });
+      owner = host;
+      direct = way === 'opener';
+      here = true;
+      silence = 0;
+      lostNote.hidden = true;
+    }
+    function hear(d, way) {
+      if (!d || d.kind !== KIND || d.from !== 'talk' || typeof d.host !== 'string') return;
+      if (d.hello) return report();
+      if (d.bye) {
+        if (here && d.host === owner) here = false;
+        return tellOthers();
+      }
+      if (d.take) {                                          // any – попросил человек, free – суфлёр, который открыли заново на том же слайде
+        if (d.take !== 'any' && state() !== 'free') return;
+        follow(d.host, way);
+        return report();
+      }
+      if (d.host !== owner && !(direct && way === 'opener')) return;
+      if (!Number.isInteger(d.to) || !slides[d.to]) return;
+      const found = !here;
+      follow(d.host, way);
+      if (d.to !== shown) put(d.to);
+      window.siteTheme.follow(d.theme);
+      say({ seen: !found });                                 // «вижу такой-то слайд»; на это суфлёр не отвечает
+    }
+    addEventListener('message', e => { if (opener && e.source === opener) hear(e.data, 'opener'); });
+    if (channel) {
+      channel.onmessage = e => {
+        const d = e.data;
+        if (d && (d.hello || d.bye || d.id === myId)) hear(d, 'channel');
+      };
+    }
+    setInterval(() => {
+      silence += 1;
+      if (direct && openerGone() || silence > (direct ? 8 : 3)) here = false;
+      lostNote.hidden = here || silence <= WAIT;
+      report();
+    }, BEAT);
+    addEventListener('pagehide', () => report({ bye: true }));
+
+    const step = d => { if (here) say({ step: d }); };
+    function toggleFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (root.requestFullscreen) root.requestFullscreen().catch(() => { /* причина: полный экран запрещён, слайд и так занимает всё окно */ });
+    }
+    addEventListener('keydown', e => {
+      const d = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, PageUp: -1 }[e.key];
+      if (d) {
+        step(d);
+        e.preventDefault();
+      } else if ('fFаА'.includes(e.key)) toggleFullscreen();
+    });
+
+    /* щелчок, которым в окно только перешли, слайд не листает */
+    let focusedAt = -1e9, justEntered = false;
+    addEventListener('focus', e => { focusedAt = e.timeStamp; });
+    addEventListener('pointerdown', e => { justEntered = !document.hasFocus() || e.timeStamp - focusedAt < 250; }, true);
+    document.addEventListener('click', () => {
+      if (!justEntered) step(1);
+      justEntered = false;
+    });
+
+    addEventListener('resize', fit);
+    fit();
+    const first = Number(location.hash.slice('#show-'.length)) - 1;
+    put(slides[first] ? first : 0);
+    report();
+  }
+
+
+  /* ==================== суфлёр ==================== */
+  function prompter() {
+    const VIEWS = ['slides', 'questions', 'norms', 'plan', 'materials'];
+
+    /* ---------- время ---------- */
+    const MIN = 60000, DAY = 1440 * MIN, MSK = 180 * MIN;
+    const dayOf = t => Math.floor((t + MSK) / DAY) * DAY - MSK;                          // начало московских суток
+    const asked = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(new URLSearchParams(location.search).get('now') || '');
+    const skew = asked ? dayOf(Date.now()) + (Number(asked[1]) * 60 + Number(asked[2])) * MIN - Date.now() : 0;
+    const now = () => Date.now() + skew;
+    const minuteOf = t => Math.floor((t + MSK) / MIN);
+    const two = n => String(n).padStart(2, '0');
+    const clock = t => { const m = minuteOf(t) % 1440; return Math.floor(m / 60) + ':' + two(m % 60); };
+    const span = (a, b) => clock(a) + '–' + clock(b);
+    const minSec = m => { const s = Math.round(Math.abs(m) * 60); return Math.floor(s / 60) + ':' + two(s % 60); };
+    function long(minutes) {
+      const m = Math.max(1, Math.ceil(minutes));
+      return m < 60 ? m + ' мин' : Math.floor(m / 60) + ' ч' + (m % 60 ? ' ' + m % 60 + ' мин' : '');
+    }
+    const about = m => m < 1 ? 'минуту' : long(Math.floor(m));
+
+    /* у занятия: first – первый слайд, count – сколько их, min – сколько минут; starts[i] – с какой минуты занятия идёт слайд i */
+    const starts = [];
+    D.lessons.forEach(L => {
+      L.first = D.slides.findIndex(s => s.n === L.n);
+      L.count = D.slides.filter(s => s.n === L.n).length;
+      L.min = 0;
+      for (let k = L.first; k < L.first + L.count; k++) {
+        starts.push(L.min);
+        L.min += D.slides[k].min;
+      }
+    });
+    const lessonOf = i => D.lessons.find(L => L.n === D.slides[i].n);
+    const restOf = (L, from) => L.min - starts[from];                                   // сколько минут по плану на слайды от from до конца занятия
+    const scheduled = L => { const d = dayOf(now()); return { begin: d + L.start * MIN, end: d + L.end * MIN }; };
+
+    /* ---------- память ----------
+       Свой ход занятия: оно началось в begin, слайд from идёт с минуты t, последний закончится в end. */
+    const REHEARSAL = 15 * MIN;                                                          // ход, который кончился до начала занятия по расписанию или в первые его минуты, – репетиция
+    const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+    function goodShift(L, o) {
+      if (!o || !whole(o.from, L.first, L.first + L.count - 1)) return false;
+      const begin = o.begin === undefined ? o.t : o.begin;
+      if (![begin, o.t, o.end].every(Number.isFinite)) return false;
+      const t = now();
+      if (begin > o.t || o.t > t + MIN || o.end <= o.t || o.end - o.t > (L.min + 1) * MIN || o.t - begin > DAY) return false;
+      if (t < o.end) return true;
+      const s = scheduled(L);                                                            // закончился. Не короче расписания – помним до конца суток, начали и закончили раньше – до конца занятия по расписанию, репетицию забываем сразу
+      return dayOf(o.t) === dayOf(t) && (o.end >= s.end || t < s.end && o.end > s.begin + REHEARSAL);
+    }
+    function readMemory() {
+      const all = ['sessionStorage', 'localStorage'].map(place => remembered(place, KEY)).filter(x => x && typeof x === 'object');
+      const k = all.find(x => whole(x.i, 0, total - 1)) || all[0] || {};                 // своя вкладка главнее: в общую память пишет и соседняя
+      const old = k.shift && typeof k.shift === 'object' ? k.shift : {}, shift = {};
+      D.lessons.forEach(L => {
+        const o = old[L.n];
+        if (goodShift(L, o)) shift[L.n] = { from: o.from, t: o.t, begin: o.begin === undefined ? o.t : o.begin, end: o.end };
+      });
+      const known = whole(k.i, 0, total - 1);
+      return {
+        known,
+        keep: { i: known ? k.i : 0, view: VIEWS.includes(k.view) ? k.view : 'slides', fs: whole(k.fs, 17, 60) ? k.fs : 0, only: k.only === true, shift }
+      };
+    }
+    const { known, keep } = readMemory();
+    let seeking = !known;                                                                // своей памяти нет: сначала спросим место у окна слушателей
+    function save() {
+      const unknown = seeking && i === 0;                                                // места ещё не знаем: первый слайд за него не выдаём
+      ['sessionStorage', 'localStorage'].forEach(place => remember(place, KEY, unknown ? { ...keep, i: null } : keep));
+    }
+
+    /* ---------- ход занятий ---------- */
+    function plan(L) {
+      const o = keep.shift[L.n], s = scheduled(L);
+      if (goodShift(L, o)) return { from: o.from, t: o.t, rate: (o.end - o.t) / MIN / restOf(L, o.from), begin: o.begin, end: o.end, own: true };
+      return { from: L.first, t: s.begin, rate: 1, begin: s.begin, end: s.end, own: false };
+    }
+    const isOn = L => { const p = plan(L), t = now(); return t >= p.begin && t < p.end; };
+    function begins(i) {                                                                 // null – слайд остался до места, с которого пересчитали
+      const p = plan(lessonOf(i));
+      return i < p.from ? null : p.t + (starts[i] - starts[p.from]) * p.rate * MIN;
+    }
+    const ends = i => begins(i) + D.slides[i].min * plan(lessonOf(i)).rate * MIN;
+    function running() {
+      const on = D.lessons.filter(isOn);
+      return on.find(L => plan(L).own) || on[0] || null;
+    }
+    function due() {                                                                     // какой слайд должен идти сейчас
+      const L = running(), t = now();
+      if (!L) return -1;
+      for (let k = L.first; k < L.first + L.count; k++) if (begins(k) !== null && t >= begins(k) && t < ends(k)) return k;
+      return -1;
+    }
+    /* последний ручной старт главный: у занятия, которое шло в эту минуту, свой ход снимается */
+    function setShift(L, shift) {
+      D.lessons.forEach(x => { if (x !== L && isOn(x)) delete keep.shift[x.n]; });
+      keep.shift[L.n] = shift;
+      save();
+    }
+    function forgetOldShifts() {
+      const old = D.lessons.filter(L => keep.shift[L.n] && !goodShift(L, keep.shift[L.n]));
+      old.forEach(L => {
+        const end = keep.shift[L.n].end;
+        delete keep.shift[L.n];
+        if (L === lessonOf(i) || !told.hidden) say('Занятие ' + L.n + ' по вашему старту закончилось в ' + clock(end) + '. Время снова по расписанию: ' + span(plan(L).begin, plan(L).end) + '.');
+      });
+      if (old.length) save();
+    }
+    const pauseTime = g => ({ begin: dayOf(now()) + g.start * MIN, end: dayOf(now()) + g.end * MIN });
+
+    function dayLine(L) {
+      const t = now();
+      if (L) return 'идёт занятие ' + L.n + ', ещё ' + long((plan(L).end - t) / MIN);
+      const next = D.lessons.find(x => plan(x).begin > t);
+      if (!next) return 'занятия дня закончились';
+      const wait = 'занятие ' + next.n + ' через ' + long((plan(next).begin - t) / MIN);
+      const gap = D.pauses.find(g => t >= pauseTime(g).begin && t < pauseTime(g).end);
+      return gap && gap.after === next.n - 1 ? gap.name + ', ' + wait : wait;
+    }
+    function state(i) {
+      const L = lessonOf(i), p = plan(L), t = now(), a = begins(i);
+      if (t < p.begin) return ['занятие ' + L.n + ' начнётся в ' + clock(p.begin), ''];
+      if (t >= p.end) return ['занятие ' + L.n + ' закончилось в ' + clock(p.end), ''];
+      if (a === null) return ['этот слайд уже пройден', ''];
+      if (t > ends(i) + MIN / 2) return ['отстаём на ' + about((t - ends(i)) / MIN), 'late'];
+      if (t < a - MIN / 2) return ['опережаем на ' + about((a - t) / MIN), 'early'];
+      return ['по плану, слайд до ' + clock(ends(i)), ''];
+    }
+    /* на какие перерывы и занятия заходит занятие, которое только что начали */
+    function runsInto(L, begin, end) {
+      const list = [], first = minuteOf(begin), last = minuteOf(end);
+      const add = (time, all, part) => {
+        const a = minuteOf(time.begin), b = minuteOf(time.end), m = Math.min(last, b) - Math.max(first, a);
+        if (m > 0) list.push('на ' + (first <= a && last >= b ? all : long(m) + ' ' + part));
+      };
+      D.lessons.forEach(x => {                                                           // занятия до этого уже прошли, важны только следующие
+        if (x.n > L.n) add(plan(x), 'всё занятие ' + x.n, 'занятия ' + x.n);
+        const g = D.pauses.find(y => y.after === x.n);
+        if (g && pauseTime(g).begin > begin) add(pauseTime(g), g.name, g.name === 'обед' ? 'обеда' : 'перерыва');
+      });
+      if (!list.length) return '';
+      return ' Оно заходит ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' и ' + list[list.length - 1] : list[0]) + '.';
+    }
+
+    /* ---------- показ ---------- */
+    const views = Object.fromEntries(VIEWS.map(v => [v, $('#v-' + v)]));
+    const button = act => $('[data-act=' + act + ']');
+    const rows = $$('.row'), told = $('.a-told'), asks = $$('#v-questions .x-q[data-s]'), cards = $$('#v-norms .x-norm');
+    let i = 0, view = 'slides';
+    let card = null;                                                                     // карточка, с которой ушли к слайду: { view, button }
+    let place = null;                                                                    // слайд, с которого ушли к чужому слайду
+    let drawnTimes = '';                                                                 // для какого хода занятий расставлено время
+    const scrolled = {};                                                                 // где остановились в каждом разделе
+    const say = text => { told.textContent = text; told.hidden = !text; };
+    const el = (tag, text, cls) => { const x = document.createElement(tag); x.textContent = text; if (cls) x.className = cls; return x; };
+    const mark = (x, name, on, value) => { if (on) x.setAttribute(name, value); else x.removeAttribute(name); };
+
+    function drawTimes() {
+      rows.forEach((r, k) => { const a = begins(k); $('time', r).textContent = a === null ? 'пройден' : clock(a); });
+      $$('[data-at]').forEach(x => { const a = begins(Number(x.dataset.at)); x.textContent = a === null ? 'уже пройден' : 'в ' + clock(a); });
+      D.lessons.forEach(L => {
+        const p = plan(L), s = scheduled(L), real = span(p.begin, p.end), planned = span(s.begin, s.end), head = $('#v-plan [data-lesson="' + L.n + '"] h3');
+        $('time', head).textContent = real;
+        $('small', head).textContent = real === planned ? '' : ', по расписанию ' + planned;
+      });
+      $$('.pause').forEach(x => {
+        const g = pauseTime(D.pauses.find(y => y.after === Number(x.dataset.pause))), notes = [], from = minuteOf(g.begin), to = minuteOf(g.end);
+        D.lessons.forEach(L => {
+          const p = plan(L), a = minuteOf(p.begin), b = minuteOf(p.end);                 // минутами, как на экране: старт в 11:10:20 не заходит на обед в 12:40
+          if (a < from && b > from) notes.push('сюда заходит занятие ' + L.n + ', идёт до ' + clock(p.end));
+          else if (a >= from && a < to) notes.push('занятие ' + L.n + ' началось в ' + clock(p.begin));
+        });
+        $('em', x).textContent = notes.join('; ');
+        $('em', x).hidden = !notes.length;
+      });
+      const p = plan(lessonOf(i)), a = begins(i), length = 'на слайд ' + minSec(D.slides[i].min * p.rate);
+      let when = ', уже пройден';
+      if (a !== null) when = clock(a) === clock(ends(i)) ? ', по плану в ' + clock(a) : ', по плану ' + span(a, ends(i));
+      $('.s-time').textContent = length + when;
+    }
+    function tick() {
+      forgetOldShifts();
+      const t = now(), L = running(), [text, cls] = state(i), dueNow = due(), p = plan(lessonOf(i));
+      const clockBox = $('.a-clock b'), line = $('.a-state');
+      clockBox.textContent = clock(t);
+      clockBox.append(el('small', 'МСК'));
+      line.textContent = text;
+      line.className = 'a-state ' + cls;
+      $('.a-day').textContent = dayLine(L);
+      button('reset').hidden = !p.own;                                                   // свой ход занятия: вместо «Начинаем сейчас» – «Сброс»
+      button('start').hidden = p.own && t < p.end;
+      $('.a-line i').style.width = Math.max(0, Math.min(100, (t - p.begin) / (p.end - p.begin) * 100)) + '%';
+      rows.forEach((r, k) => { r.classList.toggle('due', k === dueNow); $('strong', r).hidden = k !== dueNow; });
+      $$('.pause').forEach(x => {
+        const g = pauseTime(D.pauses.find(y => y.after === Number(x.dataset.pause)));
+        $('strong', x).hidden = !!L || t < g.begin || t >= g.end;
+      });
+      const course = JSON.stringify(D.lessons.map(x => plan(x)));
+      if (course !== drawnTimes) {                                                       // наступили другие сутки, пересчитали или свой ход забылся
+        drawnTimes = course;
+        drawTimes();
+      }
+    }
+    function drawFoot() {
+      const onSlides = view === 'slides', next = D.slides[i + 1];
+      button('back').textContent = onSlides ? '‹ Назад' : '‹ К слайду ' + (i + 1);
+      button('on').textContent = onSlides ? 'Вперёд ›' : 'В начало';
+      button('back').disabled = onSlides && i === 0;
+      button('on').disabled = onSlides && i === total - 1;
+      button('return').hidden = !(onSlides && card);
+      if (card) button('return').textContent = { questions: '‹ К вопросу', norms: '‹ К норме', materials: '‹ К материалам' }[card.view];
+      $('.a-place').hidden = place === null;
+      if (place !== null) button('place').replaceChildren(el('span', '‹ Вернуться на слайд ' + (place + 1), 'x-wide'), el('span', '‹ На слайд ' + (place + 1), 'x-slim'));
+      let hint = 'Это последний слайд';
+      if (!onSlides) hint = 'Слайд ' + (i + 1) + ' остался на месте';
+      else if (next) hint = 'Дальше: ' + (i + 2) + '. ' + next.title + (next.n !== D.slides[i].n ? ' (занятие ' + next.n + ')' : '');
+      $('.a-next p').textContent = hint;
+    }
+    function drawSlide() {
+      const s = D.slides[i];
+      const copyTo = (list, box) => {
+        box.replaceChildren(...list.map(x => { const copy = x.cloneNode(true); copy.hidden = false; copy.open = false; return copy; }));
+        return list.length;
+      };
+      slides.forEach((x, k) => x.classList.toggle('on', k === i));
+      $('.a-pos b').textContent = i + 1;
+      $('.a-pos small').textContent = 'занятие ' + s.n + ', слайд ' + s.i;
+      $('.s-block').textContent = 'Занятие ' + s.n + ', слайд ' + s.i + ' · ' + s.block;
+      $('.s-head h2').textContent = s.title;
+      $('.s-say').replaceChildren(...s.say.map(text => {
+        const cue = /^\[([^]*)\]$/.exec(text);                                           // в квадратных скобках – подсказка ведущему, вслух её не читают
+        return el('p', cue ? cue[1] : text, cue ? 'x-cue' : '');
+      }));
+      $('.s-qa').hidden = !copyTo(asks.filter(x => Number(x.dataset.s) === i), $('.s-qa div'));
+      $('.s-no').hidden = !s.warn;
+      $('.s-no p').textContent = s.warn;
+      const count = copyTo(cards.filter(x => x.dataset.s.split(' ').includes(String(i))), $('.s-norms div'));
+      $('.s-norms').hidden = !count;
+      $('.s-norms summary').textContent = 'Нормы к слайду: ' + count;
+      rows.forEach((r, k) => { r.classList.toggle('x-cur', k === i); mark(r, 'aria-current', k === i, 'true'); });
+    }
+    function go(n) {
+      const hot = document.activeElement, before = i;
+      i = Math.max(0, Math.min(total - 1, n));
+      if (i !== before) say('');                                                         // сообщение относилось к прежнему слайду
+      if (i === place) place = null;
+      keep.i = i;
+      save();
+      drawSlide();
+      if (view === 'slides') scrollTo(0, 0);
+      drawFoot();
+      drawTimes();
+      tick();
+      tellAll();
+      if (hot && hot.disabled) $('.s-head').focus({ preventScroll: true });              // кнопка отключилась на краю: клавиатура остаётся на странице
+    }
+    /* место выбрали сами: ждать подсказки от окна слушателей больше незачем */
+    function goTo(n) {
+      seeking = false;
+      go(n);
+    }
+
+    const headHeight = () => getComputedStyle($('.a-top')).position === 'fixed' ? $('.a-top').offsetHeight : 0;
+    const field = name => $('input[type=search]', views[name]);
+    function toField(name) {
+      scrollTo(0, 0);
+      field(name).focus({ preventScroll: true });
+      field(name).select();
+    }
+    function open(name, { back = false, typing = false } = {}) {
+      if (name === view && !back) {
+        scrollTo(0, 0);
+      } else {
+        scrolled[view] = scrollY;
+        view = name;
+        keep.view = name;
+        save();
+        VIEWS.forEach(x => { views[x].hidden = x !== name; });
+        $$('.a-tabs button').forEach(b => mark(b, 'aria-current', b.dataset.view === name, 'page'));
+        if (name !== 'slides') card = null;
+        drawFoot();
+        measure();
+        let top = name === 'slides' ? 0 : scrolled[name] || 0;
+        if (name === 'plan' && !field('plan').value) top = scrollY + rows[i].getBoundingClientRect().top - headHeight() - innerHeight / 4;
+        scrollTo(0, Math.max(0, top));
+      }
+      if (typing && (name === 'questions' || name === 'norms')) toField(name);
+    }
+    /* к слайду из вопроса, нормы, материалов или плана */
+    function jump(n, from) {
+      const was = view, away = i, free = place === null;
+      goTo(n);
+      open('slides');
+      card = was === 'slides' || was === 'plan' ? null : { view: was, button: from };
+      if (card && free && i !== away) place = away;                                      // первое место главное, пока к нему не вернулись
+      drawFoot();
+      $('.s-head').focus({ preventScroll: true });
+    }
+
+    /* ---------- окна слушателей ----------
+       windows – окна, которые ведёт эта вкладка: { way – окно, открытое ею самой, или null для общего канала, id, at – какой слайд там виден, silence, gone, heard }
+       others – окна без хозяина и окна другой вкладки: их только видно, берут их кнопкой */
+    const windows = [], others = new Map(), MINE = KEY + '-id', doc = newId();
+    const oldId = remembered('sessionStorage', MINE);
+    let myId = typeof oldId === 'string' && oldId ? oldId : newId();                     // номер переживает перезагрузку: окно узнаёт своего суфлёра
+    let askedTwice = false;
+    let offered = null;                                                                  // чужое окно, о котором сказано в шапке
+    let taking = '';                                                                     // номер окна, которое попросили кнопкой
+    let fresh = true;                                                                    // вкладку только что открыли: свободное окно на том же слайде берём без вопроса
+    remember('sessionStorage', MINE, myId);
+    setTimeout(() => { fresh = false; }, 5000);
+    const call = message => channel.postMessage({ kind: KIND, from: 'talk', host: myId, ...message });
+    const toWindow = w => {
+      const message = { id: w.id, to: i, theme: root.dataset.theme };
+      if (w.way) w.way.postMessage({ kind: KIND, from: 'talk', host: myId, ...message }, '*'); else call(message);
     };
-    input.addEventListener('input', apply); picks.forEach(b => b.addEventListener('click', () => { pick = b.dataset.value; picks.forEach(x => x.setAttribute('aria-pressed', String(x === b))); apply(); }));
-  });
+    const isLive = w => !w.gone && w.silence < 4;
+    /* пока своего места не знаем, писать некому: окно попадает в список, только когда само назвало свой слайд */
+    const tellAll = () => windows.forEach(w => { if (!w.gone) toWindow(w); });
+    function hearWindow(d, way) {
+      if (!d || d.kind !== KIND || d.from !== 'show' || typeof d.id !== 'string' || !whole(d.at, 0, total - 1) || ![0, 1, -1].includes(d.step)) return;
+      if (d.notice) return hearNotice(d);
+      if (!way && d.host !== myId) return;                                               // это окно другого суфлёра
+      if (seeking && !d.bye) goTo(d.at + i);                                             // i здесь – сколько раз успели нажать «Вперёд», пока окно не отозвалось
+      const known = others.get(d.id);
+      others.delete(d.id);
+      let w = windows.find(x => x.id === d.id || way && x.way === way);
+      if (!w) windows.push(w = { way: known ? known.way : null });
+      if (way) w.way = way;
+      Object.assign(w, { id: d.id, at: d.at, silence: 0, gone: d.bye === true, heard: Date.now() });
+      if (taking === d.id) settle(d.at);
+      if (d.step && !d.bye) go(i + d.step);
+      else if (!d.seen && !d.bye) toWindow(w);
+      drawWindows();
+    }
+    /* окно сообщило всем, чьё оно и какой в нём слайд */
+    function hearNotice(d) {
+      if (d.bye || d.host === myId) {
+        others.delete(d.id);
+        return drawWindows();
+      }
+      const k = windows.findIndex(x => x.id === d.id), before = others.get(d.id);
+      let way = before ? before.way : null;
+      if (k >= 0) {
+        if (d.state !== 'on') return;                                                    // своё окно, просто ещё не отозвалось
+        way = windows[k].way;
+        windows.splice(k, 1);                                                            // окно забрала другая вкладка
+      }
+      others.set(d.id, { id: d.id, at: d.at, state: d.state, silence: 0, way });
+      const lost = seeking && d.state !== 'on';
+      if (lost) goTo(d.at + i);                                                          // суфлёр открыли заново без памяти: место знает окно
+      if (d.state === 'free' && fresh && (lost || d.at === i) && !windows.some(isLive)) call({ id: d.id, take: 'free' });
+      drawWindows();
+    }
+    /* окно взяли кнопкой: слайд в зале прежний, на него встаёт суфлёр */
+    function settle(at) {
+      const away = i, free = place === null;
+      taking = '';
+      goTo(at);
+      open('slides');
+      card = null;
+      if (free && i !== away) place = away;
+      drawFoot();
+      say('Окно слушателей теперь ведёт эта вкладка. Слайд в зале не сменился: ' + (at + 1) + '.');
+      $('.s-head').focus({ preventScroll: true });
+    }
+    function drawWindows() {
+      windows.forEach(w => { if (w.way && w.way.closed) w.gone = true; });
+      const last = windows.filter(isLive)[0] || [...windows].sort((a, b) => b.heard - a.heard)[0], live = !!last && isLive(last);
+      let text = '', brief = '';
+      if (last) [text, brief] = live ? ['видят слайд ' + (last.at + 1), 'открыто'] : last.gone ? ['окно закрыто', 'закрыто'] : ['окно не отвечает', 'молчит'];
+      $$('.a-seen').forEach(x => {
+        x.textContent = x.closest('.a-more') ? brief : text;                             // на телефоне кнопка «Ещё» узкая
+        x.hidden = !text;
+        x.classList.toggle('bad', !!last && !live);
+      });
+      const near = [...others.values()].filter(x => x.silence < 4 && x.state !== 'wait');
+      offered = live ? null : near.find(x => x.state === 'free') || near[0] || null;
+      const words = !offered ? '' : (offered.state === 'free' ? 'Окно слушателей свободно' : 'Окном слушателей управляет другая вкладка') + ', на нём слайд ' + (offered.at + 1) + '.';
+      if ($('.a-other span').textContent !== words) $('.a-other span').textContent = words;
+      $('.a-other').hidden = !offered;
+    }
+    function takeWindow() {
+      if (!offered) return;
+      taking = offered.id;
+      call({ id: offered.id, take: 'any' });
+    }
+    addEventListener('message', e => { if (e.source && e.source.opener === window) hearWindow(e.data, e.source); });
+    if (channel) {
+      channel.onmessage = e => {
+        const d = e.data;
+        if (!d || d.kind !== KIND || d.from !== 'talk') return hearWindow(d, null);
+        if (d.hello && d.host === myId && d.doc !== doc) call({ clash: d.doc });         // вкладку скопировали вместе с её памятью: окно остаётся у первой
+        else if (d.clash === doc) {
+          myId = newId();
+          remember('sessionStorage', MINE, myId);
+          windows.length = 0;
+          drawWindows();
+        }
+      };
+      call({ hello: true, doc });
+      addEventListener('pagehide', () => call({ bye: true }));
+    }
+    setInterval(() => {
+      windows.forEach(w => { w.silence += 1; });
+      others.forEach(w => { w.silence += 1; });
+      tellAll();
+      drawWindows();
+    }, BEAT);
+    if (seeking) {
+      setTimeout(() => {                                                                 // окна нет или оно молчит: дальше ведём сами
+        seeking = false;
+        save();
+        tellAll();
+      }, 1500);
+    }
 
-  /* экран не гаснет, пока открыт суфлёр */
-  const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => { /* причина: браузер отказал, например при слабой батарее; суфлёр работает и так */ }); };
-  document.addEventListener('visibilitychange', awake); awake();
+    function openWindow() {
+      const live = windows.find(isLive), howTo = 'Перенесите окно на проектор и нажмите в нём F: слайд займёт весь экран.';
+      if (live && live.way) {
+        live.way.focus();
+        return say(howTo);
+      }
+      if (live && !askedTwice) {                                                         // окно осталось от закрытой вкладки: вывести его вперёд браузер не даёт
+        askedTwice = true;
+        return say('Окно слушателей уже открыто и показывает слайд ' + (live.at + 1) + '. Если его не видно, нажмите ещё раз: откроется новое.');
+      }
+      if (offered && !askedTwice) {
+        askedTwice = true;
+        return say('Окно слушателей уже открыто. Чтобы вести его отсюда, нажмите «Забрать окно». Если нужно второе, нажмите «Окно для слушателей» ещё раз.');
+      }
+      askedTwice = false;
+      seeking = false;                                                                   // место новому окну даём мы, спрашивать его не о чем
+      save();
+      const opened = window.open(location.pathname + location.search + '#show-' + (i + 1), offered ? '_blank' : 'fstec-sdlc-show-all', 'popup,width=1280,height=760');   // имя занято чужим окном: нужно новое
+      say(opened ? howTo : 'Браузер не открыл второе окно. Разрешите всплывающие окна для этой страницы и нажмите ещё раз.');
+    }
 
-  const thumb = $('.thumb'), zoom = () => { const z = thumb.clientWidth / 1280; if (z) slides.forEach(s => { s.style.transform = 'scale(' + z + ')'; }); }; new ResizeObserver(zoom).observe(thumb);
-  function fit() { root.style.setProperty('--top', $('.a-top').offsetHeight + 'px'); root.style.setProperty('--low', $('.a-nav').offsetHeight + 'px'); }
-  const sized = new ResizeObserver(fit); sized.observe($('.a-top')); sized.observe($('.a-nav'));
-  if (keep.fs) size(0); if (keep.only) only(true); const was = keep.view; VIEWS.forEach(x => { views[x].hidden = x !== 'slides'; }); $('.a-tabs button').setAttribute('aria-current', 'page'); fit(); zoom(); go(keep.i); if (was !== 'slides') open(was); setInterval(tick, 500);
+    /* ---------- кнопки ---------- */
+    function setSize(change) {
+      const was = keep.fs || parseInt(getComputedStyle(body).getPropertyValue('--fs'), 10);
+      keep.fs = Math.max(17, Math.min(60, was + change));
+      body.style.setProperty('--fs', keep.fs + 'px');
+    }
+    function setOnly(on) {
+      keep.only = on;
+      body.classList.toggle('only', on);
+      button('only').setAttribute('aria-pressed', String(on));
+      measure();
+    }
+    function spread() {                                                                  // «Пересчитать»
+      const L = lessonOf(i), p = plan(L), t = now(), rest = restOf(L, i), left = (p.end - t) / MIN;
+      if (t < p.begin || t >= p.end) {
+        if (!button('start').offsetParent) act.tools(button('tools'));
+        const when = t < p.begin ? ' начнётся в ' + clock(p.begin) : ' закончилось в ' + clock(p.end);
+        return say('Занятие ' + L.n + when + '. Если вы ведёте его сейчас, нажмите «Начинаем сейчас».');
+      }
+      setShift(L, { from: i, t, begin: p.begin, end: p.end });
+      tick();
+      const cut = left < rest * .7 ? ' По плану на них нужно ' + long(rest) + ': что сократить, написано в «Материалах», в советах ведущему.' : '';
+      say('Пересчитано до ' + clock(p.end) + ': осталось ' + long(left) + ', слайдов ' + (L.first + L.count - i) + ', на этот – ' + minSec(D.slides[i].min * left / rest) + '.' + cut);
+    }
+    function startNow() {
+      const L = lessonOf(i), t = now(), end = t + restOf(L, i) * MIN;
+      setShift(L, { from: i, t, begin: t, end });
+      tick();
+      say('Занятие ' + L.n + ' идёт с ' + clock(t) + ' до ' + clock(end) + (i > L.first ? ', начиная со слайда ' + D.slides[i].i : '') + '.' + runsInto(L, t, end));
+      button('reset').focus();
+    }
+    function resetTime() {
+      const L = lessonOf(i);
+      delete keep.shift[L.n];
+      save();
+      tick();
+      say('Занятие ' + L.n + ' снова по расписанию: ' + span(plan(L).begin, plan(L).end) + '.');
+      button('start').focus();
+    }
+    const act = {
+      where: () => open(view === 'plan' ? 'slides' : 'plan'),
+      back: () => { if (view === 'slides') go(i - 1); else open('slides'); },
+      on: () => { if (view === 'slides') go(i + 1); else scrollTo(0, 0); },
+      return: () => { const to = card; open(to.view, { back: true }); to.button.focus({ preventScroll: true }); },
+      place: () => { goTo(place); open('slides'); card = null; drawFoot(); $('.s-head').focus({ preventScroll: true }); },
+      forget: () => { place = null; drawFoot(); $('.s-head').focus({ preventScroll: true }); },
+      fit: spread,
+      start: startNow,
+      reset: resetTime,
+      tools: b => b.setAttribute('aria-expanded', String($('.a-tools').classList.toggle('open'))),
+      screen: openWindow,
+      take: takeWindow,
+      only: () => { setOnly(!keep.only); save(); if (view !== 'slides') open('slides'); },
+      less: () => { setSize(-2); save(); },
+      more: () => { setSize(2); save(); },
+      theme: () => window.siteTheme.flip(),
+      clear: b => finders[b.closest('.view').id.slice(2)].clear(),
+      all: b => finders[b.closest('.view').id.slice(2)].everywhere()
+    };
+    /* под палец экранную клавиатуру без просьбы не поднимаем */
+    let finger = false;
+    addEventListener('pointerdown', e => { finger = e.pointerType !== 'mouse'; }, true);
+    addEventListener('keydown', () => { finger = false; }, true);
+    document.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (!['fit', 'start', 'reset'].includes(b.dataset.act)) say('');
+      if (b.dataset.act) act[b.dataset.act](b);
+      else if (b.dataset.view) open(b.dataset.view, { typing: !finger });
+      else if (b.dataset.go) jump(Number(b.dataset.go), b);
+    });
+    addEventListener('sitetheme', tellAll);
+    addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const input = e.target.closest('input'), k = e.key;
+      if (k === 'Escape') {
+        if (input && input.value) act.clear(input);
+        else if (view !== 'slides') open('slides');
+        else return;
+        return e.preventDefault();
+      }
+      if (input) return;
+      if (k === '/' || e.code === 'Slash' && !e.shiftKey) {                              // в русской раскладке на этой клавише точка
+        if (view === 'slides') open('questions', { typing: true }); else toField(view);
+        return e.preventDefault();
+      }
+      if (/^[1-5]$/.test(k)) {
+        open(VIEWS[k - 1], { typing: true });
+        return e.preventDefault();
+      }
+      if (view !== 'slides') return;
+      if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' && !e.target.closest('button,summary,a')) go(i + 1);
+      else if (k === 'ArrowLeft' || k === 'PageUp') go(i - 1);
+      else if (k === 'Home') goTo(0);
+      else if (k === 'End') goTo(total - 1);
+      else return;
+      e.preventDefault();
+    });
+    let hand = null;                                                                     // где палец коснулся экрана
+    addEventListener('touchstart', e => {
+      hand = view === 'slides' && e.touches.length === 1 && !e.target.closest('.a-top,.a-nav,.s-more') ? e.touches[0] : null;
+    }, { passive: true });
+    addEventListener('touchend', e => {
+      if (!hand) return;
+      const up = e.changedTouches[0], x = hand.clientX - up.clientX, y = hand.clientY - up.clientY;
+      hand = null;
+      if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) go(i + (x > 0 ? 1 : -1));
+    }, { passive: true });
+
+    /* ---------- поиск ---------- */
+    const finders = Object.fromEntries(VIEWS.slice(1).map(v => [v, finder(views[v], v)]));
+    function finder(box, name) {
+      const input = $('input', box), picks = $$('.picks button', box), items = $$('[data-item]', box), groups = $$('.group', box);
+      const found = $('.x-found', box), count = $('.x-count', box), none = $('.x-none', box), alike = el('h3', 'Похожее', 'x-alike');
+      const home = new Map(items.map(x => [x, x.closest('.group')])), homeItems = new Map(groups.map(g => [g, $$('[data-item]', g)]));
+      let pick = '', search = null;
+      items.forEach(x => { const of = home.get(x).dataset.of; if (of) $('summary', x).dataset.of = of; });   // в общем списке найденного заголовков групп нет
+      const picked = x => !pick || home.get(x).dataset.group === pick;
+      function backHome() {                                                              // найденное лежало отдельным списком: вернуть карточки в свои группы и в прежнем порядке
+        alike.remove();
+        new Set([...found.children].map(x => home.get(x))).forEach(g => g.append(...homeItems.get(g)));
+      }
+      function apply() {
+        const text = input.value.trim();
+        backHome();
+        if (text && !search) search = makeSearch(items.map(x => name === 'plan' ? { title: D.slides[Number(x.dataset.s)].title, body: D.slides[Number(x.dataset.s)].say.join(' ') } : content(x)));
+        const got = text ? search(text) : null, cardsOf = list => list.map(k => items[k]).filter(picked);
+        const list = got && (name === 'plan' && got.exact.length ? got.exact : [...got.best, ...got.alike]).map(k => items[k]);   // в плане строки стоят по часам, похожему там отдельного места нет
+        const all = list || items, here = all.filter(picked), shown = new Set(here);
+        const best = got && name !== 'plan' ? cardsOf(got.best) : here, near = got && name !== 'plan' ? cardsOf(got.alike) : [];
+        items.forEach(x => { x.hidden = !shown.has(x); });
+        if (list && name !== 'plan') {                                                   // лучшие сверху, похожее ниже под своим заголовком
+          found.append(...best);
+          if (best.length && near.length) found.append(alike);
+          found.append(...near);
+        }
+        groups.forEach(g => { g.hidden = !homeItems.get(g).some(x => shown.has(x)) || !!list && name !== 'plan'; });
+        $$('.x-part,.pause', box).forEach(x => { x.hidden = !!list; });
+        const apart = got && (name === 'plan' ? !got.exact.length : !best.length) && here.length;
+        const partly = !apart ? 'найдено ' : got.best.length ? 'здесь только похожее: ' : got.exact.length ? 'все слова сразу есть только в ответах, показано похожее: ' : 'всех слов сразу нет нигде, показано похожее: ';
+        count.textContent = !list && !pick ? 'всего ' + items.length : partly + (apart ? here : best).length + ' из ' + items.length + (best.length && near.length ? ', ниже похожее: ' + near.length : '');
+        none.hidden = here.length > 0;
+        const elsewhere = all.length - here.length, chosen = picks.find(b => b.dataset.value === pick);
+        $('span', none).textContent = elsewhere ? '«' + chosen.textContent + '»: ничего не найдено. В остальных: ' + elsewhere + '.' : 'Ничего не найдено. Попробуйте другое слово.';
+        $('button', none).hidden = !elsewhere;
+      }
+      function setPick(value) {
+        pick = value;
+        picks.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === value)));
+      }
+      input.addEventListener('input', apply);
+      picks.forEach(b => b.addEventListener('click', () => { setPick(b.dataset.value); apply(); }));
+      return {
+        clear() { input.value = ''; setPick(''); apply(); input.focus(); },
+        everywhere() { setPick(''); apply(); input.focus(); }
+      };
+    }
+
+    /* ---------- экран, размеры, запуск ---------- */
+    function keepAwake() {
+      if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => { /* причина: браузер отказал, например при слабой батарее; суфлёр работает и так */ });
+    }
+    document.addEventListener('visibilitychange', keepAwake);
+    keepAwake();
+    const thumb = $('.thumb');
+    function zoom() {
+      const z = thumb.clientWidth / 1280;
+      if (z) slides.forEach(s => { s.style.transform = 'scale(' + z + ')'; });
+    }
+    function measure() {
+      root.style.setProperty('--top', $('.a-top').offsetHeight + 'px');
+      root.style.setProperty('--low', $('.a-nav').offsetHeight + 'px');
+    }
+    new ResizeObserver(zoom).observe(thumb);
+    const sized = new ResizeObserver(measure);
+    sized.observe($('.a-top'));
+    sized.observe($('.a-nav'));
+
+    const lastView = keep.view;
+    if (keep.fs) setSize(0);
+    if (keep.only) setOnly(true);
+    VIEWS.forEach(x => { views[x].hidden = x !== 'slides'; });
+    $('.a-tabs button').setAttribute('aria-current', 'page');
+    measure();
+    zoom();
+    go(keep.i);
+    if (lastView !== 'slides') open(lastView);
+    setInterval(tick, 500);
+  }
+
+
+  /* ==================== поиск по карточкам ====================
+     Слова сравниваются по основе. Сначала – карточки, где есть все слова. Если таких мало или слова стоят только в подробностях,
+     ниже – похожие: где не меньше половины слов, а первыми те, у которых они в самом вопросе. */
+
+  /* из чего состоит карточка: point – номер пункта, title – вопрос или реквизиты, short – короткий ответ, body – остальное; кнопки и подписи не ищутся */
+  function content(card) {
+    const copy = card.cloneNode(true);
+    $$('button,.gos,.when,time,.x-tag', copy).forEach(x => x.remove());
+    const read = node => {
+      const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      let text = '';
+      while (walk.nextNode()) text += walk.currentNode.data + ' ';
+      return text;
+    };
+    const parts = { point: card.dataset.point || '', title: '', short: '', body: '' };
+    [...copy.children].forEach(x => {
+      if (x.matches('summary,h4')) parts.title += read(x);
+      else if (x.matches('.x-ans')) [...x.children].forEach(p => { parts[p.matches('.short') ? 'short' : 'body'] += read(p); });
+      else parts.body += read(x);
+    });
+    return parts;
+  }
+
+  function normal(text) {
+    return text.toLowerCase().replace(/ё/g, 'е').replace(/[\u00a0\s]+/g, ' ').replace(/\u2011/g, '-');
+  }
+
+  /* основа русского слова: алгоритм Портера (snowball, russian) */
+  function stem(word) {
+    const m = /^([^аеиоуыэюя]*[аеиоуыэюя])(.*)$/.exec(word);
+    if (!m || word.length < 4) return word;                                              // «ИИ» – не союз «и»
+    let rest = m[2];
+    const cut = (...rules) => rules.some(r => { const next = rest.replace(r, (all, keep) => typeof keep === 'string' ? keep : ''); if (next === rest) return false; rest = next; return true; });
+    if (!cut(/([ая])(?:в|вши|вшись)$/, /(?:ив|ивши|ившись|ыв|ывши|ывшись)$/)) {
+      cut(/с[яь]$/);
+      if (cut(/(?:ее|ие|ые|ое|ими|ыми|ей|ий|ый|ой|ем|им|ым|ом|его|ого|ему|ому|их|ых|ую|юю|ая|яя|ою|ею)$/)) cut(/([ая])(?:ем|нн|вш|ющ|щ)$/, /(?:ивш|ывш|ующ)$/);
+      else if (!cut(/([ая])(?:ла|на|ете|йте|ли|й|л|ем|н|ло|но|ет|ют|ны|ть|ешь|нно)$/, /(?:ила|ыла|ена|ейте|уйте|ите|или|ыли|ей|уй|ил|ыл|им|ым|ен|ило|ыло|ено|ят|ует|уют|ит|ыт|ены|ить|ыть|ишь|ую|ю)$/)) {
+        cut(/(?:а|ев|ов|ие|ье|е|иями|ями|ами|еи|ии|и|ией|ей|ой|ий|й|иям|ям|ием|ем|ам|ом|о|у|ах|иях|ях|ы|ь|ию|ью|ю|ия|ья|я)$/);
+      }
+    }
+    cut(/и$/);
+    if (/[^аеиоуыэюя][аеиоуыэюя]+[^аеиоуыэюя]+[аеиоуыэюя].*ость?$/.test(rest)) cut(/ость?$/);
+    cut(/ейше?$/);
+    if (!cut(/(н)н$/)) cut(/ь$/);
+    return m[1] + rest;
+  }
+
+  /* без этих слов вопрос не меняет смысла: искать по ним не требуем, но совпавшее слово поднимает карточку выше */
+  const SERVICE = new Set(('а без бы был быть в вам вас ваш ваша ваши вместо во вообще все всего вы где да делает делаем делать делают для до его ее если есть еще ж же за и из или им их к как какая какие какой какую каких ко когда кого кому кто куда ли либо лучше мне может могут можем можно мой мы на над надо нам нами нас наш наша наше нашего нашей наши наших не нет ни но нужен нужна нужно нужны о об обязательно он она они от откуда по под почему при про проводим проводит проводят просто с сам сами со сколько так такое тем тех то тогда тоже только у уже хватит чего чем через что чтобы это эта эти этот я '
+    + 'подраздел подраздела подразделе раздел раздела разделе п пп пункт пункта пункте пункту пунктом пункты пунктов №').split(' '));
+
+  /* одно и то же разными словами */
+  const SAME = [
+    ['пентест', 'тест на проникновение', 'тестирование на проникновение'],
+    ['ии', 'нейросеть', 'chatgpt', 'чатгпт', 'gpt', 'искусственный интеллект'],
+    ['open source', 'опенсорс', 'открытый код', 'открытая библиотека'],
+    ['sbom', 'сбом', 'перечень компонентов', 'перечень зависимостей'],
+    ['отозвать', 'отзыв', 'отзовут', 'отзовет', 'отзывают', 'отберут', 'отбирают', 'заберут', 'забрать', 'лишат', 'лишить', 'лишают', 'аннулировать', 'лишиться', 'прекратить', 'приостановить', 'приостанавливать', 'приостановление'],
+    ['инспекционный контроль', 'инспекция', 'проверка каждый год'],
+    ['цена', 'стоимость', 'расценки', 'сколько стоит'],
+    ['исправить', 'устранить'],
+    ['зарубежный', 'за рубежом', 'иностранный', 'из-за границы'],
+    ['удаленно', 'дистанционно', 'онлайн', 'видеосвязь'],
+    ['sast', 'статический анализ'],
+    ['dast', 'динамический анализ'],
+    ['sca', 'композиционный анализ'],
+    ['fuzzing', 'фазинг', 'фаззинг'],
+    ['cve', 'известная уязвимость'],
+    ['баг', 'дефект', 'ошибка', 'недостаток'],
+    ['bug bounty', 'багбаунти', 'вознаграждение', 'платить тем кто нашел'],
+    ['git', 'гит', 'система контроля версий'],
+    ['jira', 'джира', 'таск-трекер', 'трекер', 'система задач'],
+    ['аутсорс', 'аутсорсинг', 'субподрядчик', 'сторонняя организация', 'подрядчик'],
+    ['джава', 'java'],
+    ['питон', 'python'],
+    ['вендор', 'поставщик'],
+    ['релиз', 'выпуск'],
+    ['ревью', 'code review', 'экспертиза кода', 'запрос на слияние'],
+    ['эцп', 'электронная подпись', 'подпись кода'],
+    ['подпись обновлений', 'подписывать обновления', 'подлинность обновления'],
+    ['тз', 'техническое задание'],
+    ['фолс', 'false positive', 'ложное срабатывание'],
+    ['начальник', 'директор', 'руководитель'],
+    ['ноут', 'ноутбук'],
+    ['лаба', 'лаборатория'],
+    ['лог', 'логи', 'журнал'],
+    ['аудит', 'проверка'],
+    ['маленький', 'небольшой', 'пять человек'],
+    ['длится', 'продолжительность', 'срок'],
+    ['модель угроз', 'моделирование угроз'],
+    ['провалить', 'завалить', 'отказать', 'отказ'],
+    ['переехать', 'переезд', 'переезжать'],
+    ['confluence', 'конфлюенс', 'wiki', 'вики'],
+    ['agile', 'аджайл', 'скрам', 'спринт', 'итерация'],
+    ['бюджет', 'деньги']
+  ];
+
+  /* parts – содержание карточек; возвращает поиск. Запрос даёт номера карточек, лучшие первыми: exact – где есть все слова,
+     best – что показать первым, alike – что показать ниже как похожее */
+  function makeSearch(parts) {
+    const ENOUGH = 5, SOME = 10, MANY = 30;                                              // с пяти полных совпадений похожее не нужно; сколько похожего показать рядом с полными и без них
+    const WEIGHT = { point: 4, title: 4, short: 2, body: 1 }, FIELDS = Object.keys(WEIGHT);
+    const texts = parts.map(p => Object.fromEntries(FIELDS.map(f => [f, normal(p[f] || '')])));
+    const wordsOf = text => text.match(/[a-zа-я]+/g) || [];
+    const stems = new Map(), places = new Map();                                         // у каждого слова – основа; у каждого слова – карточки и вес лучшего места
+    const stemOf = w => { if (!stems.has(w)) stems.set(w, stem(w)); return stems.get(w); };
+    texts.forEach((t, k) => FIELDS.forEach(f => wordsOf(t[f]).forEach(w => {
+      if (!places.has(w)) places.set(w, new Map());
+      const at = places.get(w);
+      at.set(k, Math.max(at.get(k) || 0, WEIGHT[f]));
+    })));
+    /* оценки карточек по слову; titled – карточки, где оно стоит в самом вопросе или в реквизитах */
+    const scores = (rows = [], titled = []) => Object.assign(new Map(rows), { titled: new Set(titled) });
+
+    /* насколько слово карточки похоже на слово запроса: 0 – другое слово */
+    function likeness(asked, word) {
+      const a = stemOf(asked), b = stemOf(word);
+      if (a === b) return 1;
+      if (asked.length >= 3 && word.startsWith(asked) && word.length - asked.length <= 4) return .7;
+      let same = 0;
+      while (same < a.length && a[same] === b[same]) same += 1;
+      const tailA = a.length - same, tailB = b.length - same;
+      return tailA <= 3 && tailB <= 3 && (same >= 6 || same === 5 && Math.min(tailA, tailB) === 0) ? .5 : 0;
+    }
+    const cache = new Map();
+    function findWord(asked) {                                                           // оценка для каждой карточки
+      if (cache.has(asked)) return cache.get(asked);
+      const got = scores();
+      const collect = like => places.forEach((at, word) => {
+        const q = like(word);
+        if (q) at.forEach((weight, k) => { got.set(k, Math.max(got.get(k) || 0, q * weight)); if (weight === WEIGHT.title) got.titled.add(k); });
+      });
+      collect(word => likeness(asked, word));
+      if (!got.size && asked.length >= 3) collect(word => word.startsWith(asked) ? .5 : 0);  // слово ещё не дописали
+      cache.set(asked, got);
+      return got;
+    }
+    /* номер ищется целиком: 5.10 находит 5.10.2, но не 5.1; с «п.» или «пункт» – только в реквизитах выписки */
+    function findNumber(n, pointOnly) {
+      const pattern = new RegExp('(?:^|[^\\d.])' + n.replace(/\./g, '\\.') + '(?!\\d)'), exact = new RegExp(pattern.source + '(?!\\.\\d)'), got = scores();
+      texts.forEach((t, k) => {
+        if (pattern.test(t.point) || !pointOnly && pattern.test(t.title)) got.titled.add(k);
+        if (pattern.test(t.point)) got.set(k, exact.test(t.point) ? 12 : 10);
+        else if (!pointOnly && pattern.test(t.title)) got.set(k, 6);
+        else if (!pointOnly && (pattern.test(t.short) || pattern.test(t.body))) got.set(k, 1);
+      });
+      return got;
+    }
+    const findCode = code => scores(texts.flatMap((t, k) => { const f = FIELDS.find(x => t[x].includes(code)); return f ? [[k, WEIGHT[f]]] : []; }), texts.flatMap((t, k) => (t.point + ' ' + t.title).includes(code) ? [k] : []));   // З-1.1, CVE-2024-1
+
+    /* ask – слова, по которым оборот узнаётся в запросе, look – все его слова: их ищем в карточках */
+    const phrases = SAME.map(row => row.map(text => { const look = wordsOf(normal(text)); return { look, ask: look.filter(w => !SERVICE.has(w)) }; }));
+    const hasPoints = texts.some(t => t.point);
+    function together(list) {                                                            // карточки, где есть все слова оборота
+      const [first, ...others] = list.map(findWord);
+      return scores([...first].filter(([k]) => others.every(o => o.has(k))).map(([k, score]) => [k, Math.min(score, ...others.map(o => o.get(k)))]),
+        [...first.titled].filter(k => others.every(o => o.titled.has(k))));
+    }
+    function termsOf(query) {
+      const tokens = normal(query).match(/[a-zа-я]+-\d+(?:\.\d+)*|\d+(?:\.\d+)*|[a-zа-я]+/g) || [], must = [], extra = [];
+      let point = false;
+      const words = [];                                                                  // подряд идущие слова: в них ищем обороты из списка замен
+      const flush = () => {
+        for (let k = 0; k < words.length;) {
+          let row = null, length = 1;
+          phrases.forEach(p => p.forEach(({ ask }) => {
+            if (ask.length >= length && ask.length <= words.length - k && ask.every((w, j) => stemOf(w) === stemOf(words[k + j]))) { row = p; length = ask.length; }
+          }));
+          const asked = words.slice(k, k + length), score = together(asked);
+          if (row) {
+            row.forEach(({ look }) => {
+              const same = together(look);
+              same.forEach((s, card) => score.set(card, Math.max(score.get(card) || 0, s * .8)));
+              same.titled.forEach(card => score.titled.add(card));
+            });
+          }
+          must.push(score);
+          k += length;
+        }
+        words.length = 0;
+      };
+      const plain = tokens.filter(w => /^[a-zа-я]+$/.test(w)), onlyService = tokens.every(w => SERVICE.has(w));
+      tokens.forEach(w => {
+        if (/^\d/.test(w)) must.push(Object.assign(findNumber(w, point && hasPoints), { number: true }));
+        else if (/\d/.test(w)) must.push(findCode(w));
+        else if (SERVICE.has(w) && !onlyService) { if (plain.length < 12) extra.push(findWord(w)); }
+        else words.push(w);
+        point = /^(?:пп?|пункт.{0,2}|(?:под)?раздел.{0,2})$/.test(w) || point && /^\d/.test(w);
+      });
+      flush();
+      return { must, extra };
+    }
+    return query => {
+      const { must, extra } = termsOf(query), N = texts.length, rare = m => Math.log(1 + N / Math.max(1, m.size));
+      const rows = texts.map((t, k) => {
+        const hits = must.filter(m => m.has(k));
+        let score = 0;
+        hits.forEach(m => { score += m.get(k) * rare(m); });
+        extra.forEach(m => { score += (m.get(k) || 0) * rare(m) * .15; });
+        return { k, hits: hits.length, titled: hits.filter(m => m.titled.has(k)).length, numbers: hits.filter(m => m.number && m.get(k) >= 10).length, score };
+      });
+      const best = (a, b) => b.numbers - a.numbers || b.score - a.score || a.k - b.k;
+      const numbers = list => list.map(r => r.k), full = rows.filter(r => must.length && r.hits === must.length).sort(best);
+      const seen = full.filter(r => r.titled), exact = numbers(full);
+      if (!must.length || must.some(m => m.number) && full.length || full.length >= ENOUGH && (seen.length || hasPoints)) return { exact, best: exact, alike: [] };   // номер пункта ищут точно, похожее к нему не нужно
+      const partly = rows.filter(r => r.hits < must.length && r.hits >= must.length / 2);
+      const inTitle = partly.filter(r => !hasPoints && r.titled >= must.length / 2).sort((a, b) => b.titled - a.titled || b.hits - a.hits || best(a, b));
+      const rest = partly.filter(r => !inTitle.includes(r)).sort((a, b) => b.hits - a.hits || best(a, b));
+      if (!inTitle.length) return { exact, best: exact, alike: numbers(rest).slice(0, full.length ? SOME : MANY) };
+      /* слова стоят в самом вопросе хотя бы наполовину: такие выше карточек, где всё нашлось только в подробностях; у норм вместо вопроса реквизиты, там это не довод */
+      return { exact, best: numbers(seen), alike: numbers([...inTitle.slice(0, SOME), ...full.filter(r => !r.titled), ...inTitle.slice(SOME), ...rest]).slice(0, full.length ? SOME + full.length : MANY) };
+    };
+  }
 })();
