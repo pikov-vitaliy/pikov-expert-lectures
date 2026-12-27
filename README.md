@@ -2,7 +2,7 @@
 
 [![Site checks](https://github.com/pikov-vitaliy/pikov-expert-lectures/actions/workflows/site-checks.yml/badge.svg?branch=main)](https://github.com/pikov-vitaliy/pikov-expert-lectures/actions/workflows/site-checks.yml)
 
-Исходный репозиторий открытого учебного проекта [pikov.expert](https://pikov.expert/) — каталога авторских веб-лекций и материалов Виталия Пикова по информационной безопасности, управлению уязвимостями, РБПО/SSDLC, SCA/SBOM, операционным системам, технической защите информации и прикладной разработке.
+Исходный репозиторий открытого учебного проекта [pikov.expert](https://pikov.expert/ru/) — каталога авторских веб-лекций и материалов Виталия Пикова по информационной безопасности, управлению уязвимостями, РБПО/SSDLC, SCA/SBOM, операционным системам, технической защите информации и прикладной разработке.
 
 [Исходный код](https://github.com/pikov-vitaliy/pikov-expert-lectures) · [Сообщить о проблеме](https://github.com/pikov-vitaliy/pikov-expert-lectures/issues)
 

@@ -1656,7 +1656,7 @@ V = f( B, T, X, Iat, Iimp )
 
 Email: vitaly@pikov.expert
 Telegram: @UnderLineSecurity
-Сайт: https://pikov.expert/
+Сайт: https://pikov.expert/ru/
 
 ---
 

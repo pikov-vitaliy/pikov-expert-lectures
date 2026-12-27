@@ -30,7 +30,7 @@
 - Актуальность отраслевых правил категорирования и свежих приказов ФСБ/ФСТЭК России.
 - Корректность ссылок на `materials.md` и соседние лекции.
 - Единые публичные контакты: `vitaly@pikov.expert`, `@UnderLineSecurity`,
-  `https://pikov.expert/`.
+  `https://pikov.expert/ru/`.
 
 ## Контакты
 
@@ -40,4 +40,4 @@
 
 - Email: `vitaly@pikov.expert`
 - Telegram: `@UnderLineSecurity`
-- Сайт: `https://pikov.expert/`
+- Сайт: `https://pikov.expert/ru/`

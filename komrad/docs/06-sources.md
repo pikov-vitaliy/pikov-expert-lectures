@@ -20,7 +20,7 @@
 ## Официальные страницы, проверенные 13.05.2026
 
 - https://npo-echelon.ru/komrad-siem/ - страница продукта и форма получения демоверсии.
-- https://docs.etecs.ru/komrad/docs/intro/ - документация KOMRAD 4.5.X: назначение, функциональность, технические характеристики, сертификат ФСТЭК.
+- https://docs.etecs.ru/komrad/docs/intro/ - документация KOMRAD 4.5.X: назначение, функциональность, технические характеристики, сертификат ФСТЭК России.
 - https://docs.etecs.ru/komrad/docs/install/prerequisites/ - требования к системе.
 - https://docs.etecs.ru/komrad/docs/install/auto_install/ - автоматическая установка KOMRAD 4.5.X.
 - https://docs.etecs.ru/komrad/docs/install/install_astra/ - установка на Astra Linux Special Edition.

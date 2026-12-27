@@ -462,7 +462,7 @@
 По вопросам, связанным с FAQ:
 - **Email:** vitaly@pikov.expert
 - **Telegram:** [@UnderLineSecurity](https://t.me/UnderLineSecurity)
-- **Сайт:** [pikov.expert](https://pikov.expert)
+- **Сайт:** [pikov.expert](https://pikov.expert/ru/)
 
 ---
 
