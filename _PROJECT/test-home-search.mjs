@@ -281,17 +281,58 @@ test('typing mistakes are repaired and the repaired query is named', () => {
   const typos = {
     'статичесий аналз': ['статический анализ', 'sast'], 'статический анлиз': ['статический анализ', 'sast'], 'рпбо': ['рбпо', 'gost56939'], 'пинтест': ['пентест', 'pentest'],
     'пентсет': ['пентест', 'pentest'], 'фаззниг': ['фаззинг', 'dast'], 'фсэтк': ['фстэк', 'fstec-sdlc'], 'рбоп': ['рбпо', 'gost56939'], 'fuzing': ['fuzzing', 'dast'],
-    'сертефикация': ['сертификация', 'fstec-sdlc'], 'реверс инжинириг': ['реверс инжиниринг', 'reverse'], 'каталог угорз': ['каталог угроз', 'threats'], 'statci analysis': ['static analysis', 'sast'], 'reverse enginering': ['reverse engineering', 'reverse']
+    'сертефикация': ['сертификация', 'fstec-sdlc'], 'реверс инжинириг': ['реверс инжиниринг', 'reverse'], 'каталог угорз': ['каталог угроз', 'threats'], 'statci analysis': ['static analysis', 'sast'], 'reverse enginering': ['reverse engineering', 'reverse'],
+    'sasst': ['sast', 'sast'], 'питнест': ['пентест', 'pentest'], 'рббпо': ['рбпо', 'gost56939'], 'sertification': ['certification', 'fstec-sdlc'], 'static analisys': ['static analysis', 'sast'],
+    'softwear composition': ['software composition', 'kapo'], 'кибербезопастность': ['кибербезопасность', '27001'], 'cybersecurty': ['cybersecurity', '27001']
   };
   for (const [query, [word, first]] of Object.entries(typos)) for (const lang of LANGS) {
     const answer = ask(query, lang);
     assert.deepEqual([answer.mode, answer.word, answer.list[0]], ['fixed', word, first], `${lang}: «${query}»`);
   }
+  // Начало слова верно, и что-то уже нашлось, но вся тема открывается только после исправления.
+  for (const lang of LANGS) {
+    const typed = ask('композиционый анализ', lang), right = ask('композиционный анализ', lang);
+    assert.deepEqual([typed.mode, typed.word, typed.list], ['fixed', 'композиционный анализ', right.list], lang);
+    assert.ok(right.list.length > 5, lang);
+  }
+  // Слово, на которое сайт отвечает и так, похожим не заменяется: modes – не model, manages – не managers.
+  for (const query of ['modes', 'manages', 'слоеем', 'защие']) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.word, answer.list.length > 1], ['exact', '', true], `${lang}: «${query}»`);
+  }
   // Чужое слово рядом со служебным (кротко – кратко) не правится: служебные слова не ищутся, и вопрос ответил бы так, будто этого слова не было.
   for (const query of ['кротко рбпо', 'рбпо кротко']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
   // Верное слово и чужое слово не правятся.
   for (const query of ['рбпо', 'анализ зависимостей']) assert.deepEqual([ask(query).mode, ask(query).word], ['exact', ''], query);
-  for (const query of ['гость', 'гостями', 'капая', 'капот', 'гостиница', 'капуста', 'cooking']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
+  for (const query of ['гость', 'гостями', 'капая', 'капот', 'гостиница', 'капуста', 'cooking', 'сертолово', 'criticism', 'пинцет', 'пастель']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
+});
+
+/* Одна и та же клавиша в двух раскладках: таблица записана отдельно от поиска. */
+const KEYBOARD = { q: 'й', w: 'ц', e: 'у', r: 'к', t: 'е', y: 'н', u: 'г', i: 'ш', o: 'щ', p: 'з', '[': 'х', ']': 'ъ', a: 'ф', s: 'ы', d: 'в', f: 'а', g: 'п', h: 'р', j: 'о', k: 'л', l: 'д', ';': 'ж', "'": 'э', z: 'я', x: 'ч', c: 'с', v: 'м', b: 'и', n: 'т', m: 'ь', ',': 'б', '.': 'ю', '`': 'ё' };
+test('a query typed in the other keyboard layout is understood', () => {
+  const typed = {
+    'h,gj': ['рбпо', 'gost56939'], 'H<GJ': ['рбпо', 'gost56939'], 'H,GJ': ['рбпо', 'gost56939'], 'ыищь': ['sbom', 'kapo'], 'агяяштп': ['fuzzing', 'dast'], 'cnfnbxtcrbq fyfkbp': ['статический анализ', 'sast'],
+    'ujcn 56939': ['гост 56939', 'gost56939'], 'ghbrfp 240': ['приказ 240', 'fstec-sdlc'], 'gtyntcn': ['пентест', 'pentest'], 'rbb': ['кии', 'risk'], 'зутеуые': ['pentest', 'pentest']
+  };
+  for (const [query, [word, first]] of Object.entries(typed)) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.word, answer.list[0]], ['fixed', word, first], `${lang}: «${query}»`);
+  }
+  // Контрольные запросы, набранные на той же клавиатуре без переключения, отвечают тем же материалом.
+  const back = Object.fromEntries(Object.entries(KEYBOARD).map(([en, ru]) => [ru, en]));
+  let checked = 0;
+  for (const [first, queries] of Object.entries(FIRST)) for (const query of queries) {
+    const russian = /[а-яё]/.test(query);
+    if (russian && /[a-z]/.test(query)) continue;
+    const wrong = [...query].map(sign => (russian ? back : KEYBOARD)[sign] || sign).join('');
+    for (const lang of LANGS) assert.equal(ask(wrong, lang).list[0], first, `${lang}: «${wrong}» – «${query}»`);
+    checked++;
+  }
+  assert.ok(checked > 100, `проверено ${checked}`);
+  // После смены раскладки чужое слово остаётся чужим, а начало слова из трёх букв ничего не значит: ble – не «иду», cbc – не «сис».
+  for (const query of ['ghbdtn', 'gjujlf pfdnhf', 'йцукен', 'asdf', 'css', 'js', 'jpg', 'php', 'ddos', 'nmap', 'rjhjkm', 'руддщ', 'ble', 'cbc', 'bcc', 'acn']) for (const lang of LANGS) {
+    assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
+  }
 });
 
 test('nonsense and topics the site does not have stay empty', () => {

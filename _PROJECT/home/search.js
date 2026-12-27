@@ -35,7 +35,7 @@
 
    mode – что сказать человеку:
      exact    нашлось всё, о чём спросили;
-     fixed    нашлось после исправления опечатки, исправленный запрос – в word;
+     fixed    нашлось после исправления опечатки или раскладки, исправленный запрос – в word;
      partial  совпали не все слова, показаны близкие материалы;
      none     ничего нет;
      start    спросили без темы («с чего начать»): предложить задачи;
@@ -290,39 +290,55 @@ function createHomeSearch(materials, words, lang, lists = []) {
   }
 
   /* ---------- Опечатки ---------- */
-  const vocabulary = [...new Set([
+  const terms = new Set([
     ...entries.flatMap(entry => [...entry.title, ...entry.titleOther, ...entry.asked.flat()]),
     ...keys.flatMap(phrase => phrase.tokens), ...groups.flatMap(group => group.terms.flat())
-  ])].filter(word => word.length >= 4 && !SERVICE.has(word)).sort();
+  ]);
+  const vocabulary = [...terms].filter(word => word.length >= 4 && !SERVICE.has(word)).sort();
   const known = word => SERVICE.has(word) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
     vocabulary.some(term => term.startsWith(word) || same(term, word)) || entries.some(entry => entry.body.some(text => text.some(term => term.startsWith(word) || same(term, word))));
-  /* Число правок: замена, вставка, пропуск, перестановка соседних букв. */
-  function distance(a, b) {
+  /* Число правок: замена, вставка, пропуск, перестановка соседних букв (без swap она идёт за две). */
+  function distance(a, b, swap = true) {
     const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
     for (let i = 1; i <= a.length; i++) {
       rows[i] = [i];
       for (let j = 1; j <= b.length; j++) {
         rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+        if (swap && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
       }
     }
     return rows[a.length][b.length];
   }
+  /* Если вся разница в удвоении, это то же слово: фазинг – фаззинг, sasst – sast. */
+  const single = text => text.replace(/(.)\1+/gu, '$1');
   function repair(word) {
     if (word.length < 4 || /\d/.test(word) || known(word)) return word;
-    /* В коротком слове правится только перестановка (рпбо – рбпо): гость – не ГОСТ.
-       В первой букве ошибаются редко: cooking – не looking. */
-    const limit = word.length >= 9 ? 2 : 1;
-    const letters = text => [...text].sort().join();
-    let best = word, least = limit + 1;
+    /* В коротком слове правятся только перестановка и удвоение (рпбо – рбпо): гость – не ГОСТ.
+       В первой букве ошибаются редко (cooking – не looking), в длинном слове её можно исправить: sertification.
+       Две правки в слове из 7–8 букв – только перестановка и ещё одна буква: питнест – пентест. */
+    const letters = text => [...text].sort().join(), bare = single(word);
+    let best = word, least = 3;
     for (const term of vocabulary) {
-      if (Math.abs(term.length - word.length) >= least) continue;
-      if ((term[0] !== word[0] || Math.min(term.length, word.length) < 5) && letters(term) !== letters(word)) continue;
-      const steps = distance(word, term);
-      if (steps < least) { best = term; least = steps; }
+      if (Math.abs(term.length - word.length) > 3) continue;
+      const mixed = letters(term) === letters(word), steps = single(term) === bare ? 0 : distance(word, term);
+      const limit = mixed ? 2 : Math.min(term.length, word.length) < 5 ? 0 : term[0] !== word[0] ? (word.length >= 9 ? 1 : 0) : word.length >= 9 || word.length >= 7 && steps === 2 && distance(word, term, false) === 3 ? 2 : 1;
+      if (steps <= limit && steps < least) { best = term; least = steps; }
     }
     return best;
   }
+  /* Набрано в другой раскладке: h,gj – рбпо, ыифь – sbom. Одинаковые места – одна клавиша. */
+  const KEYS = ["`qwertyuiop[]asdfghjkl;'zxcvbnm,.", 'ёйцукенгшщзхъфывапролджэячсмитьбю'];
+  const SHIFTED = ['~{}:"<>', "`[];',."];
+  function otherLayout(text) {
+    const from = cyrillic(normalize(text)) ? 1 : 0;
+    return [...text.toLowerCase()].map(sign => {
+      const key = from || !SHIFTED[0].includes(sign) ? sign : SHIFTED[1][SHIFTED[0].indexOf(sign)], place = KEYS[from].indexOf(key);
+      return place < 0 ? sign : KEYS[1 - from][place];
+    }).join('');
+  }
+  /* Слово знакомо целиком: начало чужого слова после смены раскладки ничего не значит. */
+  const familiar = word => /\d/.test(word) || SERVICE.has(word) || terms.has(word) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+    vocabulary.some(term => same(term, word) || (word.length >= 4 && term.startsWith(word)));
 
   /* ---------- Задача, порядок изучения, адрес ---------- */
   const goals = [...Object.entries(words.tasks.ru), ...Object.entries(words.tasks.en)];
@@ -379,16 +395,24 @@ function createHomeSearch(materials, words, lang, lists = []) {
     if (!found.length) found = exact(query, pool, true);
     /* Пока последнее слово не дописано, в конец встаёт и то, к чему оно ведёт. */
     const started = unfinished(query, pool);
+    const mended = split(plain).map(repair).join(' '), changed = mended !== split(plain).join(' '), fixed = parse(mended, true);
+    const again = changed && fixed.conditions.length ? exact(fixed, pool) : [];
+    const repaired = () => answer('fixed', listOf(again), { word: mended.replace(/_/g, ' '), task: taskOf(mended), course: isCourse(fixed) });
+    /* «Композиционый анализ» находит тексты по началу слова, а исправленный запрос – всю тему. */
+    if (found.length && again.length > found.length + started.length) return repaired();
     if (found.length) return answer('exact', [...new Set([...listOf(found), ...started])], more);
     /* Точный ответ есть, но другого вида: ослаблять запрос незачем. */
     if (kind && exact(query, entries).length) return answer('none', [], more);
     if (started.length) return answer('exact', started, more);
-    const word = split(plain).map(repair).join(' ');
-    if (word !== split(plain).join(' ')) {
-      const fixed = parse(word, true), again = fixed.conditions.length ? exact(fixed, pool) : [];
-      if (again.length) return answer('fixed', listOf(again), { word: word.replace(/_/g, ' '), task: taskOf(word), course: isCourse(fixed) });
+    const turned = split(plainAddress(otherLayout(text)));
+    if (turned.every(familiar)) {
+      const typed = turned.join(' '), other = parse(typed, true), right = other.conditions.length ? exact(other, pool) : [];
+      if (right.length) return answer('fixed', listOf(right), { word: typed.replace(/_/g, ' '), task: taskOf(typed), course: isCourse(other) });
+    }
+    if (again.length) return repaired();
+    if (changed) {
       const near = partial(fixed, pool);
-      if (near.length) return answer('partial', listOf(near), { ...more, word: word.replace(/_/g, ' ') });
+      if (near.length) return answer('partial', listOf(near), { ...more, word: mended.replace(/_/g, ' ') });
     }
     const near = partial(query, pool);
     return near.length ? answer('partial', listOf(near), more) : answer('none', [], more);
