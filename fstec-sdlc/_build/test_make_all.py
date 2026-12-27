@@ -9,7 +9,9 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,20 +22,30 @@ from unittest import mock
 import make_all
 
 REAL = Path(__file__).resolve().parents[1]
-SOURCES = ['_src/lessons/lesson-1.json', '_src/lessons/lesson-2.json', '_src/schemes/path.svg', '_src/schemes/path.json', '_src/data/sources.json', '_src/data/route.json', '_src/data/docs51.json',
+SOURCES = ['_src/lessons/lesson-1.json', '_src/lessons/lesson-2.json', '_src/schemes/path.svg', '_src/schemes/path.json', '_src/data/sources.json', '_src/data/route.json', '_src/data/docs51.json', '_src/data/matrix.json', '_src/data/processes.json', '_src/data/selfcheck.json', '_src/data/qa.json', '_src/data/norms.json',
            '_src/kit/workbook.html', '_src/pages/prepare.html', '_src/pages/index.html', 'assets/site.css', 'assets/site.js', 'assets/fonts/a.woff2',
-           '_build/schemes.py', '_build/slides.py', '_build/tables.py', '_build/route_svg.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1', '_build/make_all.py']
+           '_build/schemes.py', '_build/slides.py', '_build/tables.py', '_build/route_svg.py', '_build/prompter_all.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1', '_build/make_all.py']
 SLIDES = [f'files/slides-{n}.pdf' for n in (1, 2, 3, 4)] + ['assets/og.png']
 DECKS = [f'files/lesson-{n}.pptx' for n in (1, 2, 3, 4)]
 KIT = ['files/workbook.docx', 'files/workbook.pdf', 'files/blanks.docx', 'files/teacher-plan.docx', 'files/teacher-plan.pdf', 'files/processes.xlsx', 'files/selfcheck.pdf']
-PROMPTER = [f'files/prompter-{n}.html' for n in (1, 2, 3, 4)]
-PAGES = [f'{n}.html' for n in ('index', 'path', 'guide', 'processes', 'audit', 'prepare', 'after', 'lessons', 'teacher', 'sources')] + [f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in (1, 2, 3, 4)]
+PROMPTER = [f'files/prompter-{n}.html' for n in (1, 2, 3, 4, 'all')]
+PAGES = [f'{n}.html' for n in ('index', 'path', 'guide', 'processes', 'audit', 'prepare', 'after', 'lessons', 'teacher', 'sources')] + [f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in (1, 2, 3, 4)] + ['prompter-all.html']
 STUDENT = ['25 процессов, 118 требований, 51 документ.xlsx', 'Бланки.docx', 'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Самопроверка.pdf',
            'Слайды/Занятие 1.pdf', 'Слайды/Занятие 2.pdf', 'Слайды/Занятие 3.pdf', 'Слайды/Занятие 4.pdf']
 TEACHER = ['План преподавателя.docx', 'План преподавателя.pdf', *[f'Презентации/Занятие {n}.pptx' for n in (1, 2, 3, 4)], 'Прочитайте.txt',
-           *[f'Слушателям/{n}' for n in STUDENT if n != 'Прочитайте.txt'], *[f'Суфлёр/Занятие {n}.html' for n in (1, 2, 3, 4)]]
+           *[f'Слушателям/{n}' for n in STUDENT if n != 'Прочитайте.txt'], 'Суфлёр/Все занятия.html', *[f'Суфлёр/Занятие {n}.html' for n in (1, 2, 3, 4)]]
+# что лежит в архивах под каждым именем: написано отдельно от таблиц упаковщика
+FOR_ALL = {'25 процессов, 118 требований, 51 документ.xlsx': 'processes.xlsx', 'Бланки.docx': 'blanks.docx', 'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Самопроверка.pdf': 'selfcheck.pdf',
+           'Слайды/Занятие 1.pdf': 'slides-1.pdf', 'Слайды/Занятие 2.pdf': 'slides-2.pdf', 'Слайды/Занятие 3.pdf': 'slides-3.pdf', 'Слайды/Занятие 4.pdf': 'slides-4.pdf'}
+INSIDE = {'student': FOR_ALL,
+          'teacher': {'План преподавателя.docx': 'teacher-plan.docx', 'План преподавателя.pdf': 'teacher-plan.pdf', 'Суфлёр/Все занятия.html': 'prompter-all.html',
+                      'Презентации/Занятие 1.pptx': 'lesson-1.pptx', 'Презентации/Занятие 2.pptx': 'lesson-2.pptx', 'Презентации/Занятие 3.pptx': 'lesson-3.pptx', 'Презентации/Занятие 4.pptx': 'lesson-4.pptx',
+                      'Суфлёр/Занятие 1.html': 'prompter-1.html', 'Суфлёр/Занятие 2.html': 'prompter-2.html', 'Суфлёр/Занятие 3.html': 'prompter-3.html', 'Суфлёр/Занятие 4.html': 'prompter-4.html', **{f'Слушателям/{k}': v for k, v in FOR_ALL.items()}}}
 FAKE = '''import sys, os, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
+if '--ready' in sys.argv:
+    with open(root / 'ready.txt', 'a', encoding='utf-8') as f: f.write(' '.join(sys.argv[2:]) + '\\n')
+    sys.exit(int((root / 'unfit.txt').read_text()) if (root / 'unfit.txt').exists() else 0)
 with open(root / 'runs.txt', 'a', encoding='utf-8') as f: f.write({name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')
 fail = (root / 'fail.txt').read_text().split() if (root / 'fail.txt').exists() else ['']
 if fail[0] == {name!r}: sys.exit(int(fail[1]))
@@ -54,6 +66,16 @@ if (root / 'edit.txt').exists():
         (root / what).write_text('правка во время сборки', encoding='utf-8')
 sys.exit(4 if '--draft' in sys.argv and not (root / 'files/teacher.zip').exists() else 0)
 '''
+
+
+def same_inside(test, root):
+    """Каждый файл архива побайтно равен своему источнику, лишних и забытых нет."""
+    for kind, files in INSIDE.items():
+        with zipfile.ZipFile(root / f'files/{kind}.zip') as z:
+            test.assertEqual(sorted(z.namelist()), sorted([*files, 'Прочитайте.txt']))
+            for name, file in files.items():
+                data = (root / 'files' / file).read_bytes()
+                test.assertTrue(z.read(name) == (data.replace(b'\r\n', b'\n') if file.endswith('.html') else data), f'{kind}.zip: {name} – не files/{file}')
 
 
 class Site(unittest.TestCase):
@@ -99,7 +121,7 @@ class Site(unittest.TestCase):
         code, out = self.call('--check')
         got = [x.removeprefix('УСТАРЕЛО: ') for x in out.splitlines() if x.startswith('УСТАРЕЛО: ')]
         self.assertEqual((code, got), (1 if want else 0, list(want)), out)
-        self.assertIn(f'шагов 5, файлов 44, замечаний {len(want)}', out)
+        self.assertIn(f'шагов 5, файлов 46, замечаний {len(want)}', out)
 
 
 class Order(Site):
@@ -108,6 +130,9 @@ class Order(Site):
         code, out = self.call()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.runs(), ['build.py --draft', 'make_media.py', 'make_pptx.py', 'make_files.py', 'build.py --draft', 'build.py'])
+        # причина: требование изменилось – до первого шага сборка один раз спрашивает build.py --ready, годятся ли данные к выпуску; сам отчёт об этом пишет заглушка
+        self.assertEqual((self.root / 'ready.txt').read_text(encoding='utf-8').splitlines(), [' '.join([*SLIDES[:4], *DECKS, *KIT, 'files/student.zip', 'files/teacher.zip', *PROMPTER])])
+        (self.root / 'ready.txt').unlink()
         made = {p.relative_to(self.root).as_posix() for p in self.root.rglob('*') if p.is_file()} - {*SOURCES} - {f'_build/{n}.py' for n in ('core', 'build', 'make_media', 'make_pptx', 'make_files')}
         self.assertEqual(made, {*SLIDES, *DECKS, *KIT, *PROMPTER, *PAGES, 'files/student.zip', 'files/teacher.zip', '_build/files.json'})
         self.says()
@@ -117,6 +142,7 @@ class Order(Site):
         before = {p: p.stat().st_mtime_ns for p in self.root.rglob('*') if p.is_file()}
         code, out = self.call()
         self.assertEqual((code, self.runs(), out.count(': свежие')), (0, [], 5))
+        self.assertEqual(len((self.root / 'ready.txt').read_text(encoding='utf-8').splitlines()), 1, 'собирать нечего – и данные проверять незачем')
         self.assertEqual({p: p.stat().st_mtime_ns for p in self.root.rglob('*') if p.is_file()}, before)
 
     def test_force(self):
@@ -137,7 +163,7 @@ class Order(Site):
         self.built()
         self.write('_src/kit/workbook.html', 'новое задание\n')
         why = 'после сборки изменился _src/kit/workbook.html'
-        self.says(f'раздатки: {why}', f'страницы: {why}')
+        self.says(f'раздатки: {why}', f'архивы: {why}', f'страницы: {why}')          # тексты раздаток есть и в общем суфлёре
 
     def test_source_appeared_and_vanished(self):
         self.built()
@@ -155,7 +181,7 @@ class Order(Site):
     def test_who_depends_on_what(self):
         slides, decks, kit, zips, pages = 'слайды PDF', 'презентации', 'раздатки', 'архивы', 'страницы'
         self.built()
-        for name, steps in (('_src/data/route.json', (slides, decks, kit, zips, pages)), ('_build/build.py', (slides, zips, pages)), ('_build/route_svg.py', (slides, zips, pages)),
+        for name, steps in (('_src/data/route.json', (slides, decks, kit, zips, pages)), ('_build/build.py', (slides, zips, pages)), ('_build/prompter_all.py', (slides, zips, pages)), ('_src/data/qa.json', (slides, zips, pages)), ('_src/data/norms.json', (slides, zips, pages)), ('_build/route_svg.py', (slides, zips, pages)),
                             ('_build/tables.py', (slides, kit, zips, pages)), ('assets/fonts/a.woff2', (slides, decks, zips, pages)), ('_build/make_all.py', (zips,)), ('_src/pages/index.html', (zips, pages))):
             with self.subTest(name):
                 good = (self.root / name).read_bytes()
@@ -263,9 +289,7 @@ class Spoiled(Site):
                 self.assertIsNone(z.testzip())
                 self.assertEqual({i.date_time for i in z.infolist()}, {(2027, 1, 5, 0, 0, 0)})
                 self.assertIn('Редакция от 05.01.2027', z.read('Прочитайте.txt').decode('utf-8'))
-        with zipfile.ZipFile(self.root / 'files/teacher.zip') as z:
-            for name, file in (('Презентации/Занятие 4.pptx', 'lesson-4.pptx'), ('Суфлёр/Занятие 2.html', 'prompter-2.html'), ('Слушателям/Слайды/Занятие 3.pdf', 'slides-3.pdf'), ('План преподавателя.pdf', 'teacher-plan.pdf')):
-                self.assertEqual(z.read(name), (self.root / 'files' / file).read_bytes(), name)
+        same_inside(self, self.root)
 
     def test_same_files_same_archive(self):
         self.built()
@@ -283,7 +307,7 @@ class Spoiled(Site):
         code, out = self.call('--zip')
         self.assertEqual((code, self.runs()), (0, []))
         self.assertIn('files/student.zip: файлов 10, ', out)
-        self.assertIn('files/teacher.zip: файлов 20, ', out)
+        self.assertIn('files/teacher.zip: файлов 21, ', out)
         self.assertEqual((self.root / 'files/student.zip').read_bytes(), first)
         self.says()
         (self.root / 'files/blanks.docx').unlink()
@@ -291,6 +315,51 @@ class Spoiled(Site):
         self.assertEqual(code, 3)
         self.assertIn('blanks.docx', out)
         self.assertEqual((self.root / 'files/student.zip').read_bytes(), first, 'прежний архив цел')
+
+    def zips(self):
+        return {kind: ((self.root / f'files/{kind}.zip').read_bytes(), (self.root / f'files/{kind}.zip').stat().st_ino) for kind in ('student', 'teacher')}
+
+    def test_archives_alone_only_from_fresh_files(self):
+        """--zip сверяет остальные шаги с записью: устаревшее, подменённое и не собранное до конца в архив не попадает."""
+        self.built()
+        before, record = self.zips(), (self.root / '_build/files.json').read_text(encoding='utf-8')
+        data = json.loads(record)
+        cut = lambda *steps: self.write('_build/files.json', json.dumps({k: v for k, v in data.items() if k not in steps}, ensure_ascii=False))
+        for name, spoil, told in (('исходник', lambda: self.write('_src/lessons/lesson-2.json', 'новый текст\n'), 'презентации: после сборки изменился _src/lessons/lesson-2.json'),
+                                  ('черновик', lambda: self.write('files/prompter-all.html', 'пробная страница'), 'страницы: files/prompter-all.html не тот, что собрали'),
+                                  ('страница', lambda: self.write('guide.html', 'пробная страница'), 'страницы: guide.html не тот, что собрали'),
+                                  ('без страниц', lambda: cut('страницы'), 'страницы: ещё не собирали'), ('без записи', (self.root / '_build/files.json').unlink, 'слайды PDF: ещё не собирали')):
+            with self.subTest(name):
+                keep = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+                spoil()
+                code, out = self.call('--zip')
+                self.assertEqual((code, self.zips(), self.runs()), (3, before, []), out)
+                self.assertRegex(out, r'^ОШИБКА: архивы не собраны: ')
+                self.assertIn(told, out)
+                self.assertIn('Запустите python _build/make_all.py', out)
+                for p, old in keep.items():
+                    p.write_bytes(old)
+        cut('архивы')                                            # о самих архивах запись не нужна: их и собирают
+        self.write('files/student.zip', 'не архив')
+        self.assertEqual(self.call('--zip')[0], 0)
+        self.assertEqual({k: v[0] for k, v in self.zips().items()}, {k: v[0] for k, v in before.items()})
+
+    def test_site_without_drafts(self):
+        """Тот же движок ведёт сайт, где перед шагами нет --draft: там его сборщик строг всегда, --ready он не знает. Без записи о сборке архивы собираются, но об этом сказано."""
+        steps = {k: ((['build.py'] if before else None), *rest) for k, (before, *rest) in make_all.STEPS.items()}
+        with mock.patch.object(make_all, 'STEPS', steps):
+            code, out = self.call()
+            self.assertEqual((code, (self.root / 'ready.txt').exists()), (0, False), out)
+            self.assertNotIn('ВНИМАНИЕ', self.call('--zip')[1])
+            first = json.loads((self.root / '_build/files.json').read_text(encoding='utf-8'))['слайды PDF']
+            (self.root / '_build/files.json').unlink()
+            code, out = self.call('--zip')
+            self.assertEqual(code, 0)
+            self.assertIn('ВНИМАНИЕ: записи _build/files.json нет, свежесть файлов не проверена', out)
+            self.write('_build/files.json', json.dumps({'слайды PDF': first}, ensure_ascii=False))
+            code, out = self.call('--zip')
+            self.assertEqual(code, 3)
+            self.assertIn('презентации: ещё не собирали', out)
 
     def test_other_compression_is_the_same_archive(self):
         self.built()
@@ -346,6 +415,24 @@ class Digest(unittest.TestCase):
 
 
 class Refusals(Site):
+    def test_unfit_data_change_nothing(self):
+        """Данные не годятся к выпуску: отказ до первого шага, готовые файлы те же. С --force – даже когда всё свежее."""
+        self.write('_src/lessons/lesson-1.json', 'прежний\n')
+        self.built()
+        for unfit in (1, 3):
+            for argv, lesson in ((['--force'], 'прежний\n'), ([], 'proba\n'), (['--force'], 'proba\n')):
+                with self.subTest(unfit, argv=argv, lesson=lesson):
+                    self.write('_src/lessons/lesson-1.json', lesson)
+                    self.write('unfit.txt', str(unfit))
+                    before = {p: (p.read_bytes(), p.stat().st_ino) for p in self.root.rglob('*') if p.is_file() and p.name != 'ready.txt'}
+                    code, out = self.call(*argv)
+                    self.assertEqual((code, self.runs()), (3, []), out)
+                    self.assertIn('ОШИБКА: данные не годятся к выпуску, готовые файлы не тронуты. Исправьте названное выше и повторите', out)
+                    self.assertEqual({p: (p.read_bytes(), p.stat().st_ino) for p in self.root.rglob('*') if p.is_file() and p.name != 'ready.txt'}, before)
+        (self.root / 'unfit.txt').unlink()
+        self.built()
+        self.says()
+
     def test_builder_failed(self):
         self.built()
         self.write('_src/lessons/lesson-1.json', 'новый текст\n')
@@ -482,9 +569,23 @@ class Refusals(Site):
         self.assertEqual((code, self.runs()), (3, []))
         self.assertIn('ОШИБКА: слайды PDF: нет исходников: assets/fonts/*', out)
 
+    def test_source_of_a_late_step_is_missed_before_the_first_write(self):
+        """Пропал исходник последнего шага: отказ приходит до первого, готовые файлы прежние."""
+        self.built()
+        lost = next(p for p in reversed(make_all.STEPS['презентации'][2]) if p.endswith('.py'))
+        (self.root / lost).unlink()
+        ready = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        for key in ((), ('--force',)):
+            with self.subTest(key):
+                code, out = self.call(*key)
+                self.assertEqual((code, self.runs()), (3, []))
+                self.assertIn(f'ОШИБКА: презентации: нет исходников: {lost}. Готовые файлы не тронуты', out)
+                self.assertEqual({p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}, ready)
+
     def test_broken_record_is_not_an_empty_one(self):
         self.built()
-        for text in ('{', '[]', '{"архивы": 5}', '{"архивы": {"из": {}}}'):
+        one = '"архивы": {"из": {}, "файлы": {}}'
+        for text in (f'{{{one}, {one}}}', '{"архивы": {"из": {"a": NaN}, "файлы": {}}}', '{', '[]', '{"архивы": 5}', '{"архивы": {"из": {}}}'):
             with self.subTest(text):
                 self.write('_build/files.json', text)
                 for key in ((), ('--check',)):
@@ -530,6 +631,80 @@ class RealSite(unittest.TestCase):
         self.assertLessEqual({'_build/tables.py', '_build/core.py', '_build/office.py', '_src/data/matrix.json'}, needs['раздатки'])
         self.assertEqual(needs['презентации'], {'_build/make_pptx.py', '_build/core.py', '_build/schemes.py', '_src/data/sources.json', '_src/data/route.json'})
         self.assertLessEqual({'_build/build.py', '_build/route_svg.py', '_src/data/processes.json'}, needs['слайды PDF'])
+
+    def test_real_archives(self):
+        """Архивы из настоящих файлов сайта: общий суфлёр – это все 148 слайдов, отдельный – только своё занятие."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ['_build/core.py', *[f'files/{f}' for f in {f for x in INSIDE.values() for f in x.values()}]]:
+                (root / name).parent.mkdir(exist_ok=True)
+                shutil.copyfile(REAL / name, root / name)
+            make_all.make_zips(root)
+            same_inside(self, root)
+            with zipfile.ZipFile(root / 'files/teacher.zip') as z:
+                count = lambda name: len(re.findall('<article class="slide ', z.read(f'Суфлёр/{name}.html').decode('utf-8')))
+                each = [len(json.loads((REAL / f'_src/lessons/lesson-{n}.json').read_text(encoding='utf-8'))['slides']) for n in (1, 2, 3, 4)]
+                self.assertEqual((count('Все занятия'), [count(f'Занятие {n}') for n in (1, 2, 3, 4)]), (148, each))
+
+    def test_from_nothing_with_the_real_pages(self):
+        """Сборка с нуля настоящим build.py: ни записи, ни готовых файлов. Word, PowerPoint и браузер заменены готовыми файлами сайта."""
+        with tempfile.TemporaryDirectory(prefix='make-all-') as tmp:
+            root, shared = Path(tmp) / 'fstec-sdlc', Path(tmp) / '_PROJECT'
+            shutil.copytree(REAL, root, ignore=lambda folder, names: [n for n in names if n in ('__pycache__', 'files', 'files.json', 'og.png', 'make_all.lock') or n.endswith('.tmp') or (Path(folder) == REAL and n.endswith('.html'))])
+            shared.mkdir()
+            for name in ('related_materials.py', 'related-materials.json'):
+                shutil.copy(REAL.parent / '_PROJECT' / name, shared / name)
+            for name, files in {'make_media.py': SLIDES, 'make_pptx.py': DECKS, 'make_files.py': KIT}.items():
+                (root / '_build' / name).write_text(f'import os, pathlib, shutil\nroot = pathlib.Path(__file__).resolve().parents[1]\n(root / "files").mkdir(exist_ok=True)\nfor n in {files!r}:\n    shutil.copy({str(REAL)!r} + "/" + n, root / (n + ".tmp"))\n    os.replace(root / (n + ".tmp"), root / n)\n', encoding='utf-8')
+
+            def call(name, *keys):
+                p = subprocess.run([sys.executable, '-X', 'utf8', str(root / '_build' / name), *keys], capture_output=True, text=True, encoding='utf-8')
+                self.assertNotIn('Traceback', p.stdout + p.stderr)
+                return p.returncode, p.stdout + p.stderr
+
+            def ready():
+                return {p.relative_to(root).as_posix(): (p.read_bytes(), p.stat().st_ino) for p in root.rglob('*') if p.is_file() and (p.parent in (root, root / 'files') or p.name in ('og.png', 'files.json'))}
+
+            made = {*SLIDES, *DECKS, *KIT, *PROMPTER, *PAGES, 'files/student.zip', 'files/teacher.zip', '_build/files.json'}
+            self.assertEqual(set(ready()) & made, set(), 'проба начинается с пустого места')
+            lesson, qa = root / '_src/lessons/lesson-1.json', root / '_src/data/qa.json'
+            good = lesson.read_bytes()
+            lesson.write_bytes(good.replace(b'"files/workbook.docx"', b'"files/workbok.docx"', 1))
+            self.assertNotEqual(lesson.read_bytes(), good)
+            code, out = call('make_all.py')
+            self.assertEqual((code, set(ready()) & made), (3, set()), out)
+            self.assertIn("файла 'files/workbok.docx' нет в перечне", out)
+            lesson.write_bytes(good)
+
+            code, out = call('make_all.py')
+            self.assertEqual(code, 0, out)
+            self.assertLessEqual(made, set(ready()))
+            self.assertEqual(call('build.py', '--check')[0], 0)
+            code, out = call('make_all.py', '--check')
+            self.assertEqual((code, 'файлов 46, замечаний 0' in out), (0, True), out)
+            (root / '_build/files.json').write_text('{', encoding='utf-8')       # повреждённую запись удаляют по подсказке сборщика
+            self.assertIn('Удалите его и запустите python _build/make_all.py --force', call('make_all.py')[1])
+            (root / '_build/files.json').unlink()
+            code, out = call('make_all.py', '--force')
+            self.assertEqual(code, 0, out)
+
+            good, before = qa.read_bytes(), ready()
+            rows = json.loads(good)
+            rows[0].update(id='proba-1', q='Пробный вопрос?')
+            qa.write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
+            for keys in ((), ('--force',), ('--zip',)):
+                with self.subTest('пробная строка', keys=keys):
+                    code, out = call('make_all.py', *keys)
+                    self.assertEqual(code, 3, out)
+                    self.assertIn('_src/data/qa.json' if keys == ('--zip',) else 'пробных строк 1: proba-1', out)
+                    self.assertTrue(ready() == before, 'готовые файлы изменились')
+            self.assertEqual(call('build.py', '--draft')[0], 0)
+            qa.write_bytes(good)                                                 # данные вернули, а страницы на диске от черновика
+            pages = ready()
+            self.assertIn('Пробный вопрос?', pages['files/prompter-all.html'][0].decode('utf-8'))
+            code, out = call('make_all.py', '--zip')
+            self.assertEqual((code, ready() == pages), (3, True), out)
+            self.assertIn('files/prompter-all.html не тот, что собрали', out)
 
     def test_lists_name_every_page(self):
         self.assertEqual({p.name for p in REAL.glob('*.html')}, {*PAGES})

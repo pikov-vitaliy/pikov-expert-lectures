@@ -39,7 +39,7 @@ def run(app, jobs, limit=420):
         task, pid = Path(tmp, 'jobs.json'), Path(tmp, 'pid.txt')
         jobs = [{**j, 'path': str(Path(j['path']).resolve()), 'pdf': str(Path(j['pdf']).resolve()) if j.get('pdf') else None,
                  'check': bool(j.get('check')), 'fit': j.get('fit', []), 'set': j.get('set', [])} for j in jobs]
-        task.write_text(json.dumps(jobs, ensure_ascii=False), encoding='utf-8')
+        task.write_text(json.dumps(jobs, ensure_ascii=False, allow_nan=False), encoding='utf-8')
         command = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(SCRIPT), '-App', app, '-Jobs', str(task), '-PidFile', str(pid)]
         proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
