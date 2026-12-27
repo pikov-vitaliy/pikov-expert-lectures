@@ -22,8 +22,8 @@ const expectedDownloads = new Map([
     sha256: '5637fc29cb8f3c61ed22bd429e6cdbd7ac7f99cb31876f14b3edf2c6b394dde7',
   }],
   [markdownName, {
-    bytes: 29_160,
-    sha256: 'c7a695ab15dce91781378733c62ff5df939a7f6171267370c6e2f8e6da9a9066',
+    bytes: 29_438,
+    sha256: '53769920fe52473462c761bfb0ca0929443c863a1daac9458102a2ddc9fc915d',
   }],
 ]);
 
