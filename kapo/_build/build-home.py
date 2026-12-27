@@ -17,6 +17,9 @@ from pathlib import Path
 
 from shared import SetupError, check_svg, load, read, records
 
+sys.path.append(str(Path(__file__).resolve().parents[2] / '_PROJECT'))
+import related_materials
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MONTHS = ('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря')
@@ -243,7 +246,8 @@ def build(root, index_file, counts_file):
         if name not in blocks:
             raise HomeError(f'home.html: неизвестная подстановка {match[0]}')
         return blocks[name]()
-    return re.sub(r'\{\{([^{}]*)\}\}', put, read(HERE / 'home.html'))
+    page = re.sub(r'\{\{([^{}]*)\}\}', put, read(HERE / 'home.html'))
+    return related_materials.apply(page, 'kapo/index.html')
 
 
 def main():
@@ -264,7 +268,7 @@ def main():
         temp = target.with_suffix('.html.tmp')
         temp.write_text(page, encoding='utf-8', newline='\n')
         os.replace(temp, target)
-    except (HomeError, SetupError, OSError, KeyError, ValueError, TypeError) as error:
+    except (HomeError, SetupError, related_materials.RelatedError, OSError, KeyError, ValueError, TypeError) as error:
         print(f'Главная не собрана. {type(error).__name__}: {error}', file=sys.stderr)
         return 3
     print(f'index.html собран, {len(page.encode("utf-8")) // 1024} КБ')

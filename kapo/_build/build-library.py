@@ -846,9 +846,9 @@ def shell(title, description, address, content, edition, folder='library', curre
 <script defer src="../assets/library.js"></script>
 {METRIKA}
 </head><body><a class="skip" href="#content">К содержимому</a>
-<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта">{nav}</nav><a class="find" href="{home}" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/ru/">Все материалы</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта">{nav}</nav><a class="find" href="{home}" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
 {content}
-<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от {date_ru(edition)}</span></div></footer>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/ru/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от {date_ru(edition)}</span></div></footer>
 </body></html>
 '''
 

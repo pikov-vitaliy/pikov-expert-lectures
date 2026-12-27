@@ -27,6 +27,9 @@ import slides
 import tables
 from core import ROOT, SRC, BuildError, Page, Sources, head, load, nbsp, read_fragment, shell, size_text, soup_of
 
+sys.path.append(str(ROOT.parent / '_PROJECT'))
+import related_materials
+
 PAGES = ['index', 'path', 'guide', 'processes', 'audit', 'prepare', 'after', 'lessons', 'teacher', 'sources']
 SCRIPTS = {'index': ['route.js']}
 HIDDEN = {'teacher'} | {f'prompter-{n}' for n in range(1, 5)} | {f'slides-{n}' for n in range(1, 5)}
@@ -163,6 +166,7 @@ def hero(ctx, meta):
     picture = re.sub(r'<a class="st" data-p="([\d.]+)"', lambda m: f'<a class="st{" done" if m.group(1) in done else ""}{" cur" if m.group(1) in s["p"] else ""}" data-p="{m.group(1)}"', ctx.hero)
     return f'''<header class="hero"><div class="wrap">
 <div class="hero-text">
+<p style="margin:0 0 14px"><a class="brand-back" href="https://pikov.expert/ru/">Все материалы</a></p>
 <dl class="form"><div><dt>что проверяют</dt><dd>процессы</dd></div><div><dt>порядок</dt><dd>приказ № 240</dd></div><div><dt>требования</dt><dd>ГОСТ Р 56939-2024</dd></div><div><dt>сертификат</dt><dd>до 5 лет</dd></div></dl>
 <h1>{e(meta['h1'])}</h1>
 <p class="lead">{e(meta['lead'])}</p>
@@ -354,6 +358,10 @@ def assemble(ctx):
             table = json.dumps(OLD, separators=(',', ':'))
             extra = f'<script>(function(){{var o={table},h=location.hash.slice(1);if(Object.prototype.hasOwnProperty.call(o,h))location.replace(o[h])}})();</script>\n'
         out[f'{slug}.html'] = shell(meta, slug, html, toc if slug != 'index' else None, hero=hero(ctx, meta) if slug == 'index' else None, scripts=SCRIPTS.get(slug, []), noindex=slug in HIDDEN, stamp=stamp, extra=extra)
+    try:
+        out['index.html'] = related_materials.apply(out['index.html'], 'fstec-sdlc/index.html')
+    except related_materials.RelatedError as error:
+        raise BuildError(str(error)) from error
     for x in ctx.lessons:
         n = x['n']
         out[f'lesson-{n}.html'] = lesson_page(x, ctx, stamp)

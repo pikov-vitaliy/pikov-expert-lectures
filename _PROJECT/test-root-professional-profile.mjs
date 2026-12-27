@@ -472,17 +472,18 @@ test("the former employer is not named on any page of the SCA/SBOM case", () => 
 });
 
 // Три презентации кейса – исторические, по слову владельца 27.11.2026 их не трогаем.
+// 27.12.2026 по его же слову исправлен только адрес кнопки возврата: русская страница ведёт на русскую главную.
 // Любое изменение файлов делает тест красным; хеш обновляется только по его слову.
 // Переводы строк нормализуются: CI работает на Windows.
 test("the three case decks are frozen by the owner's word", () => {
   const FROZEN = {
-    "rbpo-audit/index.html": "9b8cd06ef575a72eca49d4c1f41aa1296ef0c33d9e954f30aeec872d7fcdbfa5",
+    "rbpo-audit/index.html": "c2938724ace4e2106bfc97f0aa9dc6aabca71bcf74ed1d27ca79e3555de54253",
     "rbpo-audit/styles.css": "6596453a1d15a30bc633283631a5412956302e55b04be89c9b4f8b8f84a4a0d3",
     "rbpo-audit/deck-stage.js": "3ae7ee68eac3c14d3a8c4f26550b57f98d54ceb63ac0322c60c4c6e9a8532f76",
-    "rbpo-audit-start-result/index.html": "955f7c623b32908b5ea5ba8b70f44678e8872e07c71e3b6cb778ae90b3529b81",
+    "rbpo-audit-start-result/index.html": "a37fa18d7e83c9a62f81006ed158d81bb19a6b40a920d842d13b3300e38cdd43",
     "rbpo-audit-start-result/styles.css": "138284a07bd696f5baed91dbabf9cbbf4e93a9d681f91ef208f70901643324d0",
     "rbpo-audit-start-result/deck-stage.js": "3ae7ee68eac3c14d3a8c4f26550b57f98d54ceb63ac0322c60c4c6e9a8532f76",
-    "sbom-license-audit/index.html": "ae9493a61bf5bdc5ad6822e58055be5f4cdc139bee2422b51d82857887b821c7",
+    "sbom-license-audit/index.html": "65c1d33fd468b1d38198292eba846694bd121933fdf0d63d2ce0403c9c0fe44c",
     "sbom-license-audit/styles.css": "b3af530a245457c4fd2dbfb031c890fc13cfc3e818566a57fa7bf9f0b169e2d4",
     "sbom-license-audit/deck-stage.js": "3ae7ee68eac3c14d3a8c4f26550b57f98d54ceb63ac0322c60c4c6e9a8532f76",
   };

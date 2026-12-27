@@ -150,3 +150,12 @@ test("checked-in public SPDX snapshot has exact language and canonical metadata"
   assert.equal(result.status, 0, commandOutput(result));
   assert.match(result.stdout, /SPDX METADATA CHECK OK/);
 });
+
+test("spdx landing promises exactly as many Russian translations as it marks in the table", () => {
+  const html = readFileSync(join(productionSpdx, "index.html"), "utf8");
+  const translated = [...html.matchAll(/<tr\b[\s\S]*?<\/tr>/giu)].filter(match => match[0].includes("✅")).length;
+  assert.ok(translated > 0, "no translated licences found in the table");
+  const promises = [...html.matchAll(/переведены (\d+) лиценз/gu)].map(match => Number(match[1]));
+  assert.ok(promises.length >= 3, `the number is named ${promises.length} times`);
+  assert.deepEqual([...new Set(promises)], [translated]);
+});

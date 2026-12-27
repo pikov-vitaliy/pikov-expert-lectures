@@ -63,6 +63,11 @@ test("TZ generator has read-only check and explicit atomic write modes", t => {
   const temporaryIndex = join(temporaryRoot, "tz", "index.html");
   copyFileSync(generatorPath, temporaryGenerator);
   copyFileSync(indexPath, temporaryIndex);
+  // The generator takes the "what next" block from the shared site script.
+  mkdirSync(join(temporaryRoot, "_PROJECT"));
+  for (const file of ["related-materials.mjs", "related_materials.py", "related-materials.json"]) {
+    copyFileSync(new URL(file, import.meta.url), join(temporaryRoot, "_PROJECT", file));
+  }
 
   const run = mode => spawnSync(process.execPath, mode ? [temporaryGenerator, mode] : [temporaryGenerator], {
     cwd: temporaryTools,

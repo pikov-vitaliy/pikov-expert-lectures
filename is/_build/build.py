@@ -11,10 +11,13 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent; SITE=HERE.parent
 sys.path.insert(0,str(HERE)); sys.dont_write_bytecode=True
 import slides1,slides2,slides3,sources
+sys.path.append(str(SITE.parent/'_PROJECT'))
+import related_materials
 from kit import S
 
 UPDATED='2026-12-22'
-TITLE='Проектирование информационных систем | РосНОУ'
+LASTMOD='2026-12-27'  # карта сайта: последнее изменение страницы; UPDATED – редакция содержания курса
+TITLE='Проектирование информационных систем: курсовая по шагам | РосНОУ'
 DESC='Как выполнить курсовую по проектированию информационных систем: предметная область, ER-модель, нормализация, транзакции, интерфейс, сквозной пример с SQL и свежие исследования 2024–2026 годов.'
 class Bad(Exception): pass
 def need(ok,msg):
@@ -176,7 +179,7 @@ ym(109116119,'init',{{ssr:true,webvisor:false,clickmap:false,trackLinks:true,acc
 <header class="topbar" id="topbar">
 <a class="brand" href="#slide-1" aria-label="Российский новый университет, к титульному слайду"><img src="logo/Логотип-02.svg" alt="" width="58" height="58"><span>Российский новый университет</span></a>
 <nav class="nav" aria-label="Навигация по странице">
-<a class="brand-back site-home-link" href="https://pikov.expert">← pikov.expert</a>
+<a class="brand-back site-home-link" href="https://pikov.expert/ru/">← Все материалы</a>
 <a id="openContents" href="#slide-2" aria-label="Содержание"><span class="t">Содержание</span><span class="ic" aria-hidden="true">☰</span></a>
 <button type="button" class="sq needs-js wide-only" id="prevSlide" aria-label="Предыдущий слайд" title="Предыдущий слайд">↑</button>
 <button type="button" class="sq needs-js wide-only" id="nextSlide" aria-label="Следующий слайд" title="Следующий слайд">↓</button>
@@ -221,9 +224,9 @@ def check_page(p):
 def main():
     checking='--check' in sys.argv
     need(set(sys.argv[1:])<={'--check'},'неизвестный ключ')
-    check_sql(); p=page(); n=check_page(p)
+    check_sql(); p=related_materials.apply(page(),'is/index.html'); n=check_page(p)
     files={SITE/'index.html':p,SITE/'materials/avtoservis.txt':sql_file(),
-     SITE/'sitemap.xml':f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://is.pikov.expert/</loc>\n    <lastmod>{UPDATED}</lastmod>\n  </url>\n</urlset>\n'}
+     SITE/'sitemap.xml':f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://is.pikov.expert/</loc>\n    <lastmod>{LASTMOD}</lastmod>\n  </url>\n</urlset>\n'}
     for f,data in files.items():
         old=f.read_bytes().replace(b'\r\n',b'\n').decode('utf-8') if f.exists() else None
         if old==data: continue
@@ -235,5 +238,5 @@ def main():
 if __name__=='__main__':
     sys.stdout.reconfigure(encoding='utf-8'); sys.stderr.reconfigure(encoding='utf-8')
     try: main()
-    except Bad as e: print('ОШИБКА:',e,file=sys.stderr); sys.exit(1)
+    except (Bad,related_materials.RelatedError) as e: print('ОШИБКА:',e,file=sys.stderr); sys.exit(1)
     except sqlite3.Error as e: print('ОШИБКА: SQL примера не выполняется:',e,file=sys.stderr); sys.exit(1)

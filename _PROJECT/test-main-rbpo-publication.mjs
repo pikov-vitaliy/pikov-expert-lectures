@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { catalogueLinkProblem } from './catalogue-link.mjs';
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = dirname(projectDir);
@@ -117,7 +118,7 @@ test('the public lecture is self-contained, accessible and clearly authored', ()
   assert.equal((html.match(/<h1\b/gi) || []).length, 1, 'the document must have one h1');
   assert.match(html, /class="skip-link"[^>]+href="#main-content"/i);
   assert.match(html, /id="main-content"/i);
-  assert.match(html, /class="[^"]*brand-back[^"]*"[^>]+href="https:\/\/pikov\.expert\/"/i);
+  assert.equal(catalogueLinkProblem(html), '');
   assert.match(html, /Пиков Виталий Александрович/);
   assert.match(html, /vitaly@pikov\.expert/i);
   assert.match(html, /https:\/\/t\.me\/UnderLineSecurity/i);

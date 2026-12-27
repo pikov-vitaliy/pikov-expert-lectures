@@ -31,12 +31,16 @@ function check(name, fn) {
   }
 }
 
+// причина: на страницах теперь полное «ФСТЭК России», поэтому обязательные строки записаны в новом виде,
+// а запрещённые ищутся в обоих: иначе прежняя ошибка прошла бы, отличаясь одним словом.
+const plainFstec = (text) => text.replaceAll("ФСТЭК России", "ФСТЭК");
+
 function includesAll(text, values) {
   for (const value of values) assert.ok(text.includes(value), `missing: ${value}`);
 }
 
 function excludesAll(text, values) {
-  for (const value of values) assert.ok(!text.includes(value), `obsolete claim remains: ${value}`);
+  for (const value of values) assert.ok(!plainFstec(text).includes(plainFstec(value)), `obsolete claim remains: ${value}`);
 }
 
 const windowsHtml = read("windows/index.html");
@@ -57,7 +61,7 @@ check("Windows password guidance separates the international baseline from local
     "NIST SP 800-63B-4",
     "без произвольной периодической смены",
     "локальный профиль",
-    "не являются прямыми требованиями приказа ФСТЭК № 21",
+    "не являются прямыми требованиями приказа ФСТЭК России № 21",
   ]);
   excludesAll(windows, [
     "Эти настройки соответствуют требованиям Приказа ФСТЭК № 21",
@@ -106,7 +110,7 @@ check("Windows local controls are selected by scope and preserve defense in dept
     "видом системы, её классом или категорией, моделью угроз",
     "не отключать только из-за наличия другого СЗИ",
     "эшелонированную защиту",
-    "проверять в реестре ФСТЭК для конкретной версии и конфигурации",
+    "проверять в реестре ФСТЭК России для конкретной версии и конфигурации",
   ]);
   excludesAll(windows, [
     "до 70% инцидентов ИБ",
@@ -118,7 +122,7 @@ check("Windows local controls are selected by scope and preserve defense in dept
 
 check("GIS requirements use order 117 and retain order 17 only as history", () => {
   includesAll(department, [
-    "Приказ ФСТЭК № 117",
+    "Приказ ФСТЭК России № 117",
     "Приказ № 17 утратил силу с 01.03.2026",
     "Приказ ФСТЭК России № 31 от 14.03.2014 (ред. приказа от 15.03.2021 № 46)",
   ]);
@@ -129,7 +133,7 @@ check("GIS requirements use order 117 and retain order 17 only as history", () =
   ]);
 
   includesAll(licensing, [
-    "Приказ ФСТЭК № 117",
+    "Приказ ФСТЭК России № 117",
     "№ 17 — исторический документ, утративший силу с 01.03.2026",
   ]);
   excludesAll(licensing, [

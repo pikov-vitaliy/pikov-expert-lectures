@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 from html import escape as E
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'_src'
+sys.path.append(str(ROOT.parent/'_PROJECT'))
+import related_materials
 domain='https://mossecos-lessons.pikov.expert/'
 # Тема по времени суток: с 20:00 до 07:00 тёмная, днём светлая. Выбор кнопкой
 # хранится в localStorage до ближайшей смены дня и ночи (07:00 или 20:00).
@@ -41,7 +43,7 @@ def icon(key):
  }
  return '<svg aria-hidden="true" class="i i-'+key+'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[key]+'</svg>'
 pages={
- 'index':('Как собрать свой Linux и проверить его безопасность','Учебный проект Виталия Пикова. Меняем строку в LibreOffice Writer, собираем MosSecOS на основе openSUSE и разбираем решения SAST и SCA.'),
+ 'index':('Как собрать свой дистрибутив Linux и проверить его безопасность','Учебный проект Виталия Пикова. Меняем строку в LibreOffice Writer, собираем MosSecOS на основе openSUSE и разбираем решения SAST и SCA.'),
  'stand':('Как устроена MosSecOS','От VS Code и Git до RPM, ISO и виртуальной машины. Конфигурация учебного стенда, реальные измерения и назначение каждой проверки.'),
  'lecture-1':('От требования до ISO','Первая лекция. Как провести правку через Git, Jenkins и локальную Open Build Service. Проверки Semgrep, Trivy и Dependency-Track на примере MosSecOS.'),
  'lecture-2':('Что проверять после сборки','Вторая лекция. Модульные, интеграционные и функциональные проверки, установка с ISO. Где в конвейере могут пригодиться DAST и фаззинг.'),
@@ -113,7 +115,7 @@ ym(109116119,'init',{{ssr:true,webvisor:false,clickmap:false,trackLinks:false,ac
 <main id="main">
 {body}
 </main>
-<footer><div class="wrap last"><div>{brand}<p>Автор курса<br><strong>Виталий Александрович Пиков</strong></p><a class="brand-back" href="https://pikov.expert/">Все материалы автора {icon("link")}</a></div>
+<footer><div class="wrap last"><div>{brand}<p>Автор курса<br><strong>Виталий Александрович Пиков</strong></p><a class="brand-back" href="https://pikov.expert/ru/">Все материалы автора {icon("link")}</a></div>
 <div><strong>Занятия</strong><a href="lecture-1.html">От требования до ISO</a><a href="lecture-2.html">Проверки после сборки</a><a href="practice.html">Три практические работы</a></div>
 <div><strong>Материалы</strong><a href="stand.html">Схема стенда</a><a href="campus.html">Установка Campus</a><a href="reference.html#sources">Первоисточники</a><a href="teachers.html">Преподавателю</a></div></div>
 <div class="wrap closing"><span>Авторский учебный проект на основе openSUSE. Самостоятельная сборка для занятий.</span><a href="#main">В начало страницы</a></div></footer>
@@ -600,7 +602,7 @@ def campus():
  return hero+expand(body)
 
 if __name__=='__main__':
- out('index.html',page('index',index(kitbutton())))
+ out('index.html',related_materials.apply(page('index',index(kitbutton())),'mossecos-lessons/index.html'))
  for n in (1,2):out(f'lecture-{n}.html',page(f'lecture-{n}',lecture(n)))
  out('stand.html',page('stand',stand()))
  out('guide.html',page('guide',text('guide.html').replace('{{topzip}}',kitbutton(True))))

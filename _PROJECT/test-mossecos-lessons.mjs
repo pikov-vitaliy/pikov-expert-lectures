@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
+import { catalogueLinkProblem } from './catalogue-link.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const read = name => readFileSync(resolve(base, name), 'utf8');
@@ -33,7 +34,7 @@ test('MosSecOS has install notes, two decks, a browser lab and a teacher route',
     assert.equal((page.match(/<h1(?: |>|\n)/g)||[]).length,1,name);
     assert.ok(page.includes(url + (name === 'index.html' ? '' : name)), name);
     assert.doesNotMatch(page,/17[.]12|17\s+декабря|mossecos[.]test|192[.]168[.]|file:\/\/|[DV]:\\/i);
-    assert.match(page,/brand-back/);
+    assert.equal(catalogueLinkProblem(page),'',name);
     assert.match(page,/webvisor\s*:\s*false/);
   }
   for(const name of files){

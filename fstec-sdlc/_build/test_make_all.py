@@ -9,6 +9,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -59,7 +60,11 @@ class Site(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix='make-all-')
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name) / 'fstec-sdlc'
+        self.shared = Path(tmp.name) / '_PROJECT'            # блок «Что дальше» берётся из общих файлов сайта
+        self.shared.mkdir()
+        for name in ('related_materials.py', 'related-materials.json'):
+            shutil.copy(REAL.parent / '_PROJECT' / name, self.shared / name)
         for name in SOURCES:
             self.write(name, f'{name}\nвторая строка\n')
         self.write('_build/core.py', "VERSION = '2027-01-05'\n")
@@ -158,6 +163,51 @@ class Order(Site):
                 self.says(*[f'{step}: после сборки изменился {name}' for step in steps])
                 (self.root / name).write_bytes(good)
         self.says()
+
+    def test_block_from_the_shared_files(self):
+        """Поменялась только подпись соседнего материала: страница устарела. Чужая страница – нет."""
+        self.built()
+        path = self.shared / 'related-materials.json'
+        good = path.read_text(encoding='utf-8')
+        config = json.loads(good)
+        first = config['pages']['fstec-sdlc/index.html']['next'][0]
+        save = lambda: path.write_text(json.dumps(config, ensure_ascii=False), encoding='utf-8')
+        save()
+        self.says()                                        # другая запись того же самого ничего не меняет
+        stranger = next(x for x in config['materials'] if x not in config['pages']['fstec-sdlc/index.html']['next'])
+        config['materials'][stranger]['why'] += ' Правка.'
+        save()
+        self.says()
+        config['materials'][first]['why'] += ' Правка.'
+        save()
+        why = f'страницы: после сборки изменился {make_all.BLOCK}'
+        self.says(why)
+        code, out = self.call()
+        self.assertEqual((code, self.runs()), (0, ['build.py']), out)
+        self.says()
+        script = self.shared / 'related_materials.py'
+        text = script.read_text(encoding='utf-8')
+        self.assertIn("'head': 'Что дальше'", text)
+        script.write_text(text.replace("'head': 'Что дальше'", "'head': 'Куда дальше'"), encoding='utf-8')
+        self.says(why)
+
+    def test_block_that_cannot_be_read(self):
+        self.built()
+        path = self.shared / 'related-materials.json'
+        good = path.read_text(encoding='utf-8')
+        config = json.loads(good)
+        del config['pages']['fstec-sdlc/index.html']
+        for text, words in (('{', 'не прочитать'), (json.dumps(config), "нет записи 'fstec-sdlc/index.html'")):
+            path.write_text(text, encoding='utf-8')
+            for argv in (['--check'], []):
+                code, out = self.call(*argv)
+                self.assertEqual((code, self.runs()), (3, []), out)
+                self.assertIn(words, out)
+        path.write_text(good, encoding='utf-8')
+        (self.shared / 'related_materials.py').unlink()
+        code, out = self.call('--check')
+        self.assertEqual(code, 3)
+        self.assertIn('related_materials.py', out)
 
     def test_only_the_prompter_changed(self):
         """Один запуск – и в архиве преподавателя уже новый суфлёр."""
