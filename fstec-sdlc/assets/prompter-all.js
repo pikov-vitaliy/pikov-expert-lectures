@@ -44,6 +44,7 @@
 
   /* ==================== окно слушателей ====================
      Окно ведёт один суфлёр – хозяин, у него есть номер. Говорят они прямо, если хозяин сам открыл окно, или через общий канал, если суфлёр открыли заново.
+     Перезагрузили, а записи о хозяине нет: окно спрашивает по каналу, кто его вёл, и только без ответа идёт к тому, кто его открыл.
      Хозяин пропал: окно стоит на своём слайде и ждёт его. Не дождалось – объявляет всем, что свободно, и переходит только к тому, кто его попросил.
      Смена хозяина слайд не меняет: новый суфлёр сам встаёт на слайд, который видят слушатели. */
   function showWindow() {
@@ -51,7 +52,9 @@
     const WAIT = 6;                                          // столько напоминаний ждём прежнего хозяина, 3 с: перезагрузка суфлёра успевает
     const before = remembered('sessionStorage', HOST) || {};  // окно перезагрузили: хозяин прежний
     let owner = typeof before.owner === 'string' ? before.owner : null;
-    let direct = !!opener && (owner === null || before.direct === true);   // говорим с хозяином прямо, а не через канал
+    const was = history.state && history.state.show;         // номер этого окна до перезагрузки: в адресе страницы он живёт и без памяти браузера
+    let asking = owner === null && typeof was === 'string' && !!channel;   // записи о хозяине нет: спрашиваем, кто вёл окно
+    let direct = !!opener && !asking && (owner === null || before.direct === true);   // говорим с хозяином прямо, а не через канал
     let here = false;                                        // хозяин на связи
     let silence = 0;                                         // сколько напоминаний подряд он молчит
     let shown = 0;                                           // какой слайд на экране
@@ -66,12 +69,13 @@
       shown = n;
       slides.forEach((s, k) => s.classList.toggle('on', k === n));
       try {
-        history.replaceState(null, '', '#show-' + (n + 1));
+        history.replaceState({ show: myId }, '', '#show-' + (n + 1));
       } catch (e) { /* причина: браузер ограничивает частую смену адреса; номер запишется со следующим слайдом */ }
     }
     const openerGone = () => !opener || opener.closed;
     function state() {                                       // on – хозяин на связи, wait – ждём прежнего, free – окно может взять другой суфлёр
       if (here) return 'on';
+      if (asking) return 'wait';
       return !direct && !owner || direct && openerGone() || silence > WAIT ? 'free' : 'wait';
     }
 
@@ -83,7 +87,7 @@
       } else if (channel && owner) channel.postMessage(message);
     }
     function tellOthers(extra) {
-      if (channel) channel.postMessage({ kind: KIND, from: 'show', notice: true, id: myId, at: shown, step: 0, host: owner, state: state(), ...extra });
+      if (channel) channel.postMessage({ kind: KIND, from: 'show', notice: true, id: myId, at: shown, step: 0, host: owner, state: state(), was: asking ? was : null, ...extra });
     }
     function report(extra) {
       say(extra);
@@ -93,6 +97,7 @@
       if (host !== owner || direct !== (way === 'opener')) remember('sessionStorage', HOST, { owner: host, direct: way === 'opener' });
       owner = host;
       direct = way === 'opener';
+      asking = false;
       here = true;
       silence = 0;
       lostNote.hidden = true;
@@ -104,7 +109,7 @@
         if (here && d.host === owner) here = false;
         return tellOthers();
       }
-      if (d.take) {                                          // any – попросил человек, free – суфлёр, который открыли заново на том же слайде
+      if (d.take) {                                          // any – попросил человек или отозвался тот, кто вёл окно до перезагрузки; free – суфлёр, который открыли заново на том же слайде
         if (d.take !== 'any' && state() !== 'free') return;
         follow(d.host, way);
         return report();
@@ -126,6 +131,11 @@
     }
     setInterval(() => {
       silence += 1;
+      if (asking && silence > WAIT) {                        // никто не отозвался: хозяин – тот, кто открыл окно
+        asking = false;
+        direct = !openerGone();
+        if (direct) silence = 0;
+      }
       if (direct && openerGone() || silence > (direct ? 8 : 3)) here = false;
       lostNote.hidden = here || silence <= WAIT;
       report();
@@ -207,30 +217,40 @@
       const begin = o.begin === undefined ? o.t : o.begin;
       if (![begin, o.t, o.end].every(Number.isFinite)) return false;
       const t = now();
-      if (begin > o.t || o.t > t + MIN || o.end <= o.t || o.end - o.t > (L.min + 1) * MIN || o.t - begin > DAY) return false;
+      /* Дольше самого занятия ход не бывает: «Начинаем сейчас» даёт времени не больше, чем нужно всем слайдам, а «Пересчитать» начало и конец не двигает. Минута – запас на округление. */
+      if (begin > o.t || o.t > t + MIN || o.end <= o.t || o.end - begin > (L.min + 1) * MIN) return false;
       if (t < o.end) return true;
       const s = scheduled(L);                                                            // закончился. Не короче расписания – помним до конца суток, начали и закончили раньше – до конца занятия по расписанию, репетицию забываем сразу
       return dayOf(o.t) === dayOf(t) && (o.end >= s.end || t < s.end && o.end > s.begin + REHEARSAL);
     }
+    /* два ручных старта наложились: действует последний. begin – когда занятие начали, t – когда пересчитали в последний раз; ход, который к новому старту закончился, остаётся */
+    function lastStarts(shift) {
+      const list = Object.entries(shift).sort(([, a], [, b]) => b.begin - a.begin || b.t - a.t), left = [];
+      list.forEach(([n, o]) => { if (left.every(([, x]) => o.end <= x.t || x.end <= o.t)) left.push([n, o]); });
+      return Object.fromEntries(left);
+    }
+    /* Своя запись – только в памяти вкладки. В общую пишет и соседняя вкладка: слайд оттуда – подсказка, показать его у себя можно, а в зал отправлять нельзя. */
     function readMemory() {
-      const all = ['sessionStorage', 'localStorage'].map(place => remembered(place, KEY)).filter(x => x && typeof x === 'object');
-      const k = all.find(x => whole(x.i, 0, total - 1)) || all[0] || {};                 // своя вкладка главнее: в общую память пишет и соседняя
+      const [own, shared] = ['sessionStorage', 'localStorage'].map(place => remembered(place, KEY)).map(x => x && typeof x === 'object' && !Array.isArray(x) ? x : null);
+      const k = own || shared || {}, isSlide = x => whole(x, 0, total - 1), mine = !!own && isSlide(own.i), sure = mine && own.sure !== false;
       const old = k.shift && typeof k.shift === 'object' ? k.shift : {}, shift = {};
       D.lessons.forEach(L => {
         const o = old[L.n];
         if (goodShift(L, o)) shift[L.n] = { from: o.from, t: o.t, begin: o.begin === undefined ? o.t : o.begin, end: o.end };
       });
-      const known = whole(k.i, 0, total - 1);
       return {
-        known,
-        keep: { i: known ? k.i : 0, view: VIEWS.includes(k.view) ? k.view : 'slides', fs: whole(k.fs, 17, 60) ? k.fs : 0, only: k.only === true, shift }
+        sure,
+        place: sure && isSlide(own.place) && own.place !== own.i ? own.place : null,
+        keep: { i: mine ? own.i : shared && isSlide(shared.i) ? shared.i : 0, view: VIEWS.includes(k.view) ? k.view : 'slides', fs: whole(k.fs, 17, 60) ? k.fs : 0, only: k.only === true, shift: lastStarts(shift) }
       };
     }
-    const { known, keep } = readMemory();
-    let seeking = !known;                                                                // своей памяти нет: сначала спросим место у окна слушателей
+    const memory = readMemory(), keep = memory.keep, guess = keep.i;
+    let sure = memory.sure;                                                              // место своё: из своей записи или его выбрал преподаватель. Пока нет – верен слайд, который назовёт окно слушателей, когда бы оно ни отозвалось
+    let waiting = !sure;                                                                 // первые полторы секунды ждём окно: «Вперёд» листает от его слайда
+    let place = memory.place;                                                            // слайд, с которого ушли к чужому слайду
     function save() {
-      const unknown = seeking && i === 0;                                                // места ещё не знаем: первый слайд за него не выдаём
-      ['sessionStorage', 'localStorage'].forEach(place => remember(place, KEY, unknown ? { ...keep, i: null } : keep));
+      remember('sessionStorage', KEY, { ...keep, sure, place });
+      remember('localStorage', KEY, keep);
     }
 
     /* ---------- ход занятий ---------- */
@@ -257,6 +277,7 @@
     }
     /* последний ручной старт главный: у занятия, которое шло в эту минуту, свой ход снимается */
     function setShift(L, shift) {
+      sure = true;
       D.lessons.forEach(x => { if (x !== L && isOn(x)) delete keep.shift[x.n]; });
       keep.shift[L.n] = shift;
       save();
@@ -288,7 +309,8 @@
       if (a === null) return ['этот слайд уже пройден', ''];
       if (t > ends(i) + MIN / 2) return ['отстаём на ' + about((t - ends(i)) / MIN), 'late'];
       if (t < a - MIN / 2) return ['опережаем на ' + about((a - t) / MIN), 'early'];
-      return ['по плану, слайд до ' + clock(ends(i)), ''];
+      const end = ends(i), soon = t < end && minuteOf(t) === minuteOf(end);                // слайд кончится в эту же минуту: без секунд срок выглядит уже наступившим
+      return ['по плану, слайд до ' + clock(end) + (soon ? ':' + two(Math.floor(end / 1000) % 60) : ''), ''];
     }
     /* на какие перерывы и занятия заходит занятие, которое только что начали */
     function runsInto(L, begin, end) {
@@ -312,7 +334,6 @@
     const rows = $$('.row'), told = $('.a-told'), asks = $$('#v-questions .x-q[data-s]'), cards = $$('#v-norms .x-norm');
     let i = 0, view = 'slides';
     let card = null;                                                                     // карточка, с которой ушли к слайду: { view, button }
-    let place = null;                                                                    // слайд, с которого ушли к чужому слайду
     let drawnTimes = '';                                                                 // для какого хода занятий расставлено время
     const scrolled = {};                                                                 // где остановились в каждом разделе
     const say = text => { told.textContent = text; told.hidden = !text; };
@@ -418,10 +439,18 @@
       tellAll();
       if (hot && hot.disabled) $('.s-head').focus({ preventScroll: true });              // кнопка отключилась на краю: клавиатура остаётся на странице
     }
-    /* место выбрали сами: ждать подсказки от окна слушателей больше незачем */
+    /* место выбрали сами или его назвало окно слушателей: дальше верно оно */
     function goTo(n) {
-      seeking = false;
+      sure = true;
       go(n);
+    }
+    function turn(step) {
+      if (waiting) go(i + step); else goTo(i + step);
+    }
+    /* ушли к чужому слайду: запомнить, куда вернуться */
+    function leave(from) {
+      place = from;
+      save();
     }
 
     const headHeight = () => getComputedStyle($('.a-top')).position === 'fixed' ? $('.a-top').offsetHeight : 0;
@@ -456,7 +485,7 @@
       goTo(n);
       open('slides');
       card = was === 'slides' || was === 'plan' ? null : { view: was, button: from };
-      if (card && free && i !== away) place = away;                                      // первое место главное, пока к нему не вернулись
+      if (card && free && i !== away) leave(away);                                      // первое место главное, пока к нему не вернулись
       drawFoot();
       $('.s-head').focus({ preventScroll: true });
     }
@@ -485,7 +514,7 @@
       if (!d || d.kind !== KIND || d.from !== 'show' || typeof d.id !== 'string' || !whole(d.at, 0, total - 1) || ![0, 1, -1].includes(d.step)) return;
       if (d.notice) return hearNotice(d);
       if (!way && d.host !== myId) return;                                               // это окно другого суфлёра
-      if (seeking && !d.bye) goTo(d.at + i);                                             // i здесь – сколько раз успели нажать «Вперёд», пока окно не отозвалось
+      if (!sure && !d.bye) goTo(d.at + i - guess);                                       // i - guess – на сколько слайдов успели перелистнуть, пока окно не отозвалось
       const known = others.get(d.id);
       others.delete(d.id);
       let w = windows.find(x => x.id === d.id || way && x.way === way);
@@ -499,6 +528,11 @@
     }
     /* окно сообщило всем, чьё оно и какой в нём слайд */
     function hearNotice(d) {
+      const lostUs = typeof d.was === 'string' && !d.bye && windows.find(x => x.id === d.was || x.id === d.id);
+      if (lostUs) {                                                                      // наше окно перезагрузили, и оно не помнит, кто его вёл
+        lostUs.id = d.id;
+        return call({ id: d.id, take: 'any' });
+      }
       if (d.bye || d.host === myId) {
         others.delete(d.id);
         return drawWindows();
@@ -511,8 +545,8 @@
         windows.splice(k, 1);                                                            // окно забрала другая вкладка
       }
       others.set(d.id, { id: d.id, at: d.at, state: d.state, silence: 0, way });
-      const lost = seeking && d.state !== 'on';
-      if (lost) goTo(d.at + i);                                                          // суфлёр открыли заново без памяти: место знает окно
+      const lost = !sure && d.state !== 'on';
+      if (lost) goTo(d.at + i - guess);                                                  // суфлёр открыли заново без памяти: место знает окно
       if (d.state === 'free' && fresh && (lost || d.at === i) && !windows.some(isLive)) call({ id: d.id, take: 'free' });
       drawWindows();
     }
@@ -523,7 +557,7 @@
       goTo(at);
       open('slides');
       card = null;
-      if (free && i !== away) place = away;
+      if (free && i !== away) leave(away);
       drawFoot();
       say('Окно слушателей теперь ведёт эта вкладка. Слайд в зале не сменился: ' + (at + 1) + '.');
       $('.s-head').focus({ preventScroll: true });
@@ -571,13 +605,7 @@
       tellAll();
       drawWindows();
     }, BEAT);
-    if (seeking) {
-      setTimeout(() => {                                                                 // окна нет или оно молчит: дальше ведём сами
-        seeking = false;
-        save();
-        tellAll();
-      }, 1500);
-    }
+    setTimeout(() => { waiting = false; }, 1500);                                        // окна нет или оно молчит: дальше листаем сами, но место ещё не своё
 
     function openWindow() {
       const live = windows.find(isLive), howTo = 'Перенесите окно на проектор и нажмите в нём F: слайд займёт весь экран.';
@@ -594,7 +622,7 @@
         return say('Окно слушателей уже открыто. Чтобы вести его отсюда, нажмите «Забрать окно». Если нужно второе, нажмите «Окно для слушателей» ещё раз.');
       }
       askedTwice = false;
-      seeking = false;                                                                   // место новому окну даём мы, спрашивать его не о чем
+      sure = true;                                                                       // место новому окну даём мы, спрашивать его не о чем
       save();
       const opened = window.open(location.pathname + location.search + '#show-' + (i + 1), offered ? '_blank' : 'fstec-sdlc-show-all', 'popup,width=1280,height=760');   // имя занято чужим окном: нужно новое
       say(opened ? howTo : 'Браузер не открыл второе окно. Разрешите всплывающие окна для этой страницы и нажмите ещё раз.');
@@ -641,11 +669,11 @@
     }
     const act = {
       where: () => open(view === 'plan' ? 'slides' : 'plan'),
-      back: () => { if (view === 'slides') go(i - 1); else open('slides'); },
-      on: () => { if (view === 'slides') go(i + 1); else scrollTo(0, 0); },
+      back: () => { if (view === 'slides') turn(-1); else open('slides'); },
+      on: () => { if (view === 'slides') turn(1); else scrollTo(0, 0); },
       return: () => { const to = card; open(to.view, { back: true }); to.button.focus({ preventScroll: true }); },
       place: () => { goTo(place); open('slides'); card = null; drawFoot(); $('.s-head').focus({ preventScroll: true }); },
-      forget: () => { place = null; drawFoot(); $('.s-head').focus({ preventScroll: true }); },
+      forget: () => { leave(null); drawFoot(); $('.s-head').focus({ preventScroll: true }); },
       fit: spread,
       start: startNow,
       reset: resetTime,
@@ -691,8 +719,8 @@
         return e.preventDefault();
       }
       if (view !== 'slides') return;
-      if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' && !e.target.closest('button,summary,a')) go(i + 1);
-      else if (k === 'ArrowLeft' || k === 'PageUp') go(i - 1);
+      if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' && !e.target.closest('button,summary,a')) turn(1);
+      else if (k === 'ArrowLeft' || k === 'PageUp') turn(-1);
       else if (k === 'Home') goTo(0);
       else if (k === 'End') goTo(total - 1);
       else return;
@@ -706,7 +734,7 @@
       if (!hand) return;
       const up = e.changedTouches[0], x = hand.clientX - up.clientX, y = hand.clientY - up.clientY;
       hand = null;
-      if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) go(i + (x > 0 ? 1 : -1));
+      if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) turn(x > 0 ? 1 : -1);
     }, { passive: true });
 
     /* ---------- поиск ---------- */
@@ -909,31 +937,37 @@
     function likeness(asked, word) {
       const a = stemOf(asked), b = stemOf(word);
       if (a === b) return 1;
-      if (asked.length >= 3 && word.startsWith(asked) && word.length - asked.length <= 4) return .7;
+      const begun = asked.length >= 3 && word.startsWith(asked);                         // слово ещё не дописали: годится любое с таким началом. Длинный остаток в самом вопросе (.1 × 4) весит меньше близкого слова в подробностях (.5 × 1)
+      if (begun && word.length - asked.length <= 4) return .7;
       let same = 0;
       while (same < a.length && a[same] === b[same]) same += 1;
       const tailA = a.length - same, tailB = b.length - same;
-      return tailA <= 3 && tailB <= 3 && (same >= 6 || same === 5 && Math.min(tailA, tailB) === 0) ? .5 : 0;
+      return tailA <= 3 && tailB <= 3 && (same >= 6 || same === 5 && Math.min(tailA, tailB) === 0) ? .5 : begun ? .1 : 0;
     }
     const cache = new Map();
     function findWord(asked) {                                                           // оценка для каждой карточки
       if (cache.has(asked)) return cache.get(asked);
       const got = scores();
-      const collect = like => places.forEach((at, word) => {
-        const q = like(word);
+      places.forEach((at, word) => {
+        const q = likeness(asked, word);
         if (q) at.forEach((weight, k) => { got.set(k, Math.max(got.get(k) || 0, q * weight)); if (weight === WEIGHT.title) got.titled.add(k); });
       });
-      collect(word => likeness(asked, word));
-      if (!got.size && asked.length >= 3) collect(word => word.startsWith(asked) ? .5 : 0);  // слово ещё не дописали
       cache.set(asked, got);
       return got;
     }
-    /* номер ищется целиком: 5.10 находит 5.10.2, но не 5.1; с «п.» или «пункт» – только в реквизитах выписки */
+    /* Чей это номер, говорит слово перед ним: у «п. 4.1.2, усиление 3» пункт только один. Пункты и разделы стандарта – одна нумерация. Союз номера не разрывает: «пп. 5.1 и 5.2». */
+    const isClause = (was, w) => /^(?:пп?|пункт.{0,2}|(?:под)?раздел.{0,2})$/.test(w) || was && /^(?:\d.*|и|или)$/.test(w);
+    const clauses = texts.map(t => {
+      let mine = true;
+      return (t.point.match(/[a-zа-я]+|\d+(?:\.\d+)*/g) || []).filter(w => { mine = isClause(mine, w); return mine && /^\d/.test(w); }).join(' ');
+    });
+    /* номер ищется целиком: 5.10 находит 5.10.2, но не 5.1; с «п.» или «пункт» – только среди номеров пунктов */
     function findNumber(n, pointOnly) {
       const pattern = new RegExp('(?:^|[^\\d.])' + n.replace(/\./g, '\\.') + '(?!\\d)'), exact = new RegExp(pattern.source + '(?!\\.\\d)'), got = scores();
       texts.forEach((t, k) => {
-        if (pattern.test(t.point) || !pointOnly && pattern.test(t.title)) got.titled.add(k);
-        if (pattern.test(t.point)) got.set(k, exact.test(t.point) ? 12 : 10);
+        const inClause = pattern.test(clauses[k]);
+        if (inClause || !pointOnly && pattern.test(t.title)) got.titled.add(k);
+        if (inClause) got.set(k, exact.test(clauses[k]) ? 12 : 10);
         else if (!pointOnly && pattern.test(t.title)) got.set(k, 6);
         else if (!pointOnly && (pattern.test(t.short) || pattern.test(t.body))) got.set(k, 1);
       });
@@ -978,7 +1012,7 @@
         else if (/\d/.test(w)) must.push(findCode(w));
         else if (SERVICE.has(w) && !onlyService) { if (plain.length < 12) extra.push(findWord(w)); }
         else words.push(w);
-        point = /^(?:пп?|пункт.{0,2}|(?:под)?раздел.{0,2})$/.test(w) || point && /^\d/.test(w);
+        point = isClause(point, w);
       });
       flush();
       return { must, extra };

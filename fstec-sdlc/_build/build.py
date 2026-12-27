@@ -3,9 +3,10 @@
   python build.py            собрать и записать; если не хватает файла для скачивания, ничего не записывать
   python build.py --check    собрать и сравнить с диском; расхождение – код 1 и имя файла
   python build.py --draft    то же, но записать страницы и без файлов для скачивания и с пробными строками; остальные нарушения не прощаются
+  python build.py --ready files/…    ничего не записать и с диском не сравнивать: годятся ли данные к выпуску, если общая сборка сделает названные файлы
 
 Коды выхода: 0 – готово; 1 – найдено нарушение или расхождение, ничего не записано; 2 – неверный вызов;
-3 – страницы не собраны или не записаны: ошибка в исходнике, отказ диска, без --draft не хватает файла для скачивания;
+3 – страницы не собраны или не записаны: ошибка в исходнике, отказ диска, без --draft не хватает файла для скачивания, с --ready его и не сделают;
 4 – с --draft: страницы готовы, не хватает только файлов для скачивания.
 """
 import base64
@@ -57,14 +58,16 @@ def handouts(draft):
         raise BuildError(f'{prompter_all.RECORD} повреждён. Удалите его и запустите python _build/make_all.py --force')
     if 'страницы' in record:                                     # последний шаг общей сборки: перечислены все файлы
         return {f for x in record.values() for f in x['файлы'] if f.startswith('files/')}
+    if 'архивы' in record:                                       # первая сборка дошла до страниц: всё, кроме суфлёров, уже сделано, а их пишет этот же сборщик
+        return {f for x in record.values() for f in x['файлы'] if f.startswith('files/')} | {f'files/prompter-{n}.html' for n in (*TIMES, 'all')}
     if not draft:
         raise BuildError(f'{prompter_all.RECORD}: нет полного перечня готовых файлов. Запустите python _build/make_all.py')
     return None
 
 
 class Ctx:
-    def __init__(self, draft=False):
-        self.draft, self.missing = draft, []
+    def __init__(self, draft=False, coming=None):
+        self.draft, self.missing, self.coming = draft, [], coming or set()          # coming – файлы, которые общая сборка ещё сделает
         self.sources = Sources(load('sources.json'))
         self.route = load('route.json')
         self.processes = sorted(load('processes.json'), key=lambda p: tables.order(p['n']))
@@ -85,12 +88,12 @@ class Ctx:
         self.images = {}
         self.count = 0
         self.drawn = set()
-        self.handouts = handouts(draft)
+        self.handouts = coming or handouts(draft)
         self.verify()
         self.qa, self.norms = prompter_all.load_extra(self.lessons, self.sources)          # после занятий: при ошибке в занятии причина в нём, а не в вопросах
 
     def lack(self, what):
-        if what not in self.missing:
+        if what not in self.missing and what not in {f'нет файла {f}' for f in self.coming}:
             self.missing.append(what)
 
     def verify(self):
@@ -119,6 +122,8 @@ class Ctx:
             if repeated(items):
                 raise BuildError(f'{what} повторяются: {", ".join(repeated(items))}')
         for n, x in enumerate(self.lessons, 1):
+            if 'kit' not in x:
+                raise BuildError(f'lesson-{n}.json: нет раздаток: нужен kit – непустой список записей')
             prompter_all.check_kit(x, self.handouts)
             lost = [a for k in x['kit'] for a in k['answers'] if a not in own[n - 1][1]]
             if lost:
@@ -532,6 +537,8 @@ def deliver(ctx, check):
             elif path.read_bytes().replace(b'\r\n', b'\n') != data.replace(b'\r\n', b'\n'):
                 problems.append(name)
                 print(f'РАСХОДИТСЯ: {name}. Запустите python _build/build.py')
+    elif ctx.coming:
+        pass                                   # --ready только отвечает, на диске всё остаётся как было
     elif problems:
         print('НИЧЕГО НЕ ЗАПИСАНО: сначала исправьте нарушения')
     elif ctx.missing and not ctx.draft:
@@ -548,11 +555,12 @@ def deliver(ctx, check):
 
 
 def main(argv):
-    if set(argv) - {'--check', '--draft'}:
+    coming = set(argv[1:]) if argv[:1] == ['--ready'] else set()
+    if not all(f.startswith('files/') for f in coming) if coming else set(argv) - {'--check', '--draft'}:
         print(__doc__)
         return 2
     try:
-        return deliver(Ctx(draft='--draft' in argv), '--check' in argv)
+        return deliver(Ctx('--draft' in argv, coming), '--check' in argv)
     except BuildError as x:
         print(f'ОШИБКА: {x}')
     except OSError as x:

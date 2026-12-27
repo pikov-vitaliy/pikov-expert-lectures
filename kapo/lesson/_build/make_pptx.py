@@ -26,7 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import schemes
-from core import ROOT, SRC, BuildError, Sources, load, nbsp, read_json, read_text
+from core import ROOT, SRC, BuildError, Sources, load, load_lesson, nbsp, read_json, read_text
 from fontTools.ttLib import TTFont
 from lxml import etree
 from pptx import Presentation
@@ -989,7 +989,7 @@ class Pictures:
 
 class Deck:
     def __init__(self, n, pictures):
-        self.lesson = read_json(SRC / 'lessons' / f'lesson-{n}.json')
+        self.lesson = load_lesson(n)
         self.pictures = pictures
         self.sources = Sources(load('sources.json'))
         self.route = load('route.json')['route']

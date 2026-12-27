@@ -30,6 +30,10 @@ SHOWN = """(all => { const place = document.querySelector('.show .screen, body:n
 THEME = 'document.documentElement.dataset.theme'
 # причина: общий суфлёр помнит место ещё и в памяти вкладки; браузер, который закрывает память, закрывает обе
 NO_STORAGE = "for (const x of ['localStorage', 'sessionStorage']) Object.defineProperty(window, x, {get() { throw new DOMException('нет доступа', 'SecurityError') }})"
+# пока window.held – список, сообщения копятся в нём: обработчик стоит раньше обработчиков страницы – и у окна, и у каждого общего канала
+HOLD = """{ const keep = e => { if (window.held) { held.push(e); e.stopImmediatePropagation(); } }, Channel = window.BroadcastChannel;
+    addEventListener('message', keep); window.BroadcastChannel = class extends Channel { constructor(name) { super(name); this.addEventListener('message', keep); } }; }"""
+WAYS = "[held.some(e => e.target === window), held.some(e => e.target instanceof BroadcastChannel)]"
 bad, done, outside, broken_csp = [], 0, [], []
 
 
@@ -78,14 +82,14 @@ def gone(page, selector):
 
 
 def hold(*pages):
-    """Сообщения между окнами задерживаются в пути, пока не отпустит release()."""
+    """Сообщения между окнами – прямые и через общий канал – задерживаются в пути, пока не отпустит release()."""
     for p in pages:
         p.evaluate('window.held = []')
 
 
 def release(*pages):
     for p in pages:
-        p.evaluate("() => { const all = held; held = null; all.forEach(e => dispatchEvent(new MessageEvent('message', {data: e.data, source: e.source}))); }")
+        p.evaluate("() => { const all = held; held = null; all.forEach(e => e.target.dispatchEvent(new MessageEvent('message', {data: e.data, source: e.source}))); }")
 
 
 def out(url):
@@ -100,7 +104,7 @@ def context(browser, w=1440, h=900, dark=False, clock=None, **more):
     c.route_web_socket(OUTSIDE, lambda s: out(s.url))  # без connect_to_server соединения наружу нет
     c.expose_binding('qaCsp', lambda _, what: broken_csp.append(what))
     c.add_init_script("addEventListener('securitypolicyviolation', e => qaCsp(location.pathname + ': ' + e.effectiveDirective + ' ' + e.blockedURI))")
-    c.add_init_script("addEventListener('message', e => { if (window.held) { held.push(e); e.stopImmediatePropagation(); } })")
+    c.add_init_script(HOLD)
     if clock:
         c.clock.install(time=clock)
         c.clock.pause_at(clock)                                                          # без паузы часы страницы идут вместе с настоящими, и медленная загрузка сдвигает границу 7:00
@@ -829,30 +833,49 @@ def common_search(browser, base):
     page.keyboard.press('3')
     check(found('norms') == len(norms), f'норм видно {found("norms")}, а нужно {len(norms)}')
     head = lambda: page.locator('#v-norms .x-norm:visible').evaluate_all("a => a.map(x => x.dataset.qa)")
-    page.evaluate("document.querySelectorAll('.x-norm').forEach((x, k) => { x.dataset.qa = k; })")
+    page.evaluate("document.querySelectorAll('#v-norms .x-norm').forEach((x, k) => { x.dataset.qa = k; })")
     # номера ставим свои: проверка правила не должна зависеть от того, какие выписки лежат в данных; кнопки – как у настоящих карточек
     c2 = context(browser)
     two = c2.new_page()
     html = (ROOT / 'files/prompter-all.html').read_text(encoding='utf-8')
-    fake = (('ГОСТ', 'п. 3.1', 'сказано в п. 7, 19 и 5.10'), ('ГОСТ', 'п. 5.1', 'текст'), ('ГОСТ', 'п. 5.1.2', 'текст'), ('ГОСТ', 'п. 5.10', 'текст'), ('ГОСТ', 'примечание к п. 5.10.2.2', 'текст'), ('ГОСТ', 'п. 15.1', 'текст'), ('приказ № 240', 'п. 7', 'текст'), ('приказ № 240', 'пп. 17, 71.1', 'текст'))
+    fake = (('ГОСТ', 'п. 3.1', 'сказано в п. 7, 19 и 5.10'), ('ГОСТ', 'п. 5.1', 'текст'), ('ГОСТ', 'п. 5.1.2', 'текст'), ('ГОСТ', 'п. 5.10', 'текст'), ('ГОСТ', 'примечание к п. 5.10.2.2', 'текст'), ('ГОСТ', 'п. 15.1', 'текст'), ('приказ № 240', 'п. 7', 'текст'), ('приказ № 240', 'пп. 17, 71.1', 'текст'),
+            ('ГОСТ 2', 'п. 4.1.2, усиление 3', 'текст'), ('доклад органа', 'доклад, слайд 35', 'текст'), ('ГОСТ 2', 'сноска 11', 'текст'))
     cards = ''.join(f'<article class="x-norm" data-item data-point="{p}" data-s="6 16"><h4>{d}, {p}</h4><blockquote>{t}</blockquote><div class="gos"><button type="button" class="x-go" data-go="6">К слайду: занятие 1, слайд 7</button><button type="button" class="x-go" data-go="16">К слайду: занятие 1, слайд 17</button><a href="#">Источник</a></div></article>' for d, p, t in fake)
     html, put = re.subn(r'(<section class="view" id="v-norms".*?<div class="x-found"></div>).*?</section>', lambda m: m.group(1) + f'<div class="group" data-group="а">{cards}</div></section>', html, count=1, flags=re.S)
     check(put == 1, 'поиск норм: свои карточки не подставились')
     two.set_content(html)
     two.click('[data-view=norms]')
     # причина: порядок изменён по решению – сначала карточки, где номер стоит в реквизитах, точный номер выше вложенных; «п.» и «пункт» ищут только в реквизитах
-    for ask, want in (('5.1', [1, 2]), ('5.10', [3, 4, 0]), ('п. 5.10', [3, 4]), ('п. 5.10.2', [4]), ('7', [6, 0]), ('п.7', [6]), ('п. 7', [6]), ('пункт 7', [6]), ('в пункте 7', [6]), ('п. 19', []), ('19', [0]), ('17', [7]), ('п. 17', [7]), ('пп. 17, 71.1', [7]), ('71.1', [7]), ('240', [6, 7]), ('240 17', [7]), ('17 приказа 240', [7]),
-                      ('гост 5.10.', [3, 4, 0]), ('5.1 текст', [1, 2]), ('ГОСТ', [0, 1, 2, 3, 4, 5]), ('1', []), ('источник', []), ('слайду', [])):
+    # причина: у «ГОСТ» и «слайду» ожидание дополнено, потому что добавлены выписки 8–10: слово «слайд» у девятой стоит в самих реквизитах, а кнопка «К слайду» есть у всех
+    for ask, want in (('5.1', [1, 2]), ('5.10', [3, 4, 0]), ('п. 5.10', [3, 4]), ('п. 5.10.2', [4]), ('7', [6, 0]), ('п.7', [6]), ('п. 7', [6]), ('пункт 7', [6]), ('в пункте 7', [6]), ('п. 19', []), ('19', [0]), ('17', [7]), ('п. 17', [7]), ('пп. 17, 71.1', [7]), ('пункты 17 и 71.1', [7]), ('71.1', [7]),
+                      ('п. 3', [0]), ('пункт 11', []), ('п. 35', []), ('пп. 35', []), ('п. 4.1', [8]), ('35', [9]), ('11', [10]), ('3', [0, 8]), ('240', [6, 7]), ('240 17', [7]), ('17 приказа 240', [7]),
+                      ('гост 5.10.', [3, 4, 0]), ('5.1 текст', [1, 2]), ('ГОСТ', [0, 1, 2, 3, 4, 5, 8, 10]), ('1', []), ('источник', []), ('слайду', [9])):
         two.fill('#f-norms', ask)
         got = two.locator('#v-norms .x-norm:visible').evaluate_all("a => { const all = [...document.querySelectorAll('#v-norms .group')].length; return a.map(x => x.dataset.point); }")
         points = [x[1] for x in fake]
         check([points.index(x) for x in got] == want and 'слов сразу нет' not in two.inner_text('#v-norms .x-count'), f'поиск норм «{ask}»: найдены {[points.index(x) for x in got]}, а нужны {want}')
+    two.fill('#f-norms', 'пп. 4.1 и 3')                                                  # «и» перечня не прерывает: 3 – тоже пункт, а не усиление 3 к п. 4.1.2
+    got = two.locator('#v-norms .x-norm:visible').evaluate_all('a => a.map(x => x.dataset.point)')
+    check(sorted(got) == ['п. 3.1', 'п. 4.1.2, усиление 3'] and 'всех слов сразу нет' in two.inner_text('#v-norms .x-count'), f'поиск норм «пп. 4.1 и 3»: {got}, {two.inner_text("#v-norms .x-count")}')
     two.fill('#f-norms', '')
     check(two.locator('#v-norms .group .x-norm').evaluate_all('a => a.map(x => x.dataset.point)') == [x[1] for x in fake], 'после поиска нормы не вернулись на свои места')
     c2.close()
     flat = lambda t: re.sub(r'\s', ' ', t)                                              # обычный и неразрывный пробел – одно и то же
     groups = list(dict.fromkeys(flat(x['group']) for x in norms))
     check(page.locator('#v-norms .chip').count() == len(groups) + 1, f'кнопок отбора норм {page.locator("#v-norms .chip").count()}, а документов {len(groups)}')
+    # настоящие выписки: «п.» и «пункт» находят только пункты и разделы, а усиления, сноски, слайды доклада и номера примечаний – нет
+    clause = lambda p, n: any(x == n or x.startswith(n + '.') for x in re.findall(r'(?:\bпп?\.|раздел\w*)\s*(\d+(?:\.\d+)*)', p))
+    check([clause(p, n) for p, n in (('п. 4.1.2, усиление 3', '3'), ('п. 4.1.2, усиление 3', '4'), ('доклад, слайд 35', '35'), ('сноска 11', '11'), ('примечание 2 к п. 5.24.2.3', '2'), ('примечание 2 к п. 5.24.2.3', '5.24'))] == [False, True, False, False, False, True], 'проверка номеров пунктов сама ошибается')
+    cards = [x for g in groups for x in norms if flat(x['group']) == g]                  # порядок страницы: по документам
+    for n in ('1', '2', '3', '4.1.2', '5.1', '5.24.2.3', '11', '35', '37'):
+        want = [k for k, x in enumerate(cards) if clause(x['p'], n)]
+        for word in ('п.', 'пункт', 'пп.'):
+            page.fill('#f-norms', f'{word} {n}')
+            check(sorted(int(x) for x in head()) == want, f'поиск норм «{word} {n}»: найдены {[cards[int(x)]["p"] for x in head()]}, а нужны {[cards[k]["p"] for k in want]}')
+        page.fill('#f-norms', n)
+        got = [int(x) for x in head()]
+        check(set(got[:len(want)]) == set(want), f'поиск норм «{n}»: первыми стоят не пункты: {[cards[k]["p"] for k in got[:len(want) + 1]]}')
+    page.fill('#f-norms', '')
     page.locator('#v-norms .chip').nth(1).click()
     check(len(head()) == sum(flat(x['group']) == groups[0] for x in norms), f'отбор норм «{groups[0]}»: {len(head())}')
     page.locator('#v-norms .x-go:visible').first.click()
@@ -999,7 +1022,7 @@ def common_memory(browser, base):
         c.close()
     noon = 1768460400000                                                                 # 10:00 по Москве; свой ход занятия берётся, только если он возможен
     # причина: коэффициент больше не хранится – негодное k в старой записи ничего не значит; ход, который закончился раньше расписания, забывается сразу, а не через три часа
-    for own, want in (({}, '10:00'), ({'k': 0}, '10:00'), ({'k': 1e300}, '10:00'), ({'end': noon}, '9:30'), ({'end': noon + 36000000}, '9:30'), ({'end': 'x'}, '9:30'), ({'t': noon + 120000}, '9:30'), ({'from': -1}, '9:30'), ({'begin': noon + 1000}, '9:30'), ({'begin': None}, '9:30'), ({'begin': noon - 1200000}, '10:00'),
+    for own, want in (({}, '10:00'), ({'k': 0}, '10:00'), ({'k': 1e300}, '10:00'), ({'end': noon}, '9:30'), ({'end': noon + 36000000}, '9:30'), ({'end': 'x'}, '9:30'), ({'t': noon + 120000}, '9:30'), ({'from': -1}, '9:30'), ({'begin': noon + 1000}, '9:30'), ({'begin': None}, '9:30'), ({'begin': noon - 1200000}, '10:00'), ({'begin': noon - 1860000}, '10:00'), ({'begin': noon - 1920000}, '9:30'), ({'begin': noon - 84000000, 'end': noon + 5400000}, '9:30'),
                       ({'t': noon - 14400000, 'end': noon - 60000}, '9:30'), ({'t': noon - 86400000, 'end': noon - 82800000}, '9:30')):
         c = context(browser, clock='2026-01-15T07:00:00Z')
         c.add_init_script(f"localStorage.setItem('{ALL_KEY}', {json.dumps(json.dumps({**good, 'shift': {'1': {'from': 0, 't': noon, 'k': 1, 'end': noon + 3600000, **own}}}))})")
@@ -1007,6 +1030,21 @@ def common_memory(browser, base):
         page.goto(base + 'prompter-all.html')
         got, last = page.locator('#v-plan .row time').first.text_content(), page.locator('#v-plan .row time').nth(38).text_content()
         check(got == want and re.fullmatch(r'10:5\d', last), f'общий суфлёр, свой ход занятия из памяти {own}: первый слайд в {got}, а нужно {want}; последний в {last}, а занятие кончается в 11:00')
+        c.close()
+    # в записи два ручных старта, которые накладываются: главный – последний; старт, который к новому уже закончился, остаётся
+    at = lambda h, m: noon + ((h - 10) * 60 + m) * 60000
+    run = lambda start, t, t0, end: {'from': start, 't': t, 'end': end, **({} if t0 is None else {'begin': t0})}
+    for what, now, one, two, day, due, rows in (
+            ('прежний вид записи', '08:10', run(0, at(10, 0), None, at(11, 30)), run(39, at(11, 10), None, at(12, 40)), 'идёт занятие 2', [40], ('9:30', '11:10')),
+            ('первое пересчитали позже второго старта', '08:15', run(5, at(11, 12), at(10, 0), at(11, 30)), run(39, at(11, 10), at(11, 10), at(12, 40)), 'идёт занятие 2', None, ('9:30', '11:10')),
+            ('второе начали раньше первого', '07:35', run(0, at(10, 30), at(10, 30), at(12, 0)), run(39, at(10, 0), at(10, 0), at(11, 30)), 'идёт занятие 1', None, ('10:30', '11:10')),
+            ('первое закончилось, второе пересчитали', '08:30', run(0, at(9, 50), at(9, 50), at(11, 20)), run(39, at(11, 25), at(11, 10), at(12, 40)), 'идёт занятие 2', None, ('9:50', '11:25'))):
+        c = context(browser, clock=f'2026-01-15T{now}:00Z')
+        c.add_init_script(f"for (const x of [localStorage, sessionStorage]) x.setItem('{ALL_KEY}', {json.dumps(json.dumps({'i': 0, 'shift': {'1': one, '2': two}}))})")
+        page = c.new_page()
+        page.goto(base + 'prompter-all.html')
+        got = page.locator('.a-day').inner_text().replace('\u00a0', ' '), page.locator('#v-plan .row').evaluate_all("a => a.flatMap((r, k) => r.querySelector('strong').hidden ? [] : [k + 1])"), tuple(page.locator('#v-plan .row time').nth(k).text_content() for k in (0, 39))
+        check(got[0].startswith(day) and (due is None or got[1] == due) and got[2] == rows, f'два старта в памяти, {what}: {got}, а нужны «{day}», {due}, {rows}')
         c.close()
     c = context(browser)
     c.add_init_script(NO_STORAGE)
@@ -1165,7 +1203,27 @@ def common_asks(browser, base):
     live = qa_asks.rows(qa_asks.LIVE)
     missed = [ask for ask, want in live if not 0 < place(ask, want) <= 3]
     print(f'поиск: названных запросов {len(named)}, живых {len(live)}, из них нужное в первых трёх у {len(live) - len(missed)}; мимо: {"; ".join(missed)}')
-    check(len(live) >= 40 and len(live) - len(missed) >= qa_asks.LEAST, f'живых запросов {len(live)}, нужное нашли {len(live) - len(missed)}, а надо не меньше {qa_asks.LEAST}')
+    for spoil, what in ((live[:-9], 'девять запросов убрали'), (live[:-1] + live[:1], 'запрос повторили'), (live[:-1] + [(live[0][0].upper() + '?', live[0][1])], 'повторили другими буквами')):
+        check(qa_asks.live_wrong(spoil), f'проверка набора живых запросов не заметила: {what}')
+    check(not qa_asks.live_wrong(live), f'живые запросы: {qa_asks.live_wrong(live)}')
+    check(len(live) - len(missed) >= qa_asks.LEAST, f'живых запросов {len(live)}, нужное нашли {len(live) - len(missed)}, а надо не меньше {qa_asks.LEAST}')
+
+    # слово набирают по буквам: вопрос, где есть слово с таким началом, не пропадает ни на одном шаге
+    found = lambda: {flat_text(x) for x in page.locator('#v-questions .x-found .x-q:visible > summary > span').all_text_contents()}
+    page.fill('#f-questions', '')                                                        # карточки снова в порядке home
+    texts = page.locator('#v-questions .x-q[data-item]').evaluate_all("a => a.map(x => x.querySelector('summary > span').textContent + ' ' + x.querySelector('.x-ans').textContent)")
+    whole = {flat_text(title): flat_text(t) for title, t in zip(home, texts)}
+    for ask in ('код', 'орган'):                                                         # а карточки с самим словом стоят выше тех, где есть только длинные слова с таким началом
+        page.fill('#f-questions', ask)
+        got = [flat_text(x) for x in page.locator('#v-questions .x-found .x-q:visible > summary > span').all_text_contents()]
+        word = [re.search(rf'(?<![а-я]){ask}(?![а-я])', whole[x]) is not None for x in got]
+        far = [re.search(rf'(?<![а-я]){ask}[а-я]{{0,4}}(?![а-я])', whole[x]) is None and re.search(rf'(?<![а-я]){ask}', whole[x]) is not None for x in got]
+        check(any(word) and any(far) and max(k for k, x in enumerate(word) if x) < min(k for k, x in enumerate(far) if x), f'запрос «{ask}»: длинное слово выше самого слова; со словом {sum(word)}, с длинным {sum(far)}')
+    for word, least in (('сертификация', 'серти'), ('уязвимость', 'уязви'), ('исследователь', 'иссле'), ('проверяющий', 'прове')):
+        for k in range(len(least), len(word) - 1):
+            begun = {x for x in known if re.search(rf'(?<![а-я]){word[:k]}', x)}
+            page.fill('#f-questions', word[:k])
+            check(begun and begun <= found(), f'начало слова «{word[:k]}»: вопросов с ним {len(begun)}, потеряны {sorted(begun - found())[:3]}')
 
     page.fill('#f-questions', 'цена')
     check(not any('сценари' in flat_text(x) and 'стоит' not in flat_text(x) for x in page.locator('#v-questions .x-found .x-q').all_text_contents()), '«цена» нашла «сценарий»')
@@ -1340,6 +1398,33 @@ def common_place(browser, base):
     page.locator('#v-plan .row').nth(100).click()
     check(back.is_hidden(), 'обычный переход из плана оставил кнопку возврата')
 
+    # место возврата переживает перезагрузку и убирается теми же действиями
+    def away():
+        page.keyboard.press('Home')
+        for _ in range(19):
+            page.keyboard.press('ArrowRight')
+        return from_norm('5.10.2')
+    for what, leave in (('вернулись кнопкой', back.click), ('нажали крестик', lambda: page.click('[data-act=forget]')), ('дошли сами', lambda: (page.keyboard.press('Home'), [page.keyboard.press('ArrowRight') for _ in range(19)]))):
+        far = away()
+        page.reload()
+        check(at() == far and back.is_visible() and back.inner_text() == '‹ Вернуться на слайд 20', f'после перезагрузки: слайд {at()}, а был {far}; кнопки возврата {"нет" if back.is_hidden() else back.inner_text()}')
+        if back.is_hidden():
+            break                                                                        # нажимать нечего, о пропаже уже сказано
+        leave()
+        now = at()
+        check(now == (far if what == 'нажали крестик' else '20') and back.is_hidden(), f'после перезагрузки {what}: слайд {now}, кнопка видна: {back.is_visible()}')
+        page.reload()
+        check(at() == now and back.is_hidden(), f'{what} и ещё раз перезагрузили: слайд {at()}, а был {now}; кнопка возврата видна: {back.is_visible()}')
+    far = away()
+    near = c.new_page()                                                                  # соседняя вкладка чужое место возврата не показывает
+    near.goto(base + 'prompter-all.html')
+    check(near.locator('.a-pos b').inner_text() == far and near.locator('[data-act=place]').is_hidden(), 'новая вкладка показала место возврата соседней')
+    near.close()
+    for spoiled in (148, -1, '5', 1.5, int(far) - 1):
+        page.evaluate("([key, place]) => sessionStorage.setItem(key, JSON.stringify({...JSON.parse(sessionStorage.getItem(key)), place}))", [ALL_KEY, spoiled])
+        page.reload()
+        check(at() == far and back.is_hidden(), f'негодное место возврата {spoiled!r}: слайд {at()}, кнопка видна: {back.is_visible()}')
+
     # сообщение живёт до смены слайда, каким бы способом он ни сменился
     told = page.locator('.a-told')
     page.keyboard.press('Home')
@@ -1468,6 +1553,29 @@ def common_course(browser, base):
     page.click('[data-act=start]')
     check('Оно заходит на 1 ч 25 мин занятия 2.' in text(page, '.a-told') and 'занятие 1 началось в 11:05' in pause(1), f'старт в перерыв: {text(page, ".a-told")}; {pause(1)}')
     c.close()
+    c, page = begin('07:20')                                                             # 10:20–11:50; пересчёт с опозданием на 85 минут и с растяжкой начала и конца не двигает и помнится
+    page.click('[data-act=start]')
+    for wait, slide in ((3 * 60000, 38), (82 * 60000, 12)):
+        c.clock.fast_forward(wait)
+        lead(page, slide)
+        page.click('[data-act=fit]')
+        was = head(page, 1), row(page, slide)
+        page.reload()
+        check(was[0].startswith('10:20–11:50, по расписанию') and was == (head(page, 1), row(page, slide)) and page.locator('[data-act=reset]').is_visible(), f'пересчёт на слайде {slide} не пережил перезагрузку: {was}, стало {head(page, 1)}, {row(page, slide)}')
+    c.close()
+    c, page = begin('07:58', 3)                                                          # 10:58: занятие по расписанию, пересчитали за две минуты до конца
+    page.click('[data-act=fit]')
+    page.reload()
+    check(row(page, 3) == '10:58' and head(page, 1).startswith('9:30–11:00') and page.locator('[data-act=reset]').is_visible(), f'пересчёт за две минуты до конца не пережил перезагрузку: {row(page, 3)}')
+    c.close()
+    c, page = begin('10:30', 73)                                                         # слайд на полминуты: срок ещё не наступил, хотя минута та же
+    c.clock.run_for(13000)
+    check('по плану, слайд до 13:30:30' in text(page, '.a-state') and 'по плану в 13:30' in text(page, '.s-time'), f'короткий слайд в 13:30:15: {text(page, ".a-state")}; {text(page, ".s-time")}')
+    c.clock.run_for(20000)
+    check(text(page, '.a-state') == 'по плану, слайд до 13:30', f'короткий слайд в 13:30:35: {text(page, ".a-state")}')
+    page.keyboard.press('ArrowRight')
+    check(re.fullmatch(r'по плану, слайд до 13:3[1-9]', text(page, '.a-state')), f'обычный слайд: {text(page, ".a-state")}')
+    c.close()
     c, page = begin('10:20', 73)                                                         # 13:20, занятие 3: кончится в 14:50, раньше перерыва
     check('по плану в 13:30' in text(page, '.s-time') and '13:30–13:30' not in text(page, '.s-time'), f'короткий слайд: {text(page, ".s-time")}')
     page.click('[data-act=start]')
@@ -1542,10 +1650,11 @@ def common_phone(browser, where, name):
         c.close()
 
 
-def common_link(browser, where, name):
-    """Связь двух окон общего суфлёра: перезагрузки, закрытая и испорченная память, суфлёр, открытый заново."""
-    asked = []
+FREE, BUSY = 'Окно слушателей свободно, на нём слайд {}.', 'Окном слушателей управляет другая вкладка, на нём слайд {}.'
 
+
+def link(browser, where, name, asked):
+    """Приёмы для проверок связи двух окон. asked – куда складывать запросы страниц."""
     def pair(slide, *scripts):
         """Суфлёр и окно слушателей на слайде slide."""
         c = context(browser)
@@ -1571,7 +1680,6 @@ def common_link(browser, where, name):
     def seen(page, words, what):
         until(page, f"document.querySelector('.a-tools .a-seen').textContent === {json.dumps(words)}", f'связь окон {name}, {what}: в шапке «{page.locator(".a-tools .a-seen").text_content()}», а нужно «{words}»')
     strip = lambda page: page.locator('.a-other span').text_content() if page.locator('.a-other').is_visible() else ''
-    FREE, BUSY = 'Окно слушателей свободно, на нём слайд {}.', 'Окном слушателей управляет другая вкладка, на нём слайд {}.'
 
     def told_other(page, words, what):
         until(page, f"document.querySelector('.a-other').checkVisibility() && document.querySelector('.a-other span').textContent === {json.dumps(words)}", f'связь окон {name}, {what}: о чужом окне сказано «{strip(page)}», а нужно «{words}»')
@@ -1585,6 +1693,13 @@ def common_link(browser, where, name):
         page.locator('#v-plan .row').nth(slide - 1).click()
         return page
     log = "() => { window.jumps = []; new MutationObserver(() => jumps.push([...document.querySelectorAll('.slide')].findIndex(s => s.classList.contains('on')) + 1)).observe(document.querySelector('.mat'), {subtree: true, attributeFilter: ['class']}); }"
+    return pair, both, seen, strip, told_other, beside, log
+
+
+def common_link(browser, where, name):
+    """Связь двух окон общего суфлёра: перезагрузки, закрытая и испорченная память, суфлёр, открытый заново."""
+    asked = []
+    pair, both, seen, strip, told_other, beside, log = link(browser, where, name, asked)
     lost = lambda screen: screen.locator('.lost').is_visible()
 
     c, page, screen = pair(100)
@@ -1780,12 +1895,13 @@ def common_link(browser, where, name):
     both(page, screen, 51, 'рядом с копией вкладки')
     c.close()
 
-    # суфлёр открыли заново, а в общей памяти чужое место: окно не берёт, но говорит о нём; потом то же место – и окно ждёт прежнего хозяина, прежде чем уйти к новому
+    # суфлёр открыли заново со своим местом в памяти вкладки, и оно другое: окно не берёт, но говорит о нём; потом
+    # причина: раньше своим считалось и место из общей памяти; теперь оно только подсказка, это проверяет common_late. Дальше то же место – и окно ждёт прежнего хозяина, прежде чем уйти к новому
     c, page, screen = pair(50)
-    page.evaluate(f"localStorage.setItem('{ALL_KEY}', JSON.stringify({{i: 4}}))")
     page.close()
     screen.evaluate(log)
     page = c.new_page()
+    page.add_init_script(f"if (!sessionStorage.length) sessionStorage.setItem('{ALL_KEY}', JSON.stringify({{i: 4}}))")
     page.goto(where)
     told_other(page, FREE.format(50), 'открыт заново на другом слайде')
     page.wait_for_timeout(700)
@@ -1834,6 +1950,8 @@ def common_link(browser, where, name):
     c, page, screen = pair(100, NO_STORAGE)                                              # успели нажать «Вперёд», пока окно не отозвалось
     page.add_init_script('window.held = []')
     page.reload()
+    page.wait_for_timeout(300)
+    check(page.evaluate(SHOWN) == 1 and page.evaluate(WAYS) == [True, True], f'связь окон {name}: ответ окна не задержан, суфлёр на слайде {page.evaluate(SHOWN)}, задержано {page.evaluate(WAYS)}')
     page.keyboard.press('ArrowRight')
     release(page)
     both(page, screen, 101, 'нажали раньше, чем отозвалось окно')
@@ -1867,6 +1985,241 @@ def common_link(browser, where, name):
     screen.wait_for_timeout(3600)
     until(screen, "document.querySelector('.lost').checkVisibility()", f'связь окон {name}: без общего канала окно не сказало о потере связи')
     check(screen.evaluate(SHOWN) == 61, f'связь окон {name}: без суфлёра окно ушло на слайд {screen.evaluate(SHOWN)}')
+    c.close()
+    return foreign(asked)
+
+
+def common_late(browser, where, name):
+    """Память вкладки или окна пропала, а рядом другая вкладка или ответ задержался: зал остаётся на своём слайде у своего ведущего."""
+    asked = []
+    pair, both, seen, strip, told_other, beside, log = link(browser, where, name, asked)
+    HOST = ALL_KEY + '-host'
+    note = "addEventListener('DOMContentLoaded', () => { window.jumps = [...document.querySelectorAll('.slide')].flatMap((s, k) => s.classList.contains('on') ? [k + 1] : []); (" + log.replace('window.jumps = []; ', '') + ")(); })"
+    jumps = lambda screen, *right: [x for x in screen.evaluate('jumps') if x not in right]
+    held = lambda page: page.evaluate(WAYS)
+
+    # своя запись пропала, а в общей памяти место соседней вкладки: оно только подсказка
+    for what, spoil in (('запись испорчена', f"sessionStorage.setItem('{ALL_KEY}', '{{')"), ('записи нет', f"sessionStorage.removeItem('{ALL_KEY}')"), ('память вкладки пуста', 'sessionStorage.clear()')):
+        c, page, screen = pair(100)
+        other = beside(c, 6)
+        screen.evaluate(log)
+        page.evaluate(spoil)
+        page.reload()
+        both(page, screen, 100, f'рядом другая вкладка, {what}')
+        check(jumps(screen) == [] and other.evaluate(SHOWN) == 6, f'связь окон {name}, рядом другая вкладка, {what}: зал прыгал на {jumps(screen)}, соседняя вкладка на слайде {other.evaluate(SHOWN)}')
+        page.keyboard.press('ArrowRight')
+        both(page, screen, 101, f'рядом другая вкладка, {what}, вперёд')
+        c.close()
+
+    # ответ окна задержался: hint – есть ли подсказка в общей памяти, first – слайд, который суфлёр показывает у себя, пока ждёт
+    for hint, first in ((False, 1), (True, 6)):
+        for wait, press in ((300, None), (300, 'сразу'), (2300, None), (2300, 'сразу'), (2300, 'потом'), (5600, None)):
+            what = f'ответ задержан на {wait} мс, подсказка {"есть" if hint else "нет"}, вперёд {press or "не нажимали"}'
+            c, page, screen = pair(100, *([] if hint else [NO_STORAGE]))
+            if hint:
+                beside(c, 6)
+                page.evaluate(f"sessionStorage.removeItem('{ALL_KEY}')")
+            screen.evaluate(log)
+            page.add_init_script('window.held = []')
+            page.reload()
+            if press == 'сразу':
+                page.keyboard.press('ArrowRight')
+            page.wait_for_timeout(wait)
+            check(page.evaluate(SHOWN) == first + (press == 'сразу') and held(page) == [True, True], f'связь окон {name}, {what}: до ответа суфлёр на слайде {page.evaluate(SHOWN)}, задержано {held(page)}')
+            if press == 'потом':
+                page.keyboard.press('ArrowRight')
+            check(jumps(screen) == [], f'связь окон {name}, {what}: место не подтверждено, а зал уже ушёл на {jumps(screen)}')
+            release(page)
+            want = first + 1 if press == 'потом' else 101 if press else 100                # пока ждали – шаг от слайда в зале; после ожидания листание – уже выбор места
+            both(page, screen, want, what)
+            page.wait_for_timeout(700)
+            check(jumps(screen, want) == [] and page.evaluate(SHOWN) == want, f'связь окон {name}, {what}: зал прыгал на {jumps(screen, want)}')
+            c.close()
+
+    # перезагрузили дважды, а окно всё молчит: слайд из подсказки своим от этого не становится
+    c, page, screen = pair(100)
+    beside(c, 6)
+    screen.evaluate(log)
+    page.evaluate(f"sessionStorage.removeItem('{ALL_KEY}')")
+    page.add_init_script('window.held = []')
+    for _ in range(2):
+        page.reload()
+        page.wait_for_timeout(1700)
+        check(page.evaluate(SHOWN) == 6, f'связь окон {name}, перезагружен дважды: до ответа суфлёр на слайде {page.evaluate(SHOWN)}')
+    release(page)
+    both(page, screen, 100, 'перезагружен дважды без своей записи')
+    check(jumps(screen) == [], f'связь окон {name}, перезагружен дважды без своей записи: зал прыгал на {jumps(screen)}')
+    c.close()
+
+    # задерживается один из двух способов связи: достаточно второго
+    for way, test, want in (('прямой', 'e.target === window', [True, False]), ('общий канал', 'e.target !== window', [False, True])):
+        c, page, screen = pair(100, NO_STORAGE)
+        screen.evaluate(log)
+        page.add_init_script(f"window.held = []; held.push = e => {{ if ({test}) return Array.prototype.push.call(held, e); const all = held; held = null; e.target.dispatchEvent(new MessageEvent('message', {{data: e.data, source: e.source}})); held = all; }};")
+        page.reload()
+        both(page, screen, 100, f'задержан только {way}')
+        page.wait_for_timeout(1700)
+        check(held(page) == want, f'связь окон {name}, задержан только {way}: на деле задержано {held(page)}')
+        release(page)
+        page.wait_for_timeout(700)
+        check(jumps(screen) == [] and page.evaluate(SHOWN) == 100, f'связь окон {name}, задержан только {way}: зал прыгал на {jumps(screen)}, суфлёр на {page.evaluate(SHOWN)}')
+        c.close()
+
+    # место подтверждает не только листание
+    for what, act in (('«Начинаем сейчас»', lambda p: p.click('[data-act=start]')), ('выбор в плане', lambda p: (p.click('[data-view=plan]'), p.locator('#v-plan .row').nth(5).click())), ('End', lambda p: p.keyboard.press('End'))):
+        c, page, screen = pair(100)
+        beside(c, 6)
+        page.evaluate(f"sessionStorage.removeItem('{ALL_KEY}')")
+        page.add_init_script('window.held = []')
+        page.reload()
+        page.wait_for_timeout(1700)
+        act(page)
+        release(page)
+        both(page, screen, 148 if what == 'End' else 6, f'место подтвердили: {what}')
+        c.close()
+
+    # окна нет: вкладка, где ещё ничего не нажали, после перезагрузки стоит на своём слайде, а не на слайде соседней
+    c = context(browser)
+    page = c.new_page()
+    page.goto(where)
+    page.wait_for_timeout(1700)
+    beside(c, 30)
+    page.reload()
+    check(page.evaluate(SHOWN) == 1, f'связь окон {name}: после перезагрузки вкладка перешла на слайд соседней, {page.evaluate(SHOWN)}')
+    c.close()
+
+    # суфлёр открыли заново, а в общей памяти чужое место: верен слайд в зале, окно подключается само
+    c, page, screen = pair(50)
+    page.evaluate(f"localStorage.setItem('{ALL_KEY}', JSON.stringify({{i: 4}}))")
+    page.close()
+    screen.evaluate(log)
+    page = c.new_page()
+    page.goto(where)
+    both(page, screen, 50, 'открыт заново, в общей памяти чужое место')
+    seen(page, 'видят слайд 50', 'открыт заново, в общей памяти чужое место')
+    check(jumps(screen) == [], f'связь окон {name}: открыт заново, в общей памяти чужое место, зал прыгал на {jumps(screen)}')
+    c.close()
+
+    # окно забрала другая вкладка, потом его перезагрузили, а записи о ведущем нет: отвечает тот, кто ведёт, а не тот, кто открыл
+    for what, script, spoil in (('записи нет', '', f"sessionStorage.removeItem('{HOST}')"), ('запись испорчена', '', f"sessionStorage.setItem('{HOST}', '{{')"), ('память закрыта', NO_STORAGE, '')):
+        for wait in (0, 2000):
+            at = f'окно перезагружено, {what}, ответ через {wait} мс'
+            c, page, screen = pair(100, *([script] if script else []))
+            other = beside(c, 5)
+            other.click('[data-act=take]')
+            both(other, screen, 100, at + ', забрали')
+            other.keyboard.press('ArrowRight')
+            both(other, screen, 101, at + ', забрали, вперёд')
+            if spoil:
+                screen.evaluate(spoil)
+            screen.add_init_script(note + ('; window.held = []' if wait else ''))
+            screen.reload()
+            screen.wait_for_timeout(wait)
+            if wait:
+                check(screen.evaluate(SHOWN) == 101 and held(screen)[1], f'связь окон {name}, {at}: до ответа в зале слайд {screen.evaluate(SHOWN)}, задержано {held(screen)}')
+                release(screen)
+            other.wait_for_timeout(4300)                                                 # дольше, чем окно ждёт ответа
+            both(other, screen, 101, at)
+            check(jumps(screen, 101) == [] and page.evaluate(SHOWN) == 100, f'связь окон {name}, {at}: зал прыгал на {jumps(screen, 101)}, прежний ведущий на {page.evaluate(SHOWN)}')
+            told_other(page, BUSY.format(101), at)
+            seen(other, 'видят слайд 101', at)
+            other.keyboard.press('ArrowRight')
+            both(other, screen, 102, at + ', вперёд')
+            screen.keyboard.press('ArrowRight')
+            both(other, screen, 103, at + ', листает окно')
+            c.close()
+
+    # два окна у двух ведущих: на вопрос отвечает тот, чьё это окно
+    c, page, screen = pair(100, NO_STORAGE)
+    other = beside(c, 5)
+    other.click('[data-act=take]')
+    both(other, screen, 100, 'два окна')
+    other.keyboard.press('ArrowRight')
+    page.click('[data-act=screen]')
+    with c.expect_page() as win:
+        page.click('[data-act=screen]')
+    both(page, win.value, 100, 'два окна, второе')
+    for _ in range(2):
+        screen.reload()
+        win.value.reload()
+        page.wait_for_timeout(1500)
+        both(other, screen, 101, 'два окна перезагружены, первое')
+        both(page, win.value, 100, 'два окна перезагружены, второе')
+    hold(page)                                                                           # хозяин второго окна медлит, а чужой ведущий на его вопрос не отвечает
+    win.value.reload()
+    page.wait_for_timeout(1500)
+    check(win.value.evaluate(SHOWN) == 100, f'связь окон {name}: второе окно взял чужой ведущий, в нём слайд {win.value.evaluate(SHOWN)}')
+    release(page)
+    page.keyboard.press('ArrowLeft')
+    both(page, win.value, 99, 'хозяин второго окна отозвался')
+    both(other, screen, 101, 'первое окно на месте')
+    c.close()
+
+    # ведёт тот, кто открыл: отвечает сразу, и окно по-прежнему его
+    c, page, screen = pair(100, NO_STORAGE)
+    screen.reload()
+    seen(page, 'видят слайд 100', 'память закрыта, окно перезагружено')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 101, 'память закрыта, окно перезагружено, вперёд')
+    page.click('[data-act=screen]')
+    check(len(c.pages) == 2 and 'нажмите в нём F' in page.locator('.a-told').inner_text(), f'связь окон {name}: после перезагрузки окна кнопка открыла ещё одно, страниц {len(c.pages)}: {page.locator(".a-told").inner_text()}')
+    c.close()
+
+    c, page, screen = pair(100)                                                          # связь с открывшим остаётся прямой, как до перезагрузки
+    screen.evaluate(f"sessionStorage.removeItem('{HOST}')")
+    screen.reload()
+    until(screen, f"JSON.parse(sessionStorage.getItem('{HOST}'))?.direct === true", f'связь окон {name}: после перезагрузки окно говорит с открывшим не прямо')
+    c.close()
+
+    # ведущий медлит с ответом: пока окно спрашивает, вкладка, которую только что открыли, его не берёт
+    c, page, screen = pair(100, NO_STORAGE)
+    hold(page)
+    screen.reload()
+    near = c.new_page()
+    near.goto(where)
+    near.wait_for_timeout(1200)
+    check(near.evaluate(SHOWN) == 100 and near.locator('.a-tools .a-seen').is_hidden() and strip(near) == '', f'связь окон {name}: окно ещё спрашивает, а новая вкладка его взяла или назвала свободным: слайд {near.evaluate(SHOWN)}, «{near.locator(".a-tools .a-seen").text_content()}», «{strip(near)}»')
+    release(page)
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 101, 'ведущий ответил с опозданием')
+    told_other(near, BUSY.format(101), 'ведущий ответил с опозданием')
+    c.close()
+
+    # никто не отозвался: окно сначала ждёт на своём слайде, потом его ведёт открывший
+    c, page, screen = pair(100, NO_STORAGE)
+    other = beside(c, 5)
+    other.click('[data-act=take]')
+    both(other, screen, 100, 'ведущий пропал')
+    other.keyboard.press('ArrowRight')
+    both(other, screen, 101, 'ведущий пропал, вперёд')
+    other.close()
+    screen.reload()
+    screen.wait_for_timeout(1500)
+    check(screen.evaluate(SHOWN) == 101 and not screen.locator('.lost').is_visible(), f'связь окон {name}: окно не дождалось ответа, слайд {screen.evaluate(SHOWN)}')
+    screen.wait_for_timeout(2500)
+    both(page, screen, 100, 'ведущий пропал, ведёт открывший')
+    page.keyboard.press('ArrowLeft')
+    both(page, screen, 99, 'ведущий пропал, ведёт открывший, назад')
+    c.close()
+
+    # место возврата переживает перезагрузку и при открытом окне, и после «Забрать окно»
+    c, page, screen = pair(20)
+    page.click('[data-view=norms]')
+    page.fill('#f-norms', '5.10.2')
+    page.locator('#v-norms .x-found .x-go').first.click()
+    far = page.evaluate(SHOWN)
+    page.reload()
+    both(page, screen, far, 'перезагрузка после «К слайду»')
+    back = lambda p: p.locator('[data-act=place]').inner_text() if p.locator('.a-place').is_visible() else ''
+    check(far != 20 and back(page) == '‹ Вернуться на слайд 20', f'связь окон {name}, перезагрузка после «К слайду»: кнопка возврата «{back(page)}»')
+    other = beside(c, 5)
+    other.click('[data-act=take]')
+    both(other, screen, far, 'забрали окно')
+    other.reload()
+    both(other, screen, far, 'забрали окно и перезагрузили суфлёр')
+    check(back(other) == '‹ Вернуться на слайд 5', f'связь окон {name}, забрали окно и перезагрузили суфлёр: кнопка возврата «{back(other)}»')
+    other.click('[data-act=place]')
+    both(other, screen, 5, 'вернулись на место')
     c.close()
     return foreign(asked)
 
@@ -1927,9 +2280,10 @@ def main(argv):
         common_phone(browser, base + 'prompter-all.html', 'на сайте')
         common_windows(browser, base + 'prompter-all.html', 'на сайте')
         common_link(browser, base + 'prompter-all.html', 'на сайте')
+        common_late(browser, base + 'prompter-all.html', 'на сайте')
         disk = (ROOT / 'files/prompter-all.html').as_uri()
         common_phone(browser, disk, 'без сети')
-        asked = common_windows(browser, disk, 'без сети') + common_link(browser, disk, 'без сети')
+        asked = common_windows(browser, disk, 'без сети') + common_link(browser, disk, 'без сети') + common_late(browser, disk, 'без сети')
         check(not asked, f'общий суфлёр без сети обращается наружу: {asked[:3]}')
         show(browser, ROOT.as_uri() + '/', lessons[:1])  # страницы, открытые с диска
         browser.close()

@@ -206,9 +206,30 @@ class Whole(Copy):
         self.refuses('lesson-1.json, раздатка 1: файла')
 
     def test_wrong_key(self):
-        code, out = self.build('--chek')
-        self.assertEqual(code, 2)
-        self.assertIn('build.py --draft', out)
+        for keys in (['--chek'], ['--ready'], ['--ready', '--draft'], ['--ready', 'files/workbook.docx', '--check'], ['files/workbook.docx']):
+            with self.subTest(keys):
+                code, out = self.build(*keys)
+                self.assertEqual(code, 2)
+                self.assertIn('build.py --draft', out)
+
+    def test_ready_for_release(self):
+        """--ready: те же строгости, что при выпуске, но файлы для скачивания могут быть ещё не сделаны, а на диске ничего не меняется."""
+        (self.root / '_build/files.json').unlink()
+        coming = sorted(FILES) + [f'files/prompter-{n}.html' for n in (1, 2, 3, 4, 'all')]
+        before = self.pages()
+        code, out = self.build('--ready', *coming)
+        self.assertEqual((code, self.pages()), (0, before), out[-600:])
+        self.assertIn('нарушений 0, не хватает 0', out)
+        coming.remove('files/workbook.pdf')                          # ссылка ведёт на файл, который никакой шаг не делает
+        code, out = self.build('--ready', *coming)
+        self.assertEqual(code, 3, out[-600:])
+        self.assertIn('НЕ ХВАТАЕТ: нет файла files/workbook.pdf', out)
+        coming.append('files/workbook.pdf')
+        self.data('_src/data/qa.json', lambda d: d[0].update(id='proba-1'))
+        self.refuses('в qa.json и norms.json пробных строк 1: proba-1.', keys=('--ready', *coming))
+        shutil.copy(ROOT / '_src/data/qa.json', self.root / '_src/data/qa.json')
+        self.data('_src/lessons/lesson-1.json', lambda d: d['kit'][0].update(file='files/workbok.docx'))
+        self.refuses("lesson-1.json, раздатка 1: файла 'files/workbok.docx' нет в перечне", keys=('--ready', *coming))
 
     def test_prompter_file_needs_nothing_nearby(self):
         self.fresh()
@@ -413,7 +434,8 @@ class Rows(unittest.TestCase):
 
 class Lesson(unittest.TestCase):
     """Проверка файла занятия на маленьком примере: рядом с каждым отказом – почти такая же верная запись."""
-    GOOD = {'n': 1, 'min': 10, 'plan': [{'id': 'b1', 'min': 4}, {'id': 'b2', 'min': 6.0}], 'slides': [{'id': 's1', 'title': 'Начало', 'min': 4}, {'id': 's2', 'title': 'З-1.1. Заявка', 'min': 2.5, 'time': 2}, {'id': 's3', 'title': 'З-1.10. Другая', 'min': 3.5}, {'id': 's4', 'title': 'З-1.2, шаг 1', 'min': .5}],
+    GOOD = {'n': 1, 'min': 10, 'plan': [{'id': 'b1', 'min': 4}, {'id': 'b2', 'min': 6.0}],
+            'slides': [{'id': 's1', 'b': 'b1', 'kind': 'cover', 'title': 'Начало', 'min': 4}, {'id': 's2', 'b': 'b2', 'kind': 'task', 'title': 'З-1.1. Заявка', 'min': 2.5, 'time': 2}, {'id': 's3', 'b': 'b2', 'kind': 'answer', 'title': 'З-1.10. Другая', 'min': 3}, {'id': 's4', 'b': 'b2', 'kind': 'cards', 'title': 'З-1.2, шаг 1', 'min': .5}],
             'kit': [{'file': 'files/workbook.docx', 'pages': '', 'tasks': ['З-1.1'], 'input': 'Тетрадь', 'answers': ['s3']}]}
     READY = {'files/workbook.docx', 'files/slides-1.pdf'}
 
@@ -445,6 +467,32 @@ class Lesson(unittest.TestCase):
         self.assertIn('занятие: min True', self.told(lambda x: x.update(min=True)))
         self.assertIn('слайд s1: min 0; слайд s4: min -1', self.told(lambda x: [x['slides'][0].update(min=0), x['slides'][3].update(min=-1)]))
 
+    def test_task_has_its_time(self):
+        self.assertEqual(self.told(lambda x: x['slides'][1].pop('time')), 'lesson-1.json: длительность – число минут больше нуля, а здесь слайд s2: time None')
+        self.assertEqual(self.told(lambda x: x['slides'][1].update(kind='answer') or x['slides'][1].pop('time')), '')
+
+    def test_minutes_agree(self):
+        """Каждое число само по себе годится, а вместе они называют разную длительность."""
+        def both(x):                                              # занятие, план и слайды удлинили вместе
+            x.update(min=11)
+            x['plan'][0]['min'] = x['slides'][0]['min'] = 5
+        def tenths(x):                                            # 0.1 + 0.2 в памяти компьютера не равно 0.3
+            x.update(min=6.3)
+            x['plan'][0]['min'] = .3
+            x['slides'][0]['min'] = .1
+            x['slides'].insert(1, {**x['slides'][0], 'id': 's5', 'min': .2})
+        for good in (both, tenths):
+            self.assertEqual(self.told(good), '')
+        for change, told in ((lambda x: x.update(min=60), 'у занятия min 60, а части плана вместе занимают 10; у занятия min 60, а слайды вместе занимают 10'),
+                             (lambda x: x['plan'][0].update(min=5), 'у занятия min 10, а части плана вместе занимают 11; у части плана b1 min 5, а её слайды вместе занимают 4'),
+                             (lambda x: [x['plan'][0].update(min=5), x['plan'][1].update(min=5)], 'у части плана b1 min 5, а её слайды вместе занимают 4; у части плана b2 min 5, а её слайды вместе занимают 6'),
+                             (lambda x: x['slides'][3].update(min=1.25), 'у занятия min 10, а слайды вместе занимают 10.75; у части плана b2 min 6.0, а её слайды вместе занимают 6.75'),
+                             (lambda x: x['slides'][3].update(min=.51), 'у занятия min 10, а слайды вместе занимают 10.01; у части плана b2 min 6.0, а её слайды вместе занимают 6.01'),
+                             (lambda x: x['slides'][3].update(b='b9'), "у слайда s4 часть 'b9', а в плане есть b1, b2; у части плана b2 min 6.0, а её слайды вместе занимают 5.5"),
+                             (lambda x: x['slides'][3].pop('b'), "у слайда s4 часть None, а в плане есть b1, b2; у части плана b2 min 6.0, а её слайды вместе занимают 5.5")):
+            with self.subTest(told):
+                self.assertEqual(self.told(change), f'lesson-1.json: минуты не сходятся: {told}. Исправьте min, чтобы они совпали')
+
     def test_numbers_json_does_not_have(self):
         for v in ('NaN', 'Infinity', '-Infinity', '1e999'):
             for old, place in (('2.5', 'slides, s2, min'), ('6.0', 'plan, b2, min')):
@@ -458,11 +506,12 @@ class Lesson(unittest.TestCase):
         self.assertRegex(told, 'lesson-1\\.json: в одной записи повторяется ключ min; запись начинается с .*"s2"')
 
     def test_shape(self):
-        for change, why in ((lambda x: x.update(n=True), 'внутри номер занятия True'), (lambda x: x.update(n=2), 'внутри номер занятия 2'), (lambda x: x.update(slides=[]), 'непустые списки'), (lambda x: x.update(kit={}), 'непустые списки'), (lambda x: x.pop('plan'), 'непустые списки'),
+        for change, why in ((lambda x: x.update(n=True), 'внутри номер занятия True'), (lambda x: x.update(n=2), 'внутри номер занятия 2'), (lambda x: x.update(slides=[]), 'непустые списки'), (lambda x: x.update(kit={}), 'непустые списки'), (lambda x: x.pop('plan'), 'непустые списки'), (lambda x: x.update(kit=[]), 'непустые списки'), (lambda x: x.update(kit=None), 'непустые списки'), (lambda x: x.update(kit=['а']), 'непустые списки'),
                             (lambda x: x['slides'].append('s5'), 'непустые списки'), (lambda x: x['slides'][2].update(id=['s3']), "у слайда 3 обозначение id ['s3']"), (lambda x: x['slides'][2].update(id='s3" x="'), 'у слайда 3 обозначение id'), (lambda x: x['slides'][2].pop('id'), 'у слайда 3 обозначение id None')):
             with self.subTest(why):
                 told = self.told(change)
                 self.assertTrue(told.startswith('lesson-1.json: ') and why in told, told)
+        self.assertEqual(self.told(lambda x: x.pop('kit')), '', 'движок общий: раздаток у занятия может не быть, для этого сайта их требует build.py')
 
     def kit(self, ready=READY, **change):
         x = copy.deepcopy(self.GOOD)
@@ -511,6 +560,9 @@ class Lesson(unittest.TestCase):
                 self.assertIsNone(build.handouts(True))
                 with self.assertRaisesRegex(core.BuildError, 'files.json: нет полного перечня'):
                     build.handouts(False)
+            # первая сборка: архивы готовы, а страницы ещё только собираются; суфлёры, которые кладёт рядом сам build.py, известны заранее
+            path.write_text(json.dumps({**part, 'архивы': {'из': {}, 'файлы': {'files/student.zip': '1'}}}), encoding='utf-8')
+            self.assertEqual([build.handouts(d) for d in (True, False)], [{'files/a.pdf', 'files/student.zip', *(f'files/prompter-{n}.html' for n in (1, 2, 3, 4, 'all'))}] * 2)
             path.write_text(json.dumps({**part, **last}), encoding='utf-8')
             self.assertEqual([build.handouts(d) for d in (True, False)], [{'files/a.pdf', 'files/b.html'}] * 2)
             for bad in ('[]', '{"страницы": 5}', '{"страницы": {"файлы": []}}', '{"страницы": {}}'):
@@ -665,7 +717,8 @@ class Refusals(Copy):
     def test_lesson_data(self):
         name = '_src/lessons/lesson-2.json'
         for change, told in ((lambda d: d['slides'][-1].update(id='s16'), 'lesson-2.json: id слайдов повторяются: s16'), (lambda d: d['kit'][1].update(answers=['s16', 's999']), 'lesson-2.json: ответы к заданиям ссылаются на слайды, которых нет: s999'),
-                             (lambda d: d.update(n=1), 'lesson-2.json: внутри номер занятия 1, а в имени файла 2')):
+                             (lambda d: d.update(n=1), 'lesson-2.json: внутри номер занятия 1, а в имени файла 2'), (lambda d: d.pop('kit') and None, 'lesson-2.json: нет раздаток: нужен kit – непустой список записей'),
+                             (lambda d: d.update(min=60), 'lesson-2.json: минуты не сходятся: у занятия min 60, а части плана вместе занимают 90')):
             with self.subTest(told):
                 self.data(name, change)
                 self.refuses(told)

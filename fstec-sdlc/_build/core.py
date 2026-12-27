@@ -92,20 +92,30 @@ def lasts(v):
 
 
 def load_lesson(n):
-    """Занятие, в котором целы номер, обозначения слайдов и все длительности: по ним суфлёр ведёт время."""
+    """Занятие, в котором целы номер, обозначения слайдов и все длительности: по ним суфлёр ведёт время.
+
+    Движок общий для нескольких сайтов, а список раздаток kit есть не у каждого: здесь проверяется только его вид, требует его сам сайт."""
     name = f'lesson-{n}.json'
     x = load(name, 'lessons')
-    if not isinstance(x, dict) or not all(isinstance(x.get(k), list) and x[k] and all(isinstance(y, dict) for y in x[k]) for k in ('slides', 'plan', 'kit')):
-        raise BuildError(f'{name}: нужна запись, в которой slides, plan и kit – непустые списки записей')
+    lists = ('slides', 'plan', 'kit') if isinstance(x, dict) and 'kit' in x else ('slides', 'plan')
+    if not isinstance(x, dict) or not all(isinstance(x.get(k), list) and x[k] and all(isinstance(y, dict) for y in x[k]) for k in lists):
+        raise BuildError(f'{name}: нужна запись, в которой {", ".join(lists)} – непустые списки записей')
     if type(x.get('n')) is not int or x['n'] != n:
         raise BuildError(f'{name}: внутри номер занятия {x.get("n")!r}, а в имени файла {n}')
     for i, s in enumerate(x['slides'], 1):
         if not isinstance(s.get('id'), str) or not re.fullmatch('[a-z0-9-]+', s['id']):
             raise BuildError(f'{name}: у слайда {i} обозначение id {s.get("id")!r}, а нужны латинские буквы и цифры')
     bad = [] if lasts(x.get('min')) else [f'занятие: min {x.get("min")!r}']
-    bad += [f'{what} {y.get("id")}: {k} {y.get(k)!r}' for what, key, k in (('часть плана', 'plan', 'min'), ('слайд', 'slides', 'min'), ('слайд', 'slides', 'time')) for y in x[key] if not lasts(y.get(k)) and (k == 'min' or k in y)]
+    bad += [f'{what} {y.get("id")}: {k} {y.get(k)!r}' for what, key, k in (('часть плана', 'plan', 'min'), ('слайд', 'slides', 'min'), ('слайд', 'slides', 'time')) for y in x[key] if not lasts(y.get(k)) and (k == 'min' or k in y or y.get('kind') == 'task')]
     if bad:
         raise BuildError(f'{name}: длительность – число минут больше нуля, а здесь {"; ".join(bad[:8])}')
+    parts, total = [b.get('id') for b in x['plan']], lambda items: sum(y['min'] for y in items)
+    bad = [f'у слайда {s["id"]} часть {s.get("b")!r}, а в плане есть {", ".join(map(str, parts))}' for s in x['slides'] if s.get('b') not in parts]
+    pairs = [('у занятия', x['min'], 'части плана', total(x['plan'])), ('у занятия', x['min'], 'слайды', total(x['slides']))]
+    pairs += [(f'у части плана {b.get("id")}', b['min'], 'её слайды', total(s for s in x['slides'] if s.get('b') == b.get('id'))) for b in x['plan']]
+    bad += [f'{who} min {have}, а {what} вместе занимают {want:g}' for who, have, what, want in pairs if abs(have - want) > 1e-6]      # 0.1 + 0.2 в памяти не равно 0.3
+    if bad:
+        raise BuildError(f'{name}: минуты не сходятся: {"; ".join(bad[:8])}. Исправьте min, чтобы они совпали')
     return x
 
 
