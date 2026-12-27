@@ -143,6 +143,13 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '4baab9a84b7c3d7c193d5e421759a7fedb4f86ebe7c92f6d4d3ec23010a3e7ca', # seclab: materials/security-functions.pdf reviewed student reference on security functions
   'e3c61b947a49935d015f7caad90f5d2bfd916fd8d026ad115689b6d080d7ab5e', # reverse: materials/handout.pdf reviewed student handout
   '4f7d3b1d57d0ef6144ebee4a022c147f50b9731a556c4505b4d0d10a805398dd', # reverse: materials/slides.pdf reviewed lecture slides, two lectures
+  'd8d2246ac949c0cc384f1bfebf51c5e02d5452862ac0adb32242c4a2ba2685b5', # fstec-sdlc: files/selfcheck.pdf reviewed self-check questions
+  'd50d2820716d70847df84750d0f87805bb3e79875bcf89a88123e10016946403', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
+  '1a54ae412f26651a617fa69d83fa412a3db756d0daaf214b9e3d4c251997dbb8', # fstec-sdlc: files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
+  'c1bea941f5c87d74dd365829549d1cff6c7d382a7eb6b55cfddb9beb6bf57ec4', # fstec-sdlc: files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
+  '05bcceb9703a2dbfe37f1d220a97dc348632348dee12945cdf45c5ec10f82e2f', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
+  '2ab8fa40a242ba3f59215904eda420063c004467077669a2bf08476138466c54', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
+  '1c16bf54bc27b24297dda93e37fdf1be5024d7d1ee2ea2171ac3dd4b8a1834be', # fstec-sdlc: files/workbook.pdf reviewed student workbook
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
 

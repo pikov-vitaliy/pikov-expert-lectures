@@ -15,8 +15,8 @@
 | Записей в каталоге | 55 |
 | Канонических папок материалов | 51 |
 | Тематических разделов на главной | 5 |
-| `ready-local` | 35 |
-| `published-snapshot` | 20 |
+| `ready-local` | 36 |
+| `published-snapshot` | 19 |
 | Уникальных URL в `sitemap.xml` вместе с корнем | 57 |
 
 Несколько записей могут вести в одну папку: например, базовый пентест, углублённый пентест, статический анализ и фаззинг представлены страницами или якорями домена `new-courses.pikov.expert`.
@@ -51,7 +51,7 @@
 | 12 | День I. Риски ИБ, безопасность ЗО КИИ, инциденты | [risk.pikov.expert](https://risk.pikov.expert/) | Регулирование и право | `published-snapshot` |
 | 13 | День II. Объекты КИИ: угрозы, меры, уязвимости | [threats-kii.pikov.expert](https://threats-kii.pikov.expert/) | Регулирование и право | `published-snapshot` |
 | 14 | Техническое задание (ТЗ): проверяемые требования и встраивание РБПО | [tz.pikov.expert](https://tz.pikov.expert/) | РБПО | `ready-local` |
-| 15 | Подготовка к сертификации процессов РБПО (Приказы №240 и №230 ФСТЭК России) | [fstec-sdlc.pikov.expert](https://fstec-sdlc.pikov.expert/) | РБПО | `published-snapshot` |
+| 15 | Подготовка к сертификации процессов РБПО (приказ ФСТЭК России № 240) | [fstec-sdlc.pikov.expert](https://fstec-sdlc.pikov.expert/) | РБПО | `ready-local` |
 | 16 | РБПО — разработка безопасного программного обеспечения | [gost56939.pikov.expert](https://gost56939.pikov.expert/) | РБПО | `ready-local` |
 | 17 | Композиционный анализ ПО (КАПО) | [kapo.pikov.expert](https://kapo.pikov.expert/) | РБПО | `ready-local` |
 | 18 | Статический анализ безопасности приложений (SAST) | [sast.pikov.expert](https://sast.pikov.expert/) | РБПО | `published-snapshot` |

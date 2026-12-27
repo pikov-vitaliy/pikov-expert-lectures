@@ -103,6 +103,14 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File .\kapo\_build\build-materials-zip.ps1
           python -X utf8 .\kapo\_build\test_build.py
 
+      - name: Build certification course archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python .\fstec-sdlc\_build\make_all.py --zip
+          python .\fstec-sdlc\_build\make_all.py --check
+
       - name: Run content regression tests
         shell: pwsh
         run: |
@@ -116,6 +124,7 @@ jobs:
           node --test .\dast\_build\test-practice-commands.mjs
           node --test .\_PROJECT\test-kapo-gost.mjs
           node --test .\_PROJECT\test-reverse-video.mjs
+          node --test .\_PROJECT\test-fstec-sdlc.mjs
           node --test .\_PROJECT\test-56939-audio.mjs
           python .\_PROJECT\test-release-links.py
           node --test .\_PROJECT\test-release-workflow-order.mjs
