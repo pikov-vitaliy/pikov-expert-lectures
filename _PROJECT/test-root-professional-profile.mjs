@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 // Названия прежнего работодателя в файле не записаны: они раскодируются из
 // former-employer-terms.mjs (слово владельца 28.11.2026).
 import { TERMS, DOMAIN_TOKEN, LOGO_TOKEN, MAIN_PARITY_SOURCE, MAIN_PARITY_VISIBLE, escapeRe, fixtureHelpers } from "./former-employer-terms.mjs";
-import { PAGE_FILES, attribute, elementsBy, pageOf, readPage, textOf, uncommented } from "./root-page.mjs";
+import { PAGE_FILES, attribute, elementsBy, liveMarkup, pageOf, readPage, textOf } from "./root-page.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 // причина: главная больше не двуязычная, у каждого языка своя собранная страница. Русские
@@ -152,7 +152,7 @@ const HIDDEN_ATTR = /\shidden(?=[\s=>/]|$)|\sinert(?=[\s=>/]|$)|aria-hidden\s*=\
 const SERVICE_SENTENCE = { ru: /Единолично создал/, en: /I independently built/ };
 function serviceParagraph(html, lang) {
   const sentence = SERVICE_SENTENCE[lang];
-  const section = removeComments(html).replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, " ").match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
+  const section = liveMarkup(html).replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ").match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
   if (!section) return { error: "about section not found" };
   if (HIDDEN_ATTR.test(section[0].match(/^<section\b[^>]*>/i)[0])) return { error: "about section is hidden" };
   const articles = [...section[1].matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/gi)];
@@ -208,7 +208,7 @@ test("public biography uses the approved neutral state-sector wording", () => {
   // Решение владельца 21.11.2026: биография совпадает с LinkedIn – государственная
   // компания, без «места службы» и испытательной лаборатории.
   assert.match(aboutText, /С 2001 по 2022 год работал в государственной компании/i);
-  assert.match(rawRoot, /From 2001 to 2022 I worked at a state-owned company/);
+  assert.match(textOf(english.byId("about")), /From 2001 to 2022 I worked at a state-owned company/);
   // причина: в данных поиска лежат запросы читателей, среди них «testing laboratory» у курса
   // для испытательных лабораторий; биографии там нет, остальная страница проверяется целиком.
   const outsideSearch = [english, russian].map(page => page.html.replace(page.byId("materials"), "")).join("\n");
@@ -350,7 +350,7 @@ function contactProblems(files) {
   }
   // Пустой адрес значения не содержит, и поиск выше его не видит. Поэтому каждое место сверяется целиком.
   const addresses = { почта: `mailto:${common["почта"]}`, Telegram: `https://t.me/${common.Telegram}` }, captions = { почта: common["почта"], Telegram: `@${common.Telegram}` };
-  const linksIn = html => elementsBy(uncommented(html), "<a\\b[^>]*>").flatMap(link => {
+  const linksIn = html => elementsBy(liveMarkup(html), "<a\\b[^>]*>").flatMap(link => {
     const href = attribute(link, "href") ?? "", kind = Object.keys(CONTACT_LINKS).find(name => CONTACT_LINKS[name].test(href));
     return kind ? [{ kind, href, caption: textOf(link) }] : [];
   });
@@ -362,7 +362,9 @@ function contactProblems(files) {
     same(`${place}, данные об авторе, email`, record.email, addresses["почта"]);
     same(`${place}, данные об авторе, sameAs`, [record.sameAs].flat().join(", "), addresses.Telegram);
   };
-  for (const [file, text] of Object.entries(files)) if (file.endsWith(".html")) for (const link of linksIn(text)) complete(file, link);
+  // Адрес и подпись верны у каждой ссылки, даже в заготовке и в noscript. Доступными ниже считаются только действующие.
+  const opened = html => html.replace(/<\/?(?:template|noscript)\b[^>]*>/gi, "");
+  for (const [file, text] of Object.entries(files)) if (file.endsWith(".html")) for (const link of linksIn(opened(text))) complete(file, link);
   for (const [lang, file] of Object.entries(PAGE_FILES)) {
     const page = pageOf(files[file], lang);
     for (const id of ["about", "contacts"]) {
@@ -427,6 +429,19 @@ test("the mail address and the Telegram name are the same on both pages and in e
     assert.notEqual(spoiled, files[name], `${name}: ошибка не внеслась: ${words}`);
     assert.match(contactProblems({ ...files, [name]: spoiled }).join("; "), words);
     planted++;
+  }
+  // Ссылка записана, но человек её не видит: она в заготовке или в тексте для браузера без сценариев.
+  const LINKS = { почта: /<a\b[^>]*href="mailto:[^"]+"[^>]*>[^]*?<\/a>/g, Telegram: /<a\b[^>]*href="https:\/\/t\.me\/[^"]+"[^>]*>[^]*?<\/a>/g };
+  for (const name of Object.values(PAGE_FILES)) for (const [kind, link] of Object.entries(LINKS)) for (const [open, close] of [["<template>", "</template>"], ["<template><template></template>", "</template>"], ["<noscript>", "</noscript>"]]) {
+    for (const [where, id] of ["about", "contacts"].entries()) {
+      let n = 0;
+      const spoiled = files[name].replace(link, tag => (n++ === where ? open + tag + close : tag));
+      assert.deepEqual(contactProblems({ ...files, [name]: spoiled }), [`${name}, #${id}, ссылок, ${kind}: «0», а нужно 1`], `${open}: не замечено`);
+      const wrong = spoiled.replace(open + files[name].match(link)[where], place => place.replace(/href="[^"]+"/, kind === "почта" ? 'href="mailto:"' : 'href="https://t.me/"'));
+      assert.notEqual(wrong, spoiled);
+      assert.ok(contactProblems({ ...files, [name]: wrong }).some(problem => problem.startsWith(`${name}, ссылка, ${kind}: «`)), `${open}: неполный адрес не замечен`);
+      planted += 2;
+    }
   }
   t.diagnostic(`внесённых ошибок ${planted}`);
 });
@@ -566,6 +581,8 @@ test("service paragraph guard rejects hidden, commented and contradictory varian
   const ruStart = "<p>Выстраиваю РБПО", enStart = "<p>I build a secure development lifecycle";
   const variants = {
     commentedEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<!-- $& -->"],
+    innerTemplate: ["ru", /<p>Выстраиваю РБПО[\s\S]*?<\/p>/, "<template><template></template>$&</template>"],
+    noscriptEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<noscript>$&</noscript>"],
     hiddenParagraph: ["ru", ruStart, "<p hidden>Выстраиваю РБПО"],
     hiddenEnglish: ["en", enStart, "<p aria-hidden=\"true\">I build a secure development lifecycle"],
     hiddenAmount: ["ru", "порядка 18 млн ₽ в год", "<span hidden>порядка 18 млн ₽ в год</span>"],

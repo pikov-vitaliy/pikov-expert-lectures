@@ -4,8 +4,9 @@ import { dirname, extname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { CONTENT_COMMANDS, requiredChecksProblems } from "./ci-checks.mjs";
 import { readCatalogue } from "./new-site-catalogue.mjs";
-import { attribute, decode, elementsBy, liveTags, openAddress, pageOf, readPages, textOf, typography } from "./root-page.mjs";
+import { attribute, decode, elementsBy, liveMarkup, openAddress, pageOf, readPages, textOf, typography } from "./root-page.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(projectDir, "..");
@@ -13,8 +14,38 @@ const [englishPage, russianPage] = readPages(rootDir);
 const pages = [englishPage, russianPage];
 const cyrillic = /[Ѐ-ӿ]/;
 
+test("only the tags that a browser applies are the markup of a page", t => {
+  const tag = '<meta name="x" content="1">';
+  // Как эти образцы читает браузер со включёнными сценариями: первые тег применяют, вторые – нет.
+  const applied = [
+    tag, `<!-- a -->${tag}`, `<!-->${tag}<!-- -->`, `<!--->${tag}<!-- -->`, `<!-- a --!>${tag}<!-- -->`, `<script>"<!--"</script>${tag}<!-- -->`, `<title>a</TITLE >${tag}`, `<title-bar>${tag}</title-bar>`,
+    `<template></template>${tag}`, `<TEMPLATE></TEMPLATE>${tag}`, `<template-bar>${tag}</template>`, `<template><template></template></template>${tag}`, `<script>"<template>"</script>${tag}`, `<noscript></noscript>${tag}`, `<p title="<!--">${tag}`, `<p title='<template>'>${tag}`, `<p title=it's>${tag}<p title=it's>`,
+  ];
+  const ignored = [
+    `<!-- ${tag} -->`, `<!-- > ${tag}`, `<!-- a -- > ${tag} -->`, `<!${tag}`, `<?${tag}`, `<template>${tag}</template>`, `<template><template></template>${tag}</template>`, `<TEMPLATE id="a"><template>a</template>${tag}</TEMPLATE >`, `<template>${tag}`,
+    `<template><script>"</template>"</script>${tag}</template>`, ...["script", "style", "title", "textarea", "iframe", "xmp", "noembed", "noframes", "noscript"].flatMap(name => [`<${name}>${tag}</${name}>`, `<${name.toUpperCase()} id="a>b">${tag}</${name} >`, `<${name}>${tag}`]),
+    `<p title='${tag}'>`, `<p title = '> ${tag}'>`, `<textarea title='${tag}'></textarea>`,
+  ];
+  const count = html => liveMarkup(html).split("<meta").length - 1;
+  for (const html of applied) assert.equal(count(html), 1, html);
+  for (const html of ignored) assert.equal(count(html), 0, html);
+  // Повторный разбор действующей разметки обеих главных ничего не меняет, а код из неё читается таким же, как в файле.
+  for (const { file, html, live, scripts } of pages) {
+    assert.equal(liveMarkup(live), live, file);
+    for (const code of scripts(live, true)) assert.ok(html.includes(code), `${file}: код изменился: ${code.slice(0, 60)}`);
+  }
+  // Угловые скобки в кавычках не мешают найти тег и прочитать его целиком, а в данных остаются как были.
+  assert.deepEqual(elementsBy(liveMarkup(`<p title="a < b > c" id="y">text</p>`), '<p\\b[^>]* id="y"').map(p => attribute(p, "title")), ["a < b > c"]);
+  assert.deepEqual(pageOf('<script type="application/json" id="y">["a < b > c"]</script>', "en").json("y"), ["a < b > c"]);
+  // Знак, которым разбор помечает текст, может стоять и на самой странице.
+  assert.deepEqual(pageOf('<script type="application/json" id="y">["a \uE000 b < c"]</script>', "en").json("y"), ["a \uE000 b < c"]);
+  // Сценарий находит заготовку по id, поэтому сам элемент остаётся, а содержимого в действующей разметке нет.
+  for (const inside of [tag, `<template id="z">${tag}</template>`]) assert.equal(liveMarkup(`<template id="y">${inside}</template><p>a</p>`), '<template id="y"></template><p>a</p>');
+  t.diagnostic(`образцов ${applied.length + ignored.length}`);
+});
+
 test("English and Russian routes have static self-canonical metadata", () => {
-  const [english, russian] = pages.map(page => liveTags(page.html));
+  const [english, russian] = pages.map(page => page.live);
 
   // причина: страница собрана на одном языке, пометка data-lang для переключения не нужна.
   assert.match(english, /<html lang="en">/);
@@ -209,14 +240,21 @@ test("both homepages and the course map are generated and checked in CI", () => 
 test("CI runs the check that guards every other required command", () => {
   // Перечень обязательных команд сторожит test-release-workflow-order.mjs, а его собственный вызов – этот тест.
   const workflow = readFileSync(resolve(rootDir, ".github", "workflows", "site-checks.yml"), "utf8").replaceAll("\r\n", "\n");
-  const command = "node --test .\\_PROJECT\\test-release-workflow-order.mjs", direct = / {10}(?:node|python|powershell) [\w.\\: -]+/.source;
-  // Прямой вызов стоит среди таких же: ни ветви, ни блока вокруг него нет.
-  const runs = text => new RegExp(`^${direct}\n {10}${command.replace(/[\\.]/g, "\\$&")}\n${direct}$`, "m").test(text);
-  assert.ok(runs(workflow), command);
+  const command = "node --test .\\_PROJECT\\test-release-workflow-order.mjs";
+  assert.ok(CONTENT_COMMANDS.includes(command), command);
+  assert.deepEqual(requiredChecksProblems(workflow), []);
+  const alone = ["", `# ${command}`, `Write-Host "${command}"`, `if ($false) { ${command} }`].map(change => [command, change]);
+  // Ветвь или блок вокруг вызова и его соседей отключает его так же, как вокруг него одного: сколько строк захвачено до него и после.
+  const lines = workflow.split("\n"), at = lines.indexOf(`          ${command}`);
+  const groups = [[0, 0], [1, 0], [0, 1], [1, 1], [5, 5]].map(([before, after]) => lines.slice(at - before, at + after + 1).join("\n"));
   // причина: пустой catch ниже – образец проглоченной ошибки, который тест обязан заметить.
-  for (const change of ["", `# ${command}`, `Write-Host "${command}"`, `if ($false) { ${command} }`, `if ($false) {\n          ${command}\n          }`, `try {\n          ${command}\n          } catch { }`]) {
-    assert.ok(!runs(workflow.replace(command, () => change)), `не замечено: ${change || "вызов удалён"}`);
+  const wrapped = groups.flatMap(group => [["if ($false) {", "}"], ["try {", "} catch { }"]].map(([open, close]) => [group, `          ${open}\n${group}\n          ${close}`]));
+  for (const [from, to] of [...alone, ...wrapped]) {
+    assert.equal(workflow.split(from).length, 2, from);
+    const found = requiredChecksProblems(workflow.replace(from, () => to));
+    assert.ok(found.length > 0 && found.every(problem => problem.startsWith("Run content regression tests: ")), `${found.join("; ") || "не замечено"}: ${to || "вызов удалён"}`);
   }
+  assert.equal(alone.length + wrapped.length, 14);
 });
 
 test("the smoke boundary permits only the generated Russian locale entry point", () => {
@@ -250,7 +288,7 @@ const SEARCH_TEXTS = {
 
 test("search engines and shared links get one title and one description per page", () => {
   for (const [file, expected] of Object.entries(SEARCH_TEXTS)) {
-    const page = liveTags(readFileSync(resolve(rootDir, file), "utf8"));
+    const page = liveMarkup(readFileSync(resolve(rootDir, file), "utf8"));
     const values = pattern => [...page.matchAll(pattern)].map(match => match[1]);
     assert.deepEqual(values(/<title>([^<]*)<\/title>/g), [expected.title], `${file}: title`);
     for (const [name, value] of [["og:title", expected.title], ["twitter:title", expected.title], ["description", expected.description], ["og:description", expected.description], ["twitter:description", expected.description]]) {
@@ -294,16 +332,21 @@ function startedCounters(page) {
   const window = { location: { href: SITE }, document: { scripts: [], referrer: "", createElement: () => ({}), getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }] } };
   window.window = window;
   const context = vm.createContext(window);
-  for (const [, code] of page.live.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) if (code.includes("mc.yandex.ru")) vm.runInContext(code, context, { timeout: 1000 });
+  for (const code of page.scripts(page.live, true)) if (code.includes("mc.yandex.ru")) vm.runInContext(code, context, { timeout: 1000 });
   return Array.from(window.ym?.a ?? []).filter(call => call[1] === "init").map(call => call[0]);
 }
 
 /** Ошибки в служебных тегах, счётчике и записях об авторе, сайте и списке. Пустой список – всё верно. */
 function headProblems(page, counter) {
+  // Со сценариями содержимое noscript – просто текст, без них – обычные теги. Страница обязана быть верной в обоих случаях.
+  const views = [page.live, liveMarkup(page.html.replace(/<\/?noscript\b[^>]*>/gi, ""))];
+  return [...new Set(views.flatMap(markup => problemsIn(markup, page, counter)))];
+}
+
+function problemsIn(markup, page, counter) {
   const problems = [];
   const expect = (what, got, want) => { if (got !== want) problems.push(`${what}: ${got}`); };
-  // Разбираются только действующие теги: закомментированный или записанный внутри скрипта браузер не увидит.
-  const markup = liveTags(page.html), head = markup.slice(0, markup.indexOf("</head>")), own = addressOf(page);
+  const head = markup.slice(0, markup.indexOf("</head>")), own = addressOf(page);
   const tagsIn = (part, name) => [...part.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(([tag]) => tag);
   const metas = tagsIn(markup, "meta").map(tag => {
     const read = name => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"))?.slice(1).find(value => value !== undefined) ?? "";
@@ -362,7 +405,10 @@ const PLANTED_HEAD = [
   // Каждый обязательный тег в комментарии: текст на месте, а для браузера его нет.
   ...Object.keys(HEAD_TAGS).map(name => [`${name} в комментарии`, new RegExp(`${name}: тегов 0`), html => html.replace(new RegExp(`<meta (?:name|property)="${name}"[^>]*>`), "<!-- $& -->")]),
   ["robots внутри скрипта", /robots: тегов 0/, html => html.replace(/<meta name="robots"[^>]*>/, "<script>'$&'</script>")],
-  ["viewport в заготовке", /viewport: тегов 0/, html => html.replace(/<meta name="viewport"[^>]*>/, "<template>$&</template>")],
+  // Тег на странице записан, но браузер его не применяет. Все такие места перечислены в проверке самой разметки выше.
+  ...[["заготовке", "<template>", "</template>"], ["заготовке внутри заготовки", "<template><template></template>", "</template>"], ["noscript", "<noscript>", "</noscript>"], ["тексте заголовка", "<title>", "</title>"], ["поле ввода", "<textarea>", "</textarea>"], ["кавычках", "<link title='", "'>"]]
+    .map(([place, open, close]) => [`viewport в ${place}`, /viewport: тегов 0/, html => html.replace(/<meta name="viewport"[^>]*>/, tag => open + tag + close)]),
+  ["без сценариев страница постоянной ширины", /viewport: тегов 2/, html => html.replace("</head>", '<noscript><meta name="viewport" content="width=1920"></noscript></head>')],
   ["canonical в комментарии", /canonical: (?:;|$)/, html => html.replace(/<link rel="canonical"[^>]*>/, "<!--$&-->")],
   ["второй canonical", /canonical: \S+, https:\/\/pikov\.expert\/new\//, html => html.replace(/<link rel="canonical"[^>]*>/, '$&<link rel="canonical" href="https://pikov.expert/new/">')],
   ["страница на другом языке в комментарии", /hreflang: en \S+, x-default/, html => html.replace(/<link rel="alternate" hreflang="ru"[^>]*>/, "<!--$&-->")],
@@ -437,7 +483,7 @@ test("the words people search for stand in the title, the description and the se
 
 test("the course map returns to the catalogue in its own language", () => {
   for (const [file, href] of [["course-map.html", "https://pikov.expert/"], ["ru/course-map.html", "https://pikov.expert/ru/"]]) {
-    const links = [...liveTags(readFileSync(resolve(rootDir, file), "utf8")).matchAll(/<a class="brand brand-back" href="([^"]*)">/g)].map(match => match[1]);
+    const links = [...liveMarkup(readFileSync(resolve(rootDir, file), "utf8")).matchAll(/<a class="brand brand-back" href="([^"]*)">/g)].map(match => match[1]);
     assert.deepEqual(links, [href], file);
   }
 });

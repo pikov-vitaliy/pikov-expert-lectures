@@ -195,7 +195,12 @@ test('the complete catalogue is readable without JavaScript',()=>{
   assert.ok(section.includes('<details'));
   for(const fold of section.match(/<details\b[^>]*>/g))assert.match(fold,/\sopen(?=[\s>])/,page.file+': без скрипта раздел закрыт: '+fold);
   assert.doesNotMatch(section,/<[a-z][^>]*\shidden(?=[\s=>])/,page.file+': часть каталога скрыта в разметке');
-  assert.ok(!page.live.slice(0,page.live.indexOf(section)).match(/<(?:template|noscript)\b(?![\s\S]*<\/(?:template|noscript)>)/),page.file+': каталог лежит внутри заготовки');
+  // причина: byId ищет только в действующей разметке, поэтому каталог внутри заготовки не находится сам; здесь это проверяет внесённая ошибка.
+  for(const name of ['template','noscript']){
+   const spoiled=page.html.replace(/<section\b[^>]*\sid="lectures"[^]*?(?=<section\b|<\/main>)/,part=>`<${name}>${part}</${name}>`);
+   assert.notEqual(spoiled,page.html,page.file+': ошибка не внеслась');
+   assert.throws(()=>pageOf(spoiled,page.lang).byId('lectures'),/id="lectures": найдено 0/,`${page.file}: каталог внутри ${name} не замечен`);
+  }
   assert.doesNotMatch(page.html,/<noscript/,page.file+': запасной список не нужен');
   // Без скрипта не работают поиск и переключатели: они скрыты стилем, пока скрипт не отметит страницу.
   assert.match(page.byId('finder').match(/^<[^>]*>/)[0],/class="[^"]*needs-js/,page.file+': поле поиска');

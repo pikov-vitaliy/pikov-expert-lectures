@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { catalogueLinkProblem, catalogueNameProblem, courseMapLinkProblem } from './catalogue-link.mjs';
+import { liveMarkup } from './root-page.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const page = (lang, links) => `<html lang="${lang}"><body>${links}</body></html>`;
@@ -61,9 +62,9 @@ test('Ссылка с названием «Все материалы» ведё�
   // Каталог стоит на самих главных: там «Все материалы» ведёт к нему по странице.
   const homes = ['index.html', 'ru/index.html'];
   for (const name of homes) {
-    const html = readFileSync(resolve(root, name), 'utf8');
-    assert.match(html, /<a href="#lectures">(?:Все материалы|All materials)<\/a>/, name);
-    assert.match(html, / id="lectures"/, name);
+    const html = readFileSync(resolve(root, name), 'utf8'), live = liveMarkup(html);
+    assert.match(live, /<a href="#lectures">(?:Все материалы|All materials)<\/a>/, name);
+    assert.match(live, / id="lectures"/, name);
     assert.equal(catalogueNameProblem(html, '#lectures'), '', name);
     // Вторая ссылка с тем же названием и другим адресом рядом с верной не пройдёт.
     assert.match(catalogueNameProblem(html.replace('</footer>', `${link('#top', name === 'index.html' ? 'All materials' : 'Все материалы')}</footer>`), '#lectures'), /ведёт на #top/, name);

@@ -29,13 +29,31 @@ export function decode(text) {
     hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : ENTITIES[name.toLowerCase()] ?? all);
 }
 
-// Комментарии и блоки script, style, template: теги внутри них браузер не применяет. Страница читается слева направо, поэтому
-// знаки комментария внутри скрипта – часть скрипта, а скрипт внутри комментария не выполняется.
-const INERT = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<(script|style|template)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
-/** Страница без комментариев. */
-export const uncommented = html => html.replace(INERT, (all, block) => (block ? all : ''));
-/** Действующие теги страницы: без комментариев и без блоков script, style и template. */
-export const liveTags = html => html.replace(INERT, '');
+// Где браузер читает не теги, а текст. Страница читается слева направо, поэтому знаки комментария внутри скрипта – часть
+// скрипта, а скрипт внутри комментария не выполняется. Знак «>» в кавычках у атрибута тег не закрывает.
+const TAG_END = String.raw`(?=[\s/>])(?:=\s*(?:"[^"]*"|'[^']*')|(?!=\s*["'])[^>])*>`;
+const TEXT_ONLY = 'script|style|title|textarea|iframe|xmp|noembed|noframes|noscript';
+const TOKENS = new RegExp(String.raw`<!--(?:-?>|[^]*?(?:--!?>|$))|<[!?][^>]*>|(<(${TEXT_ONLY})${TAG_END})([^]*?)(<\/\2(?=[\s/>])[^>]*>|$)|<[a-z][^\s/>]*${TAG_END}`, 'gi');
+const TEMPLATE = new RegExp(String.raw`<template(${TAG_END})(?:(?!<template(?=[\s/>]))[^])*?</template(?=[\s/>])[^>]*>`, 'gi');
+const OPEN_TEMPLATE = new RegExp(`<template(${TAG_END})[^]*$`, 'i');
+const NOT_A_TAG = '<\uE000'; // стоит вместо «<» там, где браузер читает текст: такая запись на тег не похожа, и повторный разбор её не трогает. Коду страницы знак возвращают scripts и json
+const quoted = tag => tag.replace(/=\s*(?:"[^"]*"|'[^']*')/g, value => value.replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
+const codeOf = text => text.replaceAll(NOT_A_TAG, '<');
+
+/**
+ * Действующая разметка: теги, которые применяет браузер с включёнными сценариями. Комментариев, noscript и содержимого заготовок
+ * template в ней нет, а строка кода, заголовка или атрибута, похожая на тег, тегом не считается. Требование «на странице есть …»
+ * проверяется по ней, запрет «нигде нет …» – по файлу как есть.
+ */
+export function liveMarkup(html) {
+  let live = html.replace(TOKENS, (all, open, name, text, close) => {
+    if (open) return /^noscript$/i.test(name) ? '' : quoted(open) + text.replace(/<(?!\uE000)/g, NOT_A_TAG) + close;
+    return /^<[a-z]/i.test(all) ? quoted(all) : '';
+  });
+  // Заготовки бывают одна в другой, поэтому опустошаются изнутри наружу; сам элемент с его id остаётся. Незакрытая тянется до конца страницы.
+  for (let before; before !== live;) { before = live; live = live.replace(TEMPLATE, '<emptied$1</emptied>'); }
+  return live.replace(OPEN_TEMPLATE, '<emptied$1</emptied>').replace(/(<\/?)emptied(?=[\s/>])/g, '$1template');
+}
 
 /** Текст, который видит человек: без скриптов, стилей, заготовок и рисунков; неразрывный пробел равен обычному. */
 export function textOf(html) {
@@ -88,17 +106,17 @@ export const readPages = (root = siteRoot) => LANGS.map(lang => readPage(lang, r
 
 /**
  * Страница и её части. Части ищутся при обращении, чтобы проверка назвала то, чего не хватило.
- * html – файл как есть, для запретов; live – он же без комментариев, части страницы берутся из него.
+ * html – файл как есть, для запретов; live – действующая разметка, части страницы берутся из неё.
  */
 export function pageOf(html, lang, file = PAGE_FILES[lang]) {
-  const live = uncommented(html);
+  const live = liveMarkup(html);
   const byId = id => one(elementsBy(live, `<[a-z][\\w-]*(?=\\s)[^>]*\\sid="${id}"`), `${file}: id="${id}"`);
   return {
     html, live, lang, file, byId,
     ids: () => [...live.matchAll(/<[a-z][\w-]*(?=\s)[^>]*?\sid="([^"]+)"/g)].map(match => match[1]),
-    json: id => JSON.parse(byId(id).replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '')),
+    json: id => JSON.parse(codeOf(byId(id)).replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '')),
     /** Скрипты страницы, которые выполняет браузер, по порядку: без данных, а счётчик – только по просьбе. */
-    scripts: (part = live, counter = false) => [...part.matchAll(/<script(?![^>]*\stype="application\/)[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]).filter(code => counter || !code.includes('mc.yandex.ru')),
+    scripts: (part = live, counter = false) => [...part.matchAll(/<script(?![^>]*\stype="application\/)[^>]*>([\s\S]*?)<\/script>/g)].map(match => codeOf(match[1])).filter(code => counter || !code.includes('mc.yandex.ru')),
     head: () => live.slice(0, live.indexOf('</head>')),
     cards: () => cardsOf(byId('lectures'), file),
     task: id => taskOf(one(elementsBy(live, `<div\\b[^>]*\\sdata-task="${id}"`), `${file}: задача ${id}`), id, file),

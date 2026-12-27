@@ -225,7 +225,7 @@ test("both pages give the same start date of the standard, number of processes a
 test("head declares both languages for search engines", () => {
   for (const [page, own, locale, other] of [[english, "https://pikov.expert/", "en_US", "ru_RU"], [russian, "https://pikov.expert/ru/", "ru_RU", "en_US"]]) {
     const only = (pattern, expected) => assert.deepEqual([...page.head().matchAll(pattern)].map(match => match[1]), expected, `${page.file}: ${pattern}`);
-    assert.match(page.html, new RegExp(`<html lang="${page.lang}"[ >]`));
+    assert.match(page.live, new RegExp(`<html lang="${page.lang}"[ >]`));
     only(/<link rel="alternate" hreflang="en" href="([^"]*)">/g, ["https://pikov.expert/"]);
     only(/<link rel="alternate" hreflang="ru" href="([^"]*)">/g, ["https://pikov.expert/ru/"]);
     only(/<link rel="alternate" hreflang="x-default" href="([^"]*)">/g, ["https://pikov.expert/"]);

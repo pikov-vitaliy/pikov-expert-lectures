@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readPages } from './root-page.mjs';
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(projectDir, '..');
@@ -30,8 +31,7 @@ for (const lecture of [...registry.lectures].sort((a, b) => a.position - b.posit
 const page = read('course-map.html');
 const ruPage = read('ru/course-map.html');
 const localeBuilder = read('_PROJECT/build-root-locales.mjs');
-const rootIndex = read('index.html');
-const ruRootIndex = read('ru/index.html');
+const [rootIndex, ruRootIndex] = readPages().map(page => page.live);
 const buildRelease = read('_PROJECT/build-release.ps1');
 const updateControls = read('_PROJECT/update-site-control-files.ps1');
 const smoke = read('_PROJECT/smoke-check.ps1');
