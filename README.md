@@ -23,8 +23,8 @@
 
 ### Источники истины
 
-- [`_PROJECT/lectures.json`](_PROJECT/lectures.json) — машиночитаемый реестр URL, папок, разделов, статусов и каталожных позиций;
-- [`index.html`](index.html) — визуальный каталог на главной странице;
+- [`_PROJECT/lectures.json`](_PROJECT/lectures.json) – реестр материалов: адрес, папка, статус и карточка для каталога (`card`);
+- [`_PROJECT/home/`](_PROJECT/home) – тексты, оформление, поиск и сборщик главной. Файлы `index.html` и `ru/index.html` собираются из этой папки и реестра;
 - [`_PROJECT/OPERATIONS_RUNBOOK.md`](_PROJECT/OPERATIONS_RUNBOOK.md) — обязательный порядок проверки, сборки и публикации;
 - [`sitemap.xml`](sitemap.xml), [`robots.txt`](robots.txt) и `.htaccess` — генерируемые контрольные файлы сайта.
 
@@ -82,7 +82,7 @@
 | 43 | Информация ограниченного доступа: от основания до грифа | [5485-1.pikov.expert](https://5485-1.pikov.expert/) | Регулирование и право | `ready-local` |
 | 44 | Искусственный интеллект для инженеров | [kamaz-ai.pikov.expert](https://kamaz-ai.pikov.expert/) | Учебные курсы и справочники | `ready-local` |
 | 45 | Цифра. Слой за слоем: как нейросеть распознаёт цифру | [neural-network-digit-recognition.pikov.expert](https://neural-network-digit-recognition.pikov.expert/) | Учебные курсы и справочники | `ready-local` |
-| 46 | Семинар для руководителей «Интеллектуальная автоматизация бизнес-процессов» | [rubin.pikov.expert](https://rubin.pikov.expert/) | Учебные курсы и справочники | `ready-local` |
+| 46 | Интеллектуальная автоматизация бизнес-процессов | [rubin.pikov.expert](https://rubin.pikov.expert/) | Учебные курсы и справочники | `ready-local` |
 | 47 | Процесс безопасной разработки ПО: схема BPMN | [rbpo-bpmn.pikov.expert](https://rbpo-bpmn.pikov.expert/) | РБПО | `ready-local` |
 | 48 | Взаимодействие с испытательными лабораториями | [seclab.pikov.expert](https://seclab.pikov.expert/) | РБПО | `ready-local` |
 | 49 | Открытая конференция ИСП РАН 2026: секция по безопасной разработке, день первый | [isprasopen-2026-day-01.pikov.expert](https://isprasopen-2026-day-01.pikov.expert/) | РБПО | `ready-local` |
@@ -97,13 +97,15 @@
 
 ```text
 .
-├── index.html                         # главный каталог
-├── ru/index.html                      # русская версия главного каталога
+├── index.html                         # главная на английском, собирается
+├── ru/index.html                      # главная на русском, собирается
+├── course-map.html                    # карта курсов
 ├── .htaccess
 ├── robots.txt
 ├── sitemap.xml
 ├── _PROJECT/
 │   ├── lectures.json                  # канонический реестр
+│   ├── home/                          # исходные файлы главной, сборщик build.py
 │   ├── OPERATIONS_RUNBOOK.md          # эксплуатационный порядок
 │   ├── update-site-control-files.ps1  # контрольные файлы
 │   ├── smoke-check.ps1                # статические проверки
@@ -131,6 +133,7 @@
 
 - Git и Windows PowerShell 5.1 (`powershell.exe`) — для проверки и сборки;
 - Node.js 18+ и npm — для браузерной QA;
+- Python 3 – для сборки главной, внешние пакеты не нужны;
 - GitHub CLI `gh` — для проверки workflow точного commit;
 - `ssh` и `scp` с настроенным alias `pikov-hosting` — только для публикации;
 - на сервере публикации: Bash, Python 3, `sha256sum`, `tar`, `rsync` и стандартные Unix-утилиты.
@@ -146,6 +149,9 @@ Python-зависимости внутри учебных папок `27-07-2026
 ```powershell
 $releaseDate = '<YYYY-MM-DD>'
 $releaseIndex = ".\_PROJECT\RELEASE_INDEX_$releaseDate.json"
+python -X utf8 .\_PROJECT\home\build.py
+node .\_PROJECT\build-new-site.mjs
+node .\_PROJECT\build-root-locales.mjs --write
 powershell -NoProfile -ExecutionPolicy Bypass -File .\_PROJECT\update-site-control-files.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\_PROJECT\smoke-check.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\_PROJECT\build-release.ps1 -ReleaseDate $releaseDate -FailOnIssues
@@ -223,6 +229,7 @@ GitHub Actions при push в `main` и в pull request:
 
 - проверяет синтаксис служебных PowerShell-скриптов;
 - запускает `smoke-check.ps1`;
+- проверяет, что главная, `/new/` и русская карта курсов собраны из текущего реестра;
 - для pull request/feature собирает non-deployable candidate и подтверждает,
   что `PrepareOnly` отклоняет его;
 - для push в `main` собирает accepted release exact `GITHUB_SHA` и проверяет
@@ -262,13 +269,40 @@ CI **не публикует** сайт и не заменяет локальн�
 
 ## Как обновлять каталог
 
-При добавлении или изменении материала:
+Сведения о каждом материале хранятся в одной записи реестра [`_PROJECT/lectures.json`](_PROJECT/lectures.json). По нему собираются обе главные страницы и `/new/`. Файлы `index.html`, `ru/index.html` и страницы в `new/` вручную не правят: следующая сборка сотрёт правку.
 
-1. обновите каноническую папку и [`_PROJECT/lectures.json`](_PROJECT/lectures.json);
-2. синхронизируйте карточку в корневом [`index.html`](index.html);
-3. выполните обязательную локальную цепочку в порядке из runbook;
-4. проверьте только относящиеся к задаче изменения перед commit;
-5. после push дождитесь успешного завершения workflow **Site checks**.
+### Поправить материал
+
+1. Найдите в реестре запись по адресу материала (`url`). Русское название лежит в поле `title`, остальное – в объекте `card`: описание, время, с чего начать, слова для поиска. У текстовых полей есть английская пара: `description` и `descriptionEn`, `time` и `timeEn`.
+2. Если меняется время прохождения, возьмите его со страницы самого материала и поправьте также в [`course-map.html`](course-map.html). В этом файле русский и английский текст стоят рядом.
+3. Соберите страницы и проверьте сборку:
+
+```powershell
+python -X utf8 .\_PROJECT\home\build.py
+node .\_PROJECT\build-new-site.mjs
+node .\_PROJECT\build-root-locales.mjs --write
+
+python -X utf8 .\_PROJECT\home\build.py --check
+node .\_PROJECT\build-new-site.mjs --check
+node .\_PROJECT\build-root-locales.mjs --check
+node --test .\_PROJECT\test-new-site-catalogue.mjs
+node --test .\_PROJECT\test-home-search.mjs
+```
+
+Первая команда пишет `index.html` и `ru/index.html`, вторая – `/new/`, третья – русскую карту курсов `ru/course-map.html`.
+
+### Добавить материал
+
+1. Создайте папку сайта с файлом `index.html`.
+2. Добавьте запись в реестр, взяв за образец соседнюю с тем же видом материала. `position` – следующий свободный номер, `card.order` – место в каталоге; номера идут подряд, без пропусков. Вид (`card.kind`) – `lecture`, `course`, `practice` или `reference`, раздел (`card.category`) – `rbpo`, `os`, `reg`, `offense` или `edu`.
+3. В `card.tasks` укажите, в каких задачах на главной стоит материал: `step` – номер шага, `more` – место в списке «Ещё по теме». Номера в каждой задаче тоже идут подряд.
+4. Поправьте счётчики в `summary` реестра: `cards` – карточки в каталоге, `thirdLevelDomains` – домены материалов, `publishedThirdLevelDomains` – то же вместе с перенаправлениями, `readyLocal` и `publishedSnapshot` – записи с каждым статусом.
+5. Для нового домена добавьте карточку в `course-map.html`. Для любого материала нужны строка в таблице «Карта лекций и материалов» в этом README и связи в `_PROJECT/related-materials.json` (раздел 10 [инструкции](_PROJECT/OPERATIONS_RUNBOOK.md)).
+6. Соберите страницы командами выше.
+
+Тексты самой главной, оформление и поиск лежат в `_PROJECT/home/`. Что в каком файле, описано в разделе 8 инструкции.
+
+Перед публикацией поставьте дату выпуска в поле `updated` реестра (она попадает в карту сайта), выполните цепочку проверок из раздела 4 инструкции, просмотрите изменения и после push дождитесь успешного завершения **Site checks**.
 
 ## Автор
 

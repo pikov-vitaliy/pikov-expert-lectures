@@ -8,7 +8,8 @@ import test from 'node:test';
 import { readCatalogue } from './new-site-catalogue.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const original = readFileSync(join(root, 'index.html'), 'utf8');
+// причина: раздел «Обо мне» теперь хранится отдельно от главной; оттуда его берёт и сборщик.
+const original = readFileSync(join(root, '_PROJECT/home/about.html'), 'utf8');
 const catalogue = readCatalogue(root);
 const script = readFileSync(join(root, 'new/assets/site.js'), 'utf8');
 const pages = [

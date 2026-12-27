@@ -5,11 +5,14 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { catalogueLinkProblem } from './catalogue-link.mjs';
+import { readCatalogue } from './new-site-catalogue.mjs';
+import { readPages } from './root-page.mjs';
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = dirname(projectDir);
 const lectureDir = join(rootDir, 'main-rbpo');
 const publicUrl = 'https://main-rbpo.pikov.expert/';
+const [english, russian] = readPages(rootDir);
 const pdfName = 'mantra-brpo-rbpo-v03.pdf';
 const markdownName = 'konspekt-rbpo-ot-processa-k-dokumentam.md';
 
@@ -39,7 +42,8 @@ test('the main RBPO lecture is registered as an evergreen author resource', () =
   assert.ok(lecture, 'main-rbpo lecture is missing from lectures.json');
   assert.equal(lecture.domain, 'main-rbpo');
   assert.equal(lecture.folder, 'main-rbpo');
-  assert.equal(lecture.section, 'РБПО');
+  // причина: раздел каталога теперь записан в карточке, прежнее поле section никто не читал
+  assert.equal(lecture.card.category, 'rbpo');
   assert.equal(lecture.provider, 'Пиков Виталий Александрович');
   assert.equal(lecture.status, 'ready-local');
   assert.match(lecture.title, /не ищите шаблон.+безопасн/iu);
@@ -58,10 +62,11 @@ test('the main RBPO lecture is registered as an evergreen author resource', () =
     catalog.lectures.filter((item) => item.status === 'published-snapshot').length,
   );
 
-  const rootIndex = read(join(rootDir, 'index.html'));
-  assert.match(rootIndex, /https:\/\/main-rbpo\.pikov\.expert\//);
-  assert.match(rootIndex, /Не ищите шаблон: постройте безопасную разработку/);
-  assert.match(rootIndex, /Stop looking for a template: build secure development/);
+  // причина: каждая главная собрана на своём языке, поэтому название ищется на странице этого языка.
+  for (const [page, title] of [[english, 'Stop looking for a template: build secure development'], [russian, 'Не ищите шаблон: постройте безопасную разработку']]) {
+    const cards = page.cards().filter((card) => card.url === publicUrl);
+    assert.deepEqual(cards.map((card) => card.title), [title], `${page.file}: main-rbpo card`);
+  }
 
   const sitemap = read(join(rootDir, 'sitemap.xml'));
   assert.match(sitemap, /https:\/\/main-rbpo\.pikov\.expert\//);
@@ -70,25 +75,18 @@ test('the main RBPO lecture is registered as an evergreen author resource', () =
   assert.match(courseMap, /https:\/\/main-rbpo\.pikov\.expert\//);
 });
 
-test('the root catalogue gives the main RBPO lecture a text-only flagship accent', () => {
-  for (const relativePath of ['index.html', join('ru', 'index.html')]) {
-    const html = read(join(rootDir, relativePath));
-    const flagshipMarkers = html.match(/featured:\s*true/g) || [];
-    const titleRule = html.match(/\.card--flagship h4\s*\{([^}]*)\}/);
-
-    assert.equal(flagshipMarkers.length, 1, `${relativePath} must identify exactly one flagship lecture`);
-    assert.match(
-      html,
-      /url:\s*"https:\/\/main-rbpo\.pikov\.expert\/",\s*featured:\s*true/,
-      `${relativePath} must mark main-rbpo as the flagship`,
-    );
-    assert.ok(
-      html.includes("(l.featured ? ' card--flagship' : '')"),
-      `${relativePath} must render the flagship class from catalogue data`,
-    );
-    assert.ok(titleRule, `${relativePath} must define the flagship title rule`);
-    assert.match(titleRule[1], /color:\s*var\(--lang-bg\)/);
-    assert.doesNotMatch(titleRule[1], /\b(?:background|border|box-shadow|outline)\s*:/);
+test('the main RBPO lecture opens the task of adopting secure development', () => {
+  // причина: отдельное выделение цветом снято (решение 27.12.2026). Главной лекцию делает место:
+  // первый шаг задачи «внедрить», третий шаг порядка изучения и обычная карточка в каталоге.
+  const featured = readCatalogue(rootDir).lectures.filter((item) => item.featured);
+  assert.deepEqual(featured.map((item) => item.url), [publicUrl], 'the registry must identify exactly one flagship lecture');
+  for (const page of [english, russian]) {
+    assert.equal(page.task('implement').steps[0].url, publicUrl, `${page.file}: first step of the task`);
+    assert.equal(page.course()[2].url, publicUrl, `${page.file}: third step of the study order`);
+    const opening = (card) => card.html.slice(0, card.html.indexOf('>')).replace(/\sdata-[\w-]+="[^"]*"/g, '');
+    const openings = new Set(page.cards().map(opening));
+    assert.equal(openings.size, 1, `${page.file}: a card is highlighted: ${[...openings].join(' | ')}`);
+    assert.doesNotMatch(page.html, /card--flagship/, `${page.file}: the old highlighting is back`);
   }
 });
 

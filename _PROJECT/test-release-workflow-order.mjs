@@ -101,8 +101,9 @@ function workflowSteps(text) {
     const run = lines.findIndex(line => /^ {8}run:/u.test(line));
     const inline = run < 0 ? '' : lines[run].replace(/^ {8}run:\s*\|?-?\s*/u, '');
     const body = run < 0 ? [] : [inline, ...lines.slice(run + 1)];
-    const commands = body.map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-    return { name: name.trim(), keys: (run < 0 ? lines : lines.slice(0, run)).join('\n'), commands };
+    // Комментарий в конце строки – не команда; свойства шага берутся и после многострочного run.
+    const commands = body.filter(line => !/^ {8}\S/u.test(line)).map(line => line.replace(/(^|\s)#.*$/u, '').trim()).filter(Boolean);
+    return { name: name.trim(), keys: lines.filter(line => /^ {8}\S/u.test(line)).join('\n'), commands };
   });
 }
 
@@ -137,11 +138,14 @@ const CONTENT_COMMANDS = [
   'node --test .\\_PROJECT\\test-catalogue-link.mjs',
   'node .\\_PROJECT\\update-spdx-page-metadata.mjs --root .\\spdx --check',
   'node .\\tz\\tools\\build-tz-landing.mjs --check',
+  'python -X utf8 .\\_PROJECT\\home\\build.py --check',
+  'node --test .\\_PROJECT\\test-home-search.mjs',
   'node .\\_PROJECT\\build-root-locales.mjs --check',
   'node .\\_PROJECT\\build-new-site.mjs --check',
   'powershell -NoProfile -ExecutionPolicy Bypass -File .\\_PROJECT\\test-public-release-independence.ps1 -PolicySelfTest',
 ];
 const BROWSER_COMMANDS = [
+  'node .\\_PROJECT\\qa-root-index.mjs',
   'node .\\_PROJECT\\qa-related-materials.mjs',
   'node .\\_PROJECT\\qa-former-employer.mjs',
   'node .\\_PROJECT\\qa-pentest-ui.mjs',
@@ -206,6 +210,8 @@ test('A required CI command that is commented out, moved or skipped is noticed',
     [text.replace(check, check.replace(' --check', '')), /не выполняется «python -X utf8 .*related_materials\.py --check»/],
     [text.replace(check, check.replace('\n', ' || $true\n')), /не выполняется «python/],
     [text.replace(nodeCheck, nodeCheck.replace('node', '#node')), /test-related-materials\.mjs: не выполняется до сборки/],
+    [text.replace(nodeCheck, `          Write-Host "skipped" # ${nodeCheck.trim()}\n`), /test-related-materials\.mjs: не выполняется до сборки/],
+    [text.replace(browserStep, `        if: false\n${browserStep}`), /может быть пропущен/],
     [text.replace(browserCheck, '').replace(releaseQa, releaseQa + browserCheck), /qa-related-materials\.mjs: не выполняется до сборки/],
     [text.replace(browserStep, '').replace(releaseStep, releaseStep + browserStep), /порядок шагов/],
     [text.replace(content, `${content}        if: false\n`), /шаг «Run content regression tests» может быть пропущен/],
