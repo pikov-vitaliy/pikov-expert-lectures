@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,14 +103,15 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>Скрытые команды и помощники по документам: как устроена защита</h1>
 <p>Дополнительный материал для тех, кто уже работает с ИИ и хочет понять, как защищают сами системы. Здесь нет инструкций по атакам. Цель – знать, какие вопросы задавать, когда в вашей организации появляется помощник по документам или агент.</p>
-<h2>1. Почему одной инструкции модели недостаточно</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Почему одной инструкции модели недостаточно</a></li><li><a href="#s2">2. Меры из перечня OWASP</a></li><li><a href="#s3">3. Пять точек контроля: учебная схема</a></li><li><a href="#s4">4. Защита помощника по документам</a></li><li><a href="#s5">5. Шлюзы безопасности ИИ: обзорно</a></li><li><a href="#s6">6. Упражнение для желающих</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Почему одной инструкции модели недостаточно</h2>
 <p>В лекции 2.1 мы видели: модель получает вашу просьбу и текст документа одним потоком и не всегда отличает данные от команд [1], [2]. Поэтому защита не может держаться только на инструкции для модели.</p>
 <blockquote>
 <p>«Given the stochastic influence at the heart of the way models work, it is unclear if there are fool-proof methods of prevention for prompt injection.»</p>
 <p>Перевод: «Поскольку в основе работы моделей лежит вероятностное поведение, неясно, существуют ли вообще надёжные способы предотвратить внедрение команд». – OWASP, LLM01:2025 [32]</p>
 </blockquote>
 <p>Исследование 2025 года это подтверждает: восемь разных способов защиты от косвенного внедрения обошли атаками, подстроенными под каждую защиту [3].</p>
-<h2>2. Меры из перечня OWASP</h2>
+<h2 id="s2">2. Меры из перечня OWASP</h2>
 <p>Перечень рисков OWASP для приложений на языковых моделях (редакция 2025 года) называет семь мер, которые снижают последствия внедрения команд [32]. Пересказ по-русски:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -151,8 +159,16 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tr>
 </tbody>
 </table></div>
-<p>Меры 4 и 5 работают независимо от того, что модель прочитала в документе. Поэтому для действий с последствиями они надёжнее остальных (вывод автора курса). Ту же мысль коротко сформулировал на слайде доклада на отраслевом ИИ-митапе (ноябрь 2026) А. Субботин: «Просьба в тексте не спасет, спасет запрет» [39].</p>
-<h2>3. Пять точек контроля: учебная схема</h2>
+<p>В редакции 2026 года мер одиннадцать [62]. Добавились четыре, полезные при выборе агента:</p>
+<ul>
+<li>не давать агенту сразу три возможности: читать недоверенный текст, видеть закрытые данные и отправлять что-то наружу или менять записи. Если без этого не обойтись, каждое действие подтверждает человек;</li>
+<li>проверять, что агент записывает в свою память: подложенная туда команда сработает и в следующих диалогах;</li>
+<li>закреплять версии подключаемых MCP-серверов и инструментов и проверять их описания;</li>
+<li>удалять из текста невидимые символы.</li>
+</ul>
+<p>Испытывать защиту теперь советуют атаками, подстроенными именно под неё. Там же сказано прямо: надёжного способа предотвратить внедрение команд сегодня нет.</p>
+<p>Меры 4 и 5 из таблицы работают независимо от того, что модель прочитала в документе. Поэтому для действий с последствиями они надёжнее остальных (вывод автора курса). Ту же мысль коротко сформулировал на слайде доклада на отраслевом ИИ-митапе (ноябрь 2026) А. Субботин: «Просьба в тексте не спасёт, спасёт запрет» [39].</p>
+<h2 id="s3">3. Пять точек контроля: учебная схема</h2>
 <p>Для разговора с разработчиками удобно представить обращение к помощнику как цепочку из пяти точек, где можно что-то проверить. Это учебная схема курса. Ни один стандарт её не требует.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -191,7 +207,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tbody>
 </table></div>
 <p>Последняя проверка ответа уже не отменит отправленное письмо. Поэтому для действий с последствиями главная – точка 4.</p>
-<h2>4. Защита помощника по документам</h2>
+<h2 id="s4">4. Защита помощника по документам</h2>
 <p>Для RAG к внедрению команд добавляется ещё одна угроза – подлог в самой базе. В исследовании 2024 года нескольких подложных текстов на вопрос хватало, чтобы в 90 % случаев получить нужный злоумышленнику ответ из базы с миллионами текстов [15].</p>
 <p>А. Морозов на отраслевом ИИ-митапе перечислял меры защиты базы знаний [38]:</p>
 <ul>
@@ -209,7 +225,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>Показывает ли помощник документ и пункт для каждого ответа?</li>
 <li>Куда сообщать о неверном ответе?</li>
 </ol>
-<h2>5. Шлюзы безопасности ИИ: обзорно</h2>
+<h2 id="s5">5. Шлюзы безопасности ИИ: обзорно</h2>
 <p>Шлюз безопасности – промежуточная система между пользователями и моделями. Подробно о шлюзах – в модуле 5. Пока перечень мер из вебинара М. Горшкова о проблемах агентов в разработке (июль 2026) [42]:</p>
 <ul>
 <li>учёт всех используемых моделей и агентов;</li>
@@ -221,7 +237,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Пример маскирования из доклада А. Морозова: система находит в журнале событий номер банковской карты, оставляет видимыми только последние цифры и сообщает разработчику [38].</p>
 <p>Заявления разработчиков о том, что их продукт «не может» допустить утечку, стоит проверять: спрашивайте, кто, как и на каких испытаниях это подтвердил.</p>
-<h2>6. Упражнение для желающих</h2>
+<h2 id="s6">6. Упражнение для желающих</h2>
 <p>Возьмите документ 4 (письмо поставщика) и документ 6 (ПМИ) из дополнения к кейсу. Опишите на одной странице, как помощник по документам испытательной лаборатории должен обрабатывать письма поставщиков:</p>
 <ul>
 <li>какие документы он принимает и от кого;</li>
@@ -231,17 +247,18 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>что увидит инженер, если в письме найдена строка, похожая на инструкцию.</li>
 </ul>
 <p>В модуле 5 продолжим эту работу: разберём агентов и паспорт сценария.</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация – по общему списку источников второго дня.</p>
 <ul>
-<li>[1] Greshake K., Abdelnabi S., et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection // Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. 2023. https://doi.org/10.1145/3605764.3623985</li>
-<li>[2] Yi J., Xie Y., et al. Benchmarking and Defending against Indirect Prompt Injection Attacks on Large Language Models // Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1. 2025. https://doi.org/10.1145/3690624.3709179</li>
-<li>[3] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2503.00061</li>
-<li>[15] Zou W., Geng R., et al. PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models. 2024. Препринт arXiv, версия v3 от 13.08.2024 (название и цитата – по этой версии). https://doi.org/10.48550/arXiv.2402.07867</li>
-<li>[32] OWASP Top 10 for LLM Applications 2025. LLM01:2025 Prompt Injection. https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md</li>
+<li>[1] Greshake K., Abdelnabi S., et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection // Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. 2023. <a href="https://doi.org/10.1145/3605764.3623985" target="_blank" rel="noopener">https://doi.org/10.1145/3605764.3623985</a></li>
+<li>[2] Yi J., Xie Y., et al. Benchmarking and Defending against Indirect Prompt Injection Attacks on Large Language Models // Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1. 2025. <a href="https://doi.org/10.1145/3690624.3709179" target="_blank" rel="noopener">https://doi.org/10.1145/3690624.3709179</a></li>
+<li>[3] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. <a href="https://doi.org/10.48550/arXiv.2503.00061" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2503.00061</a></li>
+<li>[15] Zou W., Geng R., et al. PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models // USENIX Security Symposium. 2025. Название и цитата – по версии arXiv v3 от 13.08.2024. <a href="https://doi.org/10.48550/arXiv.2402.07867" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2402.07867</a></li>
+<li>[32] OWASP Top 10 for LLM Applications 2025. LLM01:2025 Prompt Injection. <a href="https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md" target="_blank" rel="noopener">https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md</a></li>
 <li>[38] Морозов А. «AI в безопасности и безопасность в AI». Доклад на ИИ-митапе ЦГУ, 06.11.2026.</li>
 <li>[39] Субботин А. «Платформы для совместной работы с ИИ-агентами». Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
 <li>[42] Горшков М. «Проблемы использования агентов в разработке». Вебинар УЦ «МАСКОМ» и PVS-Studio, 28.07.2026 (презентация выступления).</li>
+<li>[62] OWASP Top 10 for LLM Applications 2026 (опубликован 04.08.2026). LLM01:2026 Prompt Injection, LLM02:2026 Sensitive Information Disclosure. Открыто 26.12.2026. <a href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md" target="_blank" rel="noopener">https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md</a> ; <a href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final" target="_blank" rel="noopener">https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final</a></li>
 </ul>
 <hr />
 <!-- author-block -->
@@ -254,8 +271,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

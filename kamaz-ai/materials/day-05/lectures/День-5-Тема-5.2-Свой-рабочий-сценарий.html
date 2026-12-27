@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тема 5.2. Свой рабочий сценарий с ИИ</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="К концу курса вы подготовите сценарий решения своей рабочей задачи. В этой теме каждый собирает сценарий для одной рутинной работы своего подразделения: что…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-05/lectures/%D0%94%D0%B5%D0%BD%D1%8C-5-%D0%A2%D0%B5%D0%BC%D0%B0-5.2-%D0%A1%D0%B2%D0%BE%D0%B9-%D1%80%D0%B0%D0%B1%D0%BE%D1%87%D0%B8%D0%B9-%D1%81%D1%86%D0%B5%D0%BD%D0%B0%D1%80%D0%B8%D0%B9.html">
+<meta property="og:title" content="Тема 5.2. Свой рабочий сценарий с ИИ – ИИ для инженеров">
+<meta property="og:description" content="К концу курса вы подготовите сценарий решения своей рабочей задачи. В этой теме каждый собирает сценарий для одной рутинной работы своего подразделения: что…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Тема 5.2. Свой рабочий сценарий с ИИ – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,26 +135,49 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-05.html">День 5. Применение ИИ в работе подразделения</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-05.html">День 5<span class="kcb-long">. Применение ИИ в работе подразделения</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Тема 5.2. Свой рабочий сценарий с ИИ</h1>
-<p>К концу курса вы подготовите сценарий решения своей рабочей задачи. Сегодня каждый собирает сценарий для одной рутинной работы своего подразделения: что отдаём модели, в каком сервисе, с какими данными, как проверяем и сколько времени это сэкономит. Описание сценария называется паспортом. Паспорт пригодится и после курса: с ним можно прийти к руководителю и в подразделения, которые отбирают задачи для автоматизации.</p>
-<h2>1. Как перенести приёмы курса в свою работу</h2>
+<p>К концу курса вы подготовите сценарий решения своей рабочей задачи. В этой теме каждый собирает сценарий для одной рутинной работы своего подразделения: что отдаём модели, в каком сервисе, с какими данными, как проверяем и сколько времени это сэкономит. Описание сценария называется паспортом. Паспорт пригодится и после курса: с ним можно прийти к руководителю и в подразделения, которые отбирают задачи для автоматизации.</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Как перенести приёмы курса в свою работу</a><ol><li><a href="#tsepochki-i-shablony-zaprosov">Цепочки и шаблоны запросов</a></li><li><a href="#kakie-zadachi-brat">Какие задачи брать</a></li><li><a href="#primer-kak-otbirayut-zadachi-dlya-ii-v-k">Пример: как отбирают задачи для ИИ в «Кофемании»</a></li><li><a href="#chto-govoryat-issledovaniya-ob-ekonomii-">Что говорят исследования об экономии времени</a></li><li><a href="#illyuziya-vyigrysha-pochemu-oschuschenie">Иллюзия выигрыша: почему ощущение расходится с секундомером</a></li><li><a href="#ne-poteryat-sobstvennyy-navyk">Не потерять собственный навык</a></li></ol></li><li><a href="#s2">2. Паспорт сценария</a><ol><li><a href="#primer-pervichnyy-razbor-zamechaniy-po-i">Пример: первичный разбор замечаний по испытаниям</a></li></ol></li><li><a href="#s3">3. Что делать со сценарием дальше</a><ol><li><a href="#tri-puti">Три пути</a></li><li><a href="#kak-schitat-effekt">Как считать эффект</a></li><li><a href="#kogda-zadachu-ne-stoit-otdavat-avtomatik">Когда задачу не стоит отдавать автоматике</a></li><li><a href="#kak-gotovitsya-predlozhenie">Как готовится предложение</a></li><li><a href="#pered-podklyucheniem-lyubogo-ii-instrume">Перед подключением любого ИИ-инструмента</a></li><li><a href="#stsenariy-bez-privyazki-k-odnoy-modeli">Сценарий без привязки к одной модели</a></li></ol></li><li><a href="#s4">4. Итоговая аттестация</a></li><li><a href="#chto-zapomnit">Что запомнить</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Как перенести приёмы курса в свою работу</h2>
 <p>За четыре дня у вас накопился набор инструментов. Сценарий собирается из них, нового почти ничего не нужно.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -164,9 +230,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<h3>Цепочки и шаблоны запросов</h3>
+<h3 id="tsepochki-i-shablony-zaprosov">Цепочки и шаблоны запросов</h3>
 <p>Один большой запрос «разберись с замечанием» работает хуже, чем три коротких по шагам: сопоставить с пунктами ТЗ, перечислить причины, оформить черновик. Каждый шаг проще проверить, и ошибку видно там, где она появилась. Шаблоны запросов для повторяющейся работы стоит сохранить в файл: тогда сценарий повторяет и коллега, и вы через месяц.</p>
-<h3>Какие задачи брать</h3>
+<h3 id="kakie-zadachi-brat">Какие задачи брать</h3>
 <p>А. Субботин на отраслевом ИИ-митапе (ноябрь 2026) показывал шесть задач, с которыми справляется даже не самая сильная модель: протокол совещания, ответ на обращение, разбор почты, проверка документа, сводка для руководителя, поиск по документам. Общее у них он сформулировал так: «Везде простая задача, понятный образец и человек на выходе» [39]. Это хороший фильтр и для инженерных задач:</p>
 <ul>
 <li>задача повторяется, лучше несколько раз в неделю;</li>
@@ -175,7 +241,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>на выходе стоит человек, который принимает результат.</li>
 </ul>
 <p>Задачи, где нужное знание есть только в голове у опытного сотрудника, для сценария подходят плохо. Модель такое знание не додумает, а придумает.</p>
-<h3>Свежий пример: как отбирают задачи для ИИ в «Кофемании»</h3>
+<h3 id="primer-kak-otbirayut-zadachi-dlya-ii-v-k">Пример: как отбирают задачи для ИИ в «Кофемании»</h3>
 <p>11 ноября 2026 года на онлайн-конференции форума All-over-IP директор департамента ИТ сети ресторанов «Кофемания» Н. Галкин рассказал, как компания решает, где ИИ нужен, а где нет [55]. Отрасль другая, но вопросы те же, что у инженерной службы: какую задачу брать, что купить, а что сделать самим, кто принимает решение.</p>
 <p><strong>Сначала стратегия и данные.</strong> Принцип отбора со слайда доклада: «Если инициатива не укладывается строго в пересечение бизнес-целей, готовности ИТ-контура и качества данных, её не будет в разработке» [55]. По словам докладчика, перед первыми проектами с ИИ компания почти год строила хранилище данных и чистила данные. Его формулировка: «Автоматизировать хаос бесполезно» [55].</p>
 <p><strong>Матрица из шести критериев.</strong> Каждую идею оценивают по шести критериям, до 5 баллов за каждый [55]:</p>
@@ -252,7 +318,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p><strong>Не гнаться за последними процентами.</strong> Прогноз дальше трёх дней делать не стали: каждый лишний день, по оценке докладчика, «фактически удваивает трудозатраты» [55].</p>
 <p><strong>Разворот проекта.</strong> Подсказки официанту начинались с бота-рекомендателя для самих гостей. Гости предпочли живое общение с официантом, и тот же ИИ стал помощником официанта [55]. В этом проекте помощник сотруднику оказался полезнее сервиса для клиента.</p>
 <p><strong>Каждой задаче своя модель.</strong> Для сверки должностей, по словам докладчика, использовали «Алису», для прогнозов – модели, развёрнутые у себя, для приложения – модель партнёра, развёрнутая в его локальном контуре [55].</p>
-<h3>Что говорят исследования об экономии времени</h3>
+<h3 id="chto-govoryat-issledovaniya-ob-ekonomii-">Что говорят исследования об экономии времени</h3>
 <p>Измерений эффекта от генеративного ИИ на рабочих местах уже много, и картина неоднородная.</p>
 <p>В эксперименте с 453 специалистами, которые писали типовые рабочие тексты, доступ к чат-сервису сократил время и улучшил качество [1]:</p>
 <blockquote>
@@ -275,8 +341,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Перед началом разработчики прогнозировали, что ИИ сократит время выполнения на 24 %. После исследования они оценили сокращение в 20 %. Неожиданно оказалось, что с ИИ время выполнения на самом деле выросло на 19 %: инструменты ИИ замедлили разработчиков.» – Becker и соавт., 2025, препринт arXiv [5]</p>
 </blockquote>
 <p>Выборка небольшая, 16 человек, но вывод для паспорта прямой: экономию нужно замерять, а не угадывать. Ощущение «стало быстрее» может не совпадать с секундомером.</p>
-<h3>Иллюзия выигрыша: почему ощущение расходится с секундомером</h3>
-<p>В препринте 2026 года Юй (Yu) и соавторы из Стэнфордского и других университетов сравнили ожидаемую экономию времени с той, которую измерили при работе с чат-ботом [91]. Они описали три эксперимента, в сумме размеры выборок составили 2691 [91]. Задачи были короткие, каждую без помощи можно сделать меньше чем за пять минут: сложить два числа, назвать пять олимпийских призёров, поправить предложение, пересказать короткий текст одним предложением. Во втором эксперименте собирали прогнозы – сколько займёт задача самостоятельно и с чат-ботом – и отдельно измеряли время выполнения тех же задач без помощи или с чат-ботом на модели GPT-4o; 307 человек вошли в обе выборки: они и прогнозировали время, и выполняли задания [91].</p>
+<p>Этот замер относится к инструментам начала 2025 года. В феврале 2026 года та же группа опубликовала продолжение. По новой оценке, у десяти прежних участников задачи с ИИ занимали на 18 % меньше времени (интервал от –38 до +9 %), у новых – на 4 % меньше (от –15 до +9 %). Оба интервала включают ноль, поэтому ускорение этими данными не доказано. Авторы считают вероятным, что сейчас инструменты помогают больше, чем в начале 2025 года, но свои новые данные называют ненадёжными: часть разработчиков не захотела работать без ИИ и в опыт не попала [96]. Экономию замеряйте на своей задаче и повторяйте замер после смены модели.</p>
+<h3 id="illyuziya-vyigrysha-pochemu-oschuschenie">Иллюзия выигрыша: почему ощущение расходится с секундомером</h3>
+<p>В препринте 2026 года Юй (Yu) и соавторы из Стэнфордского и других университетов сравнили ожидаемую экономию времени с той, которую измерили при работе с чат-ботом [91]. Они описали три эксперимента; если сложить выборки, получится 2691 участник [91]. Задачи были короткие, каждую без помощи можно сделать меньше чем за пять минут: сложить два числа, назвать пять олимпийских призёров, поправить предложение, пересказать короткий текст одним предложением. Во втором эксперименте собирали прогнозы – сколько займёт задача самостоятельно и с чат-ботом – и отдельно измеряли время выполнения тех же задач без помощи или с чат-ботом на модели GPT-4o; 307 человек вошли в обе выборки: они и прогнозировали время, и выполняли задания [91].</p>
 <blockquote>
 <p>«On average, people predicted AI assistance to save time by 55.7 seconds when it only saved 7.5 seconds.»</p>
 <p>Перевод: «В среднем люди предсказывали, что помощь ИИ сэкономит 55,7 секунды, а на деле она экономила лишь 7,5 секунды». – Yu и соавт., 2026, препринт arXiv [91]</p>
@@ -290,6 +357,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Результаты показывают, что генеративный ИИ стабильно ускоряет работу во всех задачах. Но его влияние на качество зависит от задачи: качество растёт при оформлении и создании материалов и падает при получении новых знаний.» – Bottesch и соавт., 2026, препринт arXiv [6]</p>
 </blockquote>
 <p>Иначе говоря, оформить отчёт или письмо по готовым данным модель помогает хорошо, а там, где нужно разобраться в новом, качество может упасть. Похожий вывод дал эксперимент на задачах консультантов: внутри границы возможностей модели работа ускорялась, за её пределами правильных решений становилось меньше [3]. В полевом эксперименте с 7137 сотрудниками 66 компаний помощник, встроенный в почту и офисные программы, сэкономил тем, кто им пользовался, около двух часов в неделю на почте, но состав работы почти не изменил [7]. А у опытных дизайнеров на этапе исполнения работа с ИИ заняла больше времени без выигрыша в творческом результате, потому что подход модели расходился с их отработанными приёмами [8].</p>
+<p>Одного доступа к инструменту мало. В опыте 2026 года 164 студента-юриста писали учебный экзамен. Те, кому просто открыли доступ к модели, справились не лучше тех, у кого её не было. После десятиминутного обучения моделью пользовались чаще – 41 % вместо 26 %, а оценка была выше, чем при доступе без обучения, примерно на треть ступени [97]. Это не инженеры, и переносить числа нельзя, но короткое обучение в план внедрения заложить стоит.</p>
 <p>Что из этого берём в паспорт:</p>
 <ol>
 <li>Время «после» включает проверку результата. Без неё экономия всегда выглядит больше, чем есть.</li>
@@ -297,17 +365,17 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Выигрыш зависит от человека: новичку и опытному сотруднику модель помогает по-разному.</li>
 <li>Если задача требует разобраться в новом, проверка нужна особенно тщательная.</li>
 </ol>
-<h3>Не потерять собственный навык</h3>
+<h3 id="ne-poteryat-sobstvennyy-navyk">Не потерять собственный навык</h3>
 <p>К. Овчинников на митапе говорил о парадоксе надзора: проверить работу ИИ может только тот, кто умеет делать её сам [43]. Исследователи называют две долгосрочные опасности [29]:</p>
 <blockquote>
 <p>«Deskilling occurs when users lose competence in delegated domains through lack of practice. Overreliance occurs when users accept AI outputs uncritically, amplifying errors rather than correcting them.»</p>
 <p>Перевод: «Утрата навыков происходит, когда пользователи перестают практиковаться в работе, которую передали модели, и теряют в ней компетентность. Чрезмерное доверие – когда пользователи некритично принимают результат ИИ и усиливают ошибки вместо того, чтобы их исправлять.» – Noessel, 2026 [29]</p>
 </blockquote>
 <p>Поэтому в хорошем сценарии инженер продолжает делать ту часть работы, которая требует его квалификации: решает, оценивает, проверяет. Модель берёт на себя поиск, сопоставление, черновик.</p>
-<h2>2. Паспорт сценария</h2>
+<h2 id="s2">2. Паспорт сценария</h2>
 <p>Паспорт сценария – описание одной задачи, которую вы решаете с ИИ. Он нужен, чтобы сценарий можно было повторить, проверить и оценить.</p>
-<p><img alt="Паспорт сценария применения ИИ: из чего состоит" src="../diagrams/d5-pasport.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d5-pasport.html</code>.</p>
+<p><a href="../diagrams/d5-pasport.html"><img alt="Паспорт сценария применения ИИ: из чего состоит" src="../diagrams/d5-pasport.png" /></a></p>
+<p><a href="../diagrams/d5-pasport.html">Открыть интерактивную схему</a></p>
 <p>Девять разделов паспорта (полный шаблон – документ 5-2 дополнения к кейсу):</p>
 <ol>
 <li><strong>Задача.</strong> Вход, выход, кто выполняет, как часто. Сюда переносится карточка задачи.</li>
@@ -330,7 +398,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Мы составили чек-лист из девяти шагов, который определяет, какие приёмы и когда применять, чтобы текст, подготовленный с помощью ИИ, был надёжным, его происхождение можно было проследить, а ответственность за него была определена.» – Taş, Memmert, Bittner, 2026 [32]</p>
 </blockquote>
 <p>Если сценарий описывает агента, а не чат, добавьте правило из вебинара П. Гагарина о разработке с агентами: мелкие решения агент принимает сам, но каждое записывает с причиной, а при расхождении плана с реальностью останавливается и спрашивает человека. Его формулировка: «Человека дёргаем по делу, а каждое авто-решение он увидит списком» [45].</p>
-<h3>Пример: первичный разбор замечаний по испытаниям</h3>
+<h3 id="primer-pervichnyy-razbor-zamechaniy-po-i">Пример: первичный разбор замечаний по испытаниям</h3>
 <p>Полный пример паспорта – документ 5-3 дополнения к кейсу [47]. Кратко:</p>
 <ul>
 <li><strong>Задача:</strong> по замечанию испытаний составить таблицу соответствия пунктам ТЗ, перечень возможных причин и проверок, черновик записи. Около 20 замечаний в месяц на инженера.</li>
@@ -341,16 +409,16 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li><strong>Ограничения:</strong> решение о соответствии и закрытии замечания не принимается моделью.</li>
 <li><strong>Эффект:</strong> 50 минут до, 30 минут после (вместе с проверкой).</li>
 </ul>
-<h2>3. Что делать со сценарием дальше</h2>
-<h3>Три пути</h3>
+<h2 id="s3">3. Что делать со сценарием дальше</h2>
+<h3 id="tri-puti">Три пути</h3>
 <ol>
 <li><strong>Личный приём.</strong> Сценарий экономит время вам, и этого достаточно. Паспорт помогает не забыть, как он устроен.</li>
 <li><strong>Распространить на службу.</strong> Если задачу делают несколько человек, шаблоны запросов и порядок проверки передаются коллегам. Руководитель видит, сколько времени это даёт службе.</li>
 <li><strong>Предложение на автоматизацию.</strong> Если эффект заметный, а сценарий требует подключения к системам, конструктора агентов или внутреннего сервиса, которого пока нет, оформляется предложение по порядку, принятому в организации.</li>
 </ol>
-<p><img alt="Путь идеи: от рутинной задачи до внедрённой автоматизации" src="../diagrams/d5-put-idei.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d5-put-idei.html</code>.</p>
-<h3>Как считать эффект</h3>
+<p><a href="../diagrams/d5-put-idei.html"><img alt="Путь идеи: от рутинной задачи до внедрённой автоматизации" src="../diagrams/d5-put-idei.png" /></a></p>
+<p><a href="../diagrams/d5-put-idei.html">Открыть интерактивную схему</a></p>
+<h3 id="kak-schitat-effekt">Как считать эффект</h3>
 <p>Предложение на автоматизацию держится на трёх числах: сколько минут экономится на одной операции, сколько таких операций в месяц и сколько сотрудников их выполняют.</p>
 <pre><code>Э_ч   = (t_до − t_после) × N × n × M / 60
 Э_руб = (Э_ч − З_ч) × С
@@ -367,7 +435,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>освободившееся время выдали за сокращение штата.</li>
 </ul>
 <p>Последний пункт стоит обсудить отдельно. Освободившиеся часы – это время, которое уходит на другую работу: на испытания, на разбор сложных случаев, на то, до чего раньше не доходили руки. В. Филатов на вебинаре о качестве программ в эпоху генеративного ИИ советовал вкладывать сэкономленное время в улучшение контроля качества [48]. Для инженерной службы это хороший ориентир.</p>
-<h3>Когда задачу не стоит отдавать автоматике</h3>
+<h3 id="kogda-zadachu-ne-stoit-otdavat-avtomatik">Когда задачу не стоит отдавать автоматике</h3>
 <p>Сценарий, где ИИ помогает человеку, и автоматизация, где результат идёт дальше без человека, – разные вещи. Для автоматизации нужны все четыре условия:</p>
 <ol>
 <li>есть точная проверка результата: формула, допуск, сверка со списком;</li>
@@ -376,7 +444,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>результат не уходит наружу от имени сотрудника без его прочтения.</li>
 </ol>
 <p>Если хотя бы одного условия нет, это помощник под присмотром человека, а не автоматизация. Письма заказчикам, заключения о соответствии, документы, которые подписывает инженер, – черновик можно, итог без человека нельзя.</p>
-<h3>Как готовится предложение</h3>
+<h3 id="kak-gotovitsya-predlozhenie">Как готовится предложение</h3>
 <p>Порядок предложения и отбора задач для автоматизации в каждой организации свой. Обычно в предложении есть:</p>
 <ul>
 <li>паспорт сценария;</li>
@@ -387,7 +455,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Дальше предложение прорабатывают профильные подразделения: защита информации смотрит на данные и маршрут, ИТ – на инструмент и подключения, владелец процесса – на пользу. С. Скидан на митапе советовал запускать новый сценарий поэтапно и заранее записывать, что именно должно улучшиться, и проверять это до и после запуска [42]. Тот же подход годится и для службы: пилот на нескольких сотрудниках, замер, потом решение.</p>
 <p>На конференции форума All-over-IP в ноябре 2026 года о том же предупреждали участники дискуссии [58]. М. Васильев (НИУ ВШЭ): бывает, что прототип «за неделю накодили… а потом год коллеги пытаются довести это до промышленной эксплуатации». Р. Ахметзянов (Лемана Тех) назвал частые причины, по которым такие инициативы не дают обещанного: не проведён аудит процесса и данных и не расписано, кто за что отвечает.</p>
-<h3>Перед подключением любого ИИ-инструмента</h3>
+<h3 id="pered-podklyucheniem-lyubogo-ii-instrume">Перед подключением любого ИИ-инструмента</h3>
 <p>Если ваше предложение дойдёт до подключения нового инструмента, в организации обычно согласуют такие вопросы. Список полезно знать и тому, кто предлагает:</p>
 <ol>
 <li>какой инструмент, кто его поставщик, какая версия;</li>
@@ -402,7 +470,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>кто отвечает за инцидент и как откатить изменения;</li>
 <li>срок пилота и условия, при которых его останавливают.</li>
 </ol>
-<h3>Сценарий без привязки к одной модели</h3>
+<h3 id="stsenariy-bez-privyazki-k-odnoy-modeli">Сценарий без привязки к одной модели</h3>
 <p>Модель, на которой собран сценарий, не вечная. В документации Anthropic сказано, что старые модели регулярно снимают с поддержки: компания заранее объявляет дату отключения, а после отключения запросы к модели перестают работать. Клиентов, у которых публично выпущенная модель используется в действующем приложении, Anthropic предупреждает не меньше чем за 60 дней до её отключения. Даты отключения в этой документации относятся к платформам под управлением Anthropic, у партнёрских платформ, например Amazon Bedrock, свои сроки [94]. Совет оттуда же:</p>
 <blockquote>
 <p>«To help measure the performance of replacement models on your tasks, consider thorough testing of your applications with the new models well before the retirement date.»</p>
@@ -415,17 +483,18 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </blockquote>
 <p>Ответы могут ухудшиться и без смены модели. В 2025 году Anthropic опубликовала разбор трёх сбоев своей инфраструктуры, из-за которых качество ответов Claude временами падало. Об ухудшении начали сообщать пользователи, а в разборе сказано: «The evaluations we ran simply didn't capture the degradation users were reporting» – «проверки, которые мы проводили, просто не уловили ухудшения, о котором сообщали пользователи» [95].</p>
 <p>Отсюда практика для паспорта. В разделе «Сервис» стоит указать не только сервис, но и модель, её версию (если сервис её показывает) и дату пробы. После смены модели заново прогоняют контрольный набор – пять–десять примеров с известным правильным результатом, один из них с подвохом (упражнение 2 в разделе «Ещё упражнения по желанию» практики 5.2). Результаты двух версий сравнивают не только по общему итогу, а на каждом примере набора: Эхтерхофф и соавторы в 2024 году показали на открытых моделях (Llama, Phi, Vicuna) с адаптерами, обученными под конкретную задачу, что после обновления модели появляются ошибки на примерах, которые прежняя версия решала верно, и это видно, даже когда в среднем новая модель лучше [93]. Такую потерю стоит отметить в паспорте рядом с конкретным примером: какой ответ раньше проходил проверку и где теперь появилась ошибка. Например, при переходе с Phi 1.5 на Phi 2 доля верно решённых школьных задач по математике (набор GSM8K) выросла с 30,02 % до 48,18 %, а у 5,88 % примеров набора верный ответ прежней модели сменился неверным [93]. Если в программе модель меняется в настройках (такие программы – в теме 5.1), смена модели означает повторную пробу по набору, а не новый сценарий с нуля.</p>
-<h2>4. Итоговая аттестация</h2>
-<p>По программе итоговая аттестация – профессиональный зачёт из двух частей: итоговый проект и тестирование на Платформе [46]. Итоговый проект – рабочая тетрадь курса: разделы 1–4 с результатами модулей и раздел 5 – паспорт вашего сценария, доработанный по обратной связи (порядок шагов – ниже). Тест – тот же, что на входном контроле: 30 вопросов по всему курсу, до 60 баллов. Ещё до 40 баллов – за практику: по 8 за обязательную практическую работу каждого модуля, результаты которой вошли в итоговый проект. Подробности – в файле «Итоговая аттестация» в папке дня.</p>
-<p>Порядок завершения курса:</p>
+<h2 id="s4">4. Итоговая аттестация</h2>
+<p>По программе итоговая аттестация – профессиональный зачёт из двух частей: итоговый проект и тестирование на Платформе [46]. Итоговый проект – рабочая тетрадь курса: разделы 1–4 с результатами модулей и раздел 5 – паспорт вашего сценария, доработанный по обратной связи (порядок шагов – ниже). Тест – тот же, что на входном контроле: 30 вопросов по всему курсу, до 60 баллов. Ещё до 40 баллов – за практику: по 8 за обязательную практическую работу каждого модуля, результаты которой вошли в итоговый проект. Подробности – в материале <a href="../final/День-5-Итоговая-аттестация.html">«Итоговая аттестация»</a>.</p>
+<p>Порядок завершения курса в группе:</p>
 <ol>
-<li>На практике 5.2 группа и преподаватель дают обратную связь по паспорту.</li>
-<li>Тетрадь с паспортом, доработанным по этой обратной связи, сдаётся как контрольная точка модуля 5.</li>
-<li>Преподаватель проверяет контрольную точку и даёт обратную связь по ней.</li>
-<li>Тетрадь с доработанным паспортом (или тот же файл, если замечаний нет) загружается как итоговый проект, тест проходится на Платформе.</li>
+<li>На практике 5.2 покажите паспорт группе и получите замечания. Кто не успел выступить, получит их при проверке контрольной точки.</li>
+<li>Доработайте паспорт, сверьте раздел 5 с условиями зачёта и сдайте тетрадь целиком в контрольную точку модуля 5 (КТ-5).</li>
+<li>Получите обратную связь преподавателя по КТ-5 и доработайте паспорт. Если замечаний нет, файл остаётся тем же.</li>
+<li>Сдайте тетрадь как итоговый проект и пройдите итоговый тест.</li>
 </ol>
-<p>Сроки каждого шага – в заданиях на Платформе. В паспорте и приложениях итоговой работы – только учебные или придуманные данные.</p>
-<h2>Что запомнить</h2>
+<p>Сроки и место сдачи назовёт преподаватель.</p>
+<p>Если вы проходите курс сами, путь короче: покажите паспорт коллеге, доработайте его по замечаниям, сверьте раздел 5 с условиями зачёта и пройдите итоговый тест. Сдавать ничего не нужно. В паспорте и приложениях итоговой работы – только учебные или придуманные данные.</p>
+<h2 id="chto-zapomnit">Что запомнить</h2>
 <ul>
 <li>Сценарий собирается из приёмов курса: карточка задачи, шаблон запроса, маршруты данных, чек-лист проверки.</li>
 <li>Время «после» считается вместе с проверкой и замеряется, а не угадывается.</li>
@@ -433,28 +502,30 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Эффект: (t_до − t_после) × N × n × M / 60, минус затраты, ставка условная.</li>
 <li>Помощник под присмотром человека и автоматизация без человека – разные вещи.</li>
 </ul>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация общая для всех материалов дня.</p>
 <p><strong>Научные публикации</strong></p>
 <ul>
-<li>[1] Noy S., Zhang W. Experimental evidence on the productivity effects of generative artificial intelligence // Science. 2023. https://doi.org/10.1126/science.adh2586</li>
-<li>[2] Brynjolfsson E., Li D., Raymond L. Generative AI at Work // The Quarterly Journal of Economics. 2025. Vol. 140, № 2. P. 889–942. https://doi.org/10.1093/qje/qjae044</li>
-<li>[3] Dell'Acqua F., McFowland E., et al. Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of Artificial Intelligence on Knowledge Worker Productivity and Quality // Organization Science. 2026. https://doi.org/10.1287/orsc.2025.21838</li>
-<li>[4] Cui K., Demirer M., et al. The Effects of Generative AI on High-Skilled Work: Evidence from Three Field Experiments with Software Developers // Management Science. 2026. https://doi.org/10.1287/mnsc.2025.00535</li>
-<li>[5] Becker J., Rush N., et al. Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2507.09089</li>
-<li>[6] Bottesch S., Schwenke C., et al. Faster, Higher, Stronger? The Impact of GenAI on Knowledge Work Productivity - Evidence from the Field. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2607.25922</li>
-<li>[7] Dillon E., Jaffe S., et al. Shifting Work Patterns with Generative AI. 2025. Препринт SSRN. https://doi.org/10.2139/ssrn.5250761</li>
-<li>[8] Hou J., Wang L., et al. The Double-Edged Roles of Generative AI in the Creative Process: Experiments on Design Work // Information Systems Research. 2025. https://doi.org/10.1287/isre.2024.0937</li>
-<li>[29] Noessel C. Deskilling and overreliance: Two long‐term risks of AI assistance, and what designers can do about them // AI Magazine. 2026. https://doi.org/10.1002/aaai.70096</li>
-<li>[32] Taş E., Memmert L., Bittner E. A. C. Episodic oversight in generative AI workflows: A nine-step protocol for preserving human agency (OP-9) // Electronic Markets. 2026. https://doi.org/10.1007/s12525-026-00915-x</li>
-<li>[91] Yu S., Cheng M., Jabbar A., Sucholutsky I., Collins K. M., Jurafsky D., Hawkins R. D. The efficiency-gain illusion: People underestimate the rate of AI use and overestimate its benefits on simple tasks. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2605.22687</li>
-<li>[92] Chen L., Zaharia M., Zou J. How Is ChatGPT's Behavior Changing Over Time? // Harvard Data Science Review. 2024. https://doi.org/10.1162/99608f92.5317da47</li>
-<li>[93] Echterhoff J. M., Faghri F., et al. MUSCLE: A Model Update Strategy for Compatible LLM Evolution // Findings of the Association for Computational Linguistics: EMNLP 2024. 2024. https://doi.org/10.18653/v1/2024.findings-emnlp.430</li>
+<li>[1] Noy S., Zhang W. Experimental evidence on the productivity effects of generative artificial intelligence // Science. 2023. <a href="https://doi.org/10.1126/science.adh2586" target="_blank" rel="noopener">https://doi.org/10.1126/science.adh2586</a></li>
+<li>[2] Brynjolfsson E., Li D., Raymond L. Generative AI at Work // The Quarterly Journal of Economics. 2025. Vol. 140, № 2. P. 889–942. <a href="https://doi.org/10.1093/qje/qjae044" target="_blank" rel="noopener">https://doi.org/10.1093/qje/qjae044</a></li>
+<li>[3] Dell'Acqua F., McFowland E., et al. Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of Artificial Intelligence on Knowledge Worker Productivity and Quality // Organization Science. 2026. <a href="https://doi.org/10.1287/orsc.2025.21838" target="_blank" rel="noopener">https://doi.org/10.1287/orsc.2025.21838</a></li>
+<li>[4] Cui K., Demirer M., et al. The Effects of Generative AI on High-Skilled Work: Evidence from Three Field Experiments with Software Developers // Management Science. 2026. <a href="https://doi.org/10.1287/mnsc.2025.00535" target="_blank" rel="noopener">https://doi.org/10.1287/mnsc.2025.00535</a></li>
+<li>[5] Becker J., Rush N., et al. Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2507.09089" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2507.09089</a></li>
+<li>[6] Bottesch S., Schwenke C., et al. Faster, Higher, Stronger? The Impact of GenAI on Knowledge Work Productivity - Evidence from the Field. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2607.25922" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2607.25922</a></li>
+<li>[7] Dillon E., Jaffe S., et al. Shifting Work Patterns with Generative AI. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2504.11436" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2504.11436</a></li>
+<li>[8] Hou J., Wang L., et al. The Double-Edged Roles of Generative AI in the Creative Process: Experiments on Design Work // Information Systems Research. 2025. <a href="https://doi.org/10.1287/isre.2024.0937" target="_blank" rel="noopener">https://doi.org/10.1287/isre.2024.0937</a></li>
+<li>[29] Noessel C. Deskilling and overreliance: Two long‐term risks of AI assistance, and what designers can do about them // AI Magazine. 2026. <a href="https://doi.org/10.1002/aaai.70096" target="_blank" rel="noopener">https://doi.org/10.1002/aaai.70096</a></li>
+<li>[32] Taş E., Memmert L., Bittner E. A. C. Episodic oversight in generative AI workflows: A nine-step protocol for preserving human agency (OP-9) // Electronic Markets. 2026. <a href="https://doi.org/10.1007/s12525-026-00915-x" target="_blank" rel="noopener">https://doi.org/10.1007/s12525-026-00915-x</a></li>
+<li>[91] Yu S., Cheng M., Jabbar A., Sucholutsky I., Collins K. M., Jurafsky D., Hawkins R. D. The efficiency-gain illusion: People underestimate the rate of AI use and overestimate its benefits on simple tasks. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2605.22687" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2605.22687</a></li>
+<li>[92] Chen L., Zaharia M., Zou J. How Is ChatGPT's Behavior Changing Over Time? // Harvard Data Science Review. 2024. <a href="https://doi.org/10.1162/99608f92.5317da47" target="_blank" rel="noopener">https://doi.org/10.1162/99608f92.5317da47</a></li>
+<li>[93] Echterhoff J. M., Faghri F., et al. MUSCLE: A Model Update Strategy for Compatible LLM Evolution // Findings of the Association for Computational Linguistics: EMNLP 2024. 2024. <a href="https://doi.org/10.18653/v1/2024.findings-emnlp.430" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2024.findings-emnlp.430</a></li>
+<li>[96] Becker J., Rush N., et al. We are Changing our Developer Productivity Experiment Design. METR, 24.02.2026. <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">https://metr.org/blog/2026-02-24-uplift-update/</a></li>
+<li>[97] Chen B. M., Bao H. Training for Technology: Adoption and Productive Use of Generative AI in Legal Analysis. 2026. Препринт SSRN. <a href="https://doi.org/10.2139/ssrn.6217459" target="_blank" rel="noopener">https://doi.org/10.2139/ssrn.6217459</a></li>
 </ul>
 <p><strong>Официальные страницы разработчиков</strong></p>
 <ul>
-<li>[94] Anthropic. Model deprecations. Страница открыта 23.11.2026. https://platform.claude.com/docs/en/about-claude/model-deprecations</li>
-<li>[95] Anthropic. A postmortem of three recent issues. 17.09.2025. Страница открыта 23.11.2026. https://www.anthropic.com/research/a-postmortem-of-three-recent-issues</li>
+<li>[94] Anthropic. Model deprecations. Страница открыта 23.11.2026. <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">https://platform.claude.com/docs/en/about-claude/model-deprecations</a></li>
+<li>[95] Anthropic. A postmortem of three recent issues. 17.09.2025. Страница открыта 23.11.2026. <a href="https://www.anthropic.com/research/a-postmortem-of-three-recent-issues" target="_blank" rel="noopener">https://www.anthropic.com/research/a-postmortem-of-three-recent-issues</a></li>
 </ul>
 <p><strong>Выступления и вебинары</strong></p>
 <ul>
@@ -471,7 +542,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>[46] Дополнительная профессиональная программа повышения квалификации «Искусственный интеллект для инженеров», 56 ак. ч: тематический план и описание программы (раздел «Итоговая аттестация»).</li>
 <li>[47] Учебный кейс ЭС-24 (первый день) и дополнение к нему для пятого дня.</li>
 </ul>
-<p>Полный список источников дня – в файле «Источники дня» в папке дня.</p>
+<p>Полный список – на странице <a href="../sources/День-5-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -483,9 +554,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../practice/День-5-Практика-5.2-Паспорт-сценария.html">Практика к теме 5.2</a><a href="../slides/День-5-Слайды-лекции-5.2-Свой-сценарий.html">Слайды</a><a href="../../../day-05.html">Вернуться ко дню 5</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

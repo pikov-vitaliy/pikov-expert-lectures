@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Учебный кейс ЭС-24: дополнение к четвёртому дню</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Все документы этого файла учебные. Значения подобраны для упражнений и не взяты из документации реального изделия. Документы учебного кейса и всех дополнений к…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-04/practice/%D0%94%D0%B5%D0%BD%D1%8C-4-%D0%A3%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BA%D0%B5%D0%B9%D1%81-%D0%AD%D0%A1-24-%D0%B4%D0%BE%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D0%B5.html">
+<meta property="og:title" content="Учебный кейс ЭС-24: дополнение к четвёртому дню – ИИ для инженеров">
+<meta property="og:description" content="Все документы этого файла учебные. Значения подобраны для упражнений и не взяты из документации реального изделия. Документы учебного кейса и всех дополнений к…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Учебный кейс ЭС-24: дополнение к четвёртому дню – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,25 +135,47 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-04.html">День 4. Инженерные расчёты и данные испытаний без программирования</a> <span aria-hidden="true">/</span> <a href="../../../praktika.html#modul-4">Практика с поиском</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-04.html">День 4<span class="kcb-long">. Инженерные расчёты и данные испытаний без программирования</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../praktika.html#modul-4">Практика</a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Учебный кейс ЭС-24: дополнение к четвёртому дню</h1>
-<p>Все документы этого файла учебные. Значения подобраны для упражнений и не взяты из документации реального изделия, поэтому их используем в сервисах, выбранных для занятия с учётом правил доступа.</p>
+<p>Все документы этого файла учебные. Значения подобраны для упражнений и не взяты из документации реального изделия. Документы учебного кейса и всех дополнений к нему можно отправлять в сервисы, с которыми мы работаем на занятиях. Исключение – рекламационный акт, документ 2 второго дня: его отправляют только обезличенным, после задания 2 практики 2.1. Блок «Автор курса» в конце страницы не копируйте: там контактные данные.</p>
 <p>Основа кейса не меняется: описание узла ЭС-24, пункты 4.1–4.6 технического задания (редакция 1) и замечания З-1…З-5 – в файле «Учебный кейс ЭС-24» первого дня. Во всех задачах и таблицах этого файла ТЗ – редакция 1, если прямо не сказано иное. Учебная редакция 2 из дополнения ко второму дню здесь нужна только в двух местах, и там это указано: план-график (раздел 9) и протокол образца № 2 (раздел 10). Всё новое ниже – условия учебных задач и учебные протоколы. Новых пунктов ТЗ здесь нет: если в задаче написано «3 %» или «по учебному правилу», это условие упражнения, а не требование документа.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -128,7 +193,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 <tr>
 <td>2</td>
-<td>Учебный расчёт «от модели» с ошибками</td>
+<td>Два учебных расчёта «от модели» с ошибками</td>
 <td>Практика 4.1, задание 2</td>
 </tr>
 <tr>
@@ -148,13 +213,13 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 <tr>
 <td>6</td>
-<td>Учебный ответ модели по таблице 1 с ошибками</td>
+<td>Два учебных ответа модели по таблице 1 с ошибками</td>
 <td>Практика 4.2, задание 2</td>
 </tr>
 <tr>
 <td>7</td>
 <td>Учебная таблица испытаний 2: напряжение регулятора</td>
-<td>Домашнее задание и контрольная точка модуля 4</td>
+<td>Самостоятельная работа и контрольная точка модуля 4</td>
 </tr>
 <tr>
 <td>8</td>
@@ -173,7 +238,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<h2>1. Расчётная задача 1. Сечение провода цепи фар дальнего света</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Расчётная задача 1. Сечение провода цепи фар дальнего света</a></li><li><a href="#s2">2. Учебный расчёт «от модели» для проверки</a><ol><li><a href="#vtoroy-uchebnyy-raschet-dlya-samostoyate">Второй учебный расчёт для самостоятельной проверки</a></li></ol></li><li><a href="#s3">3. Формула для электронной таблицы и контрольные значения</a></li><li><a href="#s4">4. Расчётная задача 2 (для самостоятельной работы). Расход заряда батарей на стоянке</a></li><li><a href="#s5">5. Учебная таблица испытаний 1. Ток покоя и напряжение батарей</a></li><li><a href="#s6">6. Учебный ответ модели по таблице 1 для проверки</a><ol><li><a href="#vtoroy-uchebnyy-otvet-dlya-samostoyateln">Второй учебный ответ для самостоятельной проверки</a></li></ol></li><li><a href="#s7">7. Учебная таблица испытаний 2. Напряжение регулятора при разных температурах</a></li><li><a href="#s8">8. Расчётная задача 3 (вариант для конструкторов). Посадка вала во втулке</a></li><li><a href="#s9">9. Данные для план-графика (вариант для руководителей)</a></li><li><a href="#s10">10. Результаты испытаний образца № 2 по ПМИ и шаблон протокола (вариант П)</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Расчётная задача 1. Сечение провода цепи фар дальнего света</h2>
 <p><strong>Условие.</strong></p>
 <ul>
 <li>Потребитель – фары дальнего света. Рабочий ток цепи I = 6 А. Ток считать постоянным и не зависящим от напряжения.</li>
@@ -200,7 +266,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>падение напряжения ΔU = I · R;</li>
 <li>минимальное сечение S_min = ρ · 2L · I / ΔU_доп.</li>
 </ul>
-<h2>2. Учебный расчёт «от модели» для проверки</h2>
+<h2 id="s2">2. Учебный расчёт «от модели» для проверки</h2>
 <p>Этот ответ подготовлен для занятия, в нём специально оставлены ошибки. Задача слушателя – найти их, проверяя каждый шаг. Запрос, на который «отвечала модель»: условие задачи 1 из раздела 1 и просьба «Реши пошагово и выбери сечение и предохранитель».</p>
 <blockquote>
 <p><strong>Шаг 1. Исходные данные.</strong> I = 6 А; длина провода l = 2 × 6 = 12 м (прямой и обратный провод); ρ = 0,0175 Ом·мм²/м; допустимое падение напряжения ΔU = 3 % от 24 В = 0,72 В.</p>
@@ -212,7 +278,17 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p><strong>Шаг 7. Потери мощности в проводах.</strong> P = I² · R = 36 × 0,14 = 5,04 Вт.</p>
 <p><strong>Ответ:</strong> провод 1,5 мм², предохранитель 7,5 А, падение напряжения 0,84 В (2,98 %).</p>
 </blockquote>
-<h2>3. Формула для электронной таблицы и контрольные значения</h2>
+<h3 id="vtoroy-uchebnyy-raschet-dlya-samostoyate">Второй учебный расчёт для самостоятельной проверки</h3>
+<p>Условие – задача 1 из раздела 1, но ток I = 9 А, а расстояние от блока до фар L = 5 м; остальное без изменений. В расчёте тоже специально оставлены ошибки. В лекции этот расчёт не разбирается.</p>
+<blockquote>
+<p><strong>Шаг 1. Исходные данные.</strong> Длина провода l = 5 м, допустимое падение напряжения 0,72 В.</p>
+<p><strong>Шаг 2. Сечение.</strong> S = 0,0175 × 5 × 9 / 0,72 = 1,09 мм², берём 1,5 мм².</p>
+<p><strong>Шаг 3. Проверка.</strong> R = 0,0175 × 5 / 1,5 = 0,0583 Ом. ΔU = 9 × 0,0583 = 0,525 В, это 2,19 % от 24 В. Условие выполнено.</p>
+<p><strong>Шаг 4. Предохранитель.</strong> 1,25 × 9 = 11,25 А, ближайший номинал – 10 А.</p>
+<p><strong>Шаг 5. Потери в проводах.</strong> P = 81 × 0,0583 = 4,72 Вт·ч.</p>
+<p><strong>Ответ:</strong> провод 1,5 мм², предохранитель 10 А, падение напряжения 0,525 В (2,19 %).</p>
+</blockquote>
+<h2 id="s3">3. Формула для электронной таблицы и контрольные значения</h2>
 <p>Расчёт задачи 1 удобно разложить по столбцам. Строка 1 – заголовки, расчёт начинается со строки 2.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -327,7 +403,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Строка 2 – контрольный пример, который легко пересчитать в уме: 0,0175 × 10 / 1 = 0,175 Ом, 10 × 0,175 = 1,75 В.</p>
-<h2>4. Расчётная задача 2 (для самостоятельной работы). Расход заряда батарей на стоянке</h2>
+<h2 id="s4">4. Расчётная задача 2 (для самостоятельной работы). Расход заряда батарей на стоянке</h2>
 <p><strong>Условие.</strong></p>
 <ul>
 <li>Две батареи 12 В, 190 А·ч соединены последовательно (описание узла). Ёмкость цепочки – 190 А·ч.</li>
@@ -344,7 +420,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Какой средний ток покоя соответствует расходу 10 % ёмкости за 14 суток. Порог 10 % – условие задачи, а не требование ТЗ.</li>
 <li>Что можно и чего нельзя утверждать по этим расчётам о выполнении п. 4.4 и 4.5 ТЗ.</li>
 </ol>
-<h2>5. Учебная таблица испытаний 1. Ток покоя и напряжение батарей</h2>
+<h2 id="s5">5. Учебная таблица испытаний 1. Ток покоя и напряжение батарей</h2>
 <p><strong>Что испытывали.</strong> Это отдельная учебная серия: десять опытных образцов узла после доработки, не тот образец, по которому записаны замечания З-1…З-5. Ток покоя измерен при выключенном зажигании и включённом выключателе массы через 30 мин и через 2 ч после выключения зажигания. Затем образцы простояли 14 суток при температуре окружающего воздуха от −15 до −25 °C, после чего измерено напряжение разомкнутой цепи каждой батареи.</p>
 <p><strong>Какие требования применимы.</strong> К столбцу «через 30 мин» – п. 4.3 ТЗ редакции 1: не более 40 мА. Для тока через 2 ч требований в ТЗ нет, этот столбец справочный. К напряжению после 14 суток – п. 4.5 ТЗ редакции 1: каждая батарея не ниже 12,2 В. Других допусков у этой таблицы нет.</p>
 <div class="table-wrap"><table>
@@ -444,7 +520,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 О-09;37,9;30,2;12,51;12,50
 О-10;35,0;28,0;12,55;12,56
 </code></pre>
-<h2>6. Учебный ответ модели по таблице 1 для проверки</h2>
+<h2 id="s6">6. Учебный ответ модели по таблице 1 для проверки</h2>
 <p>Этот ответ подготовлен для занятия, в нём специально оставлены ошибки. Запрос, на который «отвечала модель»: таблица 1 и просьба «Оцени результаты испытаний по п. 4.3 и 4.5 ТЗ, посчитай средний ток и разброс, сделай вывод».</p>
 <blockquote>
 <p>Проанализированы результаты испытаний 10 образцов.</p>
@@ -539,8 +615,15 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Напряжение батарей после 14 суток – от 12,08 до 12,60 В. Требование п. 4.5 (не ниже 12,2 В) не выполнено только у О-07.</p>
 <p><strong>Вывод:</strong> серия соответствует ТЗ, за исключением образца О-07. Разброс тока мал, процесс стабилен. Рекомендуется исключить О-07 из выборки как дефектный и считать требования п. 4.3 и 4.5 подтверждёнными.</p>
 </blockquote>
-<h2>7. Учебная таблица испытаний 2. Напряжение регулятора при разных температурах</h2>
-<p>Документ для домашнего задания и контрольной точки модуля 4.</p>
+<h3 id="vtoroy-uchebnyy-otvet-dlya-samostoyateln">Второй учебный ответ для самостоятельной проверки</h3>
+<p>Та же таблица 1 и та же просьба, другие ошибки. В лекции этот ответ не разбирается.</p>
+<blockquote>
+<p>Проанализированы 10 образцов. О-04 (41,6 мА) соответствует: превышение в пределах погрешности прибора.</p>
+<p>Средний ток серии 40,37 мА больше 40 мА, поэтому п. 4.3 не выполнен у серии в целом. Через 2 ч ток снижается в среднем на 26,9 %. У О-07 через 2 ч 61,9 мА – п. 4.3 нарушен и через 2 ч.</p>
+<p>Батарея № 1 образца О-07 – 12,15 В, округлённо 12,2 В, соответствует. Батарея № 2 образца О-05 неисправна: 1,257 В.</p>
+</blockquote>
+<h2 id="s7">7. Учебная таблица испытаний 2. Напряжение регулятора при разных температурах</h2>
+<p>Документ для самостоятельной работы и контрольной точки модуля 4.</p>
 <p><strong>Что испытывали.</strong> Восемь генераторов со встроенным регулятором, отдельная учебная серия. На стенде измерено напряжение, которое поддерживает регулятор, при четырёх температурах окружающего воздуха: −25, 0, +25 и +50 °C. Режим работы генератора и нагрузка на всех замерах одинаковы.</p>
 <p><strong>Какие требования применимы.</strong> П. 4.2 ТЗ редакции 1: напряжение регулятора при +25 °C – 28,2 ± 0,3 В. Для других температур требований в ТЗ нет.</p>
 <div class="table-wrap"><table>
@@ -624,8 +707,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 Г-07;28,75;28,47;28,19;27,92
 Г-08;28,69;28,41;28,15;не измерено
 </code></pre>
-<h2>8. Расчётная задача 3 (вариант для конструкторов). Посадка вала во втулке</h2>
-<p>Задача из анкет слушателей: допуски, посадки, шероховатость. Используется в практике 4.1, задание 1, вариант К.</p>
+<h2 id="s8">8. Расчётная задача 3 (вариант для конструкторов). Посадка вала во втулке</h2>
+<p>Частая задача: допуски, посадки, шероховатость. Используется в практике 4.1, задание 1, вариант К.</p>
 <p><strong>Условие.</strong> Ось шарнира крышки аккумуляторного ящика узла ЭС-24 установлена во втулке по посадке Ø20 H7/f7. Нужно: предельные отклонения отверстия и вала, предельные размеры, наибольший и наименьший зазоры, допуск посадки, характер посадки. Отдельно – предложение по шероховатости поверхностей.</p>
 <p><strong>Учебный фрагмент таблиц допусков</strong> (для интервала размеров свыше 18 до 30 мм; по ГОСТ 25347-2013, который соответствует ISO 286-2:2010). На работе значения берут из самого стандарта или справочника предприятия.</p>
 <div class="table-wrap"><table>
@@ -651,8 +734,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Требования к шероховатости в учебном кейсе не заданы: на чертеже их назначает конструктор по стандартам и правилам предприятия.</p>
-<h2>9. Данные для план-графика (вариант для руководителей)</h2>
-<p>Задача из анкет слушателей: план-графики работ по производственному календарю. Используется в практике 4.1, задание 3, вариант Р.</p>
+<h2 id="s9">9. Данные для план-графика (вариант для руководителей)</h2>
+<p>Частая задача: план-графики работ по производственному календарю. Используется в практике 4.1, задание 3, вариант Р.</p>
 <p>Повторные испытания образца № 2 после выпуска редакции 2 ТЗ. Работы идут друг за другом: каждая начинается в следующий рабочий день после окончания предыдущей. Первая работа начинается в понедельник 30.11.2026.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -686,9 +769,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Выходные – суббота и воскресенье. <strong>Учебный список нерабочих праздничных дней:</strong> 31.12.2026, с 01.01.2027 по 08.01.2027 включительно. Список условный: на работе его берут из производственного календаря на нужный год.</p>
-<h2>10. Результаты испытаний образца № 2 по ПМИ и шаблон протокола (вариант П)</h2>
-<p>Задача из анкет слушателей: протокол испытаний по ПМИ и результатам. Используется в практике 4.2, задание 3, вариант П. Испытания – по ПМИ ЭС-24 (документ 6 дополнения ко второму дню), которая написана для <strong>редакции 2 ТЗ</strong>. Поэтому в этом задании требования берутся из редакции 2 (документ 5 дополнения ко второму дню), а не из редакции 1.</p>
-<p><strong>Учебные результаты.</strong> Образец № 2, заводской номер ЭС24-0002. Испытания 01–03.12.2026. Температура воздуха в помещении 22 °C, относительная влажность 55 %. Измерение по п. 5.3 выполнено в климатической камере при температуре воздуха 25 °C.</p>
+<h2 id="s10">10. Результаты испытаний образца № 2 по ПМИ и шаблон протокола (вариант П)</h2>
+<p>Частая задача: протокол испытаний по ПМИ и результатам. Используется в практике 4.2, задание 3, вариант П. Испытания – по ПМИ ЭС-24 (документ 6 дополнения ко второму дню), которая написана для <strong>редакции 2 ТЗ</strong>. Поэтому в этом задании требования берутся из редакции 2 (документ 5 дополнения ко второму дню), а не из редакции 1.</p>
+<p><strong>Учебные результаты.</strong> Образец № 2, заводской номер ЭС24-0002. Испытания 24–26.11.2026. Температура воздуха в помещении 22 °C, относительная влажность 55 %. Измерение по п. 5.3 выполнено в климатической камере при температуре воздуха 25 °C.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -761,12 +844,12 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Заключение по п. 5.12 ПМИ.</li>
 <li>Подписи: испытатель, ответственный за испытания (в учебном протоколе – только должности).</li>
 </ol>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <ul>
-<li>[30] Copper wire tables. National Bureau of Standards Handbook 100. Washington, 1966. https://doi.org/10.6028/NBS.HB.100 (PDF: https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf)</li>
-<li>[31] Справка Microsoft Excel. Функция ЕСЛИ. https://support.microsoft.com/ru-ru/office/функция-если-69aed7c9-4e8a-4755-a9bc-aa8bbff73be2</li>
+<li>[30] Copper wire tables. National Bureau of Standards Handbook 100. Washington, 1966. <a href="https://doi.org/10.6028/NBS.HB.100" target="_blank" rel="noopener">https://doi.org/10.6028/NBS.HB.100</a> (PDF: <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf" target="_blank" rel="noopener">https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf</a>)</li>
+<li>[31] Справка Microsoft Excel. Функция ЕСЛИ. <a href="https://support.microsoft.com/ru-ru/excel/functions/if-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/if-function</a></li>
 </ul>
-<p>Полный список источников дня – в файле «Источники» в папке дня.</p>
+<p>Полный список – на странице <a href="../sources/День-4-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -778,9 +861,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-04.html">Вернуться ко дню 4</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

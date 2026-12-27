@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,9 +103,10 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>Самостоятельная работа по модулю 1 и контрольная точка</h1>
 <p><strong>Объём:</strong> 1 академический час.
-<strong>Срок:</strong> до начала второго дня курса.
-<strong>Куда сдавать:</strong> заполнить титул и раздел 1 рабочей тетради (файл «Рабочая тетрадь итогового проекта» рядом с этим заданием) и загрузить тетрадь на Платформу в задание «Контрольная точка по модулю 1».</p>
-<h2>Задание</h2>
+<strong>Срок:</strong> до следующего дня курса; если проходите сами – до перехода к следующему дню.
+<strong>Результат:</strong> титул и раздел 1 рабочей тетради (файл <a href="День-1-Рабочая-тетрадь-итогового-проекта.docx">«Рабочая тетрадь итогового проекта»</a>). Учитесь в группе – сдайте тетрадь туда, куда сказал преподаватель. Учитесь сами – сверьтесь с условиями зачёта в конце задания: готового ключа к этой работе нет, задачи у каждого свои.</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#zadanie">Задание</a></li><li><a href="#chto-nelzya-otpravlyat-v-servis">Что нельзя отправлять в сервис</a></li><li><a href="#forma-rezultata">Форма результата</a></li><li><a href="#kak-budet-otsenivatsya">Как будет оцениваться</a></li></ol></nav>
+<h2 id="zadanie">Задание</h2>
 <p>Подготовьте запросы для двух своих типовых рабочих задач и проверьте ответы по своему чек-листу. Третья задача – по желанию.</p>
 <ol>
 <li>Выберите две-три задачи, которые вы регулярно решаете на работе и которые занимают заметное время. Например: разобрать замечание, составить перечень требований, подготовить черновик письма или отчёта, сравнить варианты.</li>
@@ -107,9 +115,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>Отправьте запрос в сервис, который разрешён правилами вашей организации. Если сайт открывается, это ещё не значит, что он разрешён. Если задача требует рабочих документов, замените их учебными данными или придуманным примером того же вида.</li>
 <li>Проверьте ответ по своему чек-листу и запишите, что нашли.</li>
 </ol>
-<h2>Что нельзя отправлять в сервис</h2>
+<h2 id="chto-nelzya-otpravlyat-v-servis">Что нельзя отправлять в сервис</h2>
 <p>Опишите задачу так, чтобы нельзя было установить изделие, заказчика, поставщика или сотрудника. Не вставляйте рабочие документы, переписку, фамилии, номера изделий и внутренние обозначения. Если без настоящих данных задача теряет смысл, возьмите учебный кейс ЭС-24 или придумайте похожий пример.</p>
-<h2>Форма результата</h2>
+<h2 id="forma-rezultata">Форма результата</h2>
 <p>На титуле тетради запишите задачу проекта и его цель: как ИИ повлияет на производительность труда в этой задаче. Сейчас это оценка, к модулю 5 её можно уточнить.</p>
 <p>Раздел 1 рабочей тетради, по каждой задаче:</p>
 <div class="table-wrap"><table>
@@ -147,7 +155,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tbody>
 </table></div>
 <p>В конце раздела – свой чек-лист проверки. Ответы модели можно вставить текстом или снимком экрана.</p>
-<h2>Как будет оцениваться</h2>
+<h2 id="kak-budet-otsenivatsya">Как будет оцениваться</h2>
 <p>Контрольная точка засчитывается (зачёт по разделу 1 тетради), если:</p>
 <ul>
 <li>описаны не меньше двух задач;</li>
@@ -156,7 +164,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>проверка конкретная: названы найденные ошибки или явно сказано, какие пункты проверены и почему ошибок нет;</li>
 <li>в материалах нет служебных сведений.</li>
 </ul>
-<p>По каждой работе вы получите обратную связь: что получилось хорошо и что стоит доработать.</p>
+<p>В группе обратную связь даёт преподаватель. Учитесь сами – запишите, что получилось и что стоит доработать.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -168,8 +176,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

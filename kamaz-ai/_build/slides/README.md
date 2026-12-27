@@ -5,13 +5,16 @@
 ## Состав
 
 - `decks/deck_XX.json` – текст колод (XX: день и тема, `11` … `52`). Текст слайдов меняется только здесь.
-- `viz/deck_XX.json` – оформление по номеру исходного слайда: `layout` (cards, rows, list, checklist, chart, compare, flow, grid), `icon`/`icons` (значки Lucide), `tone` (teal – модель, orange – решение инженера, red – риск), `numbered`, `stats` (крупные числа: значение и подпись – точные куски текста слайда), `chart` (столбцы или полосы, числа только из текста слайда; `limit` – пунктирная линия допуска), `side`, `drop`; `_order` – порядок слайдов, `_topic_icon` – значок титульного.
+- `viz/deck_XX.json` – оформление по номеру исходного слайда: `layout` (cards, rows, list, checklist, chart, compare, flow, grid), `icon`/`icons` (значки Lucide), `tone` (teal – модель, orange – решение инженера, red – риск), `numbered`, `stats` (крупные числа: значение `v` – точный кусок текста слайда, подпись `l` – своими словами, чтобы её можно было понять без соседнего пункта; числа в подписи – только из текста слайда), `chart` (столбцы или полосы, числа только из текста слайда, подписи столбцов `cats` – своими словами; `limit` – пунктирная линия допуска), `side`, `drop`, `scheme` (схема фигурами слайда вместо картинки: ряды узлов, стрелки и легенда из `img_variants/*.scheme.json`); `_order` – порядок слайдов, `_topic_icon` – значок титульного.
 - `engine.py` – раскладка: колода + оформление -> сцена (`*.scene.json`) и HTML.
 - `build_pptx.js` – сцена -> PPTX (pptxgenjs).
 - `export_pdf.ps1` – PPTX -> PDF через установленный PowerPoint (COM).
-- `svg2png.py` – схемы Archify из `08-Схемы/*.svg` -> PNG для слайдов (Chrome).
+- `svg2png.py` – схемы Archify из `08-Схемы/*.svg` -> PNG для слайдов (Chromium из Playwright).
 - `build_all.py` – всё вместе для выбранных колод, плюс PNG страниц и обзорные листы.
-- `check.py` – целостность: каждая строка `decks/` есть на своём слайде, нового текста нет, числа на диаграммах взяты из текста слайда.
+- `props.py` – свойства PPTX и PDF: автор, без названий программ, настоящие даты; вызывается из `build_all.py`, отдельно – `python props.py [--title "Название"] файлы`.
+- `check.py` – целостность: каждая строка `decks/` есть на своём слайде, нового текста нет, числа на диаграммах и в подписях взяты из текста слайда, у схем есть ссылка.
+
+Нижний индекс в тексте колоды пишется так: `S_{min}`. Под каждой схемой дня сборщик сам ставит ссылку «Открыть интерактивную схему»: в HTML – на `08-Схемы/….html`, в PPTX – на страницу схемы на сайте курса. Нет файла схемы – сборка останавливается.
 
 ## Как собрать
 
@@ -19,9 +22,10 @@
 npm ci
 python build_all.py            # все колоды; или: python build_all.py 31 32
 python check.py                # ОШИБОК 0
+python -m unittest test_slides  # тесты сборщика
 ```
 
-Нужны: Python 3.11 с Pillow, Playwright (Chrome) и pymupdf; Node.js; Microsoft PowerPoint (для PDF); шрифты Calibri и Consolas.
+Нужны: Python 3.11 с Pillow, Playwright со встроенным Chromium (`playwright install chromium`; запуск без `channel`, установленный Chrome не нужен) и pymupdf; Node.js; Microsoft PowerPoint (для PDF); шрифты Calibri и Consolas.
 Рабочая папка – `_work` рядом со скриптами или переменная `SLIDES_WORK`. Папка курса с днями – `kamaz-ai/_src` или переменная `COURSE_ROOT`.
 Готовые HTML, PPTX и PDF копируются в `02-Слайды` соответствующего дня, затем сайт пересобирается штатно.
 

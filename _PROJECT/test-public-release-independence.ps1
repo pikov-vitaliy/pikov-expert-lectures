@@ -105,22 +105,37 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   'dda92267f335ca0a2a61d7d0bee65a2cd792b77b3eb8480a8bbddc208bf7b686',
   'f27cd06b0195a08983927b30f6dccb0c744f26bb57239577a7f04aeaff81c18c',
   'fb5169743783b44c95df5072489c471ff6bbcd350b271ffe60873188e01e0744',
-  'cedb665b41d9fcf56feb9f2210c6f04549091958cdfc5218612261c4891cea48', # kamaz-ai: День-1-Слайды-Тема-1.1-Модели-и-сервисы.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  'ec08c7770aa0a5b029027c5c8d74285b7e18a50c93faee624787adb774fb0478', # kamaz-ai: День-1-Слайды-Тема-1.2-Запросы.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '143aae9a9b7eef6f513974405be202279bbcbadaf2a5dcc40a6b1e2b7f0fe187', # kamaz-ai: День-2-Слайды-Тема-2.1-Защита-информации.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '526b6a0797e208ba21a32043d21d7fb4cf4d35a5c3cf24176f26054dd5b1fe8e', # kamaz-ai: День-2-Слайды-Тема-2.2-Техническая-документация.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '39493d376596e566bdd15a843ad42a9e281044855cef5abdf0b106bc93ba6604', # kamaz-ai: День-3-Слайды-Тема-3.1-Поиск-решений.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '55975c249f0b145d1414aa93b499fb9f948b496832d2c36114d86a81448018b5', # kamaz-ai: День-3-Слайды-Тема-3.2-Анализ-отказов.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '7d2e45c2539dc40053668fd3873718d99efa0a1c069966df031ef199a6e7829b', # kamaz-ai: День-4-Слайды-Тема-4.1-Расчёты.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '6ff286efb733e93ca542afee8a6eee760c3c591bfb87460b952b36c3316e9ef2', # kamaz-ai: День-4-Слайды-Тема-4.2-Испытания.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '2c25b20ab1f87784401c3fe08691454658a21d15171bd6e7bc7ec57e7f17ebc0', # kamaz-ai: День-5-Слайды-Тема-5.1-Инструменты.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '863b5886773eba25cdf6ca793ee6454fd3289cede923665467df51786062e1ed', # kamaz-ai: День-5-Слайды-Тема-5.2-Свой-сценарий.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source,
-  '80a682977349574a308da47f93114f5f761c23f603710cf6e78370b760a5b113', # kamaz-ai: День-1-Рабочая-тетрадь-итогового-проекта.pdf - course workbook exported by Word from the reviewed DOCX; text checked against the workbook source,
-  '58dba7bb073d65d1c280ae92ce913cf177cc025a10217f465b71fa55dbb56ddd', # kamaz-ai: День-1-Источники-дня.pdf - author print of the day sources page (Prince); text checked against the published sources MD,
-  '0acff084bbf133579a8900a4fd08e4d84ea95b67e1ec91973d55d378fb555bac', # kamaz-ai: День-4-Агент-AutoClaw-деловой-ответ.pdf - author PDF of the AutoClaw agent guide handed out in class; text read and checked against the published MD,
-  'e09a2d56160d6db3b5b118a2590a487a2f3ba4d3a3e96eef802f935e69c6d8a5', # kamaz-ai: Рабочая-тетрадь-образец-заполнения.pdf - sample filled course workbook exported by Word from the reviewed DOCX (easter egg); text checked, no personal data,
-  '23919baa174e500d01ead622db3d2bc25cb031ce999e1f2337efe88639dc7623', # kamaz-ai: Практические-советы-по-применению-ИИ-в-РФ.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
-  '136a84f22fb7282166f9c0267b5706d22a21370a4a4b5ef32a0759e5774cb3ba', # kamaz-ai: YCodex-установка-и-первый-запуск.pdf - author course advice printed by Chrome from the reviewed source; facts checked, no personal data of listeners,
+  '5dcb0309b8018f07f7b7d4e0abb7a1364260c5800605d87b435995e3da6ca871', # kamaz-ai: YCodex-установка-и-первый-запуск.pdf - author course advice built from the reviewed source; facts checked, no personal data of listeners
+  'a90df695335842ca66f82b4a8cec53c55be2f885f504be2539936d8380418618', # kamaz-ai: День-1-Источники-дня.pdf - author print of the day sources page; text checked against the published sources MD
+  'd42bab545f89de2f66dda58507a01780a54c5b615bc28a32e2dd2cebdf38f6aa', # kamaz-ai: День-1-Рабочая-тетрадь-итогового-проекта.docx - reviewed course workbook
+  '15a9a147058a1854e3ddbb6364c9efa51ed969390d4b2276d62179a1b7aff74c', # kamaz-ai: День-1-Рабочая-тетрадь-итогового-проекта.pdf - course workbook exported by Word from the reviewed DOCX; text checked against the workbook source
+  'ed212dce24af0084b1b5009224451001d752e3b5a8b69b01ddbabd9306c53e82', # kamaz-ai: День-1-Слайды-Тема-1.1-Модели-и-сервисы.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  'c68a630660a6f288d042e164c847b57c14f91ea7bbc16f13b7f3feb69f7ca8ec', # kamaz-ai: День-1-Слайды-Тема-1.1-Модели-и-сервисы.pptx - author slides built from the reviewed deck source
+  '7ffd7a0a918b2e30b3d50143ebe243696688edc296b0f5754ca2e8f99269c0aa', # kamaz-ai: День-1-Слайды-Тема-1.2-Запросы.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '35912d2e662fa3ec0d00b95009c930898a55bc98cb7b7ad942828c25ba212c13', # kamaz-ai: День-1-Слайды-Тема-1.2-Запросы.pptx - author slides built from the reviewed deck source
+  'aa8ed3e5a7af2f22cb21b6aeac34715d0675dfe77d199539ab6ff3d568d8b1d5', # kamaz-ai: День-2-Письмо-поставщика-со-скрытой-строкой.docx - fictional supplier letter for the hidden-instruction exercise
+  'd941d159e64e339f1c99c251fcd2c01b699d2c5b7dbe2000eaf17edd7bc7f391', # kamaz-ai: День-2-Слайды-Тема-2.1-Защита-информации.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '25ce219c339560ab5d15672397f09af9c7929c57db7aca9125df8e0c010489a8', # kamaz-ai: День-2-Слайды-Тема-2.1-Защита-информации.pptx - author slides built from the reviewed deck source
+  '12b3a27831dcb41a0601c7928b33f9c78a2b2a12282376a06a52405c758f7f35', # kamaz-ai: День-2-Слайды-Тема-2.2-Техническая-документация.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '04395bcbe74f083e9852261a744d0468f84f847486eacd68ec5ad828633366a6', # kamaz-ai: День-2-Слайды-Тема-2.2-Техническая-документация.pptx - author slides built from the reviewed deck source
+  '282b743977fba49f9bd9a09874251f2d870c0d604442e1bc1d12d54587e59ccb', # kamaz-ai: День-3-Слайды-Тема-3.1-Поиск-решений.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '28e8114a56558d538e0cd059d1a346d7a20d3ca83a252101f793e89c7085d292', # kamaz-ai: День-3-Слайды-Тема-3.1-Поиск-решений.pptx - author slides built from the reviewed deck source
+  '77a20517a6fbb20c1549110930279e90d76fe70baa731d6fabb6eb8962c7cbda', # kamaz-ai: День-3-Слайды-Тема-3.2-Анализ-отказов.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '94af061885ab20804d2d26163bf2755a6a8fffe0242f42a34274f1488ba33f34', # kamaz-ai: День-3-Слайды-Тема-3.2-Анализ-отказов.pptx - author slides built from the reviewed deck source
+  '038eb3514d95efba5dc38fb2ceaaf3256e94161d7c761dfa83ec141c5342c824', # kamaz-ai: День-4-Агент-AutoClaw-деловой-ответ.pdf - author PDF of the AutoClaw agent guide handed out in class; text read and checked against the published MD
+  'ef9e372b229b49061e1d734104e14eea3cc4f2bfe3e226c879a62d013a781259', # kamaz-ai: День-4-Слайды-Тема-4.1-Расчёты.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  'e24d6e748310eb45e66de30b9e0083bd234e20817f73e8c55ba2aa83708bf9c9', # kamaz-ai: День-4-Слайды-Тема-4.1-Расчёты.pptx - author slides built from the reviewed deck source
+  '6e6bad3fe720da45019b283a22f522c3c97b48b217260a759a73951a26a4ae62', # kamaz-ai: День-4-Слайды-Тема-4.2-Испытания.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '153aa4baeac55a912c766ad45526a555ceb8d1859d797699abb07c8e0a8bfa9c', # kamaz-ai: День-4-Слайды-Тема-4.2-Испытания.pptx - author slides built from the reviewed deck source
+  '3a58e163e5fb91706aa2102daee2e8da6c3079587206364e56d468a06ff4c9e2', # kamaz-ai: День-5-Слайды-Тема-5.1-Инструменты.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  '94db6b14e08473582688e19e3cf6691e2a9daa2c1bc0c6714b827fb6231fc81e', # kamaz-ai: День-5-Слайды-Тема-5.1-Инструменты.pptx - author slides built from the reviewed deck source
+  'aa439bead26d58f6bd16310c19029d2873289fe2c494dc5d0a80e4d3c62f6608', # kamaz-ai: День-5-Слайды-Тема-5.2-Свой-сценарий.pdf - author slides exported by PowerPoint from the reviewed PPTX deck; text checked against the deck source
+  'e7611ea556c1a6c6d0482bfbb5c0c37f285a25529f52a1684ebe1fc2a9d74450', # kamaz-ai: День-5-Слайды-Тема-5.2-Свой-сценарий.pptx - author slides built from the reviewed deck source
+  'e61b5dd97e63d32566aa44aa39b88d7c2468b792d1d8927602b056f3264b27cb', # kamaz-ai: Практические-советы-по-применению-ИИ-в-РФ.docx - author course advice built from the reviewed source; facts checked, no personal data of listeners
+  'd4de81d1180aeb69e42efaeaf84ab4e19cbf83065bb5cf5b31006f79f8b3066d', # kamaz-ai: Практические-советы-по-применению-ИИ-в-РФ.pdf - author course advice built from the reviewed source; facts checked, no personal data of listeners
+  'd42bab545f89de2f66dda58507a01780a54c5b615bc28a32e2dd2cebdf38f6aa', # kamaz-ai: Рабочая-тетрадь-итогового-проекта.docx - reviewed course workbook
+  '26e2a0c01d7973a85e38d954bc16b202231c6dd20282fb5f4b5dc2574b226e93', # kamaz-ai: Рабочая-тетрадь-образец-заполнения.docx - sample filled course workbook (easter egg); text checked, no personal data
+  '14081820fca9265c8f9aea8fa9bd5d1c5dec42674dcb096834a48b883bcab221', # kamaz-ai: Рабочая-тетрадь-образец-заполнения.pdf - sample filled course workbook (easter egg); text checked, no personal data
   '6e180aa3ea66695a31fe011842b30103806c40837051c87ac574ac12d82a2f8e', # seclab: materials/answers.pdf reviewed course PDF
   '9cc2c683f200c5917ff4e0493324cdc94614f31bcc9cea94334fdb130f75564e', # seclab: materials/extra.pdf reviewed student exercises, three pages
   '6940c01cb566f1b3ae43bc8a8559a58f18b5927c204a71e107f4c372f531a99a', # seclab: materials/handout.pdf reviewed course PDF

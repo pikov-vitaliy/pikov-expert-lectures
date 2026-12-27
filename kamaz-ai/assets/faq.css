@@ -1,0 +1,51 @@
+/* Страница «Частые вопросы» – дополнение к site.css и course.css */
+main [hidden] { display: none !important; }
+
+/* поле «Найти вопрос» закреплено под шапкой */
+.faq-bar { position: sticky; z-index: 40; top: 70px; border-bottom: 1px solid var(--line); background: var(--header-scrolled-bg); backdrop-filter: blur(16px); }
+.faq-bar-in { width: var(--content); margin: 0 auto; padding: .45rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.faq-bar label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#faq-q { flex: 1 1 14rem; min-width: 0; min-height: 42px; padding: .45rem .9rem; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--control-bg); color: var(--text); font: inherit; }
+#faq-q:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.faq-count { margin: 0; color: var(--muted); font-size: .88rem; font-weight: 700; }
+.faq-count:empty { display: none; }
+.faq-bar button { min-height: 42px; padding: .35rem .8rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--control-bg); color: var(--text); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.faq-bar button:hover { border-color: var(--cyan); background: var(--control-hover-bg); }
+
+/* отбор включён: заголовки разделов не мешают просматривать найденное */
+.is-filtered .section-top:has(~ .faq-item), .is-filtered .faq-checked, .is-filtered .faq-up { display: none; }
+.is-filtered > .section:has(.faq-item) { padding: 0 0 1rem; border: 0; background: none; }
+
+/* переход останавливается под полем: его высоту (на телефоне бывает две строки) ставит faq.js */
+.faq-item, .faq-sources li, main > .section[id] { scroll-margin-top: calc(70px + var(--faq-bar, 60px) + .5rem); }
+
+/* ответ: «Коротко» видно сразу, остальное – под раскрытием */
+.faq-text { overflow-wrap: break-word; }
+.faq-text :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+.faq-item .faq-short { margin-bottom: .6rem; }
+.faq-more > summary, .faq-src-group > summary { padding: .45rem 0; color: var(--cyan); font-weight: 700; cursor: pointer; }
+.faq-more > summary:hover, .faq-src-group > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.faq-item .faq-up { margin-top: .3rem; }
+.faq-checked { margin: .9rem 0 0; color: var(--muted); font-size: .9rem; }
+.faq-src-group { margin: .5rem 0 0; padding: .3rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-card, var(--panel)); }
+.faq-src-group > summary span { margin-left: .3rem; color: var(--muted); font-weight: 400; }
+
+/* шапка таблиц – как на «Практике» и в «Советах»: общий цвет сайта днём читается плохо */
+.faq-text th { background: var(--notice-bg); color: var(--text); font-size: .82rem; letter-spacing: 0; text-transform: none; }
+/* таблицы на телефоне – карточками, как в «Советах» */
+@media (max-width: 720px) {
+  .faq-bar { top: 62px; }
+  .faq-item, .faq-sources li, main > .section[id] { scroll-margin-top: calc(62px + var(--faq-bar, 60px) + .5rem); }
+  .faq-text .table-wrap { border: 0; overflow: visible; }
+  .faq-text table, .faq-text tbody, .faq-text tr, .faq-text td { display: block; width: auto; min-width: 0; }
+  .faq-text thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .faq-text tr { margin: 0 0 .8rem; padding: .35rem 0; border: 1px solid var(--line-strong); border-radius: 12px; }
+  .faq-text td { padding: .35rem .8rem; border: 0; text-align: left !important; overflow-wrap: anywhere; }
+  .faq-text td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .74rem; font-weight: 700; }
+}
+@media (max-width: 480px) { .faq-bar button { padding: .35rem .6rem; } #faq-q { flex-basis: 9rem; } }
+@media print {
+  .faq-bar, .faq-up, .src-back { display: none !important; }
+  .faq-more > summary { display: none; }
+  .faq-item h3, .faq-src-group > summary { break-after: avoid; }
+}

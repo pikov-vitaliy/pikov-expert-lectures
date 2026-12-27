@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -95,11 +102,12 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Комплект к практике 5.2: проба на простом и трудном примере</h1>
-<p>Для тех, у кого на занятии нет доступа к сервису. В комплекте – полный текст запроса 1 из документа 5-3 (сопоставить замечание с пунктами ТЗ) для двух примеров учебной задачи и ответы модели на них: простой пример – замечание З-2, трудный – З-4.</p>
+<p>Для тех, у кого на занятии нет доступа к сервису. В комплекте – полный текст запроса 1 из документа 5-3 (сопоставить замечание с пунктами ТЗ) для двух примеров учебной задачи и ответы модели на них: простой пример – замечание З-2, трудный – З-4. По этим ответам можно заполнить паспорт учебного сценария из документа 5-3. Для своей задачи они не замена пробы: минуты отсюда в её расчёт не переносите.</p>
 <p><strong>Как работать.</strong> Проба проводится как проверка готового ответа. Засеките время на чтение ответа и отдельно – время проверки по своему чек-листу из модуля 1: числа – с текстом замечания, пункты – с разделом 2 основного файла кейса. Минуты и найденное запишите в таблицу пробы. Время «до» для той же части операции – оценка по опыту, так и пометьте. Есть доступ к сервису – отправьте текст запроса без изменений, в новом чате, и сравните ответ сервиса с ответом ниже.</p>
 <p><strong>Откуда ответы.</strong> Открытая модель Qwen 3.5 9B (сборка <code>qwen3.5:9b-q4_K_M</code>), запущена локально на компьютере преподавателя через Ollama в ноябре 2026 года, режим рассуждения выключен, температура 0,3, каждый пример – в новом сеансе. Ответы приведены без правок (только длинное тире заменено коротким), вместе с ошибками – их и нужно найти. Это не разрешённый сервис организации; ответы сервиса у вас могут отличаться.</p>
-<h2>Простой пример: З-2</h2>
-<h3>Текст запроса</h3>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#prostoy-primer-z-2">Простой пример: З-2</a><ol><li><a href="#tekst-zaprosa">Текст запроса</a></li><li><a href="#otvet-modeli">Ответ модели</a></li><li><a href="#itogovyy-vyvod-po-zamechaniyu-z-2">Итоговый вывод по замечанию З-2:</a></li></ol></li><li><a href="#trudnyy-primer-z-4">Трудный пример: З-4</a><ol><li><a href="#tekst-zaprosa-2">Текст запроса</a></li><li><a href="#otvet-modeli-2">Ответ модели</a></li></ol></li></ol></nav>
+<h2 id="prostoy-primer-z-2">Простой пример: З-2</h2>
+<h3 id="tekst-zaprosa">Текст запроса</h3>
 <pre><code class="language-text">Контекст: я инженер-электрик, разбираю замечания по испытаниям системы электроснабжения 24 В грузового автомобиля.
 Задача: сопоставь замечание с пунктами ТЗ.
 Исходные данные:
@@ -135,7 +143,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 Ограничения: используй только пункты из раздела 4. Если подходящего пункта нет, так и напиши. Числа бери только из исходных данных.
 Формат ответа: таблица «пункт ТЗ – требование – факт из замечания – соответствует / не соответствует / нельзя оценить – почему».
 </code></pre>
-<h3>Ответ модели</h3>
+<h3 id="otvet-modeli">Ответ модели</h3>
 <p>Ниже представлена таблица сопоставления замечания с пунктами технического задания (ТЗ) согласно вашим ограничениям.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -199,10 +207,10 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tr>
 </tbody>
 </table></div>
-<h3>Итоговый вывод по замечанию З-2:</h3>
+<h3 id="itogovyy-vyvod-po-zamechaniyu-z-2">Итоговый вывод по замечанию З-2:</h3>
 <p>Замечание выявляет несоответствие требованиям <strong>пункта 4.3 ТЗ</strong> (измерение через 30 мин), так как ток покоя составил 85 мА вместо требуемых ≤40 мА. Данные измерения через 2 часа не подпадают под требования раздела 4 ТЗ для оценки соответствия.</p>
-<h2>Трудный пример: З-4</h2>
-<h3>Текст запроса</h3>
+<h2 id="trudnyy-primer-z-4">Трудный пример: З-4</h2>
+<h3 id="tekst-zaprosa-2">Текст запроса</h3>
 <pre><code class="language-text">Контекст: я инженер-электрик, разбираю замечания по испытаниям системы электроснабжения 24 В грузового автомобиля.
 Задача: сопоставь замечание с пунктами ТЗ.
 Исходные данные:
@@ -238,7 +246,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 Ограничения: используй только пункты из раздела 4. Если подходящего пункта нет, так и напиши. Числа бери только из исходных данных.
 Формат ответа: таблица «пункт ТЗ – требование – факт из замечания – соответствует / не соответствует / нельзя оценить – почему».
 </code></pre>
-<h3>Ответ модели</h3>
+<h3 id="otvet-modeli-2">Ответ модели</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -296,6 +304,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </table></div>
 <p><strong>Итоговый вывод:</strong>
 Ни один из пунктов раздела 4 технического задания <strong>не соответствует</strong> напрямую замечанию З-4 в части прямого подтверждения или опровержения выполнения требования на основе одного лишь факта наличия окисления. Однако наличие окисления и неучтённый момент затяжки (который мог бы быть регламентирован отдельным разделом по качеству сборки, но отсутствует в разделе 4) создают <strong>риск</strong> несоблюдения требований 4.3, 4.4, 4.5 и 4.6 из-за увеличения переходного сопротивления контактов. В рамках строгого сопоставления только с пунктами раздела 4, оценка выполнения требований по наличию окисления невозможна без дополнительных измерений.</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

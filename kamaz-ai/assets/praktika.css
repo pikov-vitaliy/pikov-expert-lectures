@@ -102,6 +102,10 @@ a.pr-code { font-weight: 700; white-space: nowrap; }
 .pr-sub { margin: .7rem 0 0; border: 1px dashed var(--line-strong); border-radius: 12px; }
 .pr-sub > summary { padding: .6rem .9rem; cursor: pointer; font-weight: 700; }
 .pr-sub > div { padding: 0 .9rem .8rem; }
+.pr-key { margin-top: 1.2rem; }
+#sami { margin: 0 0 1.8rem; scroll-margin-top: 12.5rem; }
+#karta-praktiki { scroll-margin-top: 10rem; }
+#sami p:not(.callout-label) { font-size: .96rem; }
 
 /* карта практики */
 .pr-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
@@ -168,14 +172,24 @@ a.pr-code { font-weight: 700; white-space: nowrap; }
 @media print {
   .pr-bar, .pr-results, .pr-drawer, .pr-copy, .pr-reset, .pr-up { display: none !important; }
   .pr-item, .pr-steps > li, .pr-body tr { break-inside: avoid-page; }
+  .pr-item[open] { break-inside: auto; }
+  /* открыта часть документов (класс ставит praktika.js): на бумагу идут только они */
+  .pr-print-open .hero, .pr-print-open #karta-praktiki, .pr-print-open .site-footer, .pr-print-open .pr-item:not([open]),
+  .pr-print-open :is(.pr-plan, .pr-prep, .pr-total, .pr-rule), .pr-print-open .pr-group:not(:has(.pr-item[open])),
+  .pr-print-open main > .section:not(:has(.pr-item[open])) { display: none !important; }
   .pr-body pre { padding-top: .8rem; }
 }
-/* режим «Тетрадь за вечер» */
+/* рабочая тетрадь по шагам */
 .pr-prep { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 0 0 1rem; padding: 0; list-style: none; counter-reset: prep; }
 .pr-prep li { counter-increment: prep; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-card, var(--panel)); line-height: 1.55; }
 .pr-prep li::before { content: counter(prep); display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; margin-right: .5rem; border-radius: 50%; background: var(--cyan); color: var(--pr-ink); font-weight: 800; font-size: .85rem; }
 .pr-total { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem 1rem; align-items: center; padding: .8rem 1rem; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--notice-bg); }
 .pr-total p { margin: 0; white-space: nowrap; }
+.pr-total .pr-nostore { grid-column: 1 / -1; padding: .5rem .8rem; border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0; background: var(--surface-card, var(--panel)); white-space: normal; }
+.pr-total .pr-nostore[hidden] { display: none; }
+.pr-reset-row { grid-column: 1 / -1; }
+.pr-reset-row .pr-reset { margin: 0; }
+.pr-reset-row:has([hidden]) { display: none; }
 .pr-total-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .pr-total-bar span { display: block; height: 100%; width: var(--done, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--good)); transition: width .4s ease; }
 .pr-rule { margin: .8rem 0 0; color: var(--muted); }
@@ -225,11 +239,13 @@ a.pr-code { font-weight: 700; white-space: nowrap; }
 
 /* pr-anchors: якоря не прячутся под полосой поиска */
 main > .section[id] { scroll-margin-top: 6.5rem; }
+@media (max-width: 720px) { main > .section[id] { scroll-margin-top: 8rem; } }
 .pr-item > summary > * { min-width: 0; overflow-wrap: anywhere; }
 .pr-field[id], .pr-code-row[id] { scroll-margin-top: 12.5rem; }
 .pr-time { margin: .9rem 0 0; color: var(--muted); font-size: .95rem; }
 .sv-body { border-top: 0; padding: 0; }
 .sv-body .table-wrap { margin: .9rem 0 1.1rem; }
+.sv-body pre { padding-top: .95rem; } /* место под кнопку копирования нужно только на «Практике» */
 .sv-body td { min-width: 9rem; }
 .sv-body > p, .sv-body li { line-height: 1.6; }
 .sv-src { padding-left: 1.1rem; }

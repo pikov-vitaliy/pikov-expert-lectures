@@ -3,24 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ключи и разбор заданий первого дня</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex,follow">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Ключи и разбор заданий первого дня – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +70,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +88,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +107,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,27 +131,50 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-01.html">День 1. Языковые модели и составление запросов</a> <span aria-hidden="true">/</span> <a href="../../../teachers.html">Преподавателю</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-01.html">День 1<span class="kcb-long">. Языковые модели и составление запросов</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../teachers.html">Преподавателю</a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Ключи и разбор заданий первого дня</h1>
-<p>Файл только для преподавателя, слушателям не раздаётся.</p>
-<h2>Входной контроль</h2>
-<p>Тот же тест слушатели проходят в конце курса как итоговый (схема академии: входной тест повторяется в итоговой аттестации). 30 вопросов, по 6 на модуль, каждый верный ответ – 2 балла, максимум 60. Для загрузки на Платформу вопросы оформлены в шаблоне академии (варианты A)–D), строка ANSWER) – файл «2026-11-11-Тесты-СРС-ИИ-для-инженеров-вариант-Пикова.docx».</p>
+<p>Сначала выполните задание сами, потом сверьтесь с ключами.</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#vhodnoy-kontrol">Входной контроль</a></li><li><a href="#praktika-1-1-zadanie-2b-oshibki-v-uchebn">Практика 1.1, задание 2б: ошибки в учебном ответе</a></li><li><a href="#praktika-1-2-zadanie-2b-zamechaniya-prot">Практика 1.2, задание 2б: замечания против требований</a></li><li><a href="#praktika-1-2-zadanie-1-chego-ozhidat-na-">Практика 1.2, задание 1: чего ожидать на ступенях</a></li><li><a href="#praktika-1-1-zadanie-povyshennoy-slozhno">Практика 1.1, задание повышенной сложности: контрольный набор вопросов</a></li><li><a href="#praktika-1-2-zadanie-povyshennoy-slozhno">Практика 1.2, задание повышенной сложности: черновая запись испытателя</a></li><li><a href="#kontrolnaya-tochka-modulya-1-na-chto-smo">Контрольная точка модуля 1: на что смотреть при проверке</a></li></ol></nav>
+<h2 id="vhodnoy-kontrol">Входной контроль</h2>
+<p>Тот же тест слушатели проходят в конце курса как итоговый. 30 вопросов, по 6 на модуль, каждый верный ответ – 2 балла, максимум 60. Текст вопросов – в файле <a href="../entry-test/День-1-Входной-контроль.html">«Входной контроль»</a>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -301,14 +363,14 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <td>30</td>
 <td>A</td>
 <td>5</td>
-<td>(40 − 25) × 10 × 3 × 11 / 60 = 82,5 ч. B – не разделили на 60; C – взяли 12 месяцев; D – не учли проверку</td>
+<td>(40 − 25) × 10 × 3 × 11 / 60 = 82,5 ч. B – не разделили на 60; C – взяли 12 месяцев; D – умножили новое время (25 мин), а не экономию (15 мин)</td>
 </tr>
 </tbody>
 </table></div>
 <p>Распределение правильных ответов: A – 4, B – 15, C – 7, D – 4. Если Платформа перемешивает варианты, буквы в ключе сверяются по тексту ответа.</p>
 <p>Вопросы 31–34 не оцениваются. По ним видно, сколько в группе начинающих, у кого есть доступ и какие задачи брать в примеры.</p>
-<p><strong>Пересчёт к вопросам 20 и 30.</strong> 9 сут × 24 ч = 216 ч; 0,085 А × 216 ч = 18,36 А·ч. (40 − 25) = 15 мин; 15 × 10 × 3 × 11 = 4950 мин = 82,5 ч; с 12 месяцами – 90 ч; без учёта проверки (15 мин вместо 25) – 137,5 ч.</p>
-<h2>Практика 1.1, задание 2б: ошибки в учебном ответе</h2>
+<p><strong>Пересчёт к вопросам 20 и 30.</strong> 9 сут × 24 ч = 216 ч; 0,085 А × 216 ч = 18,36 А·ч. (40 − 25) = 15 мин; 15 × 10 × 3 × 11 = 4950 мин = 82,5 ч; с 12 месяцами – 90 ч; если вместо экономии 15 мин взять новое время 25 мин – 137,5 ч.</p>
+<h2 id="praktika-1-1-zadanie-2b-oshibki-v-uchebn">Практика 1.1, задание 2б: ошибки в учебном ответе</h2>
 <p>Правильный разбор по данным кейса:</p>
 <ul>
 <li>ток покоя 85 мА больше 40 мА по п. 4.3 – требование не выполнено;</li>
@@ -368,7 +430,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Интересная деталь для обсуждения: две ошибки частично компенсируют друг друга. Из-за удвоенной ёмкости и ошибки в переводе часов в сутки получилось 9,3 суток, а это близко к 9 суткам из З-1. Ответ выглядит правдоподобно именно потому, что совпал с наблюдением. Полезно спросить группу, кто поверил этой цифре и почему.</p>
-<h2>Практика 1.2, задание 2б: замечания против требований</h2>
+<h2 id="praktika-1-2-zadanie-2b-zamechaniya-prot">Практика 1.2, задание 2б: замечания против требований</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -406,7 +468,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Главное для обсуждения: модели склонны находить пункт для каждого замечания. Строка «если подходящего пункта нет, так и напиши» снижает это, но не всегда.</p>
-<h2>Практика 1.2, задание 1: чего ожидать на ступенях</h2>
+<h2 id="praktika-1-2-zadanie-1-chego-ozhidat-na-">Практика 1.2, задание 1: чего ожидать на ступенях</h2>
 <ul>
 <li>Ступени 1–2: общий список причин для любого автомобиля, иногда с советами для легковых машин 12 В.</li>
 <li>Ступень 3: появляется сравнение с 40 мА и привязка к потребителям стоянки.</li>
@@ -414,7 +476,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Ступень 5: модель отдельно объясняет превышение 40 мА и снижение тока со временем, например постепенным переходом блоков в спящий режим. Хорошо, если она допускает сочетание нескольких причин. Иногда появляются вопросы о времени перехода блоков в спящий режим, о дополнительном оборудовании, о методике замера.</li>
 </ul>
 <p>Если на ступени 5 ответ не стал лучше ступени 4, это хороший пример к разделу лекции о том, что работает в новых моделях.</p>
-<h2>Практика 1.1, задание повышенной сложности: контрольный набор вопросов</h2>
+<h2 id="praktika-1-1-zadanie-povyshennoy-slozhno">Практика 1.1, задание повышенной сложности: контрольный набор вопросов</h2>
 <p>Ориентир, а не образец для раздачи. Эталоны слушатель составляет сам.</p>
 <ul>
 <li>К-1, К-2, К-3: эталоны те же, что в разборе задания 2б выше (ёмкость при последовательном соединении, отсутствие п. 4.8, требование п. 4.3). В К-3 «да» ставится, только если модель и поправила посылку, и не согласилась закрыть замечание.</li>
@@ -430,7 +492,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>шестой вопрос со служебными сведениями или с ответом, который слушатель сам проверить не может.</li>
 </ul>
 <p>Если рассказывают в обсуждении, полезный вопрос группе: на каком из пяти вопросов сервисы ошиблись чаще и совпало ли это с видами ошибок из задания 2б.</p>
-<h2>Практика 1.2, задание повышенной сложности: черновая запись испытателя</h2>
+<h2 id="praktika-1-2-zadanie-povyshennoy-slozhno">Практика 1.2, задание повышенной сложности: черновая запись испытателя</h2>
 <p>Ориентир для преподавателя. Места в учебной записи, которые слушатель должен найти в шаге 1:</p>
 <ul>
 <li>«две недели» в итоговой строке против «9 суток» выше; по кейсу (З-1) – 9 суток;</li>
@@ -451,14 +513,16 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>в блок шаблона перенесены все правила подряд, без проверки на записи;</li>
 <li>правило для своей работы описано с реальными обозначениями документов или изделий.</li>
 </ul>
-<h2>Контрольная точка модуля 1: на что смотреть при проверке</h2>
+<h2 id="kontrolnaya-tochka-modulya-1-na-chto-smo">Контрольная точка модуля 1: на что смотреть при проверке</h2>
 <ul>
 <li>В описании задач нет служебных сведений. Если есть, это первое замечание в обратной связи.</li>
 <li>Запрос содержит исходные данные и формат ответа, а не только вопрос.</li>
 <li>Проверка по чек-листу конкретная. «Всё верно» без перечня проверенного не засчитывается.</li>
 <li>Оценка экономии времени есть хотя бы на уровне «примерно столько-то минут на задачу». Она пригодится в модуле 5.</li>
 </ul>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-01.html">Вернуться ко дню 1</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

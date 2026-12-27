@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Источники четвёртого дня</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах четвёртого дня. Нумерация общая для всех файлов дня. Научные работы…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-04/sources/%D0%94%D0%B5%D0%BD%D1%8C-4-%D0%98%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B4%D0%BD%D1%8F.html">
+<meta property="og:title" content="Источники четвёртого дня – ИИ для инженеров">
+<meta property="og:description" content="Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах четвёртого дня. Нумерация общая для всех файлов дня. Научные работы…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Источники четвёртого дня – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,88 +135,118 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-04.html">День 4. Инженерные расчёты и данные испытаний без программирования</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-04.html">День 4<span class="kcb-long">. Инженерные расчёты и данные испытаний без программирования</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Источники четвёртого дня</h1>
 <p>Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах четвёртого дня. Нумерация общая для всех файлов дня. Научные работы проверены по аннотациям и открытым текстам. Если работа с arXiv вышла в журнале или в материалах конференции, приведены эти выходные данные и отдельно ссылка на препринт. Пометка «препринт arXiv» без выходных данных означает, что рецензируемая публикация при проверке 10.11.2026 не найдена.</p>
-<h2>Научные публикации</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#nauchnye-publikatsii">Научные публикации</a></li><li><a href="#otchety-kompaniy">Отчёты компаний</a></li><li><a href="#normativnye-i-ofitsialnye-dokumenty-spra">Нормативные и официальные документы, справка</a></li><li><a href="#servisy">Сервисы</a></li><li><a href="#vystupleniya-i-vebinary">Выступления и вебинары</a></li><li><a href="#uchebnye-materialy">Учебные материалы</a></li></ol></nav>
+<h2 id="nauchnye-publikatsii">Научные публикации</h2>
 <p><strong>Тема 4.1: расчёты и вычисления</strong></p>
 <ul>
-<li>[1] Shrestha S., Kim M., Ross K. W. Mathematical Reasoning in Large Language Models: Assessing Logical and Arithmetic Errors across Wide Numerical Ranges. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2502.08680</li>
-<li>[2] Herambourg C., Siuda D., et al. The ORCA Benchmark: Evaluating Real-World Calculation Accuracy in Large Language Models. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2511.02589</li>
-<li>[3] Boye J., Moëll B. Large Language Models and Mathematical Reasoning Failures. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2502.11574</li>
-<li>[4] Mysior M., Iniotakis C. Evaluating large language models on text-based engineering design tasks: performance gaps and failure modes // Research in Engineering Design. 2026. https://doi.org/10.1007/s00163-026-00504-1</li>
-<li>[5] Shin E., Ramanathan M. Evaluation of prompt engineering strategies for pharmacokinetic data analysis with the ChatGPT large language model // Journal of Pharmacokinetics and Pharmacodynamics. 2024. Vol. 51, No. 2. P. 101–108. https://doi.org/10.1007/s10928-023-09892-6</li>
-<li>[6] Goodell A. J., Chu S. N., et al. Large language model agents can use tools to perform clinical calculations // npj Digital Medicine. 2025. Vol. 8. Art. 163. https://doi.org/10.1038/s41746-025-01475-8</li>
-<li>[7] Farajalla F., Rasras M., et al. Accuracy and hallucinations in AI-generated medication dosing calculations: a sequential explanatory mixed-methods evaluation // Scientific Reports. 2026. https://doi.org/10.1038/s41598-026-69321-9</li>
-<li>[8] Kodathala S. V., Vunnam R. Can Large Language Models Solve Engineering Equations? A Systematic Comparison of Direct Prediction and Solver-Assisted Approaches. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2601.01774</li>
-<li>[9] Gao L., Madaan A., et al. PAL: Program-aided Language Models // Proceedings of the 40th International Conference on Machine Learning (ICML 2023). PMLR. 2023. Vol. 202. P. 10764–10799. https://proceedings.mlr.press/v202/gao23f.html (препринт arXiv 2022: https://doi.org/10.48550/arXiv.2211.10435)</li>
-<li>[10] Chen W., Ma X., et al. Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks // Transactions on Machine Learning Research. 2023. Препринт arXiv 2022: https://doi.org/10.48550/arXiv.2211.12588 (сведения о публикации в TMLR – на странице https://arxiv.org/abs/2211.12588)</li>
-<li>[11] Huang J., Chen X., et al. Large Language Models Cannot Self-Correct Reasoning Yet // International Conference on Learning Representations (ICLR 2024). 2024. P. 32808–32824. https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html (препринт arXiv 2023: https://doi.org/10.48550/arXiv.2310.01798)</li>
-<li>[12] Kamoi R., Zhang Y., et al. When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. P. 1417–1440. https://doi.org/10.1162/tacl_a_00713</li>
-<li>[13] Sasaki M., Kamoda G., et al. Language Models Compare Quantities Using Number-specific and Unit-specific Heuristics. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2606.03982</li>
-<li>[14] Chen L., Qin Z., et al. Benchmarking Large Language Models on Homework Assessment in Circuit Analysis // International Journal of Artificial Intelligence in Education. 2025. Vol. 35, No. 5. P. 3294–3355. https://doi.org/10.1007/s40593-025-00501-w</li>
-<li>[15] Thorne S. Experimenting with ChatGPT for Spreadsheet Formula Generation: Evidence of Risk in AI Generated Spreadsheets. 2023. Препринт arXiv. https://doi.org/10.48550/arXiv.2309.00095</li>
-<li>[16] Thorne S. Large Language Models for Spreadsheets: Benchmarking Progress and Evaluating Performance with FLARE. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2506.17330</li>
-<li>[17] Lyell D., Coiera E. Automation bias and verification complexity: a systematic review // Journal of the American Medical Informatics Association. 2017. Vol. 24, No. 2. P. 423–431. https://doi.org/10.1093/jamia/ocw105</li>
-<li>[18] Romeo G., Conti D. Exploring automation bias in human–AI collaboration: a review and implications for explainable AI // AI &amp; SOCIETY. 2025. https://doi.org/10.1007/s00146-025-02422-7</li>
-<li>[42] Sprague Z., Yin F., et al. To CoT or not to CoT? Chain-of-thought helps mainly on math and symbolic reasoning // International Conference on Learning Representations (ICLR 2025). 2025. Препринт arXiv 2024: https://doi.org/10.48550/arXiv.2409.12183 (сведения о публикации на ICLR 2025 – на странице https://arxiv.org/abs/2409.12183)</li>
-<li>[43] Zhou A., Wang K., et al. Solving Challenging Math Word Problems Using GPT-4 Code Interpreter with Code-based Self-Verification // International Conference on Learning Representations (ICLR 2024). 2024. https://proceedings.iclr.cc/paper_files/paper/2024/hash/12c45a68e8433b21b91cd47731387fa4-Abstract-Conference.html (препринт arXiv 2023: https://doi.org/10.48550/arXiv.2308.07921)</li>
-<li>[44] Charoosaei M., Richter C., Papadakis M. On the Risks of using LLM-Generated Tests for Regression Testing. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2610.11835</li>
-<li>[45] Zhang H., Liu K., Chen M., et al. BenchCAD: A Comprehensive, Industry-Standard Benchmark for Programmatic CAD. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2605.10865</li>
-<li>[46] Barkley J., Loghmani R., Barati Farimani A. CADSmith: Multi-Agent CAD Generation with Programmatic Geometric Validation. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2603.26512</li>
+<li>[1] Shrestha S., Kim M., Ross K. W. Mathematical Reasoning in Large Language Models: Assessing Logical and Arithmetic Errors across Wide Numerical Ranges. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2502.08680" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2502.08680</a></li>
+<li>[2] Herambourg C., Siuda D., et al. The ORCA Benchmark: Evaluating Real-World Calculation Accuracy in Large Language Models. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2511.02589" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2511.02589</a></li>
+<li>[3] Boye J., Moëll B. Large Language Models and Mathematical Reasoning Failures. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2502.11574" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2502.11574</a></li>
+<li>[4] Mysior M., Iniotakis C. Evaluating large language models on text-based engineering design tasks: performance gaps and failure modes // Research in Engineering Design. 2026. <a href="https://doi.org/10.1007/s00163-026-00504-1" target="_blank" rel="noopener">https://doi.org/10.1007/s00163-026-00504-1</a></li>
+<li>[5] Shin E., Ramanathan M. Evaluation of prompt engineering strategies for pharmacokinetic data analysis with the ChatGPT large language model // Journal of Pharmacokinetics and Pharmacodynamics. 2024. Vol. 51, No. 2. P. 101–108. <a href="https://doi.org/10.1007/s10928-023-09892-6" target="_blank" rel="noopener">https://doi.org/10.1007/s10928-023-09892-6</a></li>
+<li>[6] Goodell A. J., Chu S. N., et al. Large language model agents can use tools to perform clinical calculations // npj Digital Medicine. 2025. Vol. 8. Art. 163. <a href="https://doi.org/10.1038/s41746-025-01475-8" target="_blank" rel="noopener">https://doi.org/10.1038/s41746-025-01475-8</a></li>
+<li>[7] Farajalla F., Rasras M., et al. Accuracy and hallucinations in AI-generated medication dosing calculations: a sequential explanatory mixed-methods evaluation // Scientific Reports. 2026. <a href="https://doi.org/10.1038/s41598-026-69321-9" target="_blank" rel="noopener">https://doi.org/10.1038/s41598-026-69321-9</a></li>
+<li>[8] Kodathala S. V., Vunnam R. Can Large Language Models Solve Engineering Equations? A Systematic Comparison of Direct Prediction and Solver-Assisted Approaches. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2601.01774" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2601.01774</a></li>
+<li>[9] Gao L., Madaan A., et al. PAL: Program-aided Language Models // Proceedings of the 40th International Conference on Machine Learning (ICML 2023). PMLR. 2023. Vol. 202. P. 10764–10799. <a href="https://proceedings.mlr.press/v202/gao23f.html" target="_blank" rel="noopener">https://proceedings.mlr.press/v202/gao23f.html</a> (препринт arXiv 2022: <a href="https://doi.org/10.48550/arXiv.2211.10435" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2211.10435</a>)</li>
+<li>[10] Chen W., Ma X., et al. Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks // Transactions on Machine Learning Research. 2023. Препринт arXiv 2022: <a href="https://doi.org/10.48550/arXiv.2211.12588" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2211.12588</a> (сведения о публикации в TMLR – на странице <a href="https://arxiv.org/abs/2211.12588" target="_blank" rel="noopener">https://arxiv.org/abs/2211.12588</a>)</li>
+<li>[11] Huang J., Chen X., et al. Large Language Models Cannot Self-Correct Reasoning Yet // International Conference on Learning Representations (ICLR 2024). 2024. P. 32808–32824. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html" target="_blank" rel="noopener">https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html</a> (препринт arXiv 2023: <a href="https://doi.org/10.48550/arXiv.2310.01798" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2310.01798</a>)</li>
+<li>[12] Kamoi R., Zhang Y., et al. When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. P. 1417–1440. <a href="https://doi.org/10.1162/tacl_a_00713" target="_blank" rel="noopener">https://doi.org/10.1162/tacl_a_00713</a></li>
+<li>[13] Sasaki M., Kamoda G., et al. Language Models Compare Quantities Using Number-specific and Unit-specific Heuristics. 2026. Принята в Findings of EACL 2027. <a href="https://doi.org/10.48550/arXiv.2606.03982" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.03982</a></li>
+<li>[14] Chen L., Qin Z., et al. Benchmarking Large Language Models on Homework Assessment in Circuit Analysis // International Journal of Artificial Intelligence in Education. 2025. Vol. 35, No. 5. P. 3294–3355. <a href="https://doi.org/10.1007/s40593-025-00501-w" target="_blank" rel="noopener">https://doi.org/10.1007/s40593-025-00501-w</a></li>
+<li>[15] Thorne S. Experimenting with ChatGPT for Spreadsheet Formula Generation: Evidence of Risk in AI Generated Spreadsheets // Proceedings of the EuSpRIG 2023 Conference. 2023. (препринт arXiv: <a href="https://doi.org/10.48550/arXiv.2309.00095" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2309.00095</a>)</li>
+<li>[16] Thorne S. Large Language Models for Spreadsheets: Benchmarking Progress and Evaluating Performance with FLARE // Proceedings of the EuSpRIG 2025 Conference. 2025. (препринт arXiv: <a href="https://doi.org/10.48550/arXiv.2506.17330" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2506.17330</a>)</li>
+<li>[17] Lyell D., Coiera E. Automation bias and verification complexity: a systematic review // Journal of the American Medical Informatics Association. 2017. Vol. 24, No. 2. P. 423–431. <a href="https://doi.org/10.1093/jamia/ocw105" target="_blank" rel="noopener">https://doi.org/10.1093/jamia/ocw105</a></li>
+<li>[18] Romeo G., Conti D. Exploring automation bias in human–AI collaboration: a review and implications for explainable AI // AI &amp; SOCIETY. 2025. <a href="https://doi.org/10.1007/s00146-025-02422-7" target="_blank" rel="noopener">https://doi.org/10.1007/s00146-025-02422-7</a></li>
+<li>[42] Sprague Z., Yin F., et al. To CoT or not to CoT? Chain-of-thought helps mainly on math and symbolic reasoning // International Conference on Learning Representations (ICLR 2025). 2025. Препринт arXiv 2024: <a href="https://doi.org/10.48550/arXiv.2409.12183" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2409.12183</a> (сведения о публикации на ICLR 2025 – на странице <a href="https://arxiv.org/abs/2409.12183" target="_blank" rel="noopener">https://arxiv.org/abs/2409.12183</a>)</li>
+<li>[43] Zhou A., Wang K., et al. Solving Challenging Math Word Problems Using GPT-4 Code Interpreter with Code-based Self-Verification // International Conference on Learning Representations (ICLR 2024). 2024. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/hash/12c45a68e8433b21b91cd47731387fa4-Abstract-Conference.html" target="_blank" rel="noopener">https://proceedings.iclr.cc/paper_files/paper/2024/hash/12c45a68e8433b21b91cd47731387fa4-Abstract-Conference.html</a> (препринт arXiv 2023: <a href="https://doi.org/10.48550/arXiv.2308.07921" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2308.07921</a>)</li>
+<li>[44] Charoosaei M., Richter C., Papadakis M. On the Risks of using LLM-Generated Tests for Regression Testing. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2610.11835" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2610.11835</a></li>
+<li>[45] Zhang H., Liu K., Chen M., et al. BenchCAD: A Comprehensive, Industry-Standard Benchmark for Programmatic CAD. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2605.10865" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2605.10865</a></li>
+<li>[46] Barkley J., Loghmani R., Barati Farimani A. CADSmith: Multi-Agent CAD Generation with Programmatic Geometric Validation. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2603.26512" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2603.26512</a></li>
+<li>[57] Yang S., Wang J. Language models can notice an impossible engineering problem yet still report it as solved. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2610.06668" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2610.06668</a></li>
 </ul>
 <p><strong>Тема 4.2: таблицы и данные испытаний</strong></p>
 <ul>
-<li>[19] Sui Y., Zhou M., et al. Table Meets LLM: Can Large Language Models Understand Structured Table Data? A Benchmark and Empirical Study // Proceedings of the 17th ACM International Conference on Web Search and Data Mining. 2024. P. 645–654. https://doi.org/10.1145/3616855.3635752</li>
-<li>[20] Liu T., Wang F., Chen M. Rethinking Tabular Data Understanding with Large Language Models // Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL 2024). Vol. 1: Long Papers. 2024. P. 450–482. https://doi.org/10.18653/v1/2024.naacl-long.26 (препринт arXiv 2023: https://doi.org/10.48550/arXiv.2312.16702)</li>
-<li>[21] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. https://doi.org/10.1162/tacl_a_00638</li>
-<li>[22] Tian S.-Y., Zhou Z., et al. TabularMath: Understanding Math Reasoning over Tables with Large Language Models // Findings of the Association for Computational Linguistics: ACL 2026. P. 15469–15498. https://doi.org/10.18653/v1/2026.findings-acl.759</li>
-<li>[23] Wu X., Yang J., et al. TableBench: A Comprehensive and Complex Benchmark for Table Question Answering // Proceedings of the AAAI Conference on Artificial Intelligence. 2025. Vol. 39, No. 24. P. 25497–25506. https://doi.org/10.1609/aaai.v39i24.34739 (препринт arXiv 2024: https://doi.org/10.48550/arXiv.2408.09174)</li>
-<li>[24] Li H., Chen X., et al. Exposing Numeracy Gaps: A Benchmark to Evaluate Fundamental Numerical Abilities in Large Language Models // Findings of the Association for Computational Linguistics: ACL 2025. 2025. P. 20004–20026. https://doi.org/10.18653/v1/2025.findings-acl.1026 (препринт arXiv: https://doi.org/10.48550/arXiv.2502.11075)</li>
-<li>[25] Ruta M. R., Gaidici T., et al. ChatGPT for Univariate Statistics: Validation of AI-Assisted Data Analysis in Healthcare Research // Journal of Medical Internet Research. 2025. Vol. 27. e63550. https://doi.org/10.2196/63550</li>
-<li>[26] Ordak M. ChatGPT’s Skills in Statistical Analysis Using the Example of Allergology: Do We Have Reason for Concern? // Healthcare. 2023. Vol. 11, No. 18. Art. 2554. https://doi.org/10.3390/healthcare11182554</li>
-<li>[27] Li A., Zhao Y., et al. Anomaly Detection of Tabular Data Using LLMs. 2024. Препринт arXiv; по сведениям на странице arXiv, работа принята на семинар Anomaly Detection with Foundation Models. https://doi.org/10.48550/arXiv.2406.16308</li>
-<li>[28] Zhou Z., Yu R. Can LLMs Understand Time Series Anomalies? 2024. Препринт arXiv, цитата приведена по версии 3 от 11.03.2025. https://doi.org/10.48550/arXiv.2410.05440. Доработанная версия опубликована: International Conference on Learning Representations (ICLR 2025). 2025. P. 1858–1896. https://proceedings.iclr.cc/paper_files/paper/2025/hash/05774fb74e863308c4b460c9f49f6918-Abstract-Conference.html</li>
-<li>[29] Jiang C., Yu F., et al. TabDSR: Decompose, Sanitize, and Reason for Complex Numerical Reasoning in Tabular Data // Findings of the Association for Computational Linguistics: EMNLP 2025. P. 3172–3196. https://doi.org/10.18653/v1/2025.findings-emnlp.169</li>
-<li>[48] Kalai A. T., Nachum O., Vempala S. S., Zhang E. Evaluating large language models for accuracy incentivizes hallucinations // Nature. 2026. Vol. 653, No. 8116. P. 1047–1051. https://doi.org/10.1038/s41586-026-10549-w</li>
-<li>[49] Zhu J., Zhang Y., et al. SpreadsheetBench 2: Evaluating Agents on End-to-End Business Spreadsheet Workflows. 2026. Препринт arXiv, цитата приведена по версии 2 от 07.11.2026. https://doi.org/10.48550/arXiv.2606.29955</li>
-<li>[50] Panickssery A., Bowman S. R., Feng S. LLM Evaluators Recognize and Favor Their Own Generations // Advances in Neural Information Processing Systems 37 (NeurIPS 2024). 2024. P. 68772–68802. https://doi.org/10.52202/079017-2197</li>
-<li>[51] Kim E., Garg A., Peng K., Garg N. Correlated Errors in Large Language Models // Proceedings of the 42nd International Conference on Machine Learning (ICML 2025). PMLR. 2025. Vol. 267. Препринт arXiv 2025: https://doi.org/10.48550/arXiv.2506.07962 (сведения о принятии на ICML 2025 – на странице https://arxiv.org/abs/2506.07962)</li>
-<li>[52] Jakesch M., Hancock J. T., Naaman M. Human heuristics for AI-generated language are flawed // Proceedings of the National Academy of Sciences. 2023. Vol. 120, No. 11. Art. e2208839120. https://doi.org/10.1073/pnas.2208839120</li>
-<li>[53] Weber-Wulff D., Anohina-Naumeca A., et al. Testing of detection tools for AI-generated text // International Journal for Educational Integrity. 2023. Vol. 19, No. 1. Art. 26. https://doi.org/10.1007/s40979-023-00146-z</li>
+<li>[19] Sui Y., Zhou M., et al. Table Meets LLM: Can Large Language Models Understand Structured Table Data? A Benchmark and Empirical Study // Proceedings of the 17th ACM International Conference on Web Search and Data Mining. 2024. P. 645–654. <a href="https://doi.org/10.1145/3616855.3635752" target="_blank" rel="noopener">https://doi.org/10.1145/3616855.3635752</a></li>
+<li>[20] Liu T., Wang F., Chen M. Rethinking Tabular Data Understanding with Large Language Models // Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL 2024). Vol. 1: Long Papers. 2024. P. 450–482. <a href="https://doi.org/10.18653/v1/2024.naacl-long.26" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2024.naacl-long.26</a> (препринт arXiv 2023: <a href="https://doi.org/10.48550/arXiv.2312.16702" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2312.16702</a>)</li>
+<li>[21] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. <a href="https://doi.org/10.1162/tacl_a_00638" target="_blank" rel="noopener">https://doi.org/10.1162/tacl_a_00638</a></li>
+<li>[22] Tian S.-Y., Zhou Z., et al. TabularMath: Understanding Math Reasoning over Tables with Large Language Models // Findings of the Association for Computational Linguistics: ACL 2026. P. 15469–15498. <a href="https://doi.org/10.18653/v1/2026.findings-acl.759" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2026.findings-acl.759</a></li>
+<li>[23] Wu X., Yang J., et al. TableBench: A Comprehensive and Complex Benchmark for Table Question Answering // Proceedings of the AAAI Conference on Artificial Intelligence. 2025. Vol. 39, No. 24. P. 25497–25506. <a href="https://doi.org/10.1609/aaai.v39i24.34739" target="_blank" rel="noopener">https://doi.org/10.1609/aaai.v39i24.34739</a> (препринт arXiv 2024: <a href="https://doi.org/10.48550/arXiv.2408.09174" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2408.09174</a>)</li>
+<li>[24] Li H., Chen X., et al. Exposing Numeracy Gaps: A Benchmark to Evaluate Fundamental Numerical Abilities in Large Language Models // Findings of the Association for Computational Linguistics: ACL 2025. 2025. P. 20004–20026. <a href="https://doi.org/10.18653/v1/2025.findings-acl.1026" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-acl.1026</a> (препринт arXiv: <a href="https://doi.org/10.48550/arXiv.2502.11075" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2502.11075</a>)</li>
+<li>[25] Ruta M. R., Gaidici T., et al. ChatGPT for Univariate Statistics: Validation of AI-Assisted Data Analysis in Healthcare Research // Journal of Medical Internet Research. 2025. Vol. 27. e63550. <a href="https://doi.org/10.2196/63550" target="_blank" rel="noopener">https://doi.org/10.2196/63550</a></li>
+<li>[26] Ordak M. ChatGPT’s Skills in Statistical Analysis Using the Example of Allergology: Do We Have Reason for Concern? // Healthcare. 2023. Vol. 11, No. 18. Art. 2554. <a href="https://doi.org/10.3390/healthcare11182554" target="_blank" rel="noopener">https://doi.org/10.3390/healthcare11182554</a></li>
+<li>[27] Li A., Zhao Y., et al. Anomaly Detection of Tabular Data Using LLMs. 2024. Препринт arXiv; по сведениям на странице arXiv, работа принята на семинар Anomaly Detection with Foundation Models. <a href="https://doi.org/10.48550/arXiv.2406.16308" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2406.16308</a></li>
+<li>[28] Zhou Z., Yu R. Can LLMs Understand Time Series Anomalies? 2024. Препринт arXiv, цитата приведена по версии 3 от 11.03.2025. <a href="https://doi.org/10.48550/arXiv.2410.05440" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2410.05440</a>. Доработанная версия опубликована: International Conference on Learning Representations (ICLR 2025). 2025. P. 1858–1896. <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/05774fb74e863308c4b460c9f49f6918-Abstract-Conference.html" target="_blank" rel="noopener">https://proceedings.iclr.cc/paper_files/paper/2025/hash/05774fb74e863308c4b460c9f49f6918-Abstract-Conference.html</a></li>
+<li>[29] Jiang C., Yu F., et al. TabDSR: Decompose, Sanitize, and Reason for Complex Numerical Reasoning in Tabular Data // Findings of the Association for Computational Linguistics: EMNLP 2025. P. 3172–3196. <a href="https://doi.org/10.18653/v1/2025.findings-emnlp.169" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-emnlp.169</a></li>
+<li>[48] Kalai A. T., Nachum O., Vempala S. S., Zhang E. Evaluating large language models for accuracy incentivizes hallucinations // Nature. 2026. Vol. 653, No. 8116. P. 1047–1051. <a href="https://doi.org/10.1038/s41586-026-10549-w" target="_blank" rel="noopener">https://doi.org/10.1038/s41586-026-10549-w</a></li>
+<li>[49] Zhu J., Zhang Y., et al. SpreadsheetBench 2: Evaluating Agents on End-to-End Business Spreadsheet Workflows. 2026. Препринт arXiv, цитата приведена по версии 2 от 07.11.2026. <a href="https://doi.org/10.48550/arXiv.2606.29955" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.29955</a></li>
+<li>[50] Panickssery A., Bowman S. R., Feng S. LLM Evaluators Recognize and Favor Their Own Generations // Advances in Neural Information Processing Systems 37 (NeurIPS 2024). 2024. P. 68772–68802. <a href="https://doi.org/10.52202/079017-2197" target="_blank" rel="noopener">https://doi.org/10.52202/079017-2197</a></li>
+<li>[51] Kim E., Garg A., Peng K., Garg N. Correlated Errors in Large Language Models // Proceedings of the 42nd International Conference on Machine Learning (ICML 2025). PMLR. 2025. Vol. 267. Препринт arXiv 2025: <a href="https://doi.org/10.48550/arXiv.2506.07962" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2506.07962</a> (сведения о принятии на ICML 2025 – на странице <a href="https://arxiv.org/abs/2506.07962" target="_blank" rel="noopener">https://arxiv.org/abs/2506.07962</a>)</li>
+<li>[52] Jakesch M., Hancock J. T., Naaman M. Human heuristics for AI-generated language are flawed // Proceedings of the National Academy of Sciences. 2023. Vol. 120, No. 11. Art. e2208839120. <a href="https://doi.org/10.1073/pnas.2208839120" target="_blank" rel="noopener">https://doi.org/10.1073/pnas.2208839120</a></li>
+<li>[53] Weber-Wulff D., Anohina-Naumeca A., et al. Testing of detection tools for AI-generated text // International Journal for Educational Integrity. 2023. Vol. 19, No. 1. Art. 26. <a href="https://doi.org/10.1007/s40979-023-00146-z" target="_blank" rel="noopener">https://doi.org/10.1007/s40979-023-00146-z</a></li>
 </ul>
-<h2>Нормативные и официальные документы, справка</h2>
+<h2 id="otchety-kompaniy">Отчёты компаний</h2>
+<p>Страницы открыты 26.12.2026.</p>
 <ul>
-<li>[30] Copper wire tables. National Bureau of Standards Handbook 100. Washington, 1966. https://doi.org/10.6028/NBS.HB.100 (PDF: https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf). Значения, использованные в материалах: удельное сопротивление отожжённой меди по международному стандарту 0,017241 Ом·мм²/м при 20 °C, температурный коэффициент сопротивления 0,00393 при 20 °C.</li>
-<li>[31] Справка Microsoft Excel: функции СРЗНАЧ, МЕДИАНА, СТАНДОТКЛОН.В, СТАНДОТКЛОН.Г, СЧЁТЕСЛИ, ЕСЛИ. https://support.microsoft.com/ru-ru/office/срзнач-функция-срзнач-047bac88-d466-426c-a32b-8f33eb960cf6 ; https://support.microsoft.com/ru-ru/excel/functions/median-function ; https://support.microsoft.com/ru-ru/office/функция-стандотклон-в-7d69cf97-0c1f-4acf-be27-f3e83904cc23 ; https://support.microsoft.com/ru-ru/office/функция-стандотклон-г-6e917c05-31a0-496f-ade7-4f4e7462f285 ; https://support.microsoft.com/ru-ru/office/функция-счётесли-e0de10c6-f885-4e71-abb4-1f464816df34 ; https://support.microsoft.com/ru-ru/office/функция-если-69aed7c9-4e8a-4755-a9bc-aa8bbff73be2</li>
-<li>[40] Fractory. Limits and fits: ISO 286 tolerance tables (таблица допусков квалитетов, IT7 = 21 мкм для 18–30 мм; пример посадки с валом f7). Страница открыта 11.11.2026. https://fractory.com/limits-and-fits/</li>
-<li>[41] Справка Microsoft Excel. Функция РАБДЕНЬ. https://support.microsoft.com/ru-ru/office/%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F-%D1%80%D0%B0%D0%B1%D0%B4%D0%B5%D0%BD%D1%8C-f764a5b7-05fc-4494-9486-60d494efbf33</li>
-<li>[54] International Committee of Medical Journal Editors (ICMJE). Recommendations for the Conduct, Reporting, Editing and Publication of Scholarly Work in Medical Journals (Updated January 2026). Раздел V «Use of Artificial Intelligence in Publishing», пункт A «Use of AI by Authors» (чат-боты не указываются авторами; авторы описывают, как использовали ИИ; ответственность за материал – на людях). Страница открыта 20.11.2026. https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html</li>
+<li>[55] Omni Calculator. Gemini Scores Ahead in New ORCA Benchmark, Outpacing ChatGPT Accuracy. 26.02.2026. <a href="https://www.omnicalculator.com/reports/orca-ai-benchmark-2026-update" target="_blank" rel="noopener">https://www.omnicalculator.com/reports/orca-ai-benchmark-2026-update</a></li>
+<li>[56] Omni Calculator. Is Claude really the best? 21.04.2026. <a href="https://www.omnicalculator.com/reports/is-claude-really-the-best" target="_blank" rel="noopener">https://www.omnicalculator.com/reports/is-claude-really-the-best</a></li>
 </ul>
-<h2>Сервисы</h2>
-<p>Страницы открыты 10.11.2026.</p>
+<h2 id="normativnye-i-ofitsialnye-dokumenty-spra">Нормативные и официальные документы, справка</h2>
 <ul>
-<li>[37] GigaChat. Справка: частые вопросы (4000 символов в запросе, размеры файлов TXT и PDF); работа с документами (форматы DOCX, PDF, TXT). https://giga.chat/help/articles/faq ; https://giga.chat/help/articles/work-with-docs</li>
-<li>[38] Алиса AI. Справка: файлы в чате (DOC, DOCX, PDF, TXT, до 100 МБ). https://alice.yandex.ru/support/ru/assistant/chat/files</li>
-<li>[47] Claude Code. Best practices for Claude Code, раздел «Give Claude a check to run» (агент останавливается, когда работа выглядит готовой; проверка с ответом «прошла» или «не прошла»; просить команду и её вывод). Страница открыта 20.11.2026. https://code.claude.com/docs/en/best-practices</li>
+<li>[30] Copper wire tables. National Bureau of Standards Handbook 100. Washington, 1966. <a href="https://doi.org/10.6028/NBS.HB.100" target="_blank" rel="noopener">https://doi.org/10.6028/NBS.HB.100</a> (PDF: <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf" target="_blank" rel="noopener">https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf</a>). Значения, использованные в материалах: удельное сопротивление отожжённой меди по международному стандарту 0,017241 Ом·мм²/м при 20 °C, температурный коэффициент сопротивления 0,00393 при 20 °C.</li>
+<li>[31] Справка Microsoft Excel: функции СРЗНАЧ, МЕДИАНА, СТАНДОТКЛОН.В, СТАНДОТКЛОН.Г, СЧЁТЕСЛИ, ЕСЛИ. <a href="https://support.microsoft.com/ru-ru/excel/functions/average-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/average-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/median-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/median-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/stdev-s-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/stdev-s-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/stdev-p-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/stdev-p-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/get-started/use-the-countif-function-in-microsoft-excel" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/get-started/use-the-countif-function-in-microsoft-excel</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/if-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/if-function</a></li>
+<li>[40] Fractory. Limits and fits: ISO 286 tolerance tables (таблица допусков квалитетов, IT7 = 21 мкм для 18–30 мм; пример посадки с валом f7). Страница открыта 11.11.2026. <a href="https://fractory.com/limits-and-fits/" target="_blank" rel="noopener">https://fractory.com/limits-and-fits/</a></li>
+<li>[41] Справка Microsoft Excel. Функция РАБДЕНЬ. <a href="https://support.microsoft.com/ru-ru/excel/functions/workday-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/workday-function</a></li>
+<li>[54] International Committee of Medical Journal Editors (ICMJE). Recommendations for the Conduct, Reporting, Editing and Publication of Scholarly Work in Medical Journals (Updated January 2026). Раздел V «Use of Artificial Intelligence in Publishing», пункт A «Use of AI by Authors» (чат-боты не указываются авторами; авторы описывают, как использовали ИИ; ответственность за материал – на людях). Страница открыта 20.11.2026. <a href="https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html" target="_blank" rel="noopener">https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html</a></li>
 </ul>
-<h2>Выступления и вебинары</h2>
+<h2 id="servisy">Сервисы</h2>
+<p>Страницы открыты 10.11.2026, а [37] – 26.12.2026.</p>
+<ul>
+<li>[37] GigaChat. Справка: частые вопросы (совет держать запрос в пределах 10 000 знаков; «продолжить», «продолжай» или «ещё», если ответ оборвался); работа с документами (форматы DOCX, PDF, TXT). <a href="https://giga.chat/help/articles/faq" target="_blank" rel="noopener">https://giga.chat/help/articles/faq</a> ; <a href="https://giga.chat/help/articles/work-with-docs" target="_blank" rel="noopener">https://giga.chat/help/articles/work-with-docs</a></li>
+<li>[38] Алиса AI. Справка: файлы в чате (DOC, DOCX, PDF, TXT, до 100 МБ). <a href="https://alice.yandex.ru/support/ru/assistant/chat/files" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/files</a></li>
+<li>[47] Claude Code. Best practices for Claude Code, раздел «Give Claude a check to run» (агент останавливается, когда работа выглядит готовой; проверка с ответом «прошла» или «не прошла»; просить команду и её вывод). Страница открыта 20.11.2026. <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">https://code.claude.com/docs/en/best-practices</a></li>
+</ul>
+<h2 id="vystupleniya-i-vebinary">Выступления и вебинары</h2>
 <ul>
 <li>[32] Овчинников К. «Инженер после AI». Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
 <li>[33] Малаканов В. «Код, Jev, LLM, WebMCP». Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
@@ -183,7 +256,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>[36] Филатов В. «Искусственный автор, привычный контроль». Доклад на вебинаре 3 по ИИ УЦ «МАСКОМ» и PVS-Studio, 28.08.2026 (презентация доклада).</li>
 </ul>
 <p>Положения докладов приведены как позиция докладчиков. Цифры из докладов, у которых нет письменного первоисточника, даны с оговоркой как собственные данные докладчика.</p>
-<h2>Учебные материалы</h2>
+<h2 id="uchebnye-materialy">Учебные материалы</h2>
 <p>Учебный кейс ЭС-24 и дополнение к нему для четвёртого дня составлены для курса. Узел условный, значения подобраны для упражнений.</p>
 <hr />
 <!-- author-block -->
@@ -196,9 +269,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-04.html">Вернуться ко дню 4</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

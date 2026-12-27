@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Как создать своего ИИ-агента: пример в AutoClaw</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Агент – это модель с постоянными инструкциями под одну задачу. Его настраивают один раз, а потом просто дают ему задание: «вот письмо, ответь». Ниже весь путь…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-04/extra/%D0%94%D0%B5%D0%BD%D1%8C-4-%D0%90%D0%B3%D0%B5%D0%BD%D1%82-AutoClaw-%D0%B4%D0%B5%D0%BB%D0%BE%D0%B2%D0%BE%D0%B9-%D0%BE%D1%82%D0%B2%D0%B5%D1%82.html">
+<meta property="og:title" content="Как создать своего ИИ-агента: пример в AutoClaw – ИИ для инженеров">
+<meta property="og:description" content="Агент – это модель с постоянными инструкциями под одну задачу. Его настраивают один раз, а потом просто дают ему задание: «вот письмо, ответь». Ниже весь путь…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Как создать своего ИИ-агента: пример в AutoClaw – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,20 +135,42 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-04.html">День 4. Инженерные расчёты и данные испытаний без программирования</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-04.html">День 4<span class="kcb-long">. Инженерные расчёты и данные испытаний без программирования</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
@@ -117,17 +182,18 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 моделей GLM. AutoClaw построен на открытой платформе агентов OpenClaw. Документация AutoClaw – на китайском языке,
 интерфейс приложения – на английском. Тот же подход – роль, правила, пример, проверка на настоящем письме – подходит
 для агентов в любой другой программе.</p>
-<h2>1. Что понадобится</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Что понадобится</a></li><li><a href="#s2">2. Создаём агента</a></li><li><a href="#s3">3. Где хранятся инструкции агента</a></li><li><a href="#s4">4. Пишем правила: агент «Деловой ответ»</a></li><li><a href="#s5">5. Проверяем на письме</a></li><li><a href="#s6">6. Доводим агента: три круга</a></li><li><a href="#s7">7. Что ещё полезно знать</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Что понадобится</h2>
 <ul>
-<li>Установленное приложение AutoClaw: сайт и документация разработчика – https://autoclaw.zhipuai.cn/docs/.</li>
+<li>Установленное приложение AutoClaw: сайт и документация разработчика – <a href="https://autoclaw.zhipuai.cn/docs/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/</a>.</li>
 <li>Модель. Для этого примера хватит встроенной: в AutoClaw уже есть GLM-5.3, GLM-5-Turbo, GLM-5V-Turbo и режим Auto.
   Свою модель подключают через выбор модели под полем ввода: кнопка добавления своей модели ведёт в
-  <strong>Settings &gt; Models &amp; API</strong>, там вводится ключ API (<a href="https://autoclaw.zhipuai.cn/docs/advanced/models/">документация: модели</a>).</li>
+  <strong>Settings &gt; Models &amp; API</strong>, там вводится ключ API (<a href="https://autoclaw.zhipuai.cn/docs/advanced/models/" target="_blank" rel="noopener">документация: модели</a>).</li>
 <li>Письмо для проверки – подойдёт любое рабочее письмо без конфиденциальных сведений. Учебное письмо есть в разделе 5.</li>
 </ul>
 <p>Модель обрабатывает текст письма. Письма с персональными данными, коммерческой тайной или служебными сведениями
 давайте агенту, только если это разрешают правила вашей организации.</p>
-<h2>2. Создаём агента</h2>
+<h2 id="s2">2. Создаём агента</h2>
 <ol>
 <li>Откройте <strong>Settings</strong> (слева внизу) и раздел <strong>Agent</strong>.</li>
 <li>Нажмите <strong>Create Agent</strong> справа вверху. Откроется форма агента.</li>
@@ -136,7 +202,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Найдите карточку нового агента в списке раздела <strong>Agent</strong> и нажмите на ней <strong>New Chat</strong> – это новый разговор именно
    с этим агентом.</li>
 </ol>
-<p>Порядок действий описан в документации разработчика: <a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/">агенты</a>.</p>
+<p>Порядок действий описан в документации разработчика: <a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">агенты</a>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -187,7 +253,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 пока не описаны: их смысл в таблице выведен из интерфейса и устройства OpenClaw, официального описания нет.</p>
 <p>Совет из документации: делите агентов по постоянным обязанностям, а не создавайте нового под каждую разовую задачу.
 Пример разработчика – «помощник по проверке договоров».</p>
-<h2>3. Где хранятся инструкции агента</h2>
+<h2 id="s3">3. Где хранятся инструкции агента</h2>
 <p>Поле DESCRIPTION – это короткая подпись. Подробные правила в него не помещаются. Инструкции агента хранятся
 текстовыми файлами в его рабочей папке (WORKSPACE). У каждого агента своя рабочая папка и своя память.</p>
 <div class="table-wrap"><table>
@@ -232,14 +298,14 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Назначение AGENTS.md, SOUL.md и USER.md взято из документации OpenClaw
-(<a href="https://docs.openclaw.ai/concepts/agent-workspace">рабочая папка агента</a>,
-<a href="https://docs.openclaw.ai/concepts/system-prompt">что получает модель</a>). Остальное видно по тексту самих файлов в
+(<a href="https://docs.openclaw.ai/concepts/agent-workspace" target="_blank" rel="noopener">рабочая папка агента</a>,
+<a href="https://docs.openclaw.ai/concepts/system-prompt" target="_blank" rel="noopener">что получает модель</a>). Остальное видно по тексту самих файлов в
 папке агента. Модель получает эти файлы в начале каждого разговора. У файлов есть пределы длины (для USER.md –
 4 000 знаков), правила из раздела 4 и подпись намного короче.</p>
 <p>Почему правила задачи – в AGENTS.md, а не в SOUL.md. Документация OpenClaw советует держать рабочие правила в
 AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, агент-помощник, по той же документации, получает только AGENTS.md:
 правила, записанные там, сработают и тогда, когда агента позовут на помощь.</p>
-<h2>4. Пишем правила: агент «Деловой ответ»</h2>
+<h2 id="s4">4. Пишем правила: агент «Деловой ответ»</h2>
 <ol>
 <li>Откройте рабочую папку агента: скопируйте путь из поля WORKSPACE формы агента, вставьте его в адресную строку
    Проводника и нажмите Enter.</li>
@@ -291,15 +357,15 @@ AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, аге
 <li>Роль и вход: кто агент и что он получает («ты получаешь сообщение и пожелания»).</li>
 <li>Конкретные запреты: вместо «пиши профессионально» – «без фраз "важно отметить", "надеюсь, это поможет"».
   Документация OpenClaw приводит фразу «maintain professionalism at all times» как пример слабого правила: она ничего
-  не меняет в ответах (<a href="https://docs.openclaw.ai/concepts/soul">SOUL.md</a>).</li>
+  не меняет в ответах (<a href="https://docs.openclaw.ai/concepts/soul" target="_blank" rel="noopener">SOUL.md</a>).</li>
 <li>Что делать, когда не знаешь: пометка [уточнить: …] или встречный вопрос вместо выдумки.</li>
 <li>Пример: один короткий пример «сообщение – пожелания – ответ» объясняет модели больше, чем абзац описаний.</li>
 <li>Формат выдачи: «только текст ответа, без пояснений», иначе модель часто добавляет «Вот ваш ответ:».</li>
 </ul>
-<h2>5. Проверяем на письме</h2>
+<h2 id="s5">5. Проверяем на письме</h2>
 <p>Правки модели, правил и рабочей папки действуют только с новых задач, поэтому после каждой правки сохраните файл и
 начинайте <strong>новый</strong> разговор: кнопка <strong>New Chat</strong> на карточке агента. Так советует документация AutoClaw
-(<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/">агенты</a>).</p>
+(<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">агенты</a>).</p>
 <p>Вставьте в поле ввода одним сообщением сначала письмо, а под ним строку пожеланий, и отправьте:</p>
 <pre><code>Добрый день!
 
@@ -330,7 +396,7 @@ AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, аге
 <li>в конце подпись, никаких пояснений вокруг текста.</li>
 </ul>
 <p>Пометки [уточнить: …] вы заполняете сами перед отправкой. Агент готовит черновик, отправляет письмо человек.</p>
-<h2>6. Доводим агента: три круга</h2>
+<h2 id="s6">6. Доводим агента: три круга</h2>
 <p>В нашем примере понадобилось три круга проверки: после первых двух правила дописывали, третий прошёл без замечаний.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -367,47 +433,49 @@ AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, аге
 <li>Для каждой ошибки добавьте в правила одну конкретную строку и сохраните файл.</li>
 <li>Начните новый разговор (New Chat), вставьте то же письмо с пожеланиями и сравните новый ответ с прежним.</li>
 </ol>
-<h2>7. Что ещё полезно знать</h2>
+<h2 id="s7">7. Что ещё полезно знать</h2>
 <ul>
 <li><strong>Hermes Evolution Board</strong> (Settings &gt; Hermes Evolution Board). AutoClaw предлагает изменения в память, правила,
   навыки и настройки инструментов агентов. Каждое предложение нужно одобрить или отклонить; одобренное записывается в
   файлы агента и действует во всех следующих разговорах. Читайте такие предложения внимательно: они могут изменить
-  ваши правила (<a href="https://autoclaw.zhipuai.cn/docs/advanced/hermes/">документация: Hermes</a>).</li>
+  ваши правила (<a href="https://autoclaw.zhipuai.cn/docs/advanced/hermes/" target="_blank" rel="noopener">документация: Hermes</a>).</li>
 <li><strong>Совместная работа агентов.</strong> С версии 2.1.0 AutoClaw сам выбирает подходящих агентов под задачу
-  (<a href="https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/">новости версии 2.1.0</a>). Для больших задач есть режим
+  (<a href="https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/" target="_blank" rel="noopener">новости версии 2.1.0</a>). Для больших задач есть режим
   нескольких агентов: сначала строится план по шагам, а если задачу можно разделить, несколько ролей работают
   одновременно; их число система подбирает по сложности задачи
-  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/">документация: кластерный режим</a>). Как выбирается
+  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/" target="_blank" rel="noopener">документация: кластерный режим</a>). Как выбирается
   конкретный агент-помощник, разработчик не описывает.</li>
 <li><strong>Доступ к файлам.</strong> В Settings &gt; Workspace задаётся папка проектов по умолчанию и есть ограничение области доступа
   к файлам. Документация советует его включить: тогда агент читает и пишет файлы преимущественно внутри рабочей папки
-  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/workspace/">документация: рабочая папка</a>).</li>
+  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/workspace/" target="_blank" rel="noopener">документация: рабочая папка</a>).</li>
 <li><strong>Удаление агента.</strong> Если у агента накопились важные правила, память или результаты, перед удалением скопируйте его
-  рабочую папку (<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/">документация: агенты</a>).</li>
+  рабочую папку (<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">документация: агенты</a>).</li>
 <li><strong>Резервная копия правил.</strong> Перед крупной правкой AGENTS.md сохраните копию файла рядом – так проще вернуться.</li>
 </ul>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Документация и материалы разработчика AutoClaw (на китайском языке):</p>
 <ul>
-<li>Документация AutoClaw: https://autoclaw.zhipuai.cn/docs/</li>
-<li>Что такое AutoClaw: https://autoclaw.zhipuai.cn/docs/getting-started/what-is-autoclaw/</li>
-<li>Агенты: https://autoclaw.zhipuai.cn/docs/advanced/agents/</li>
-<li>Рабочая папка: https://autoclaw.zhipuai.cn/docs/advanced/workspace/</li>
-<li>Модели: https://autoclaw.zhipuai.cn/docs/advanced/models/</li>
-<li>Кластерный режим: https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/</li>
-<li>Hermes Evolution Board: https://autoclaw.zhipuai.cn/docs/advanced/hermes/</li>
-<li>Новости версии 2.1.0: https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/</li>
-<li>Журнал версий: https://autoclaw.zhipuai.cn/changelog/</li>
+<li>Документация AutoClaw: <a href="https://autoclaw.zhipuai.cn/docs/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/</a></li>
+<li>Что такое AutoClaw: <a href="https://autoclaw.zhipuai.cn/docs/getting-started/what-is-autoclaw/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/getting-started/what-is-autoclaw/</a></li>
+<li>Агенты: <a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/agents/</a></li>
+<li>Рабочая папка: <a href="https://autoclaw.zhipuai.cn/docs/advanced/workspace/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/workspace/</a></li>
+<li>Модели: <a href="https://autoclaw.zhipuai.cn/docs/advanced/models/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/models/</a></li>
+<li>Кластерный режим: <a href="https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/</a></li>
+<li>Hermes Evolution Board: <a href="https://autoclaw.zhipuai.cn/docs/advanced/hermes/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/hermes/</a></li>
+<li>Новости версии 2.1.0: <a href="https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/</a></li>
+<li>Журнал версий: <a href="https://autoclaw.zhipuai.cn/changelog/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/changelog/</a></li>
 </ul>
 <p>Документация OpenClaw – платформы, на которой построен AutoClaw (на английском языке):</p>
 <ul>
-<li>Рабочая папка агента: https://docs.openclaw.ai/concepts/agent-workspace</li>
-<li>Что получает модель: https://docs.openclaw.ai/concepts/system-prompt</li>
-<li>Файл SOUL.md и как писать правила: https://docs.openclaw.ai/concepts/soul</li>
-<li>Шаблон AGENTS.md: https://docs.openclaw.ai/reference/templates/AGENTS</li>
-<li>Несколько агентов: https://docs.openclaw.ai/concepts/multi-agent</li>
+<li>Рабочая папка агента: <a href="https://docs.openclaw.ai/concepts/agent-workspace" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/agent-workspace</a></li>
+<li>Что получает модель: <a href="https://docs.openclaw.ai/concepts/system-prompt" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/system-prompt</a></li>
+<li>Файл SOUL.md и как писать правила: <a href="https://docs.openclaw.ai/concepts/soul" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/soul</a></li>
+<li>Шаблон AGENTS.md: <a href="https://docs.openclaw.ai/reference/templates/AGENTS" target="_blank" rel="noopener">https://docs.openclaw.ai/reference/templates/AGENTS</a></li>
+<li>Несколько агентов: <a href="https://docs.openclaw.ai/concepts/multi-agent" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/multi-agent</a></li>
 </ul>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-04.html">Вернуться ко дню 4</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

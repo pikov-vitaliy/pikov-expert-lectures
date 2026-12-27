@@ -1,6 +1,6 @@
 /* Страница «Практика» (praktika.html): поиск по всем заданиям, документам и обозначениям, боковая панель с документом
    рядом с заданием, отметки выполненных шагов, копирование запросов.
-   Обозначения ищутся в любой записи: К-2, К2, K2 (латиница), «документ 5-2» и «5.2».
+   Обозначения ищутся в любой записи: К-2, К2, K2 (латиница), «документ 5-2» и «5.2»; правила записи – в poisk.js.
    Отметки шагов хранятся только в браузере слушателя; без localStorage страница работает так же. */
 (() => {
   'use strict';
@@ -75,6 +75,8 @@
     if (drawer.hidden) { opener = from || document.activeElement; stack = []; }
     if (stack[stack.length - 1] !== id) stack.push(id);
     if (!renderPane(id)) return false;
+    // панель – отдельный шаг истории: «Назад» закрывает её, а страница остаётся
+    if (drawer.hidden) history.pushState({ pane: 1 }, '', location.href);
     drawer.hidden = false;
     main.inert = narrow.matches;
     document.body.classList.add('pr-has-drawer');
@@ -90,14 +92,21 @@
     if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     opener = null;
   }
-  dClose.addEventListener('click', closePane);
-  dBack.addEventListener('click', () => { stack.pop(); const id = stack[stack.length - 1]; if (id) { renderPane(id); if (dBack.hidden) dClose.focus({ preventScroll: true }); } else closePane(); });
+  const paneState = () => Boolean(history.state && history.state.pane);
+  /** Закрыть панель крестиком или Esc: вместе с её шагом истории. */
+  function dismissPane() { if (paneState()) history.back(); else closePane(); }
+  /** Перейти к месту страницы: шаг панели, если он есть, заменяется шагом перехода. */
+  function goFrom(id) {
+    history[paneState() ? 'replaceState' : 'pushState'](null, '', '#' + id);
+    goTo(id);
+  }
+  dClose.addEventListener('click', dismissPane);
+  dBack.addEventListener('click', () => { stack.pop(); const id = stack[stack.length - 1]; if (id) { renderPane(id); if (dBack.hidden) dClose.focus({ preventScroll: true }); } else dismissPane(); });
   dGoto.addEventListener('click', (e) => {
     e.preventDefault();
     const id = dGoto.getAttribute('href').slice(1);
     closePane();
-    history.pushState(null, '', '#' + id);
-    goTo(id);
+    goFrom(id);
   });
   // обычная ссылка на место этой же страницы внутри панели: закрыть панель и показать место
   dBody.addEventListener('click', (e) => {
@@ -106,11 +115,16 @@
     e.preventDefault();
     const id = decode(a.getAttribute('href').slice(1));
     closePane();
-    history.pushState(null, '', '#' + id);
-    goTo(id);
+    goFrom(id);
   });
-  window.addEventListener('popstate', () => { if (!drawer.hidden) closePane(); fromHash(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) { e.preventDefault(); closePane(); } });
+  window.addEventListener('popstate', () => {
+    if (!drawer.hidden) { closePane(); return; }
+    if (!paneState()) fromHash();
+  });
+  // страница открыта заново с шага панели: самой панели уже нет
+  if (paneState()) history.replaceState(null, '', location.href);
+  // Esc закрывает верхнее: если открыт поиск по сайту, панель остаётся
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); dismissPane(); } });
 
   // ссылка на документ, задание или обозначение открывается сбоку; с Ctrl, Cmd, Shift и средней кнопкой – как обычная ссылка
   document.addEventListener('click', (e) => {
@@ -195,6 +209,17 @@
     has(k) { try { return localStorage.getItem(`${KEY}:${k}`) === '1'; } catch (e) { return false; } },
     set(k, v) { try { if (v) localStorage.setItem(`${KEY}:${k}`, '1'); else localStorage.removeItem(`${KEY}:${k}`); } catch (e) { /* без хранилища отметки живут до закрытия страницы */ } },
   };
+  // браузер может запретить хранение: пробная запись показывает это сразу, до первой отметки
+  const canStore = (() => {
+    try {
+      localStorage.setItem(`${KEY}:proba`, '1');
+      const ok = localStorage.getItem(`${KEY}:proba`) === '1';
+      localStorage.removeItem(`${KEY}:proba`);
+      return ok;
+    } catch (e) { return false; }
+  })();
+  const noStore = $('#pr-nostore');
+  if (noStore && !canStore) noStore.hidden = false;
   const ticks = $$('input[data-step]', main);
   const totalN = $('#pr-total-n'), totalFill = $('#pr-total-fill'), cont = $('#pr-continue');
   const firstOpen = () => ticks.find((b) => !b.checked);
@@ -211,31 +236,52 @@
     const el = $('.pr-progress', route);
     if (el) { el.textContent = n ? `${n} из ${boxes.length}` : ''; el.classList.toggle('is-full', n === boxes.length && n > 0); }
   }
-  $$('.pr-route').forEach((route) => {
-    $$('input[data-step]', route).forEach((b) => {
+  const routes = $$('.pr-route'), resets = [];
+  /** Счётчики всех разделов, общий счёт и кнопки сброса – по нынешним отметкам. */
+  function recount() {
+    routes.forEach(progress);
+    total();
+    resets.forEach((show) => show());
+  }
+  /** Кнопка сброса отметок boxes: 10 секунд после нажатия она возвращает снятое. */
+  function resetButton(button, boxes, question) {
+    const label = button.textContent;
+    let taken = [], timer = 0;
+    const show = () => { button.hidden = !taken.length && !boxes.some((b) => b.checked); };
+    const forget = () => { clearTimeout(timer); taken = []; button.textContent = label; show(); };
+    button.addEventListener('click', () => {
+      if (taken.length) {
+        taken.forEach((b) => { b.checked = true; store.set(b.dataset.step, true); });
+        forget();
+      } else {
+        const now = boxes.filter((b) => b.checked);
+        if (!now.length || (question && !window.confirm(question))) return;
+        taken = now;
+        taken.forEach((b) => { b.checked = false; store.set(b.dataset.step, false); });
+        button.textContent = 'Отметки сняты. Вернуть';
+        timer = setTimeout(forget, 10000);
+      }
+      recount();
+    });
+    resets.push(show);
+  }
+  routes.forEach((route) => {
+    const boxes = $$('input[data-step]', route), reset = $('.pr-reset', route);
+    boxes.forEach((b) => {
       b.checked = store.has(b.dataset.step);
-      b.addEventListener('change', () => {
-        store.set(b.dataset.step, b.checked);
-        progress(route);
-        total();
-      });
+      b.addEventListener('change', () => { store.set(b.dataset.step, b.checked); recount(); });
     });
-    const reset = $('.pr-reset', route);
-    if (reset) reset.addEventListener('click', () => {
-      $$('input[data-step]', route).forEach((b) => { b.checked = false; store.set(b.dataset.step, false); });
-      progress(route);
-      total();
-    });
-    progress(route);
+    if (reset) resetButton(reset, boxes, '');
   });
-  total();
+  const resetAll = $('#pr-reset-all');
+  if (resetAll) resetButton(resetAll, ticks, 'Снять все отметки? Файл Word не изменится.');
+  recount();
   window.addEventListener('storage', (e) => {
     if (!e.key || !e.key.startsWith(KEY + ':')) return;
     const b = ticks.find((x) => x.dataset.step === e.key.slice(KEY.length + 1));
     if (!b) return;
     b.checked = e.newValue === '1';
-    progress(b.closest('.pr-route'));
-    total();
+    recount();
   });
   if (cont) cont.addEventListener('click', () => {
     const b = firstOpen() || ticks[0];
@@ -247,86 +293,44 @@
   });
 
   /* ---------- развернуть / свернуть всё ---------- */
-  const toggleAll = (open) => $$('details.pr-item, details.pr-sub', main).forEach((d) => { d.open = open; });
+  const toggleAll = (open) => $$('details.pr-item, details.pr-sub, details.pr-prompt', main).forEach((d) => { d.open = open; });
   $$('[data-pr-all]').forEach((b) => b.addEventListener('click', () => toggleAll(b.dataset.prAll === 'open')));
-  let printed = [];
-  window.addEventListener('beforeprint', () => { printed = $$('details:not([open])', main); printed.forEach((d) => { d.open = true; }); });
-  window.addEventListener('afterprint', () => { printed.forEach((d) => { d.open = false; }); printed = []; });
+  // печатается то, что открыто: раскрыт хотя бы один документ – закрытые, карта и первый экран на бумагу не идут (praktika.css);
+  // всё целиком – кнопкой «Развернуть всё»
+  window.addEventListener('beforeprint', () => {
+    const items = $$('details.pr-item', main), open = items.filter((d) => d.open).length;
+    document.body.classList.toggle('pr-print-open', open > 0 && open < items.length);
+  });
+  window.addEventListener('afterprint', () => document.body.classList.remove('pr-print-open'));
 
   /* ---------- поиск ---------- */
   const q = $('#pr-q'), out = $('#pr-results'), list = $('#pr-results-list'), count = $('#pr-results-count'), clear = $('#pr-clear');
-  const LAT = { a: 'а', b: 'вб', c: 'сц', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'нх', i: 'и', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'пр', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'у', z: 'з' };
-  const base = (s) => s.toLowerCase().replace(/ё/g, 'е').replace(/[‐‑–—−]/g, '-').replace(/ /g, ' ');
-  const CODE = /(^|[^a-zа-я0-9.])([a-zа-я]{1,3})\s?-?\s?0*(\d{1,3})([а-я]?)(?![a-zа-я0-9])/g;
-  const DOT = /(^|[^\d.,])(\d{1,2})[.-](\d{1,2})(?![\d])/g;
-  function latVariants(letters) {
-    let res = [''];
-    for (const ch of letters) {
-      const opts = /[a-z]/.test(ch) ? (LAT[ch] || ch) : ch;
-      const next = [];
-      for (const r of res) for (const o of opts) next.push(r + o);
-      res = next.slice(0, 16);
-    }
-    return res;
-  }
-  function codesOf(text) {
-    const set = new Set();
-    for (const m of text.matchAll(CODE)) for (const l of latVariants(m[2])) { set.add(l + Number(m[3]) + (m[4] || '')); if (m[4]) set.add(l + Number(m[3])); }
-    for (const m of text.matchAll(DOT)) set.add(`${Number(m[2])}.${Number(m[3])}`);
-    return set;
-  }
+  const { base, fold, codesOf, parse, hint, indexOfWord, countWord, textOf, marked, snippet } = window.KursPoisk;
   let index = null;
   function build() {
     if (index) return index;
     index = [];
-    const textOf = (nodes, stop) => {
-      let text = '';
-      const walk = (n) => {
-        if (n.nodeType === 3) { text += n.nodeValue; return; }
-        if (n.nodeType !== 1 || n.matches('script,style,.pr-copy,.pr-tcopy,.pr-noindex,.pr-up,.pr-tick') || stop(n)) return;
-        n.childNodes.forEach(walk);
-        if (/^(P|LI|TR|H[1-6]|DIV|PRE|TD|TH|DT|DD|SUMMARY)$/.test(n.tagName)) text += ' ';
-      };
-      nodes.forEach(walk);
-      return text.replace(/\s+/g, ' ').trim();
-    };
+    const service = (n) => n.matches('script,style,.pr-copy,.pr-tcopy,.pr-noindex,.pr-up,.pr-tick');
     const add = (el, kind, label, mod, title, text, code, sub = false) => {
       const nt = base(title), nx = base(text);
-      index.push({ el, id: el.id, kind, sub, label, mod, title, text, nt, nx, boost: el.dataset.book ? 20 : 0, code: code ? codesOf(' ' + base(code) + ' ') : new Set(), tCodes: codesOf(' ' + nt + ' '), xCodes: codesOf(' ' + nx + ' ') });
+      index.push({ id: el.id, kind, sub, label, mod, title, text, nt: fold(title), nx: fold(text), boost: el.dataset.book ? 20 : 0, code: code ? codesOf(' ' + base(code) + ' ') : new Set(), tCodes: codesOf(' ' + nt + ' '), xCodes: codesOf(' ' + nx + ' ') });
     };
     $$('[data-idx]', main).forEach((el) => {
       const body = el.querySelector(':scope > .pr-body') || el;
       const { idx, kind = '', mod = '', title = '', code = '' } = el.dataset;
-      add(el, idx, kind, mod, title, textOf([body], (n) => n !== body && n.hasAttribute('data-idx')), code);
+      add(el, idx, kind, mod, title, textOf(body, (n) => service(n) || (n !== body && n.hasAttribute('data-idx'))), code);
       // поля тетради и подзадания – отдельными записями: поиск приводит прямо к ним
-      $$('.pr-field[id]', body).forEach((f) => add(f, idx, kind, mod, `${title} · ${$('h4', f).textContent.trim()}`, textOf([f], () => false), '', true));
+      $$('.pr-field[id]', body).forEach((f) => add(f, idx, kind, mod, `${title} · ${$('h4', f).textContent.trim()}`, textOf(f, service), '', true));
       const heads = $$('h3[id],h4[id]', body);
       heads.forEach((h) => {
         const nodes = [], lvl = h.tagName;
         for (let n = h.nextElementSibling; n && !(/^H[1-4]$/.test(n.tagName) && n.tagName <= lvl); n = n.nextElementSibling) nodes.push(n);
-        add(h, idx, kind, mod, `${title} · ${h.textContent.trim()}`, textOf(nodes, () => false), '', true);
+        add(h, idx, kind, mod, `${title} · ${h.textContent.trim()}`, nodes.map((n) => textOf(n, service)).join(' '), '', true);
       });
     });
     return index;
   }
   const WEIGHT = { code: 8, route: 7, doc: 6, task: 6, sub: 4, home: 5, other: 1 };
-  function parse(str) {
-    // «документ 5-2», «к 2», «K2» – код целиком, остальное – слова
-    let s = ' ' + base(str) + ' ';
-    const tokens = [];
-    s = s.replace(/(^|\s)([a-zа-я]{1,3})\s-?\s?(\d{1,3})(?=\s)/g, (m, p, l, n) => (/^(в|на|по|из|от|до|за|п|пп|и|или|к|о|с|не|но)$/.test(l) && !/^(к|о|п)$/.test(l) ? m : `${p}${l}-${n}`));
-    for (const w of s.split(/[\s,;:!?()«»"]+/).filter(Boolean)) {
-      const t = { raw: w.replace(/^[.]+|[.]+$/g, ''), alts: new Set() };
-      const c = /^([a-zа-я]{1,3})-?0*(\d{1,3})([а-яa-z]?)$/.exec(t.raw);
-      if (c) for (const l of latVariants(c[1])) t.alts.add(l + Number(c[2]) + (c[3] ? latVariants(c[3])[0] : ''));
-      const d = /^(\d{1,2})[.-](\d{1,2})$/.exec(t.raw);
-      if (d) t.alts.add(`${Number(d[1])}.${Number(d[2])}`);
-      // слово короче трёх букв без кода не ищем: «в», «на»
-      if (t.alts.size || t.raw.length > 2 || /^\d+$|°/.test(t.raw)) tokens.push(t);
-    }
-    return tokens;
-  }
-  const stem = (w) => (w.length > 5 ? w.slice(0, Math.max(5, w.length - 2)) : w);
   function score(e, tokens) {
     let total = 0;
     for (const t of tokens) {
@@ -337,52 +341,14 @@
         if (e.xCodes.has(a)) s = Math.max(s, 16);
       }
       if (!t.alts.size) {
-        const w = stem(t.raw);
-        if (e.nt.includes(w)) s = Math.max(s, 34 + (e.nt.startsWith(w) ? 6 : 0));
-        const i = e.nx.indexOf(w);
-        if (i >= 0) s = Math.max(s, 8 + Math.min(6, e.nx.split(w).length - 2));
-      } else if (s === 0 && t.raw.length > 2 && (e.nt.includes(t.raw) || e.nx.includes(t.raw))) s = 6;
+        const i = indexOfWord(e.nt, t), n = countWord(e.nx, t);
+        if (i >= 0) s = Math.max(s, 34 + (i === 0 ? 6 : 0));
+        if (n) s = Math.max(s, 8 + Math.min(6, n - 1));
+      }
       if (!s) return 0;
       total += s;
     }
     return total + (e.sub ? WEIGHT.sub : WEIGHT[e.kind] || 0);
-  }
-  function hitRanges(text, tokens) {
-    const n = base(text), hits = [];
-    for (const t of tokens) {
-      if (t.alts.size) {
-        for (const m of (' ' + n + ' ').matchAll(CODE)) {
-          if (latVariants(m[2]).some((l) => t.alts.has(l + Number(m[3]) + (m[4] || '')) || t.alts.has(l + Number(m[3])))) hits.push([m.index + m[1].length - 1, m.index + m[0].length - 1]);
-        }
-        for (const m of (' ' + n + ' ').matchAll(DOT)) if (t.alts.has(`${Number(m[2])}.${Number(m[3])}`)) hits.push([m.index + m[1].length - 1, m.index + m[0].length - 1]);
-      } else {
-        const w = stem(t.raw);
-        for (let i = n.indexOf(w); i >= 0 && hits.length < 40; i = n.indexOf(w, i + w.length)) hits.push([i, i + w.length]);
-      }
-    }
-    return hits.filter((h) => h[0] >= 0).sort((a, b) => a[0] - b[0]);
-  }
-  function marked(text, tokens) {
-    const frag = document.createDocumentFragment();
-    let pos = 0;
-    for (const [a, b] of hitRanges(text, tokens)) {
-      if (a < pos) continue;
-      frag.append(text.slice(pos, a));
-      const m = document.createElement('mark');
-      m.textContent = text.slice(a, b);
-      frag.append(m);
-      pos = b;
-    }
-    frag.append(text.slice(pos));
-    return frag;
-  }
-  function snippet(text, tokens) {
-    const hits = hitRanges(text, tokens);
-    const at = hits.length ? hits[0][0] : 0;
-    const a = Math.max(0, at - 80), b = Math.min(text.length, at + 170);
-    const frag = document.createDocumentFragment();
-    frag.append(a ? '…' : '', marked(text.slice(a, b), tokens), b < text.length ? '…' : '');
-    return frag;
   }
   function resultItem(e, tokens) {
     const li = document.createElement('li'), a = document.createElement('a'), badge = document.createElement('span'), t = document.createElement('b'), sn = document.createElement('span');
@@ -414,16 +380,23 @@
     const tokens = parse(str);
     const url = new URL(location.href);
     if (str) url.searchParams.set('q', str); else url.searchParams.delete('q');
-    try { history.replaceState(null, '', url); } catch (e) { /* файл открыт с диска */ }
-    if (!tokens.length) { out.hidden = true; return; }
+    try { history.replaceState(history.state, '', url); } catch (e) { /* причина: у файла, открытого с диска, адрес менять нельзя */ }
+    if (!tokens.length) {
+      count.textContent = hint(str);
+      list.replaceChildren();
+      out.hidden = !count.textContent;
+      return;
+    }
     let found = build().map((e) => [score(e, tokens), e]).filter((x) => x[0] > 0);
     if (mod) found = found.filter((x) => x[1].mod.split(' ').includes(mod));
     const total = found.length;
     if (filter !== 'all') found = found.filter((x) => filter.split(',').includes(x[1].kind));
     found.sort((x, y) => y[0] - x[0]);
     const top = found.slice(0, 40);
+    const only = /^м([1-5])$/.exec(tokens.length === 1 ? [...tokens[0].alts].find((a) => /^м[1-5]$/.test(a)) || '' : '');
     count.textContent = top.length
       ? `Найдено: ${found.length}${found.length < total ? ` (всего ${total})` : ''}${found.length > 40 ? ', показаны первые 40' : ''}`
+      : only ? `Модуль ${only[1]} выбирают кнопкой «М${only[1]}» под строкой поиска: нажмите её и введите слово`
       : 'Ничего не найдено. Попробуйте одно обозначение (К-2, Ф-2, документ 3.2) или одно слово из задания.';
     list.replaceChildren(...top.map(([, e]) => resultItem(e, tokens)));
     out.hidden = false;
@@ -455,13 +428,12 @@
     const a = e.target.closest('[data-go]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    history.pushState(null, '', '#' + a.dataset.go);
-    goTo(a.dataset.go);
+    goFrom(a.dataset.go);
   });
   $$('[data-try]').forEach((b) => b.addEventListener('click', () => { q.value = b.dataset.try; run(); q.focus(); out.scrollIntoView({ block: 'nearest' }); }));
   // клавиша «/» – к поиску
   document.addEventListener('keydown', (e) => {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
     e.preventDefault();
     q.focus();
     q.select();

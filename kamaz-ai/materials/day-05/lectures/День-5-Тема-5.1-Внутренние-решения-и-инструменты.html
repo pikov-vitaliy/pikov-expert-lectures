@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тема 5.1. Внутренние решения организации и инструменты за пределами разрешённых сервисов</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Четыре дня мы работали в чат-сервисах, открытых на рабочем месте. В этой теме посмотрим шире: какие модели есть за пределами этих сервисов, что бывает внутри…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-05/lectures/%D0%94%D0%B5%D0%BD%D1%8C-5-%D0%A2%D0%B5%D0%BC%D0%B0-5.1-%D0%92%D0%BD%D1%83%D1%82%D1%80%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5-%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D0%B8%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B.html">
+<meta property="og:title" content="Тема 5.1. Внутренние решения организации и инструменты за пределами разрешённых сервисов – ИИ для инженеров">
+<meta property="og:description" content="Четыре дня мы работали в чат-сервисах, открытых на рабочем месте. В этой теме посмотрим шире: какие модели есть за пределами этих сервисов, что бывает внутри…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Тема 5.1. Внутренние решения организации и инструменты за пределами разрешённых сервисов – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,28 +135,51 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-05.html">День 5. Применение ИИ в работе подразделения</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-05.html">День 5<span class="kcb-long">. Применение ИИ в работе подразделения</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Тема 5.1. Внутренние решения организации и инструменты за пределами разрешённых сервисов</h1>
-<p>Четыре дня мы работали в чат-сервисах, открытых на рабочем месте. Сегодня посмотрим шире: какие модели есть за пределами этих сервисов, что бывает внутри организаций и как устроены помощники и агенты, которые работают не в окне чата, а внутри рабочих процессов. Главная мысль темы: результат зависит не только от модели, но и от всего, что стоит вокруг неё.</p>
-<h2>1. Сильные модели за пределами разрешённых сервисов</h2>
-<h3>Что сейчас считается сильным</h3>
-<p>Крупные зарубежные разработчики выпускают модели, которые на сложных задачах заметно сильнее бесплатных чатов. Для примера – три модели, как их описывают сами разработчики на страницах для программистов (страницы открыты 10.11.2026).</p>
+<p>Четыре дня мы работали в чат-сервисах, открытых на рабочем месте. В этой теме посмотрим шире: какие модели есть за пределами этих сервисов, что бывает внутри организаций и как устроены помощники и агенты, которые работают не в окне чата, а внутри рабочих процессов. Главная мысль темы: результат зависит не только от модели, но и от всего, что стоит вокруг неё.</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Сильные модели за пределами разрешённых сервисов</a><ol><li><a href="#chto-seychas-schitaetsya-silnym">Что сейчас считается сильным</a></li><li><a href="#pochemu-dannye-organizatsii-tuda-zagruzh">Почему данные организации туда загружать нельзя</a></li></ol></li><li><a href="#s2">2. Что бывает внутри организации</a><ol><li><a href="#vnutrenniy-chat-na-lokalnyh-modelyah">Внутренний чат на локальных моделях</a></li><li><a href="#pomoschnik-po-dokumentam">Помощник по документам</a></li><li><a href="#konstruktor-agentov-dlya-sotrudnikov-bez">Конструктор агентов для сотрудников без программирования</a></li><li><a href="#podklyuchenie-gotovyh-resheniy-k-chatu">Подключение готовых решений к чату</a></li><li><a href="#infrastruktura-dlya-teh-kto-programmirue">Инфраструктура для тех, кто программирует</a></li><li><a href="#pokupat-ili-delat-samim">Покупать или делать самим</a></li><li><a href="#model-i-harnes">Модель и харнес</a></li><li><a href="#harnesy-bez-privyazki-k-postavschiku-mod">Харнесы без привязки к поставщику модели</a></li><li><a href="#rossiyskie-varianty-i-podklyuchenie-mode">Российские варианты и подключение моделей</a></li><li><a href="#agent-ili-fiksirovannaya-tsepochka">Агент или фиксированная цепочка</a></li></ol></li><li><a href="#s3">3. ИИ-агент как советчик: что поручать модели, а что нет</a><ol><li><a href="#model-predlagaet-programma-proveryaet-ch">Модель предлагает, программа проверяет, человек решает</a></li><li><a href="#prava-v-otkrytyh-harnesah">Права в открытых харнесах</a></li><li><a href="#chto-ostavit-tochnym-proverkam">Что оставить точным проверкам</a></li><li><a href="#podtverzhdenie-chelovekom-tozhe-nuzhno-u">Подтверждение человеком тоже нужно уметь делать</a></li></ol></li><li><a href="#s4">4. Шлюзы безопасности ИИ – обзорно</a></li><li><a href="#s5">5. Направления развития – кратко</a></li><li><a href="#chto-zapomnit">Что запомнить</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Сильные модели за пределами разрешённых сервисов</h2>
+<h3 id="chto-seychas-schitaetsya-silnym">Что сейчас считается сильным</h3>
+<p>Крупные зарубежные разработчики выпускают модели, которые на сложных задачах заметно сильнее бесплатных чатов. Для примера – три модели, как их описывают сами разработчики на страницах для программистов (страницы открыты 26.12.2026).</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -126,9 +192,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <tbody>
 <tr>
 <td>OpenAI</td>
-<td>GPT-6 Astra</td>
-<td>«Our most capable model for the most demanding work» – модель с самыми широкими возможностями для самых сложных задач</td>
-<td>Контекст 1,05 млн токенов, ответ до 128 тыс. токенов, несколько уровней рассуждения, инструменты: вызов функций, поиск в интернете, поиск по файлам, работа с компьютером. Знания – по 30.04.2026 [33]</td>
+<td>GPT-6.3 Astra</td>
+<td>«Our flagship model for your hardest projects» – старшая модель для самых сложных проектов</td>
+<td>Контекст 1,05 млн токенов, ответ до 128 тыс. токенов, несколько уровней рассуждения, инструменты: вызов функций, поиск в интернете, поиск по файлам, работа с компьютером. Знания – по 18.05.2026 [33]</td>
 </tr>
 <tr>
 <td>Google</td>
@@ -144,7 +210,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<p>Anthropic советует для большинства задач начинать с более дешёвой Claude Opus 5.5, а Claude Fable 5.2 брать для сложных рассуждений и долгой работы агентов [51]. На странице Claude Fable 5.2 указана дата выпуска – 9 ноября 2026 года [52]. На страницах OpenAI и Google даты выпуска не указаны, поэтому для этих моделей их здесь нет. У всех трёх разработчиков есть и более дешёвые модели, есть сильные модели и у других зарубежных разработчиков. Названия меняются несколько раз в год, поэтому таблица – снимок на дату, а не справочник.</p>
+<p>Anthropic советует для большинства задач начинать с более дешёвой модели Opus (на 26.12.2026 – Claude Opus 5.6), а Claude Fable 5.2 брать для сложных рассуждений и долгой работы агентов [51]. На странице Claude Fable 5.2 указана дата выпуска – 9 ноября 2026 года [52]. На страницах OpenAI и Google даты выпуска не указаны, поэтому для этих моделей их здесь нет. У всех трёх разработчиков есть и более дешёвые модели, есть сильные модели и у других зарубежных разработчиков. Названия меняются несколько раз в год, поэтому таблица – снимок на дату, а не справочник.</p>
 <p>Чем такие модели сильнее на деле:</p>
 <ul>
 <li><strong>Длинный контекст.</strong> До миллиона токенов в одном запросе: в него помещается большой комплект документов, а не только выдержка.</li>
@@ -157,7 +223,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Однако на сложной управленческой задаче, специально выбранной за пределами этой границы, участники, работавшие с ИИ, на 19 % реже приходили к правильному решению, чем те, кто работал без ИИ, что указывает на возможные ограничения ИИ в поддержке работников умственного труда.» – Dell'Acqua и соавт., 2026 [3]</p>
 </blockquote>
 <p>Для инженера вывод такой: сильная модель не отменяет проверки. Она расширяет возможности, но граница остаётся, и заранее не всегда понятно, справится ли модель с вашей задачей.</p>
-<h3>Почему данные организации туда загружать нельзя</h3>
+<h3 id="pochemu-dannye-organizatsii-tuda-zagruzh">Почему данные организации туда загружать нельзя</h3>
 <p><strong>Первое – формальное.</strong> В списках стран, где эти разработчики открывают доступ к своим моделям, России нет. На странице OpenAI со списком поддерживаемых стран и территорий прямо сказано, к чему ведёт работа за пределами списка [34]:</p>
 <blockquote>
 <p>«Accessing or offering access to our services outside of the countries and territories listed below may result in your account being blocked or suspended.»</p>
@@ -172,9 +238,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p><strong>Второе – данные уходят из-под контроля.</strong> Отправленный текст обрабатывается на серверах разработчика, хранится по его правилам и по праву его страны. Как это устроено у DeepSeek и Qwen, мы разбирали в теме 1.1: данные хранятся в КНР и в Сингапуре и могут использоваться для обучения. У зарубежных платных сервисов свои условия, но можно ли ими пользоваться, определяют правила вашей организации, а не сам сотрудник. Что относится к коммерческой тайне и конструкторской документации, тоже определяют перечни организации (тема 2.1).</p>
 <p><strong>Третье – зависимость.</strong> Сервис, к которому у организации нет договора, может пропасть в любой момент. А. Субботин на отраслевом ИИ-митапе (ноябрь 2026) рассказывал, как у знакомых ему людей однажды ночью разом заблокировали учётные записи в одной сильной зарубежной модели, и причину никто так и не узнал [39]. Это рассказ докладчика, а не исследование, но страница OpenAI выше показывает, что такой исход прямо предусмотрен правилами сервиса.</p>
 <p>Что из этого следует на практике. Сильные зарубежные модели полезно знать: на открытых задачах они показывают, чего можно ожидать от ИИ через год-два. Но для работы с данными организации путь один: разрешённые сервисы и внутренние решения.</p>
-<h2>2. Что бывает внутри организации</h2>
+<h2 id="s2">2. Что бывает внутри организации</h2>
 <p>Во многих организациях, где внедряют ИИ, есть несколько видов внутренних решений. Есть ли они у вас и как называются, уточните в своей организации: ниже описаны виды, а не конкретные продукты.</p>
-<h3>Внутренний чат на локальных моделях</h3>
+<h3 id="vnutrenniy-chat-na-lokalnyh-modelyah">Внутренний чат на локальных моделях</h3>
 <p>Модель с открытыми весами разворачивают на серверах организации. Сотрудник работает в привычном окне чата, но текст не уходит за пределы организации. Это главный ответ на вопрос «где работать с документами, которые нельзя отправлять наружу».</p>
 <p>У такого решения есть цена. В статье о применении моделей в медицине разница описана коротко [9]:</p>
 <blockquote>
@@ -184,40 +250,40 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Модели, которые можно развернуть у себя, часто уступают лучшим закрытым [12]. Насколько – зависит от задачи. В исследовании на заводе сравнивали модели для помощника, который отвечает операторам по документации цеха: лучшая закрытая модель того времени стабильно опережала остальные, но открытые отставали ненамного, и авторы считают их привлекательными из-за защиты данных и возможности настройки [10].</p>
 <p>Дорогое ли это оборудование? Не обязательно. В работе 2026 года обычную рабочую станцию с одной потребительской видеокартой превратили в сервер для модели: она выдавала 29–65 токенов в секунду на задачах помощника по документам и программам, без выхода данных наружу [11]. Для небольшой службы такого может хватить, для всей организации нужны серверы мощнее (вывод автора курса).</p>
 <p>Ещё одна оговорка: локальная модель сама по себе не гарантирует конфиденциальность. Исследователи показали, что запросы могут сохраняться и утекать через программы, которые обслуживают модель: при загрузке, в памяти, в журналах, через интерфейс [13]. Поэтому внутренний чат проверяют и настраивают специалисты по защите информации, как любую другую систему.</p>
-<h3>Помощник по документам</h3>
+<h3 id="pomoschnik-po-dokumentam">Помощник по документам</h3>
 <p>Это внутренний чат, к которому подключена база документов организации: стандарты, инструкции, руководства. На вопрос он сначала ищет подходящие фрагменты и отвечает по ним, со ссылками. Мы говорили о таком поиске с дополнением контекста в теме 2.2. В заводском исследовании операторы отметили, что информацию так находить быстрее, но если рядом есть опытный коллега, учиться предпочитают у него [10].</p>
 <p>Полезность помощника по документам определяют две вещи: какие документы ему разрешено читать и насколько они актуальны. Если в базе лежит устаревшая редакция стандарта, помощник уверенно ответит по ней.</p>
-<h3>Конструктор агентов для сотрудников без программирования</h3>
+<h3 id="konstruktor-agentov-dlya-sotrudnikov-bez">Конструктор агентов для сотрудников без программирования</h3>
 <p>Конструктор позволяет сотруднику самому собрать помощника под свою задачу: написать инструкцию, приложить нужные документы, выбрать разрешённые инструменты, задать порядок шагов. Программировать не нужно.</p>
 <p>По обзору 2025 года, такие платформы заметно упрощают начало работы, но проблемы с гибкостью и надёжностью сохраняются [14].</p>
 <p>Хорошо работают конструкторы, в которых жёсткие шаги заданы схемой, а модель вызывается только там, где нужен текст. В одной из платформ, описанных в 2026 году, так и сделано: детерминированное дерево шагов и модель только в отмеченных точках [15]. Для инженерной задачи это означает: проверку допуска делает шаг схемы, а модель пишет пояснение к отклонению.</p>
-<h3>Подключение готовых решений к чату</h3>
+<h3 id="podklyuchenie-gotovyh-resheniy-k-chatu">Подключение готовых решений к чату</h3>
 <p>К внутреннему чату можно подключать инструменты: поиск по базе документов, запрос в систему учёта, расчёт. Каждое подключение включается отдельно и даёт помощнику новую возможность. Вместе с возможностью растёт и цена ошибки, поэтому подключения согласуют с ИТ и защитой информации, а не включают по желанию пользователя.</p>
-<h3>Инфраструктура для тех, кто программирует</h3>
+<h3 id="infrastruktura-dlya-teh-kto-programmirue">Инфраструктура для тех, кто программирует</h3>
 <p>Программирующим сотрудникам организация может дать программный доступ к внутренним моделям, отдельные учётные записи для агентов, стенд с тестовыми данными, журналы вызовов. На этом строят собственных агентов под задачи службы. Описание такого агента – дополнительное задание практики, образец – в документе 5-5 дополнения к кейсу.</p>
-<h3>Покупать или делать самим</h3>
+<h3 id="pokupat-ili-delat-samim">Покупать или делать самим</h3>
 <p>В ноябре 2026 года на онлайн-конференции форума All-over-IP Н. Галкин, директор департамента ИТ сети ресторанов «Кофемания», объяснял, как компания решает, что купить, а что сделать самим [55]. Зрелое покупают: видеоаналитику, генерацию материалов для маркетинга, анализ отзывов. Сами делают то, где своя экспертиза выше рынка, и то, что нельзя выпускать наружу: «меню, рецепты, технологические карты, технологические процессы». Со слайда доклада: «мы не пишем свою видеоаналитику, но никому не отдаём свои алгоритмы спроса» [55].</p>
 <p>Для инженерной службы такими сведениями будут конструкторская и технологическая документация, результаты испытаний, сведения о поставщиках. Это и есть то, для чего нужны внутренние решения.</p>
-<h3>Модель и харнес</h3>
+<h3 id="model-i-harnes">Модель и харнес</h3>
 <p>Всё, что стоит вокруг модели, в отрасли называют харнесом (от английского harness – сбруя, упряжь). Это инструкции, доступ к одним данным и запрет на другие, инструменты, проверки, журнал решений и точки, где решает человек.</p>
-<p><img alt="Модель и харнес: что стоит вокруг модели" src="../diagrams/d5-model-harness.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d5-model-harness.html</code>.</p>
+<p><a href="../diagrams/d5-model-harness.html"><img alt="Модель и харнес: что стоит вокруг модели" src="../diagrams/d5-model-harness.png" /></a></p>
+<p><a href="../diagrams/d5-model-harness.html">Открыть интерактивную схему</a></p>
 <p>А. Субботин на митапе предложил аналогию: «Модель это повар. Харнес это кухня». Если повар заболел, выходит другой, и кафе работает дальше, потому что рецепты, продукты и порядок на кухне остались [39]. По его мысли, задачу чаще решает не самая умная модель, а хорошо устроенное окружение. Отсюда его итоговый совет: «Не ждите самую умную модель. Соберите харнес, в котором справится та модель, что у вас уже есть» [39]. В первый день мы вспоминали другое его сравнение: модель похожа на толкового стажёра, которому нужны инструкция, доступ к документам и руководитель, принимающий работу. Харнес и есть всё это вместе.</p>
 <p>Для внутренних решений аналогия особенно полезна. Внутренняя модель может быть слабее зарубежной, но если инструкция написана ясно, документы подобраны, а результат проверяется, её хватает на многие рутинные задачи. Инструкции стоит сразу писать так, чтобы с ними справилась и более простая модель: тогда смена модели не ломает работу.</p>
 <p>Субботин добавлял ещё одно правило: сначала описать работу, потом звать агента [39]. Вывод для службы: если процесс не описан, агент его не исправит, а будет быстро повторять ту же путаницу.</p>
-<h3>Харнесы без привязки к поставщику модели</h3>
+<h3 id="harnesy-bez-privyazki-k-postavschiku-mod">Харнесы без привязки к поставщику модели</h3>
 <p>На схеме «Модель и харнес» модель – сменная часть. Есть программы, в которых эту часть выбирает сам пользователь: оболочку для агента развивает одна команда, а модель к ней подключают от разных поставщиков – облачную по своему ключу, через шлюз или локальную.</p>
 <p>Один из примеров – OpenCode, открытый агент для программирования с интерфейсом в терминале, лицензия MIT. Есть также приложение для компьютера, веб-режим и SDK [59]. На 23.11.2026 у репозитория около 229 тыс. звёзд на GitHub [60]. Проект заявляет не меньше двухсот провайдеров моделей: «200+ LLM providers through Models.dev, including local models» [59]. Модели Ollama и LM Studio на своём компьютере OpenCode находит сам. Если сервер поддерживает OpenAI-совместимый API, но его нет в каталоге, его добавляют вручную и перечисляют модели. У автоматически найденных моделей vLLM инструменты по умолчанию отключены: определить их поддержку при поиске OpenCode не может [61].</p>
 <p>Kilo Code – расширения для VS Code и JetBrains, командная строка <code>kilo</code>, приложение Kilo Desktop и мобильный клиент [62], [63]. На главной странице проекта: «500+ models, zero markup: frontier, open weight, or your own keys» и «Models at cost. No markup. No lock-in.» – «Модели по себестоимости. Без наценки. Без привязки» [62].</p>
 <p>Другие проекты того же класса:</p>
 <ul>
 <li>Cline – расширение для редактора кода, CLI и SDK. В списке провайдеров есть Ollama, LM Studio и «Any OpenAI-compatible API». Лицензия Apache-2.0 относится к опубликованному репозиторию: исходный код плагинов для JetBrains разработчики не публикуют [64].</li>
-<li>Aider – помощник в терминале, который «can connect to almost any LLM, including local models» [65]. По умолчанию каждую свою правку он фиксирует коммитом в Git, ключ <code>--no-auto-commits</code> это отключает [66]. Значит, правку агента можно откатить штатными средствами Git (вывод автора).</li>
+<li>Aider – помощник в терминале, который «can connect to almost any LLM, including local models» [65]. По умолчанию каждую свою правку он фиксирует коммитом в Git, ключ <code>--no-auto-commits</code> это отключает [66]. Значит, правку агента можно откатить штатными средствами Git (вывод автора). Последняя версия, 0.86.2, вышла 12.02.2026 (проверено 26.12.2026), поэтому перед выбором проверьте, развивается ли проект.</li>
 <li>Goose – агент общего назначения: код, исследования, автоматизация. Подключается к «over 85 providers», входит в Agentic AI Foundation при Linux Foundation [67].</li>
 </ul>
 <p>Открытый код не гарантирует, что продукт будет жить. Расширение Roo Code закрыли 15.05.2026, репозиторий переведён в архив [68]. Разработчики Continue пишут в README, что прекратили активное сопровождение: репозиторий «no longer actively maintained and is read-only for all users» [69]. После объявления о закрытии Roo Code участники сообщества создали форк Zoo Code: «Continuing where Roo Code left off» [70]; README Roo Code сам отсылает пользователей к Zoo Code и к Cline [68]. Kilo Code в 2025 году начинался как форк Roo Code, который, в свою очередь, был форком Cline [71], а командная строка Kilo – форк OpenCode [63]. В июле 2026 года Kilo Code приобрела компания Anaconda [72].</p>
 <p>Вывод автора: открытый проект тоже может закрыться, но другие разработчики могут взять исходный код и продолжить работу над проектом – так сообщество поступило с Roo Code.</p>
-<h3>Российские варианты и подключение моделей</h3>
+<h3 id="rossiyskie-varianty-i-podklyuchenie-mode">Российские варианты и подключение моделей</h3>
 <p>Выбор модели у российских помощников устроен по-разному: в одном подключают своего провайдера по ключу, в другом модель выбирают из предложенного набора, в третьем подключение другого провайдера разработчики не описывают.</p>
 <p><strong>SourceCraft Code Assistant (Яндекс)</strong> работает в VS Code, VSCodium и JetBrains IDE. Агентный режим, по документации, «is also available in the SourceCraft CLI with built-in OpenCode» [73]. Расширение SourceCraft Code Assistant для VS Code, по той же документации, использует код Roo Code (лицензия Apache-2.0) [74]. В Visual Studio Code можно создать профиль конфигурации, выбрать в нём провайдера (Yandex Cloud и другие) и подключить его по своему ключу API. Чтобы выбрать другую модель из каталога SourceCraft, нужна платная подписка организации, с которой списываются нейрокредиты; модель должен одобрить администратор или владелец организации [75].</p>
 <p><strong>GigaCode (Сбер, GitVerse)</strong> – плагин для GigaIDE и JetBrains, CLI и приложение GigaCode Desktop. На странице продукта: «GLM, MiniMax, Kimi, DeepSeek, Qwen – в одном плагине для GigaIDE и JetBrains», «Выбирайте оптимальную модель под конкретную задачу»; для бизнеса доступна установка на серверы заказчика [76]. Можно ли подключить к самому помощнику свой ключ API или свою модель, на странице не сказано.</p>
@@ -225,30 +291,30 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>К открытому харнесу российскую или открытую модель можно подключить, если она поддерживает API в формате OpenAI: у Kilo Code, OpenCode и Cline для этого есть отдельный тип провайдера [89], [61], [64].</p>
 <ul>
 <li>Yandex AI Studio. Яндекс опубликовал инструкцию «Подключение модели Yandex AI Studio в OpenCode»: OpenAI-совместимый Completions API и управление Yandex Cloud через MCP-сервер. Адрес и способ входа зависят от того, работает ли организация по подписке или с оплатой по потреблению [79].</li>
-<li>GigaChat. «…формат сообщений GigaChat API частично совместим с OpenAI API», «Токен доступа действует 30 минут» [80]. Открытый прокси gpt2giga (MIT) переводит в GigaChat запросы в форматах OpenAI, Anthropic и Gemini; в README: «GigaChat не является drop-in заменой OpenAI или Anthropic API» [81].</li>
+<li>GigaChat. «…формат сообщений GigaChat API частично совместим с OpenAI API», «Токен доступа действует 30 минут» [80]. Открытый прокси gpt2giga (MIT) переводит в GigaChat запросы в форматах OpenAI, Anthropic и Gemini; в README: «GigaChat не является drop-in заменой OpenAI или Anthropic API» [81]. У GigaChat 4 есть открытые версии для своего сервера, лицензии у них разные: подробнее – в <a href="../../../faq.html#q24">вопросе 24</a>.</li>
 <li>DeepSeek. «The DeepSeek API uses an API format compatible with OpenAI/Anthropic» [82].</li>
 <li>Локальные модели – через Ollama или LM Studio. Для Kilo Code документация рекомендует <code>qwen3-coder:30b</code> [83].</li>
 </ul>
 <p>Оговорки.</p>
 <ul>
 <li>От выбранной модели зависит, насколько надёжно агент вызывает инструменты. Документация Kilo Code о локальных моделях: они «much more likely to get stuck in loops, fail to use tools properly or produce syntax errors in code». При работе через Ollama для нормального результата Kilo советует окно контекста не меньше 32 тыс. токенов («at least 32k»), а для приемлемой скорости моделей, рассмотренных в инструкции, нужна видеокарта минимум с 24 ГБ видеопамяти или MacBook минимум с 32 ГБ объединённой памяти [83].</li>
-<li>Запрос к облачной модели обрабатывает её провайдер. В документации SourceCraft: «Requests are processed by the provider of the selected model»; внешние модели обрабатывают запросы вне инфраструктуры Yandex Cloud [73]. Локальная модель оставляет внутри контура вычисление ответа, но у оболочки бывают свои сетевые каналы. В Kilo CLI и Kilo Desktop продуктовая телеметрия (использование функций, производительность, ошибки) по умолчанию включена, в плагине для JetBrains она включена всегда [84]; серверы MCP бывают и локальными, и удалёнными [85]. Их проверяют отдельно.</li>
+<li>Запрос к облачной модели обрабатывает её провайдер. В документации SourceCraft: «Requests are processed by the provider of the selected model»; внешние модели обрабатывают запросы вне инфраструктуры Yandex Cloud [73]. Локальная модель оставляет внутри контура вычисление ответа, но у оболочки бывают свои сетевые каналы. В Kilo CLI, Kilo Desktop и плагине для JetBrains продуктовая телеметрия (использование функций, производительность, ошибки) по умолчанию включена. В CLI и плагине её отключает переменная окружения <code>KILO_TELEMETRY_LEVEL=off</code>, в плагине есть ещё переключатель Send usage data. В Kilo Desktop переменная не действует, там выключают Share usage analytics and crash reports в разделе Settings &gt; General &gt; Privacy [84]; серверы MCP бывают и локальными, и удалёнными [85]. Их проверяют отдельно.</li>
 </ul>
-<p>Вывод автора. Для организации это продолжение темы «Покупать или делать самим»: в OpenCode провайдера модели можно сменить, не меняя саму оболочку. После смены модели набор контрольных случаев прогоняют заново (дополнительный материал «Простой ИИ-агент: права, данные, проверка», раздел 6). Права по умолчанию у харнесов разные (подраздел «Права в открытых харнесах» ниже). На рабочем компьютере – только инструменты и модели, разрешённые организацией (тема 2.1); попробовать такие программы можно дома, на учебных данных.</p>
-<h3>Агент или фиксированная цепочка</h3>
+<p>Вывод автора. Для организации это продолжение темы «Покупать или делать самим»: в OpenCode провайдера модели можно сменить, не меняя саму оболочку. После смены модели набор контрольных случаев прогоняют заново (дополнительный материал <a href="../extra/День-5-Простой-ИИ-агент-права-данные-проверка.html">«Простой ИИ-агент: права, данные, проверка»</a>, раздел 6). Права по умолчанию у харнесов разные (подраздел «Права в открытых харнесах» ниже). На рабочем компьютере – только инструменты и модели, разрешённые организацией (тема 2.1); попробовать такие программы можно дома, на учебных данных.</p>
+<h3 id="agent-ili-fiksirovannaya-tsepochka">Агент или фиксированная цепочка</h3>
 <p>Не каждой задаче нужен агент. В руководстве разработчиков Anthropic по построению агентов различаются цепочки, где шаги заранее заданы программой, и агенты, где модель сама выбирает следующий шаг [37]. Совет оттуда же:</p>
 <blockquote>
 <p>«When building applications with LLMs, we recommend finding the simplest solution possible, and only increasing complexity when needed.»</p>
 <p>Перевод: «При создании приложений на языковых моделях мы рекомендуем искать самое простое решение и усложнять его, только когда это необходимо.» – Anthropic, Building effective agents, 2024 [37]</p>
 </blockquote>
 <p>Для службы это значит: если задача укладывается в три одинаковых шага, достаточно шаблона запросов или цепочки в конструкторе. Агент нужен там, где порядок шагов заранее неизвестен. Тот же вывод в «Кофемании» сделали на своих проектах: «Если это линейный процесс, то дешевле использовать робота», а ИИ поручают задачи, где нужно понимать контекст и составлять текст [55].</p>
-<h2>3. ИИ-агент как советчик: что поручать модели, а что нет</h2>
-<h3>Модель предлагает, программа проверяет, человек решает</h3>
+<h2 id="s3">3. ИИ-агент как советчик: что поручать модели, а что нет</h2>
+<h3 id="model-predlagaet-programma-proveryaet-ch">Модель предлагает, программа проверяет, человек решает</h3>
 <p>Агент из первого дня – цикл: модель выбирает действие, программа его выполняет, результат возвращается модели. Безопасный агент для инженерной работы устроен как советчик. Модель разбирает текст и предлагает следующий шаг. Программа проверяет, разрешено ли это действие, над каким объектом и с какими параметрами. Человек подтверждает то, что нельзя отменить.</p>
-<p><img alt="Агент-советчик: модель предлагает, программа проверяет, человек решает" src="../diagrams/d5-agent-sovetchik.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d5-agent-sovetchik.html</code>.</p>
+<p><a href="../diagrams/d5-agent-sovetchik.html"><img alt="Агент-советчик: модель предлагает, программа проверяет, человек решает" src="../diagrams/d5-agent-sovetchik.png" /></a></p>
+<p><a href="../diagrams/d5-agent-sovetchik.html">Открыть интерактивную схему</a></p>
 <p><strong>Что сразу, что со спросом.</strong> В. Малаканов на митапе показал простое правило: действие, которое человек отменит одной кнопкой, агент делает сразу; действие, которое делает запись в личный кабинет человека, всегда согласует. И добавил: «Модель может быть уверена хоть на 100%. Напоминание без спроса мы всё равно не ставим» [41]. Его же совет тем, кто начинает: «начните с действия, которое легко отменить» [41]. В инженерной работе обратимые действия – создать черновик, выполнить расчёт, найти пункт. Необратимые – отправить письмо, изменить статус замечания, исправить документ.</p>
-<p><strong>Права проверяет код, а не модель.</strong> Если правило «не отправляй наружу» записано только в инструкции, модель может его нарушить: она не выполняет правила, а продолжает текст. Субботин сформулировал это так: «Закрыть отправку наружу в настройках. Агент может сам решить кому-то написать. Просьба в тексте не спасет, спасет запрет» [39].</p>
+<p><strong>Права проверяет код, а не модель.</strong> Если правило «не отправляй наружу» записано только в инструкции, модель может его нарушить: она не выполняет правила, а продолжает текст. Субботин сформулировал это так: «Закрыть отправку наружу в настройках. Агент может сам решить кому-то написать. Просьба в тексте не спасёт, спасёт запрет» [39].</p>
 <p>Исследование 2026 года показало это на числах. Модели поручали решать, когда кадровый процесс требует обязательного согласования человеком [16]:</p>
 <blockquote>
 <p>«Ungoverned Qwen2.5 identified elevated risk but failed to escalate any of the 43 sensitive cases to mandatory human approval, yielding HITL recall equal to 0.»</p>
@@ -257,15 +323,15 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Авторы решили это так, как советуют докладчики митапа: минимальный уровень согласования задаётся правилом в программе, и модель не может опуститься ниже него [16]. В промышленной архитектуре, описанной в том же году, действия с оборудованием проходят только через проверенный слой управления, а без документированного разрешения человека не выполняются: точка согласования защищена криптографически [17].</p>
 <p><strong>Опасность растёт с самостоятельностью.</strong> А. Морозов на митапе: «Опасность агента пропорциональна тому, что он умеет делать без подтверждения» [40]. У агента, который только читает документы и пишет черновики, меньше возможностей напрямую изменить рабочие системы. Содержание его черновика всё равно проверяют: нет ли в нём ошибок и не попали ли туда сведения, которые получателю видеть не положено. Агент, который может отправлять, удалять и менять записи, ошибается дорого.</p>
 <p><strong>Стоп-условия и передача человеку.</strong> С. Скидан рассказывал на митапе об агенте, который работает в поддержке до оператора. В схеме его агента прямо записаны «Стоп-условия: Нет данных, конфликт или риск» [42]. Если данных не хватает, агент не выдумывает ответ, а передаёт вопрос человеку. Его формулировка: «Хороший агент не удерживает клиента любой ценой: он собирает контекст и вовремя передаёт кейс» [42]. Для инженерного агента стоп-условия такие: нет пункта ТЗ, противоречие в данных, несовместимые единицы, подозрительная строка в документе.</p>
-<p><strong>Модель-«судья» – дешёвая проверка шага.</strong> Проверку действий агента не обязательно поручать большой модели: она пишет рассуждение, тратит секунды и отвечает свободным текстом, который ещё надо разобрать. На онлайн-конференции форума All-over-IP в ноябре 2026 года А. Мирошкин показывал слайды о «моделях принятия решений» [57]. Такая модель получает закрытый вопрос («что сделать с действием?») и варианты с определениями: пропустить, заблокировать, передать человеку. Вместе с вопросом ей передают, кто и зачем действует, что именно делает агент, факты, которые проверила программа, и правило одной строкой. В ответ она выбирает один вариант и сообщает уверенность. Порог уверенности задаёт политика: чем дороже ошибка, тем выше порог, остальное уходит человеку. Числа на этих слайдах иллюстративные, так и указано.</p>
+<p><strong>Модель-«судья» – дешёвая проверка шага.</strong> Проверку действий агента не обязательно поручать большой модели: она пишет рассуждение, тратит секунды и отвечает свободным текстом, который ещё надо разобрать. На онлайн-конференции форума All-over-IP в ноябре 2026 года А. Мирошкин показывал слайды о «моделях принятия решений» [57]. Такая модель получает закрытый вопрос («что сделать с действием?») и варианты с определениями: пропустить, заблокировать, передать человеку. Вместе с вопросом ей передают, кто и зачем действует, что именно делает агент, факты, которые проверила программа, и правило одной строкой. В ответ она выбирает один вариант и сообщает уверенность. Порог уверенности задаёт политика: чем дороже ошибка, тем выше порог, остальное уходит человеку. Числа на этих слайдах иллюстративные, так и указано. Такую модель уже можно поставить у себя. 1 декабря 2026 года команда T-Tech (Т-Банк) открыла семейство T-Decision-1 для русского и английского языков, лицензия Apache 2.0: модель выбирает вариант из списка, даёт вероятность ответа «да» или ставит оценку по шкале [98]. Похожая функция есть у OpenAI – Decisions API [99], но в России сервисы OpenAI официально недоступны [34].</p>
 <p>Ограничения там же: «Гарантирован формат ответа, а не его правота», «Чего нет в запросе – того судья не учтёт» [57]. Итог автора: «Быстрый судья не заменяет архитектуру защиты. Он делает контроль дешёвым на каждом шаге агента» [57]. Для курса правило не меняется: права проверяет программа, а необратимое действие подтверждает человек, какой бы уверенной ни была модель.</p>
 <p>О том, почему это важно, говорила на той же конференции Н. Галимова («Билайн»). Риск агентов она описала так: «превращение ошибки в данных в автономно выполняемое ошибочное действие» [56].</p>
-<h3>Права в открытых харнесах</h3>
+<h3 id="prava-v-otkrytyh-harnesah">Права в открытых харнесах</h3>
 <p>Правило «права проверяет код, а не модель» в открытых харнесах видно прямо в настройках. В Kilo CLI каждое правило разрешений даёт один из трёх ответов: <code>allow</code> – выполнить без вопроса, <code>ask</code> – спросить, <code>deny</code> – запретить; при нескольких совпадениях действует последнее подходящее правило [86].</p>
 <p>Настройки по умолчанию у программ разные. В OpenCode V2 базовые правила разрешают большинство действий. Для чтения файлов <code>*.env</code> и <code>*.env.*</code> (кроме <code>*.env.example</code>) есть отдельное правило: перед чтением запрашивается подтверждение. Доступ за пределы рабочей папки разрешён без вопроса [87]. У встроенных агентов бывают свои ограничения. Так в документации описан <code>plan</code>: «Explores and plans without editing normal project files.» [90]. На странице о правах есть и предупреждение: «<code>shell</code> runs with the host user’s filesystem, process, and network authority.» [87]. Значит, правило на чтение <code>.env</code> не мешает агенту прочитать тот же файл командой оболочки (вывод автора).</p>
 <p>В README Cline сказано: «Every file edit and terminal command requires your approval, so you stay in control of what actually changes» [64]. Следом README упоминает режим автоодобрения [64]. В исходном коде расширения для VS Code (ревизия 34c104e) настройка автоодобрения правок <code>editFiles</code> по умолчанию равна <code>true</code>, а <code>executeSafeCommands</code> – <code>false</code>, и при <code>editFiles: true</code> запись, применение патча и удаление файла проходят проверку автоодобрения [88]. Иначе говоря, по умолчанию правки файлов могут выполняться без вопроса, а команды – нет (вывод по исходному коду; сам обработчик окна подтверждения в этих файлах не виден).</p>
 <p>Вывод автора: умолчания проверяют до первого запуска на настоящем проекте – отдельно правку файлов, выполнение команд и выход за рабочую папку.</p>
-<h3>Что оставить точным проверкам</h3>
+<h3 id="chto-ostavit-tochnym-proverkam">Что оставить точным проверкам</h3>
 <p>Модель хорошо работает с текстом: читает, сопоставляет, пересказывает, предлагает. Плохо – там, где нужна точность: допуски, арифметика, единицы, формат номера. Всё точное отдают обычной программе, формуле в таблице, проверке по списку.</p>
 <ul>
 <li>Сравнение 85 мА с 40 мА делает формула, а не модель.</li>
@@ -279,18 +345,18 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>«This review shows that, in most engineering settings, their value is not that they replace simulation, control, or numerical analysis tools, but that they help engineers work across documents, data sources, software environments, and natural-language instructions more efficiently.»</p>
 <p>Перевод: «Обзор показывает, что в большинстве инженерных задач их ценность не в замене средств моделирования, управления и численного анализа, а в том, что они помогают инженерам эффективнее работать с документами, источниками данных, программными средами и инструкциями на естественном языке.» – Sorour, Sahbel, 2026 [30]</p>
 </blockquote>
-<h3>Подтверждение человеком тоже нужно уметь делать</h3>
+<h3 id="podtverzhdenie-chelovekom-tozhe-nuzhno-u">Подтверждение человеком тоже нужно уметь делать</h3>
 <p>Казалось бы, решение простое: пусть агент спрашивает человека обо всём. Но у внимания есть предел. Если агент просит подтверждения слишком часто, со временем «да» начинают нажимать не читая. В обзоре 2026 года 21 производственной агентной системы три самых распространённых механизма защиты оказались человеческими: правила, подтверждение во время работы, ограничение области действия. Их недостаток авторы называют прямо [22]:</p>
 <blockquote>
 <p>«Yet current human participation mechanisms are far from satisfactory: they suffer from a fundamental trade-off between cognitive burden and security guarantees, leaving users caught between approval fatigue and uncontrolled agent autonomy.»</p>
 <p>Перевод: «Однако нынешние механизмы участия человека далеки от удовлетворительных: в них приходится выбирать между нагрузкой на человека и гарантиями безопасности, и пользователь оказывается между усталостью от подтверждений и бесконтрольной самостоятельностью агента.» – Wang, Li, Tian, 2026, препринт arXiv [22]</p>
 </blockquote>
-<p>В эксперименте с 48 участниками, которые наблюдали за агентом в браузере, люди оценивали, правильно ли агент сделал дело, а не безопасно ли его действие [21]. Модельная работа 2026 года показала, что при уставшем проверяющем больше запросов на подтверждение может сделать систему менее безопасной [20]. Это препринты, но вывод для практики понятный: подтверждение ставят там, где действие необратимо, и показывают человеку точные параметры действия, а не пересказ агента.</p>
+<p>В эксперименте 48 человек следили за агентом в браузере, всего 192 сеанса. В каждое задание исследователи встроили одно опасное действие. Если агент работал по заранее показанному плану, это действие доходило до выполнения в 58 % сеансов, без плана – в 85 %. Вовремя остановить агента удавалось редко: люди проверяли, правильно ли он сделал дело, а не безопасно ли действие [21]. Модельная работа 2026 года (препринт) показала, что при уставшем проверяющем больше запросов на подтверждение может сделать систему менее безопасной [20]. Вывод для практики: просите агента сначала показать план, но не считайте план полной защитой. Подтверждение ставят там, где действие необратимо, и показывают человеку точные параметры действия, а не пересказ агента.</p>
 <p>К. Овчинников на митапе назвал это парадоксом надзора: проверить работу ИИ может тот, кто умеет делать её сам, а навык слабеет, если всё отдавать модели [43]. О том же пишут сотрудники разработчика моделей в опросе 2025 года: они полностью передают модели лишь небольшую часть работы, а остальное требует постоянного надзора и проверки [38]. Это самоотчёт сотрудников одной компании, а не независимое исследование.</p>
-<h2>4. Шлюзы безопасности ИИ – обзорно</h2>
+<h2 id="s4">4. Шлюзы безопасности ИИ – обзорно</h2>
 <p>Шлюз безопасности ИИ – программа между сотрудником и моделью. Все запросы идут через неё. Шлюз находит в тексте чувствительные сведения (фамилии, номера договоров, ключи доступа), заменяет их метками, отправляет модели текст с метками, а в ответе модели возвращает исходные значения. Заодно он ведёт журнал, считает расход и блокирует запрещённые запросы.</p>
-<p><img alt="Шлюз безопасности ИИ: убрать данные до модели и вернуть после" src="../diagrams/d5-shlyuz.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d5-shlyuz.html</code>.</p>
+<p><a href="../diagrams/d5-shlyuz.html"><img alt="Шлюз безопасности ИИ: убрать данные до модели и вернуть после" src="../diagrams/d5-shlyuz.png" /></a></p>
+<p><a href="../diagrams/d5-shlyuz.html">Открыть интерактивную схему</a></p>
 <p>М. Горшков в вебинаре о проблемах агентов в разработке перечислял меры, которые даёт такой шлюз: учёт всех используемых моделей и агентов, «Точка контроля всех запросов к модели», списки разрешённых инструментов и ресурсов, проверка на скрытые команды, маскирование чувствительных данных, контроль расхода [44]. А. Морозов называл классы готовых средств проверки входа и выхода модели, например NeMo Guardrails и Llama Guard [40].</p>
 <p>Как работает возврат данных, хорошо видно в описании одной исследовательской системы [24]:</p>
 <blockquote>
@@ -310,13 +376,13 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «В этой работе мы проверили восемь разных защит и обошли все с помощью адаптивных атак, стабильно добиваясь успеха более чем в 50 % попыток.» – Zhan и соавт., 2025 [28]</p>
 </blockquote>
 <p>Поэтому фильтр – один из слоёв, а не замена ограниченным правам. Авторы одного из подходов строят защитный слой вокруг модели так, чтобы недоверенные данные вообще не могли изменить ход выполнения, даже если сама модель поддаётся атаке [27].</p>
-<h2>5. Направления развития – кратко</h2>
+<h2 id="s5">5. Направления развития – кратко</h2>
 <p><strong>Агенты становятся самостоятельнее.</strong> По внутреннему отчёту разработчика моделей, за полгода 2025 года агент для программистов стал выполнять подряд больше действий без участия человека, а люди реже вмешивались [38]. Это данные компании о своих сотрудниках, но направление видно и по другим источникам.</p>
 <p><strong>Модели приходят в производство.</strong> Обзоры 2025–2026 годов описывают помощников по документации цеха, системы диагностики отказов, планирование технологических процессов, связь с цифровыми двойниками [30], [31]. Общая оговорка обзоров: модели общего назначения хуже справляются с машиностроительными задачами, потому что учились не на них [31].</p>
 <p><strong>Внутренние решения растут.</strong> В исследовании на заводе открытые модели отставали от лучшей закрытой ненамного [10], а запустить модель можно и на недорогом оборудовании [11]. Для организаций с закрытыми данными это главный путь.</p>
 <p><strong>Процессы придётся перестраивать.</strong> К. Овчинников в докладе «Инженер после AI» утверждал: «Добавление AI в старый процесс создает AI-assisted команду. Чтобы появилась AI-native команда, ее нужно перепроектировать» [43]. AI-assisted (команда с помощью ИИ) – та, что пользуется ИИ внутри прежнего порядка работы. AI-native (команда, изначально построенная с ИИ) – та, чья организация работы с самого начала учитывает возможности и ограничения ИИ. Это позиция докладчика. Но с ней согласуется то, что мы видели весь курс: ИИ, вставленный в старый порядок работы без проверок и без описания задачи, даёт меньше, чем обещает.</p>
-<p><strong>Что делается отдельными пилотами.</strong> В анкетах участников курса есть задачи, которые выходят за рамки чата. Проверка 3D-моделей и чертежей по геометрии и размерам – работа САПР и специализированных инструментов: по скану чертежа модель прочитает штамп, технические требования и обозначения, но, как говорилось в теме 2.2, ошибается в обозначениях, номерах и знаках. Агент, подключённый к системам организации, – тоже отдельный пилот по принятому порядку. Такие задачи требуют отдельных пилотов, решение о них принимается по порядку, принятому в организации. На курсе мы учимся ставить такие задачи и проверять результат (вывод автора).</p>
-<h2>Что запомнить</h2>
+<p><strong>Что делается отдельными пилотами.</strong> Есть задачи, которые выходят за рамки чата. Проверка 3D-моделей и чертежей по геометрии и размерам – работа САПР и специализированных инструментов: по скану чертежа модель прочитает штамп, технические требования и обозначения, но, как говорилось в теме 2.2, ошибается в обозначениях, номерах и знаках. Агент, подключённый к системам организации, – тоже отдельный пилот по принятому порядку. Такие задачи требуют отдельных пилотов, решение о них принимается по порядку, принятому в организации. На курсе мы учимся ставить такие задачи и проверять результат (вывод автора).</p>
+<h2 id="chto-zapomnit">Что запомнить</h2>
 <ul>
 <li>В списках стран, где OpenAI, Google и Anthropic открывают доступ к своим моделям, России нет; данные организации в такие сервисы не отправляются.</li>
 <li>Внутри организаций бывают внутренний чат на локальных моделях, помощник по документам, конструктор агентов, подключаемые инструменты и инфраструктура для программистов. Что есть у вас – уточните.</li>
@@ -324,79 +390,81 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Модель предлагает, программа проверяет права и точные значения, человек подтверждает необратимое.</li>
 <li>Шлюз безопасности убирает и возвращает фамилии и номера, но не делает служебный документ открытым.</li>
 </ul>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация общая для всех материалов дня.</p>
 <p><strong>Научные публикации</strong></p>
 <ul>
-<li>[3] Dell'Acqua F., McFowland E., et al. Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of Artificial Intelligence on Knowledge Worker Productivity and Quality // Organization Science. 2026. https://doi.org/10.1287/orsc.2025.21838</li>
-<li>[9] Dennstädt F., Hastings J., et al. Implementing large language models in healthcare while balancing control, collaboration, costs and security // npj Digital Medicine. 2025. https://doi.org/10.1038/s41746-025-01476-7</li>
-<li>[10] Kernan Freire S., Wang C.-F., et al. Knowledge sharing in manufacturing using LLM-powered tools: user study and model benchmarking // Frontiers in Artificial Intelligence. 2024. https://doi.org/10.3389/frai.2024.1293084</li>
-<li>[11] Curington I., Lano K. Reusing obsolete windows 10 PCs for on-premises large language model inference // Frontiers in Computer Science. 2026. https://doi.org/10.3389/fcomp.2026.1911927</li>
-<li>[12] Li S., Raghuram V. C., et al. PAPILLON: PrivAcy Preservation from Internet-based and Local Language MOdel ENsembles. 2024. Препринт arXiv. https://doi.org/10.48550/arXiv.2410.17127</li>
-<li>[13] Ibrahim Y., Ikram M., Salama M. The Illusion of Local Privacy: Confidentiality Boundary Failures in Consumer LLM Serving Systems. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2609.18526</li>
-<li>[14] Pattnayak P., Bohra H. Review of Tools for Zero-Code LLM Based Application Development. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2510.19747</li>
-<li>[15] Vu B., Barai S., et al. An auditable no-code platform for building and evaluating hybrid conversational agents // Journal of Information and Telecommunication. 2026. https://doi.org/10.1080/24751839.2026.2623688</li>
-<li>[16] Pacella M., Papadia G., Giliberti V. Governed Agentic Process Automation: A Floor-Safety Guarantee for Compliance-Critical LLM Routing // Algorithms. 2026. https://doi.org/10.3390/a19080627</li>
-<li>[17] Graul C., Żarski W., et al. AI Agents in Industry 4.0: AAS–OPC UA–LLM Architecture as the Foundation of Intelligent Manufacturing Systems in the Context of Industrial Enterprise Implementation // Applied Sciences. 2026. https://doi.org/10.3390/app16115428</li>
-<li>[18] Althoubi A. Look Before You Leap: Pre-Action Verification for LLM Agents. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2609.11957</li>
-<li>[19] Liu Z., Zeng R., et al. Agents4PLC: Automating Closed-Loop PLC Code Generation and Verification in Industrial Control Systems Using LLM-Based Agents // IEEE Transactions on Software Engineering. 2026. https://doi.org/10.1109/TSE.2026.3667895</li>
-<li>[20] Turan E. Oversight Has a Capacity: Calibrating Agent Guards to a Subjective, Fatiguing Human. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2606.08919</li>
-<li>[21] Chen C.-R., Zhang Z.-P., et al. Comparing Human Oversight Strategies for Computer-Use Agents. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2604.04918</li>
-<li>[22] Wang P.-R., Li Y., Tian Y. Reframing LLM Agent Security as an Agent-Human Interaction Problem. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2605.24309</li>
-<li>[24] Chong C.-J., Hou C., et al. Casper: Prompt Sanitization for Protecting User Privacy in Web-Based Large Language Models // 2025 IEEE 12th International Conference on Cyber Security and Cloud Computing (CSCloud). 2025. Цитата в лекции – по полному тексту препринтной версии. https://doi.org/10.1109/CSCloud66326.2025.00027</li>
-<li>[25] Agyemang J. O., Kponyo J. J., et al. LLM-Redactor: An Empirical Evaluation of Eight Techniques for Privacy-Preserving LLM Requests. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2604.12064</li>
-<li>[26] Li Q., Wen J.-H., Jin H.-J. Governing Open Vocabulary Data Leaks Using an Edge LLM through Programming by Example // Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies. 2024. https://doi.org/10.1145/3699760</li>
-<li>[27] Debenedetti E., Shumailov I., et al. Defeating Prompt Injections by Design // 2026 IEEE Conference on Secure and Trustworthy Machine Learning (SaTML). 2026. https://doi.org/10.1109/SaTML68715.2026.00040</li>
-<li>[28] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. https://doi.org/10.18653/v1/2025.findings-naacl.395</li>
-<li>[30] Sorour S., Sahbel A. Large language models in intelligent manufacturing and mechanical engineering: a review of robotics, fault diagnosis, design, and engineering knowledge workflows // Journal of Intelligent Manufacturing. 2026. https://doi.org/10.1007/s10845-026-02927-y</li>
-<li>[31] Mustapha K. A survey of emerging applications of large language models for problems in mechanics, product design, and manufacturing // Advanced Engineering Informatics. 2025. https://doi.org/10.1016/j.aei.2024.103066</li>
+<li>[3] Dell'Acqua F., McFowland E., et al. Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of Artificial Intelligence on Knowledge Worker Productivity and Quality // Organization Science. 2026. <a href="https://doi.org/10.1287/orsc.2025.21838" target="_blank" rel="noopener">https://doi.org/10.1287/orsc.2025.21838</a></li>
+<li>[9] Dennstädt F., Hastings J., et al. Implementing large language models in healthcare while balancing control, collaboration, costs and security // npj Digital Medicine. 2025. <a href="https://doi.org/10.1038/s41746-025-01476-7" target="_blank" rel="noopener">https://doi.org/10.1038/s41746-025-01476-7</a></li>
+<li>[10] Kernan Freire S., Wang C.-F., et al. Knowledge sharing in manufacturing using LLM-powered tools: user study and model benchmarking // Frontiers in Artificial Intelligence. 2024. <a href="https://doi.org/10.3389/frai.2024.1293084" target="_blank" rel="noopener">https://doi.org/10.3389/frai.2024.1293084</a></li>
+<li>[11] Curington I., Lano K. Reusing obsolete windows 10 PCs for on-premises large language model inference // Frontiers in Computer Science. 2026. <a href="https://doi.org/10.3389/fcomp.2026.1911927" target="_blank" rel="noopener">https://doi.org/10.3389/fcomp.2026.1911927</a></li>
+<li>[12] Li S., Raghuram V. C., et al. PAPILLON: PrivAcy Preservation from Internet-based and Local Language MOdel ENsembles. 2024. Принята на NAACL 2025. <a href="https://doi.org/10.48550/arXiv.2410.17127" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2410.17127</a></li>
+<li>[13] Ibrahim Y., Ikram M., Salama M. The Illusion of Local Privacy: Confidentiality Boundary Failures in Consumer LLM Serving Systems. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2609.18526" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2609.18526</a></li>
+<li>[14] Pattnayak P., Bohra H. Review of Tools for Zero-Code LLM Based Application Development. 2025. Принята на WCAIAA 2025. <a href="https://doi.org/10.48550/arXiv.2510.19747" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2510.19747</a></li>
+<li>[15] Vu B., Barai S., et al. An auditable no-code platform for building and evaluating hybrid conversational agents // Journal of Information and Telecommunication. 2026. <a href="https://doi.org/10.1080/24751839.2026.2623688" target="_blank" rel="noopener">https://doi.org/10.1080/24751839.2026.2623688</a></li>
+<li>[16] Pacella M., Papadia G., Giliberti V. Governed Agentic Process Automation: A Floor-Safety Guarantee for Compliance-Critical LLM Routing // Algorithms. 2026. <a href="https://doi.org/10.3390/a19080627" target="_blank" rel="noopener">https://doi.org/10.3390/a19080627</a></li>
+<li>[17] Graul C., Żarski W., et al. AI Agents in Industry 4.0: AAS–OPC UA–LLM Architecture as the Foundation of Intelligent Manufacturing Systems in the Context of Industrial Enterprise Implementation // Applied Sciences. 2026. <a href="https://doi.org/10.3390/app16115428" target="_blank" rel="noopener">https://doi.org/10.3390/app16115428</a></li>
+<li>[18] Althoubi A. Look Before You Leap: Pre-Action Verification for LLM Agents. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2609.11957" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2609.11957</a></li>
+<li>[19] Liu Z., Zeng R., et al. Agents4PLC: Automating Closed-Loop PLC Code Generation and Verification in Industrial Control Systems Using LLM-Based Agents // IEEE Transactions on Software Engineering. 2026. <a href="https://doi.org/10.1109/TSE.2026.3667895" target="_blank" rel="noopener">https://doi.org/10.1109/TSE.2026.3667895</a></li>
+<li>[20] Turan E. Oversight Has a Capacity: Calibrating Agent Guards to a Subjective, Fatiguing Human. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2606.08919" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.08919</a></li>
+<li>[21] Chen C.-R., Zhang Z.-P., et al. Comparing Human Oversight Strategies for Computer-Use Agents. 2026. Принята на CHI 2027. <a href="https://doi.org/10.48550/arXiv.2604.04918" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2604.04918</a></li>
+<li>[22] Wang P.-R., Li Y., Tian Y. Reframing LLM Agent Security as an Agent-Human Interaction Problem. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2605.24309" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2605.24309</a></li>
+<li>[24] Chong C.-J., Hou C., et al. Casper: Prompt Sanitization for Protecting User Privacy in Web-Based Large Language Models // 2025 IEEE 12th International Conference on Cyber Security and Cloud Computing (CSCloud). 2025. Цитата в лекции – по полному тексту препринтной версии. <a href="https://doi.org/10.1109/CSCloud66326.2025.00027" target="_blank" rel="noopener">https://doi.org/10.1109/CSCloud66326.2025.00027</a></li>
+<li>[25] Agyemang J. O., Kponyo J. J., et al. LLM-Redactor: An Empirical Evaluation of Eight Techniques for Privacy-Preserving LLM Requests. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2604.12064" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2604.12064</a></li>
+<li>[26] Li Q., Wen J.-H., Jin H.-J. Governing Open Vocabulary Data Leaks Using an Edge LLM through Programming by Example // Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies. 2024. <a href="https://doi.org/10.1145/3699760" target="_blank" rel="noopener">https://doi.org/10.1145/3699760</a></li>
+<li>[27] Debenedetti E., Shumailov I., et al. Defeating Prompt Injections by Design // 2026 IEEE Conference on Secure and Trustworthy Machine Learning (SaTML). 2026. <a href="https://doi.org/10.1109/SaTML68715.2026.00040" target="_blank" rel="noopener">https://doi.org/10.1109/SaTML68715.2026.00040</a></li>
+<li>[28] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. <a href="https://doi.org/10.18653/v1/2025.findings-naacl.395" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-naacl.395</a></li>
+<li>[30] Sorour S., Sahbel A. Large language models in intelligent manufacturing and mechanical engineering: a review of robotics, fault diagnosis, design, and engineering knowledge workflows // Journal of Intelligent Manufacturing. 2026. <a href="https://doi.org/10.1007/s10845-026-02927-y" target="_blank" rel="noopener">https://doi.org/10.1007/s10845-026-02927-y</a></li>
+<li>[31] Mustapha K. A survey of emerging applications of large language models for problems in mechanics, product design, and manufacturing // Advanced Engineering Informatics. 2025. <a href="https://doi.org/10.1016/j.aei.2024.103066" target="_blank" rel="noopener">https://doi.org/10.1016/j.aei.2024.103066</a></li>
 </ul>
-<p><strong>Официальные страницы разработчиков</strong> (открыты 10.11.2026)</p>
+<p><strong>Официальные страницы разработчиков</strong> (открыты 10.11.2026; [33], [35], [51], [52], [98], [99] – 26.12.2026)</p>
 <ul>
-<li>[33] OpenAI. Models. https://developers.openai.com/api/docs/models</li>
-<li>[34] OpenAI. Supported countries and territories. https://developers.openai.com/api/docs/supported-countries</li>
-<li>[35] Google. Models – Gemini API. https://aistudio.google.com/docs/models</li>
-<li>[36] Google. Available regions for Google AI Studio and Gemini API. https://aistudio.google.com/docs/available-regions</li>
-<li>[37] Anthropic. Building effective agents. 19.12.2024. https://www.anthropic.com/research/building-effective-agents</li>
-<li>[38] Anthropic. How AI is transforming work at Anthropic. 02.12.2025 (отчёт компании по опросу своих сотрудников). https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic</li>
-<li>[51] Anthropic. Models overview. https://platform.claude.com/docs/en/models/overview</li>
-<li>[52] Anthropic. Claude Fable 5.2 (страница модели). https://platform.claude.com/docs/en/models/fable-5-2/overview</li>
-<li>[53] Anthropic. Supported Regions Policy (на странице указана дата вступления в силу 12.11.2026). https://www.anthropic.com/legal/supported-regions</li>
+<li>[33] OpenAI. Models. <a href="https://developers.openai.com/api/docs/models" target="_blank" rel="noopener">https://developers.openai.com/api/docs/models</a></li>
+<li>[34] OpenAI. Supported countries and territories. <a href="https://developers.openai.com/api/docs/supported-countries" target="_blank" rel="noopener">https://developers.openai.com/api/docs/supported-countries</a></li>
+<li>[35] Google. Models – Gemini API. <a href="https://aistudio.google.com/docs/models" target="_blank" rel="noopener">https://aistudio.google.com/docs/models</a></li>
+<li>[36] Google. Available regions for Google AI Studio and Gemini API. <a href="https://aistudio.google.com/docs/available-regions" target="_blank" rel="noopener">https://aistudio.google.com/docs/available-regions</a></li>
+<li>[37] Anthropic. Building effective agents. 19.12.2024. <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">https://www.anthropic.com/research/building-effective-agents</a></li>
+<li>[38] Anthropic. How AI is transforming work at Anthropic. 02.12.2025 (отчёт компании по опросу своих сотрудников). <a href="https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic" target="_blank" rel="noopener">https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic</a></li>
+<li>[51] Anthropic. Models overview. <a href="https://platform.claude.com/docs/en/models/overview" target="_blank" rel="noopener">https://platform.claude.com/docs/en/models/overview</a></li>
+<li>[52] Anthropic. Claude Fable 5.2 (страница модели). <a href="https://platform.claude.com/docs/en/models/fable-5-2/overview" target="_blank" rel="noopener">https://platform.claude.com/docs/en/models/fable-5-2/overview</a></li>
+<li>[53] Anthropic. Supported Regions Policy (на странице указана дата вступления в силу 12.11.2026). <a href="https://www.anthropic.com/legal/supported-regions" target="_blank" rel="noopener">https://www.anthropic.com/legal/supported-regions</a></li>
+<li>[98] Latypov R., Gashkov M., et al. T-Decision-1: Open models for decisions in Russian and English. T-Tech, 01.12.2026. <a href="https://huggingface.co/blog/t-tech/t-decision-1" target="_blank" rel="noopener">https://huggingface.co/blog/t-tech/t-decision-1</a></li>
+<li>[99] OpenAI. Decisions. <a href="https://developers.openai.com/api/docs/guides/decisions" target="_blank" rel="noopener">https://developers.openai.com/api/docs/guides/decisions</a></li>
 </ul>
-<p><strong>Харнесы и подключение моделей</strong> (страницы открыты 23.11.2026)</p>
+<p><strong>Харнесы и подключение моделей</strong> (страницы открыты 23.11.2026; [77], [84] – 26.12.2026)</p>
 <ul>
-<li>[59] OpenCode. Главная страница. https://opencode.ai/ ; документация (платформы: терминал, приложение, веб-режим, SDK). https://opencode.ai/docs/</li>
-<li>[60] anomalyco/opencode. Репозиторий GitHub. https://github.com/anomalyco/opencode</li>
-<li>[61] OpenCode. Providers. https://opencode.ai/docs/providers/</li>
-<li>[62] Kilo. Главная страница. https://kilo.ai/</li>
-<li>[63] Kilo. Install. https://kilo.ai/install ; Kilo-Org/kilocode, репозиторий GitHub. https://github.com/Kilo-Org/kilocode</li>
-<li>[64] cline/cline. Репозиторий GitHub, README. https://github.com/cline/cline</li>
-<li>[65] Aider-AI/aider. Репозиторий GitHub, README. https://github.com/Aider-AI/aider</li>
-<li>[66] Aider. Git integration. https://aider.chat/docs/git.html</li>
-<li>[67] aaif-goose/goose. Репозиторий GitHub, README. https://github.com/aaif-goose/goose</li>
-<li>[68] RooCodeInc/Roo-Code. Репозиторий GitHub (в архиве с 15.05.2026). https://github.com/RooCodeInc/Roo-Code</li>
-<li>[69] continuedev/continue. Репозиторий GitHub, README. https://github.com/continuedev/continue</li>
-<li>[70] Zoo Code. Главная страница. https://www.zoocode.dev/</li>
-<li>[71] O'Leary B., Posma J. Roo or Cline? We're building a superset. Блог Kilo, 10.04.2025. https://blog.kilo.ai/p/roo-or-cline-were-building-a-superset</li>
-<li>[72] Anaconda. Anaconda Acquires Kilo Code to Power the Trillion-Token Enterprise. Пресс-релиз, 15.07.2026. https://www.anaconda.com/press/anaconda-acquires-kilo-code</li>
-<li>[73] Yandex SourceCraft. Code Assistant: concepts. https://sourcecraft.dev/portal/docs/en/code-assistant/concepts/</li>
-<li>[74] Yandex SourceCraft. Code Assistant. https://sourcecraft.dev/portal/docs/en/code-assistant/</li>
-<li>[75] Yandex SourceCraft. Models and configuration profiles. https://sourcecraft.dev/portal/docs/en/code-assistant/operations/agent/api-configuration-profiles</li>
-<li>[76] GitVerse. GigaCode. https://gitverse.ru/features/gigacode/</li>
-<li>[77] MWS AI. Kodify. https://mts.ai/ru/product/kodify/</li>
-<li>[78] MWS AI. Как мы сделали новых ИИ-помощников для программистов компактными и при этом могучими. Хабр, 11.06.2025. https://habr.com/ru/companies/mts_ai/articles/914938/</li>
-<li>[79] Yandex AI Studio. Использование подписки. https://aistudio.yandex.ru/ru/docs/ai-studio/manage/concepts/subscription-usage</li>
-<li>[80] Сбер. GigaChat API: совместимость с OpenAI. https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai</li>
-<li>[81] ai-forever/gpt2giga. Репозиторий GitHub, README. https://github.com/ai-forever/gpt2giga</li>
-<li>[82] DeepSeek API Docs. https://api-docs.deepseek.com/</li>
-<li>[83] Kilo Docs. Ollama. https://kilo.ai/docs/ai-providers/ollama</li>
-<li>[84] Kilo Docs. Product telemetry. https://kilo.ai/docs/getting-started/settings/product-telemetry</li>
-<li>[85] Kilo Docs. Automate (MCP). https://kilo.ai/docs/automate</li>
-<li>[86] Kilo Docs. Kilo CLI. https://kilo.ai/docs/code-with-ai/platforms/cli</li>
-<li>[87] OpenCode. Permissions. https://opencode.ai/docs/permissions/</li>
-<li>[88] cline/cline, исходный код расширения для VS Code, ревизия 34c104e. https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/shared/AutoApprovalSettings.ts ; https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/sdk/sdk-tool-policies.ts</li>
-<li>[89] Kilo Docs. AI Providers (в том числе OpenAI Compatible, Ollama, LM Studio). https://kilo.ai/docs/ai-providers</li>
-<li>[90] OpenCode. Agents (встроенные агенты build, plan, general, explore). https://opencode.ai/docs/agents/</li>
+<li>[59] OpenCode. Главная страница. <a href="https://opencode.ai/" target="_blank" rel="noopener">https://opencode.ai/</a> ; документация (платформы: терминал, приложение, веб-режим, SDK). <a href="https://opencode.ai/docs/" target="_blank" rel="noopener">https://opencode.ai/docs/</a></li>
+<li>[60] anomalyco/opencode. Репозиторий GitHub. <a href="https://github.com/anomalyco/opencode" target="_blank" rel="noopener">https://github.com/anomalyco/opencode</a></li>
+<li>[61] OpenCode. Providers. <a href="https://opencode.ai/docs/providers/" target="_blank" rel="noopener">https://opencode.ai/docs/providers/</a></li>
+<li>[62] Kilo. Главная страница. <a href="https://kilo.ai/" target="_blank" rel="noopener">https://kilo.ai/</a></li>
+<li>[63] Kilo. Install. <a href="https://kilo.ai/install" target="_blank" rel="noopener">https://kilo.ai/install</a> ; Kilo-Org/kilocode, репозиторий GitHub. <a href="https://github.com/Kilo-Org/kilocode" target="_blank" rel="noopener">https://github.com/Kilo-Org/kilocode</a></li>
+<li>[64] cline/cline. Репозиторий GitHub, README. <a href="https://github.com/cline/cline" target="_blank" rel="noopener">https://github.com/cline/cline</a></li>
+<li>[65] Aider-AI/aider. Репозиторий GitHub, README. <a href="https://github.com/Aider-AI/aider" target="_blank" rel="noopener">https://github.com/Aider-AI/aider</a> ; выпуски пакета (открыто 26.12.2026): <a href="https://pypi.org/project/aider-chat/#history" target="_blank" rel="noopener">https://pypi.org/project/aider-chat/#history</a></li>
+<li>[66] Aider. Git integration. <a href="https://aider.chat/docs/git.html" target="_blank" rel="noopener">https://aider.chat/docs/git.html</a></li>
+<li>[67] aaif-goose/goose. Репозиторий GitHub, README. <a href="https://github.com/aaif-goose/goose" target="_blank" rel="noopener">https://github.com/aaif-goose/goose</a></li>
+<li>[68] RooCodeInc/Roo-Code. Репозиторий GitHub (в архиве с 15.05.2026). <a href="https://github.com/RooCodeInc/Roo-Code" target="_blank" rel="noopener">https://github.com/RooCodeInc/Roo-Code</a></li>
+<li>[69] continuedev/continue. Репозиторий GitHub, README. <a href="https://github.com/continuedev/continue" target="_blank" rel="noopener">https://github.com/continuedev/continue</a></li>
+<li>[70] Zoo Code. Главная страница. <a href="https://www.zoocode.dev/" target="_blank" rel="noopener">https://www.zoocode.dev/</a></li>
+<li>[71] O'Leary B., Posma J. Roo or Cline? We're building a superset. Блог Kilo, 10.04.2025. <a href="https://blog.kilo.ai/p/roo-or-cline-were-building-a-superset" target="_blank" rel="noopener">https://blog.kilo.ai/p/roo-or-cline-were-building-a-superset</a></li>
+<li>[72] Anaconda. Anaconda Acquires Kilo Code to Power the Trillion-Token Enterprise. Пресс-релиз, 15.07.2026. <a href="https://www.anaconda.com/press/anaconda-acquires-kilo-code" target="_blank" rel="noopener">https://www.anaconda.com/press/anaconda-acquires-kilo-code</a></li>
+<li>[73] Yandex SourceCraft. Code Assistant: concepts. <a href="https://sourcecraft.dev/portal/docs/en/code-assistant/concepts/" target="_blank" rel="noopener">https://sourcecraft.dev/portal/docs/en/code-assistant/concepts/</a></li>
+<li>[74] Yandex SourceCraft. Code Assistant. <a href="https://sourcecraft.dev/portal/docs/en/code-assistant/" target="_blank" rel="noopener">https://sourcecraft.dev/portal/docs/en/code-assistant/</a></li>
+<li>[75] Yandex SourceCraft. Models and configuration profiles. <a href="https://sourcecraft.dev/portal/docs/en/code-assistant/operations/agent/api-configuration-profiles" target="_blank" rel="noopener">https://sourcecraft.dev/portal/docs/en/code-assistant/operations/agent/api-configuration-profiles</a></li>
+<li>[76] GitVerse. GigaCode. <a href="https://gitverse.ru/features/gigacode/" target="_blank" rel="noopener">https://gitverse.ru/features/gigacode/</a></li>
+<li>[77] MWS AI. Kodify. <a href="https://mts.ai/product/kodify/" target="_blank" rel="noopener">https://mts.ai/product/kodify/</a></li>
+<li>[78] MWS AI. Как мы сделали новых ИИ-помощников для программистов компактными и при этом могучими. Хабр, 11.06.2025. <a href="https://habr.com/ru/companies/mts_ai/articles/914938/" target="_blank" rel="noopener">https://habr.com/ru/companies/mts_ai/articles/914938/</a></li>
+<li>[79] Yandex AI Studio. Использование подписки. <a href="https://aistudio.yandex.ru/ru/docs/ai-studio/manage/concepts/subscription-usage" target="_blank" rel="noopener">https://aistudio.yandex.ru/ru/docs/ai-studio/manage/concepts/subscription-usage</a></li>
+<li>[80] Сбер. GigaChat API: совместимость с OpenAI. <a href="https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai" target="_blank" rel="noopener">https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai</a></li>
+<li>[81] ai-forever/gpt2giga. Репозиторий GitHub, README. <a href="https://github.com/ai-forever/gpt2giga" target="_blank" rel="noopener">https://github.com/ai-forever/gpt2giga</a></li>
+<li>[82] DeepSeek API Docs. <a href="https://api-docs.deepseek.com/" target="_blank" rel="noopener">https://api-docs.deepseek.com/</a></li>
+<li>[83] Kilo Docs. Ollama. <a href="https://kilo.ai/docs/ai-providers/ollama" target="_blank" rel="noopener">https://kilo.ai/docs/ai-providers/ollama</a></li>
+<li>[84] Kilo Docs. Product telemetry. <a href="https://kilo.ai/docs/getting-started/settings/product-telemetry" target="_blank" rel="noopener">https://kilo.ai/docs/getting-started/settings/product-telemetry</a></li>
+<li>[85] Kilo Docs. Automate (MCP). <a href="https://kilo.ai/docs/automate" target="_blank" rel="noopener">https://kilo.ai/docs/automate</a></li>
+<li>[86] Kilo Docs. Kilo CLI. <a href="https://kilo.ai/docs/code-with-ai/platforms/cli" target="_blank" rel="noopener">https://kilo.ai/docs/code-with-ai/platforms/cli</a></li>
+<li>[87] OpenCode. Permissions. <a href="https://opencode.ai/docs/permissions/" target="_blank" rel="noopener">https://opencode.ai/docs/permissions/</a></li>
+<li>[88] cline/cline, исходный код расширения для VS Code, ревизия 34c104e. <a href="https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/shared/AutoApprovalSettings.ts" target="_blank" rel="noopener">https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/shared/AutoApprovalSettings.ts</a> ; <a href="https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/sdk/sdk-tool-policies.ts" target="_blank" rel="noopener">https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/sdk/sdk-tool-policies.ts</a></li>
+<li>[89] Kilo Docs. AI Providers (в том числе OpenAI Compatible, Ollama, LM Studio). <a href="https://kilo.ai/docs/ai-providers" target="_blank" rel="noopener">https://kilo.ai/docs/ai-providers</a></li>
+<li>[90] OpenCode. Agents (встроенные агенты build, plan, general, explore). <a href="https://opencode.ai/docs/agents/" target="_blank" rel="noopener">https://opencode.ai/docs/agents/</a></li>
 </ul>
 <p><strong>Выступления и вебинары</strong></p>
 <ul>
@@ -410,7 +478,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>[56] Галимова Н. Архитектура доверия: дата-контракты. Доклад; онлайн-конференция «Данные для AI и автоматизации: как собрать управляемый контур данных предприятия», форум All-over-IP &amp; AI 2026, 11.11.2026 (презентация доклада).</li>
 <li>[57] Мирошкин А. Модели, которые не пишут, а решают: как работает быстрый «судья» для ИИ-агентов. Слайды, показанные на дискуссии; онлайн-конференция «Данные для AI и автоматизации: как собрать управляемый контур данных предприятия», форум All-over-IP &amp; AI 2026, 11.11.2026. Подготовлены для форума ITSEC 2026; на слайде отмечено, что примеры действий и цифры иллюстративные.</li>
 </ul>
-<p>Полный список источников дня – в файле «Источники дня» в папке дня.</p>
+<p>Полный список – на странице <a href="../sources/День-5-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -422,9 +490,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../practice/День-5-Практика-5.1-Выбор-инструмента.html">Практика к теме 5.1</a><a href="../slides/День-5-Слайды-лекции-5.1-Инструменты.html">Слайды</a><a href="../../../day-05.html">Вернуться ко дню 5</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

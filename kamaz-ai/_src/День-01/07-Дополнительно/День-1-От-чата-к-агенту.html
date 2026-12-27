@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,7 +103,8 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>От чата к агенту</h1>
 <p>Дополнительный материал для тех, кто уже работает с ИИ и хочет понять, что стоит за словом «агент». Здесь – основы, подробно агентов разберём в модуле 5.</p>
-<h2>1. Четыре сценария использования</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Четыре сценария использования</a></li><li><a href="#s2">2. Что такое агент</a></li><li><a href="#s3">3. Как агент работает: цикл «подумал – сделал – посмотрел»</a></li><li><a href="#s4">4. Пример: помощник с базой знаний</a></li><li><a href="#s5">5. Почему с агентами осторожнее</a></li><li><a href="#s6">6. Упражнение для желающих</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Четыре сценария использования</h2>
 <p>Условно выделим четыре ступени использования сервисов на языковых моделях. Ступени могут пересекаться: в окне обычного чата иногда работает агентный цикл, а поиск по документам выполняет программа, а не модель. Но в целом на каждой следующей ступени модель получает больше возможностей, и вместе с ними растёт цена ошибки.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -130,7 +138,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tbody>
 </table></div>
 <p>На первых трёх ступенях поиск и чтение документов идут по заданному сценарию, а решения о дальнейших действиях принимает человек. На четвёртой следующий шаг выбирает модель, и её вывод превращается в действие.</p>
-<h2>2. Что такое агент</h2>
+<h2 id="s2">2. Что такое агент</h2>
 <p>В отчёте NIST о состязательном машинном обучении (2025) агент описан так: программная система, которая многократно обращается к модели, обрабатывает её ответы (например, выбирает функцию и вызывает её с нужными входными данными) и возвращает результат модели в следующем запросе. У агента могут быть инструменты: просмотр веб-страниц, выполнение программ. Бывают и дополнительные возможности, например память и планирование [11].</p>
 <blockquote>
 <p>«An increasingly common use of GenAI models is constructing an (often LLM-based) AGENT, a software system that iteratively prompts a model, process its outputs – such as to select and call a function with specified inputs – and provides the results back to the model as a part of its next prompt.»</p>
@@ -138,15 +146,15 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </blockquote>
 <p>В руководствах OWASP по безопасности агентных систем агентный ИИ рассматривается как развитие автономных систем. Большие языковые модели заметно расширили его возможности, а вместе с ними и риски [12].</p>
 <p>Агент отличается от чата не качеством ответа, а тем, что модель сама выбирает следующее действие.</p>
-<h2>3. Как агент работает: цикл «подумал – сделал – посмотрел»</h2>
+<h2 id="s3">3. Как агент работает: цикл «подумал – сделал – посмотрел»</h2>
 <p>Основная схема описана в работе о подходе ReAct [13]. Модель чередует рассуждения и действия. Рассуждение помогает составить и уточнить план, а действие позволяет обратиться к внешнему источнику, например к базе знаний, и получить недостающие сведения.</p>
 <blockquote>
 <p>«reasoning traces help the model induce, track, and update action plans as well as handle exceptions, while actions allow it to interface with external sources, such as knowledge bases or environments, to gather additional information.»</p>
-<p>Перевод: «Цепочки рассуждений помогают модели выстраивать, отслеживать и обновлять план действий, а также обрабатывать исключения, а действия позволяют ей обращаться к внешним источникам, например к базам знаний или среде, чтобы собрать дополнительные сведения.» – Yao и соавт., 2022, препринт arXiv [13]</p>
+<p>Перевод: «Цепочки рассуждений помогают модели выстраивать, отслеживать и обновлять план действий, а также обрабатывать исключения, а действия позволяют ей обращаться к внешним источникам, например к базам знаний или среде, чтобы собрать дополнительные сведения.» – Yao и соавт., 2023 [13]</p>
 </blockquote>
-<p><img alt="Как работает агент: модель выбирает следующий шаг" src="../08-Схемы/d1-cikl-agenta.png" /></p>
-<p>Интерактивная версия схемы – файл <code>08-Схемы/d1-cikl-agenta.html</code>.
-По шагам это выглядит так:</p>
+<p><a href="../08-Схемы/d1-cikl-agenta.html"><img alt="Как работает агент: модель выбирает следующий шаг" src="../08-Схемы/d1-cikl-agenta.png" /></a></p>
+<p><a href="../08-Схемы/d1-cikl-agenta.html">Открыть интерактивную схему</a></p>
+<p>По шагам это выглядит так:</p>
 <ol>
 <li>Пользователь ставит задачу.</li>
 <li>Модель решает, нужен ли инструмент, и если нужен, какой и с какими параметрами.</li>
@@ -156,14 +164,14 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>Когда шагов больше не нужно, модель пишет ответ пользователю.</li>
 </ol>
 <p>На вопрос «Сколько раз вызывалась модель, чтобы ответить пользователю?» ответ почти всегда «больше одного». В журнале работы агента это хорошо видно: сначала модель возвращает не текст, а указание вызвать инструмент. Затем в диалог добавляется результат инструмента, и только после этого появляется ответ.</p>
-<h2>4. Пример: помощник с базой знаний</h2>
+<h2 id="s4">4. Пример: помощник с базой знаний</h2>
 <p>Представим корпоративного помощника, к которому подключены поиск по внутренней базе документов и поиск задач в системе учёта. Каждый инструмент включается отдельным переключателем.</p>
 <ul>
 <li>На вопрос «Как у нас положено хранить пароли от служебных систем?» помощник сначала ищет по базе документов, находит стандарт и отвечает по нему.</li>
 <li>На вопрос «Как лучше провести планёрку?» он отвечает сразу, без инструментов: задача не требует внутренних данных.</li>
 </ul>
 <p>Полезность такого помощника зависит от модели, включённых инструментов и документов, которые ему разрешено читать. Выключите поиск по базе, и ответ про хранение паролей будет взят из общих знаний модели, а не из вашего стандарта.</p>
-<h2>5. Почему с агентами осторожнее</h2>
+<h2 id="s5">5. Почему с агентами осторожнее</h2>
 <ul>
 <li><strong>Ошибка становится действием.</strong> Если чат ошибся, ошибку видит человек. Если ошибся агент, он может успеть отправить письмо, изменить запись или запустить расчёт с неверными данными.</li>
 <li>Агенту нужно ровно столько прав, сколько требует задача. Лучше инструменты с узкими функциями. Если агенту доступно выполнение команд, его ограничивают правами учётной записи, изоляцией и списком разрешённых ресурсов. Инструкции модели такие ограничения не заменяют.</li>
@@ -176,7 +184,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <ul>
 <li><strong>Подтверждение действий.</strong> Для действий с последствиями нужен шаг подтверждения человеком. Где именно его ставить, решается для каждой задачи отдельно: лишние подтверждения тоже стоят времени.</li>
 </ul>
-<h2>6. Упражнение для желающих</h2>
+<h2 id="s6">6. Упражнение для желающих</h2>
 <p>Опишите на одной странице агента, который помогал бы разбирать замечания по испытаниям, как в учебном кейсе ЭС-24:</p>
 <ul>
 <li>какие данные он получает на вход;</li>
@@ -186,11 +194,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>каких прав у него быть не должно.</li>
 </ul>
 <p>Это задел для модуля 5, где мы будем говорить о конструкторах агентов и о том, что поручать модели, а что оставить точным проверкам.</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <ul>
-<li>[11] NIST AI 100-2e2025. Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations. 2025, разделы 3.1.1 и 3.5. https://doi.org/10.6028/NIST.AI.100-2e2025</li>
-<li>[12] OWASP GenAI Security Project. Agentic AI – Threats and Mitigations. 2025. https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/</li>
-<li>[13] Yao S., Zhao J., et al. ReAct: Synergizing Reasoning and Acting in Language Models. 2022. https://doi.org/10.48550/arXiv.2210.03629</li>
+<li>[11] NIST AI 100-2e2025. Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations. 2025, разделы 3.1.1 и 3.5. <a href="https://doi.org/10.6028/NIST.AI.100-2e2025" target="_blank" rel="noopener">https://doi.org/10.6028/NIST.AI.100-2e2025</a></li>
+<li>[12] OWASP GenAI Security Project. Agentic AI – Threats and Mitigations. 2025. <a href="https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/" target="_blank" rel="noopener">https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/</a></li>
+<li>[13] Yao S., Zhao J., et al. ReAct: Synergizing Reasoning and Acting in Language Models // International Conference on Learning Representations (ICLR 2023). 2023. <a href="https://doi.org/10.48550/arXiv.2210.03629" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2210.03629</a></li>
 </ul>
 <hr />
 <!-- author-block -->
@@ -203,8 +211,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

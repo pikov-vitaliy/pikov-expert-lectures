@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Практика к теме 3.1. Варианты решения, матрица выбора, проверка источников</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Время: 3 академических часа (08:45–10:15 и 10:25–11:10). Что понадобится: один-два сервиса, учебный кейс ЭС-24 (день 1; ТЗ – редакция 1, если в задании не…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-03/practice/%D0%94%D0%B5%D0%BD%D1%8C-3-%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D0%B0-3.1-%D0%92%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82%D1%8B-%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F-%D0%B8-%D0%BC%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B0-%D0%B2%D1%8B%D0%B1%D0%BE%D1%80%D0%B0.html">
+<meta property="og:title" content="Практика к теме 3.1. Варианты решения, матрица выбора, проверка источников – ИИ для инженеров">
+<meta property="og:description" content="Время: 3 академических часа (08:45–10:15 и 10:25–11:10). Что понадобится: один-два сервиса, учебный кейс ЭС-24 (день 1; ТЗ – редакция 1, если в задании не…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Практика к теме 3.1. Варианты решения, матрица выбора, проверка источников – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,27 +135,49 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-03.html">День 3. Поиск технических решений и потенциальных отказов</a> <span aria-hidden="true">/</span> <a href="../../../praktika.html#modul-3">Практика с поиском</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-03.html">День 3<span class="kcb-long">. Поиск технических решений и потенциальных отказов</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../praktika.html#modul-3">Практика</a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Практика к теме 3.1. Варианты решения, матрица выбора, проверка источников</h1>
 <p><strong>Время:</strong> 3 академических часа (08:45–10:15 и 10:25–11:10).
 <strong>Что понадобится:</strong> один-два сервиса, учебный кейс ЭС-24 (день 1; ТЗ – редакция 1, если в задании не сказано иное) и дополнение к третьему дню, документы 3.1 и 3.3. Для расчётов – калькулятор или таблица.
-<strong>Правило:</strong> в сервисы отправляем только материалы учебного кейса.
+<strong>Правило:</strong> в сервисы отправляем только материалы учебного кейса. Исключение – рекламационный акт, документ 2 второго дня: его – только обезличенным.
 <strong>Обязательный минимум:</strong> таблица отсева с расчётом энергобаланса хотя бы для одного варианта (задание 1б), своя матрица с обоснованием каждой оценки (задание 2б) и таблица проверки трёх ссылок (задание 3а). На этих трёх приёмах строится задание 1 самостоятельной работы – задача К-2. Остальные задания делайте в своём темпе. Задание повышенной сложности и упражнения в конце файла – по желанию, их можно доделать и после занятия.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -145,8 +210,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Кто раньше справится с основными заданиями, переходит к заданию повышенной сложности перед итогами (30–45 мин). Отдельного времени под него нет: оно делается, пока остальные заканчивают основные задания, или после занятия.</p>
-<h2>Задание 1. Варианты решения и отсев (45 мин)</h2>
-<h3>1а. Получить варианты (20 мин)</h3>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#zadanie-1-varianty-resheniya-i-otsev-45-">Задание 1. Варианты решения и отсев (45 мин)</a><ol><li><a href="#s1a">1а. Получить варианты (20 мин)</a></li><li><a href="#s1b">1б. Отсеять неработоспособные (25 мин)</a></li></ol></li><li><a href="#zadanie-2-matritsa-vybora-i-proverka-obo">Задание 2. Матрица выбора и проверка обоснований (45 мин)</a><ol><li><a href="#s2a">2а. Проверить матрицу модели (15 мин)</a></li><li><a href="#s2b">2б. Своя матрица (20 мин)</a></li><li><a href="#s2v">2в. Модель как оппонент (10 мин)</a></li></ol></li><li><a href="#zadanie-3-proverka-istochnikov-i-gotovye">Задание 3. Проверка источников и готовые аналоги (35 мин)</a><ol><li><a href="#s3a">3а. Проверка источников (20 мин)</a></li><li><a href="#s3b">3б. Готовые аналоги (15 мин)</a></li></ol></li><li><a href="#zadanie-povyshennoy-slozhnosti-trebovani">Задание повышенной сложности: Требования к покупному модулю (30–45 мин)</a><ol><li><a href="#shag-1-skolko-mozhet-potreblyat-sam-modu">Шаг 1. Сколько может потреблять сам модуль (10 мин)</a></li><li><a href="#shag-2-chernovik-trebovaniy-ot-modeli-10">Шаг 2. Черновик требований от модели (10 мин)</a></li><li><a href="#shag-3-nayti-narusheniya-10-min">Шаг 3. Найти нарушения (10 мин)</a></li><li><a href="#shag-4-voprosy-postavschiku-5-10-min">Шаг 4. Вопросы поставщику (5–10 мин)</a></li><li><a href="#kak-ponyat-chto-poluchilos">Как понять, что получилось</a></li></ol></li><li><a href="#itogi-10-min">Итоги (10 мин)</a></li><li><a href="#esche-uprazhneniya-po-zhelaniyu">Ещё упражнения по желанию</a></li></ol></nav>
+<h2 id="zadanie-1-varianty-resheniya-i-otsev-45-">Задание 1. Варианты решения и отсев (45 мин)</h2>
+<h3 id="s1a">1а. Получить варианты (20 мин)</h3>
 <p>Отправьте в сервис задачу К-1 целиком: постановку, таблицы Д-1 и Д-2, ограничения. Запрос:</p>
 <pre><code>Ниже учебная конструкторская задача. Предложи 6–8 вариантов решения
 с разными принципами действия. Для каждого варианта:
@@ -160,7 +226,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 [текст документа 3.1]
 </code></pre>
 <p>Если работаете вдвоём, пусть один отправит запрос в GigaChat, другой – в Алису AI. Потом обменяйтесь списками.</p>
-<h3>1б. Отсеять неработоспособные (25 мин)</h3>
+<h3 id="s1b">1б. Отсеять неработоспособные (25 мин)</h3>
 <p>Для каждого варианта, который предложила модель, заполните таблицу:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -185,8 +251,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Обязательно посчитайте энергобаланс хотя бы для одного варианта, который модель считает удачным: сколько ампер-часов он расходует или сберегает за 336 ч стоянки по сравнению с допустимыми 13,3 А·ч на потребители (таблица Д-2).</p>
 <p>Затем откройте документ 3.3 – учебный ответ модели с семью вариантами. Отметьте, какие из них вы бы отсеяли ещё до матрицы и почему.</p>
 <p><strong>Вопросы для себя.</strong> Какие варианты модель сама сочла неработоспособными? Согласны ли вы с ней? Был ли вариант, который на вид разумен, но не прошёл расчёт энергобаланса?</p>
-<h2>Задание 2. Матрица выбора и проверка обоснований (45 мин)</h2>
-<h3>2а. Проверить матрицу модели (15 мин)</h3>
+<h2 id="zadanie-2-matritsa-vybora-i-proverka-obo">Задание 2. Матрица выбора и проверка обоснований (45 мин)</h2>
+<h3 id="s2a">2а. Проверить матрицу модели (15 мин)</h3>
 <p>В документе 3.3 есть матрица модели. Проверьте её по шагам:</p>
 <ol>
 <li>Сумма весов. Должна быть равна 1.</li>
@@ -195,7 +261,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Обоснование оценок. Есть ли хоть одно? Какие оценки противоречат физике?</li>
 <li>Рекомендация. Следует ли она из правильно посчитанной матрицы?</li>
 </ol>
-<h3>2б. Своя матрица (20 мин)</h3>
+<h3 id="s2b">2б. Своя матрица (20 мин)</h3>
 <p>Оставьте 3–4 допустимых варианта: из ответа модели в задании 1а, из документа 3.3 и свои. Можно добавить комбинацию двух вариантов.</p>
 <ol>
 <li>Назначьте веса семи критериям. Сумма – 1. Одной фразой объясните, почему вы назначили такой вес надёжности или влиянию на пуск.</li>
@@ -272,7 +338,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<h3>2в. Модель как оппонент (10 мин)</h3>
+<h3 id="s2v">2в. Модель как оппонент (10 мин)</h3>
 <p>Отправьте свою матрицу в новый чат. Новый чат не видит предыдущего обсуждения, поэтому вставьте всё, без чего оценки не проверить: постановку задачи К-1 и ограничения 1–6 (документ 3.1), описания оставшихся вариантов, что значат оценки 5 и 1 по каждому критерию, саму матрицу с обоснованиями.</p>
 <pre><code>Ниже матрица выбора для учебной задачи. Веса и оценки ставил инженер.
 Не меняй их. Найди:
@@ -288,8 +354,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 [ваша матрица с обоснованиями]
 </code></pre>
 <p>Сравните замечания модели со своими. Какие приняли бы, какие нет? Каждое замечание проверьте по документу 3.1, прежде чем менять оценку.</p>
-<h2>Задание 3. Проверка источников и готовые аналоги (35 мин)</h2>
-<h3>3а. Проверка источников (20 мин)</h3>
+<h2 id="zadanie-3-proverka-istochnikov-i-gotovye">Задание 3. Проверка источников и готовые аналоги (35 мин)</h2>
+<h3 id="s3a">3а. Проверка источников (20 мин)</h3>
 <p>В документе 3.3 модель привела четыре источника. Проверьте первые три: статью, патент и ГОСТ. Стандарт SAE – в упражнениях по желанию в конце файла.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -344,7 +410,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </table></div>
 <p>Как проверять:</p>
 <ul>
-<li><strong>статья с DOI</strong> – откройте в браузере адрес https://doi.org/ и допишите к нему DOI из ответа. Если DOI не ведёт на эту статью, поищите статью по точному названию в научной поисковой системе;</li>
+<li><strong>статья с DOI</strong> – откройте в браузере адрес <a href="https://doi.org/" target="_blank" rel="noopener">https://doi.org/</a> и допишите к нему DOI из ответа. Если DOI не ведёт на эту статью, поищите статью по точному названию в научной поисковой системе;</li>
 <li><strong>патент</strong> – найдите номер в открытом реестре ФИПС или в Google Patents. Сравните название, правообладателя и класс МПК с тем, что написала модель;</li>
 <li><strong>ГОСТ</strong> – найдите обозначение в каталоге стандартов. Посмотрите статус (действует или заменён), название и область применения. Если стандарт заменён, найдите действующий;</li>
 <li><strong>стандарт SAE</strong> – проверьте, есть ли документ с таким номером и названием. Подумайте, отвечает ли он на вопрос задачи К-1.</li>
@@ -352,8 +418,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Итог для каждой ссылки – по шагам из лекции 3.1: «подтверждено», «не найдено», «документ другой», «заменён», «не подтверждает» или «содержание не проверено» (документ найден, но текст недоступен). Если подходят два итога, запишите оба.</p>
 <p>Если в вашем ответе из задания 1а модель всё-таки привела ссылки, проверьте одну-две так же.</p>
 <p><strong>Вопрос для себя.</strong> Сколько времени ушло на проверку одной ссылки? Сколько ссылок можно было бы оставить в пояснительной записке без изменений?</p>
-<h3>3б. Готовые аналоги (15 мин)</h3>
-<p>Задача из ваших анкет: быстро найти готовые решения, а не изобретать своё. Возьмём вариант В1 из документа 3.3 – реле отключения нагрузки по напряжению – и проверим, что можно купить.</p>
+<h3 id="s3b">3б. Готовые аналоги (15 мин)</h3>
+<p>Частая задача: быстро найти готовое решение, а не изобретать своё. Возьмём вариант В1 из документа 3.3 – реле отключения нагрузки по напряжению – и проверим, что можно купить.</p>
 <p>Включите в сервисе поиск в интернете и отправьте в новом чате:</p>
 <pre><code>Сначала предложи стандартные и покупные решения, потом – своё.
 Найди два серийно выпускаемых устройства для бортовой сети 24 В,
@@ -397,13 +463,13 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Итог для каждого: «подтверждено», «характеристики не совпадают», «устройство не найдено» или «ссылка не на производителя». Подумайте: подходит ли подтверждённое устройство под условия задачи К-1 по собственному току потребления? Модуль, который сам потребляет десятки миллиампер, задачу не решает.</p>
-<h2>Задание повышенной сложности: Требования к покупному модулю (30–45 мин)</h2>
+<h2 id="zadanie-povyshennoy-slozhnosti-trebovani">Задание повышенной сложности: Требования к покупному модулю (30–45 мин)</h2>
 <p><em>Для тех, кто справился с основными заданиями. Можно сделать и после занятия, в своём темпе.</em></p>
-<p>Задание можно сделать на занятии или позже, в своём темпе. Сдавать ничего не нужно, в итогах один-два человека могут рассказать, что получилось.</p>
+<p>Сдавать ничего не нужно.</p>
 <p><strong>Что нового.</strong> В основных заданиях вы выбирали вариант. Следующий шаг – купить готовое устройство, а для этого нужно записать, каким оно должно быть, и так, чтобы каждое требование можно было проверить. Вы выведете числовое требование из энергобаланса, получите от модели черновик требований с запретом на числа без источника, найдёте, где модель этот запрет нарушила, и превратите непроверенное в вопросы поставщику.</p>
 <p><strong>Данные.</strong> Вариант В2 из документа 3.3: реле снимает питание с головного устройства через 20 мин после выключения зажигания. Таблицы Д-1 и Д-2, пп. 4.1 и 4.3 ТЗ (редакция 1), ограничения 1–6 из документа 3.1. Если в задании 2б вы выбрали другой допустимый вариант с покупным устройством, можно взять его, ход тот же.</p>
-<p><strong>Результат:</strong> таблица требований к покупному модулю на 6–10 строк и 3–5 вопросов поставщику. Таблица пригодится днём: в задании 3б практики 3.2 для строки о глубоком разряде нужна мера с критерием проверки, и критерий можно взять отсюда. Тот же приём подойдёт для задачи К-2 в самостоятельной работе.</p>
-<h3>Шаг 1. Сколько может потреблять сам модуль (10 мин)</h3>
+<p><strong>Результат:</strong> таблица требований к покупному модулю на 6–10 строк и 3–5 вопросов поставщику. Таблица пригодится в задании 3б практики 3.2: там для строки о глубоком разряде нужна мера с критерием проверки, и критерий можно взять отсюда. Тот же приём подойдёт для задачи К-2 в самостоятельной работе.</p>
+<h3 id="shag-1-skolko-mozhet-potreblyat-sam-modu">Шаг 1. Сколько может потреблять сам модуль (10 мин)</h3>
 <p>Посчитайте сами, без модели:</p>
 <ol>
 <li>Ток покоя после отключения головного устройства по таблице Д-1, пока без собственного потребления модуля.</li>
@@ -436,7 +502,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Отметьте, какое ограничение строже. Промежуточный результат – эта таблица: к ней можно вернуться, ничего не пересчитывая.</p>
-<h3>Шаг 2. Черновик требований от модели (10 мин)</h3>
+<h3 id="shag-2-chernovik-trebovaniy-ot-modeli-10">Шаг 2. Черновик требований от модели (10 мин)</h3>
 <p>Откройте новый чат и отправьте:</p>
 <pre><code>Ниже учебная задача и вариант решения. Нужно купить готовый модуль:
 реле с задержкой, которое через 20 мин после выключения зажигания
@@ -457,7 +523,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 [ваш расчёт из шага 1: оба ограничения на собственный ток модуля]
 </code></pre>
 <p>Скопируйте таблицу модели в свой файл.</p>
-<h3>Шаг 3. Найти нарушения (10 мин)</h3>
+<h3 id="shag-3-nayti-narusheniya-10-min">Шаг 3. Найти нарушения (10 мин)</h3>
 <p>Пройдите таблицу модели по строкам:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -487,7 +553,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li><strong>Проверка.</strong> «Проверить на соответствие» – это не проверка. Нужно: что измеряют, в каком режиме и какой результат означает «выполнено».</li>
 </ul>
 <p>Запишите, сколько чисел без источника модель добавила вопреки запросу. Это число пригодится в итогах.</p>
-<h3>Шаг 4. Вопросы поставщику (5–10 мин)</h3>
+<h3 id="shag-4-voprosy-postavschiku-5-10-min">Шаг 4. Вопросы поставщику (5–10 мин)</h3>
 <p>Всё, что осталось с пометкой «задаёт инженер» или требует подтверждения документацией изготовителя, – это вопросы поставщику или вашей службе. В том же чате:</p>
 <pre><code>По таблице требований ниже составь 3–5 вопросов поставщику модуля.
 Каждый вопрос – о значении, которого нет в моих данных или которое
@@ -501,7 +567,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </code></pre>
 <p>Отредактируйте вопросы: в каждом должно быть понятно, какое значение вы хотите получить и в каких условиях оно измерено. Если вы брали вариант В1 и в задании 3б подтвердили одно устройство, сравните его характеристики со своей таблицей: какие строки выполнены, а каких данных на странице производителя нет.</p>
 <p><strong>Перенос на свою задачу, по желанию.</strong> Тот же ход годится для покупного изделия, которое вы подбираете на работе. Описывайте его общими словами: без обозначений, поставщиков и служебных сведений.</p>
-<h3>Как понять, что получилось</h3>
+<h3 id="kak-ponyat-chto-poluchilos">Как понять, что получилось</h3>
 <ul>
 <li>Оба ограничения на собственный ток модуля посчитаны вами, ход расчёта записан, в таблице требований стоит более строгое.</li>
 <li>У каждого числа в таблице есть источник: пункт ТЗ, таблица кейса, ограничение или ваш расчёт. Остальное помечено «задаёт инженер».</li>
@@ -509,15 +575,14 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Записано, сколько чисел без источника модель добавила и что вы с каждым сделали.</li>
 <li>Каждый вопрос поставщику относится к строке таблицы и просит конкретное значение с условиями измерения.</li>
 </ul>
-<h2>Итоги (10 мин)</h2>
+<h2 id="itogi-10-min">Итоги (10 мин)</h2>
 <ul>
 <li>Какие варианты модель предлагала чаще всего и были ли среди них неработоспособные?</li>
 <li>Изменилась ли рекомендация после того, как матрицу пересчитали правильно?</li>
 <li>Какой из видов ошибок в ссылках показался самым опасным?</li>
 </ul>
-<p>2–3 слушателя рассказывают свой результат, преподаватель подводит итог. Кто делал задание повышенной сложности, может коротко сказать, какой собственный ток модуля получился допустимым и сколько чисел без источника добавила модель.</p>
-<p>Если желающих рассказать нет, преподаватель показывает типичный результат: пересчитанную матрицу модели и итоги проверки ссылок – и сам подводит итог по главным выводам практики.</p>
-<h2>Ещё упражнения по желанию</h2>
+<p>Запишите в две-три строки, что получилось и что пришлось исправить, и сверьтесь с ключом. На занятии – расскажите результат группе. Если делали задание повышенной сложности, запишите, какой собственный ток модуля получился допустимым и сколько чисел без источника добавила модель.</p>
+<h2 id="esche-uprazhneniya-po-zhelaniyu">Ещё упражнения по желанию</h2>
 <ol>
 <li><strong>Противоречия по ТРИЗ.</strong> Попросите модель сформулировать противоречия задачи К-1 в виде «нужно А, но тогда страдает Б» и предложить для каждого два-три приёма. Появились ли варианты, которых не было в задании 1а?</li>
 <li><strong>Несколько ролей.</strong> Задайте в одном чате по очереди три роли: конструктор электрооборудования, специалист сервиса, технолог сборки. Каждая роль дорабатывает список предыдущей. Сравните итог с первым списком: что добавилось, что исчезло.</li>
@@ -537,9 +602,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../lectures/День-3-Тема-3.1-Поиск-и-сравнение-технических-решений.html">Лекция 3.1</a><a href="../slides/День-3-Слайды-лекции-3.1-Поиск-решений.html">Слайды</a><a href="../../../day-03.html">Вернуться ко дню 3</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

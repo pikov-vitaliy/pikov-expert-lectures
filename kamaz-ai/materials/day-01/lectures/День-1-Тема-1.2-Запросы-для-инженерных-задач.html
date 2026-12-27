@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тема 1.2. Запросы к языковой модели для инженерных задач</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Модель отвечает на тот вопрос, который ей задали. Если в запросе нет исходных данных, она подставит типовые. Если не сказано, в каком виде нужен ответ…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-01/lectures/%D0%94%D0%B5%D0%BD%D1%8C-1-%D0%A2%D0%B5%D0%BC%D0%B0-1.2-%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D1%8B-%D0%B4%D0%BB%D1%8F-%D0%B8%D0%BD%D0%B6%D0%B5%D0%BD%D0%B5%D1%80%D0%BD%D1%8B%D1%85-%D0%B7%D0%B0%D0%B4%D0%B0%D1%87.html">
+<meta property="og:title" content="Тема 1.2. Запросы к языковой модели для инженерных задач – ИИ для инженеров">
+<meta property="og:description" content="Модель отвечает на тот вопрос, который ей задали. Если в запросе нет исходных данных, она подставит типовые. Если не сказано, в каком виде нужен ответ…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Тема 1.2. Запросы к языковой модели для инженерных задач – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,26 +135,49 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-01.html">День 1. Языковые модели и составление запросов</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-01.html">День 1<span class="kcb-long">. Языковые модели и составление запросов</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Тема 1.2. Запросы к языковой модели для инженерных задач</h1>
 <p>Модель отвечает на тот вопрос, который ей задали. Если в запросе нет исходных данных, она подставит типовые. Если не сказано, в каком виде нужен ответ, получится связный текст на полторы страницы, из которого цифры придётся выписывать руками. Поэтому исходные данные, ограничения и нужный вид ответа лучше указать сразу.</p>
-<h2>1. Из чего состоит хороший запрос</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Из чего состоит хороший запрос</a></li><li><a href="#s2">2. Приёмы, которые помогают</a><ol><li><a href="#frazy-kotorye-zadayut-granitsy-otveta">Фразы, которые задают границы ответа</a></li></ol></li><li><a href="#s3">3. Чего опасаться в самом запросе</a></li><li><a href="#s4">4. Как меняется работа с запросами в новых моделях</a></li><li><a href="#s5">5. Шаблон запроса</a></li><li><a href="#s6">6. Чек-лист проверки ответа</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Из чего состоит хороший запрос</h2>
 <p>Удобно держать в голове шесть частей. Не в каждом запросе нужны все, но если ответ не устраивает, сначала стоит проверить, какой из них не хватило.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -155,21 +221,21 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Критерии проверки задают модели понятную цель и помогают вам оценить ответ.</p>
-<h2>2. Приёмы, которые помогают</h2>
+<h2 id="s2">2. Приёмы, которые помогают</h2>
 <p><strong>Давать все исходные данные сразу.</strong> Модель не знает вашего узла. Если данных не хватает, она подставит типовые предположения, которые могут оказаться неподходящими. Цифры из замечаний и номера пунктов ТЗ лучше вставить в запрос, чем пересказывать.</p>
 <p><strong>Разбивать задачу на шаги.</strong> Вместо «разберись с замечанием» можно попросить по очереди: сначала сравнить измеренное с требованием, потом перечислить причины, потом план проверки. Каждый шаг проще проверить. На этом приёме построены методы декомпозиции задачи, которые описаны в исследованиях: сначала план или более простые подзадачи, затем выполнение по пунктам [8], [14].</p>
 <blockquote>
 <p>«The key idea in this strategy is to break down a complex problem into a series of simpler subproblems and then solve them in sequence.»</p>
-<p>Перевод: «Основная идея этого подхода – разбить сложную задачу на ряд более простых подзадач и решать их последовательно.» – Zhou и соавт., 2022, препринт arXiv [14]</p>
+<p>Перевод: «Основная идея этого подхода – разбить сложную задачу на ряд более простых подзадач и решать их последовательно.» – Zhou и соавт., 2023 [14]</p>
 <p>«Despite the success of Zero-shot-CoT, it still suffers from three pitfalls: calculation errors, missing-step errors, and semantic misunderstanding errors.»</p>
-<p>Перевод: «Несмотря на успех рассуждения по шагам без примеров, у него остаются три слабых места: ошибки в вычислениях, пропущенные шаги и ошибки понимания смысла.» – Wang и соавт., 2023, препринт arXiv [8]</p>
+<p>Перевод: «Несмотря на успех рассуждения по шагам без примеров, у него остаются три слабых места: ошибки в вычислениях, пропущенные шаги и ошибки понимания смысла.» – Wang и соавт., 2023 [8]</p>
 </blockquote>
 <p><strong>Показать образец.</strong> Одна заполненная строка таблицы объясняет формат лучше абзаца описания. Модель повторит структуру, единицы измерения и уровень подробности.</p>
 <p><strong>Просить таблицу.</strong> Таблицу проще сверить с документом, чем сплошной текст. Если ответ будет использоваться дальше, сразу назовите столбцы.</p>
 <p><strong>Разрешить модели задавать вопросы.</strong> Фраза «если данных не хватает, сначала задай мне уточняющие вопросы» меняет поведение: вместо догадок модель спрашивает про температуру, режим измерения, комплектацию.</p>
 <p><strong>Просить ссылку на источник внутри ваших данных.</strong> «Для каждого вывода укажи пункт ТЗ или номер замечания, на который опираешься». Ссылку на пункт легко проверить, и выдуманный пункт сразу заметен.</p>
 <p><strong>Дорабатывать запрос по ответу.</strong> Первый ответ редко бывает окончательным. Если модель ушла не туда, лучше уточнить запрос в том же диалоге: «не рассматривай генератор, сосредоточься на потребителях стоянки». Не нужно начинать всё заново. Когда диалог запутался, полезно открыть новый чат и сразу дать полный исправленный запрос.</p>
-<h3>Фразы, которые задают границы ответа</h3>
+<h3 id="frazy-kotorye-zadayut-granitsy-otveta">Фразы, которые задают границы ответа</h3>
 <p>К. Мокевнин в книге «Agentic Design Patterns» собрал короткие фразы, которые программисты вписывают в постоянные инструкции агента [21]. Они написаны для работы с кодом, но хорошо переносятся на инженерные запросы. По сути это и есть граничные условия для модели.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -213,11 +279,14 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Фразы не заменяют исходных данных и проверки: модель может написать «сверено» и ошибиться. Но они делают её работу видимой, и проверять становится проще.</p>
-<h2>3. Чего опасаться в самом запросе</h2>
+<h2 id="s3">3. Чего опасаться в самом запросе</h2>
 <p><strong>Неверная посылка.</strong> Если в вопрос заложено ошибочное утверждение, модель обычно принимает его и развивает дальше. В исследовании каждый клинический вопрос дополнили одной выдуманной деталью. Модели подхватывали её в 50–82 % ответов в зависимости от модели и способа запроса. Дополнительная инструкция опираться только на подтверждённые сведения и прямо говорить о неопределённости снижала долю таких ответов в среднем с 66 до 44 %, но не до нуля [5]. Похожая картина описана для юридических вопросов: модели часто некритично соглашаются с неверными допущениями пользователя [6].</p>
 <blockquote>
 <p>«While prompt engineering reduces errors, it does not eliminate them.»</p>
 <p>Перевод: «Составление запросов уменьшает число ошибок, но не устраняет их.» – Omar и соавт., 2025 [5]</p>
+</blockquote>
+<p>Следующая цитата – из работы о юридических вопросах: модели спрашивали о судебных делах, и 58 % относятся только к таким ответам [6].</p>
+<blockquote>
 <p>«we show that LLMs hallucinate at least 58% of the time, struggle to predict their own hallucinations, and often uncritically accept users’ incorrect legal assumptions.»</p>
 <p>Перевод: «Мы показываем, что языковые модели галлюцинируют как минимум в 58 % случаев, плохо предсказывают собственные галлюцинации и часто некритично принимают неверные юридические допущения пользователей.» – Dahl и соавт., 2024 [6]</p>
 </blockquote>
@@ -226,6 +295,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>«Sycophantic behavior was observed in 58.19% of cases… Progressive sycophancy, leading to correct answers, occurred in 43.52% of cases, while regressive sycophancy, leading to incorrect answers, was observed in 14.66%.»</p>
 <p>Перевод: «Угодливое поведение наблюдалось в 58,19 % случаев… Угодливость, приводившая к верному ответу, встречалась в 43,52 % случаев, а приводившая к неверному – в 14,66 %.» – Fanous и соавт., 2025 [25]</p>
 </blockquote>
+<p>На инженерных задачах модели сильно различаются. В 2026 году 13 моделей проверили на расчёте 200 плоских ферм. Когда студент настаивал, что верное решение ошибочно, одни модели соглашались с ним в 1,6 % случаев, другие – в половине, хотя сами решили эту задачу правильно [31].</p>
 <p>Вывод для инженера: допущения нужно писать как допущения («предположим, что генератор исправен»), а не как факты. Полезно отдельно попросить: «если какие-то из моих исходных данных противоречат друг другу или физике, скажи об этом».</p>
 <p><strong>Лишнее в запросе.</strong> Длинная переписка, вставленная целиком, мешает больше, чем помогает. Модель может зацепиться за случайную фразу. Оставляйте то, что относится к задаче.</p>
 <p>Почему лишнее мешает, показывают и исследования. В работе 2024 года модели искали нужный факт среди многих документов в длинном запросе: лучше всего они справлялись, когда нужное стояло в начале или в конце, и заметно хуже – когда оно оказывалось в середине [22]. Поэтому задачу и ключевые цифры лучше ставить в начало запроса или повторять в конце.</p>
@@ -236,15 +306,15 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>В другой работе к арифметическим задачам для школьников добавляли одну фразу, которая выглядит важной, но на решение не влияет. Авторы сообщили о снижении точности у всех проверенных моделей, у отдельных моделей падение достигало 65 % [23]. Позднейшая перепроверка оспорила статистическую обоснованность общих выводов этой работы, сила эффекта у разных моделей разная [24]. Вывод для инженера тот же: каждая лишняя фраза в запросе – шанс, что модель за неё зацепится.</p>
 <blockquote>
 <p>«Adding a single clause that seems relevant to the question causes significant performance drops (up to 65%) across all state-of-the-art models, even though the clause doesn't contribute to the reasoning chain needed for the final answer.»</p>
-<p>Перевод: «Добавление в вопрос одной фразы, которая кажется относящейся к делу, вызывает значительное падение качества (до 65 %) у всех современных моделей, хотя эта фраза не участвует в цепочке рассуждений, нужной для ответа.» – Mirzadeh и соавт., 2024, препринт arXiv [23]</p>
+<p>Перевод: «Добавление в вопрос одной фразы, которая кажется относящейся к делу, вызывает значительное падение качества (до 65 %) у всех современных моделей, хотя эта фраза не участвует в цепочке рассуждений, нужной для ответа.» – Mirzadeh и соавт., 2025 [23]</p>
 </blockquote>
 <p><strong>Служебные сведения.</strong> С первого занятия правило одно: в сервисы отправляются только учебные и открытые материалы. Подробно о том, что и куда можно передавать, – в теме 2.1.</p>
-<h2>4. Как меняется работа с запросами в новых моделях</h2>
+<h2 id="s4">4. Как меняется работа с запросами в новых моделях</h2>
 <p>П. Гагарин в вебинаре о разработке с агентами (28.07.2026) описал три ступени работы с моделями [20]. Первая – инженерия запроса: как сформулировать один вопрос, какую роль, примеры и формат задать. Вторая – инженерия контекста: «не как спросить, а что показать модели», то есть какие документы и данные ей дать. Третья – инженерия цикла: не один ответ, а управляемый процесс со стадиями, проверками и границами для человека. Для инженера отсюда простой вывод. Хорошая формулировка важна, но ещё важнее, какие исходные данные получила модель и как проверяется результат.</p>
 <p>Несколько лет назад заметный прирост давали примеры решений с промежуточными шагами [7] и даже простая приписка «давай рассуждать пошагово» [15]. Модель расписывала шаги и реже ошибалась в задачах с вычислениями. Сейчас во многих сервисах есть отдельный режим рассуждения, в котором модель сама строит цепочку шагов. В работе 2025 года на медицинских вопросах сравнивали несколько техник запроса с рассуждением по шагам. Усложнённые варианты не дали статистически значимого преимущества перед более простыми, сильнее влияли модель и тип данных [9]. Это одно исследование в одной области, переносить его на инженерные задачи нужно осторожно.</p>
 <blockquote>
 <p>«We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning.»</p>
-<p>Перевод: «Мы исследуем, как построение цепочки рассуждений – последовательности промежуточных шагов – значительно улучшает способность больших языковых моделей выполнять сложные рассуждения.» – Wei и соавт., 2022, препринт arXiv [7]</p>
+<p>Перевод: «Мы исследуем, как построение цепочки рассуждений – последовательности промежуточных шагов – значительно улучшает способность больших языковых моделей выполнять сложные рассуждения.» – Wei и соавт., 2022 [7]</p>
 <p>«Complex prompting techniques do not significantly enhance performance compared to simpler approaches.»</p>
 <p>Перевод: «Сложные техники составления запросов не дают значимого улучшения по сравнению с более простыми подходами.» – Jeon, Kim, 2025 [9]</p>
 </blockquote>
@@ -255,7 +325,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>проверка результата нужна при любом запросе и в любой модели.</li>
 </ul>
 <p>На практическом занятии посмотрим на это сами: отправим одну и ту же задачу коротким и подробным запросом и сравним ответы. Одно сравнение – это демонстрация, а не доказательство.</p>
-<h2>5. Шаблон запроса</h2>
+<h2 id="s5">5. Шаблон запроса</h2>
 <p>Шаблон можно копировать и заполнять:</p>
 <pre><code>Контекст: я [должность], работаю с [узел/документ].
 Задача: [что нужно получить].
@@ -269,9 +339,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 В конце отдельно: что ты сверил с исходными данными, а что проверить не удалось.
 Если данных не хватает или они противоречат друг другу, сначала задай вопросы.
 </code></pre>
-<h2>6. Чек-лист проверки ответа</h2>
-<p><img alt="Работа с ответом модели: от задачи до решения" src="../diagrams/d1-rabota-s-otvetom.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d1-rabota-s-otvetom.html</code>.</p>
+<h2 id="s6">6. Чек-лист проверки ответа</h2>
+<p><a href="../diagrams/d1-rabota-s-otvetom.html"><img alt="Работа с ответом модели: от задачи до решения" src="../diagrams/d1-rabota-s-otvetom.png" /></a></p>
+<p><a href="../diagrams/d1-rabota-s-otvetom.html">Открыть интерактивную схему</a></p>
 <p>Перед тем как использовать ответ в работе:</p>
 <ol>
 <li>Цифры совпадают с исходными данными? Сверьте каждую, которую модель взяла из запроса.</li>
@@ -283,28 +353,29 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Что модель пропустила? Сравните с тем, что вы сами ожидали увидеть.</li>
 </ol>
 <p>Свой вариант чек-листа вы соберёте на практике. Его стоит держать под рукой до конца курса.</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация общая для тем 1.1 и 1.2.</p>
 <p><strong>Научные публикации</strong></p>
 <ul>
-<li>[5] Omar M., Sorin V., et al. Multi-model assurance analysis showing large language models are highly vulnerable to adversarial hallucination attacks during clinical decision support // Communications Medicine. 2025. https://doi.org/10.1038/s43856-025-01021-3</li>
-<li>[6] Dahl M., Magesh V., et al. Large Legal Fictions: Profiling Legal Hallucinations in Large Language Models // Journal of Legal Analysis. 2024. https://doi.org/10.1093/jla/laae003</li>
-<li>[7] Wei J., Wang X., et al. Chain-of-Thought Prompting Elicits Reasoning in Large Language Models. 2022. https://doi.org/10.48550/arXiv.2201.11903</li>
-<li>[8] Wang L., Xu W., et al. Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models. 2023. https://doi.org/10.48550/arXiv.2305.04091</li>
-<li>[9] Jeon S., Kim H.-G. A comparative evaluation of chain-of-thought-based prompt engineering techniques for medical question answering // Computers in Biology and Medicine. 2025. https://doi.org/10.1016/j.compbiomed.2025.110614</li>
-<li>[14] Zhou D., Schärli N., et al. Least-to-Most Prompting Enables Complex Reasoning in Large Language Models. 2022. https://doi.org/10.48550/arXiv.2205.10625</li>
-<li>[15] Kojima T., Gu S. S., et al. Large Language Models are Zero-Shot Reasoners. 2022. https://doi.org/10.48550/arXiv.2205.11916</li>
-<li>[22] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. https://doi.org/10.1162/tacl_a_00638</li>
-<li>[23] Mirzadeh I., Alizadeh K., et al. GSM-Symbolic: Understanding the Limitations of Mathematical Reasoning in Large Language Models. 2024. Препринт arXiv. https://doi.org/10.48550/arXiv.2410.05229</li>
-<li>[24] Długosz D. A., Oliveira A., Rodríguez N. The Importance of Being Statistically Earnest: A Critical Re-evaluation of GSM-Symbolic // Proceedings of EMNLP 2026. https://aclanthology.org/2026.emnlp-main.1487/</li>
-<li>[25] Fanous A., Goldberg J., et al. SycEval: Evaluating LLM Sycophancy // Proceedings of the AAAI/ACM Conference on AI, Ethics, and Society. 2025. https://doi.org/10.1609/aies.v8i1.36598</li>
+<li>[5] Omar M., Sorin V., et al. Multi-model assurance analysis showing large language models are highly vulnerable to adversarial hallucination attacks during clinical decision support // Communications Medicine. 2025. <a href="https://doi.org/10.1038/s43856-025-01021-3" target="_blank" rel="noopener">https://doi.org/10.1038/s43856-025-01021-3</a></li>
+<li>[6] Dahl M., Magesh V., et al. Large Legal Fictions: Profiling Legal Hallucinations in Large Language Models // Journal of Legal Analysis. 2024. <a href="https://doi.org/10.1093/jla/laae003" target="_blank" rel="noopener">https://doi.org/10.1093/jla/laae003</a></li>
+<li>[7] Wei J., Wang X., et al. Chain-of-Thought Prompting Elicits Reasoning in Large Language Models // Advances in Neural Information Processing Systems 35 (NeurIPS 2022). 2022. <a href="https://doi.org/10.48550/arXiv.2201.11903" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2201.11903</a></li>
+<li>[8] Wang L., Xu W., et al. Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models // Proceedings of ACL 2023. 2023. <a href="https://doi.org/10.48550/arXiv.2305.04091" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2305.04091</a></li>
+<li>[9] Jeon S., Kim H.-G. A comparative evaluation of chain-of-thought-based prompt engineering techniques for medical question answering // Computers in Biology and Medicine. 2025. <a href="https://doi.org/10.1016/j.compbiomed.2025.110614" target="_blank" rel="noopener">https://doi.org/10.1016/j.compbiomed.2025.110614</a></li>
+<li>[14] Zhou D., Schärli N., et al. Least-to-Most Prompting Enables Complex Reasoning in Large Language Models // International Conference on Learning Representations (ICLR 2023). 2023. <a href="https://doi.org/10.48550/arXiv.2205.10625" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2205.10625</a></li>
+<li>[15] Kojima T., Gu S. S., et al. Large Language Models are Zero-Shot Reasoners // Advances in Neural Information Processing Systems 35 (NeurIPS 2022). 2022. <a href="https://doi.org/10.48550/arXiv.2205.11916" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2205.11916</a></li>
+<li>[22] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. <a href="https://doi.org/10.1162/tacl_a_00638" target="_blank" rel="noopener">https://doi.org/10.1162/tacl_a_00638</a></li>
+<li>[23] Mirzadeh I., Alizadeh K., et al. GSM-Symbolic: Understanding the Limitations of Mathematical Reasoning in Large Language Models // International Conference on Learning Representations (ICLR 2025). 2025. <a href="https://doi.org/10.48550/arXiv.2410.05229" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2410.05229</a></li>
+<li>[24] Długosz D. A., Oliveira A., Rodríguez N. The Importance of Being Statistically Earnest: A Critical Re-evaluation of GSM-Symbolic // Proceedings of EMNLP 2026. 2026. <a href="https://doi.org/10.18653/2026.emnlp-main.1487" target="_blank" rel="noopener">https://doi.org/10.18653/2026.emnlp-main.1487</a> ; <a href="https://aclanthology.org/2026.emnlp-main.1487/" target="_blank" rel="noopener">https://aclanthology.org/2026.emnlp-main.1487/</a></li>
+<li>[25] Fanous A., Goldberg J., et al. SycEval: Evaluating LLM Sycophancy // Proceedings of the AAAI/ACM Conference on AI, Ethics, and Society. 2025. <a href="https://doi.org/10.1609/aies.v8i1.36598" target="_blank" rel="noopener">https://doi.org/10.1609/aies.v8i1.36598</a></li>
+<li>[31] Apostolakis E., Hamdi E., et al. TrussTutor-Bench: Benchmarking large language models on solution accuracy, sycophancy, and error detection in statics. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2610.38917" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2610.38917</a></li>
 <li>[20] Гагарин П. Разработка с агентами: от постановки задачи до деплоя. Вебинар учебного центра «МАСКОМ», 28.07.2026 (презентация вебинара).</li>
 </ul>
 <p><strong>Практические руководства</strong></p>
 <ul>
-<li>[21] Мокевнин К. Agentic Design Patterns. Приложение «Фразы для AGENTS.md» (книга о паттернах агентного программирования, при поддержке Хекслета и Праксора; дата не указана, страница открыта 11.11.2026). https://mokevnin.github.io/agentic-coding-design-patterns/ru/agents-md-phrases.html</li>
+<li>[21] Мокевнин К. Agentic Design Patterns. Приложение «Фразы для AGENTS.md» (книга о паттернах агентного программирования, при поддержке Хекслета и Праксора; дата не указана, страница открыта 11.11.2026). <a href="https://mokevnin.github.io/agentic-coding-design-patterns/ru/agents-md-phrases.html" target="_blank" rel="noopener">https://mokevnin.github.io/agentic-coding-design-patterns/ru/agents-md-phrases.html</a></li>
 </ul>
-<p>Работы [7], [8], [14], [15] и [23] доступны на arXiv. Полный список источников дня – в файле «Источники» в папке дня.</p>
+<p>Работы [7], [8], [14], [15] и [23] доступны на arXiv. Полный список – на странице <a href="../sources/День-1-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -316,9 +387,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../practice/День-1-Практика-1.2-Запросы-для-инженерных-задач.html">Практика к теме 1.2</a><a href="../slides/День-1-Слайды-лекции-1.2-Запросы.html">Слайды</a><a href="../../../day-01.html">Вернуться ко дню 1</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

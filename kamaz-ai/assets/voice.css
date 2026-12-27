@@ -1,7 +1,7 @@
 /* Плеер занятия – цвета берутся из токенов site.css (светлая и тёмная темы) */
 .vp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 .vp-stage { min-width: 0; }
-.vp-frame-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+.vp-frame-wrap { position: relative; width: 100%; scroll-margin-top: 80px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
   border: 1px solid var(--line, rgba(127,127,127,.3)); background: var(--panel-solid, transparent); }
 .vp-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .vp-now { margin: 14px 0 8px; font-weight: 700; font-size: 1.05rem; }
@@ -20,7 +20,8 @@
 .vp-list button { grid-template-columns: 52px 1fr auto; }
 .vp-list .vp-kind { font-size: .78rem; opacity: .75; grid-column: 2; grid-row: 1; }
 .vp-list .vp-title { grid-column: 2; grid-row: 2; font-weight: 600; }
-.vp-list .vp-dur { grid-column: 3; grid-row: 1 / span 2; align-self: center; font-size: .85rem; opacity: .8; }
+.vp-list .vp-dur { grid-column: 3; grid-row: 1 / span 2; align-self: center; max-width: 5.2em; text-align: right; font-size: .85rem; opacity: .8; }
+.vp-dur small { display: block; font-size: .78rem; }
 .vp-list .vp-time { grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; font-weight: 700; }
 .vp-list button[aria-pressed="true"], .vp-chapters li.is-current button { border-color: var(--cyan, currentColor);
   box-shadow: inset 3px 0 0 var(--cyan, currentColor); }
@@ -29,7 +30,7 @@
 .vp-list button.is-lecture .vp-kind { color: var(--cyan, currentColor); opacity: 1; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: .72rem; }
 .vp-list button.is-lecture .vp-title { color: var(--cyan, currentColor); font-weight: 700; }
 .vp-chapters .vp-time { font-variant-numeric: tabular-nums; opacity: .75; }
-.vp-list button:focus-visible, .vp-chapters button:focus-visible, .vp-frag:focus-visible, .vp-controls button:focus-visible {
+.vp-list button:focus-visible, .vp-chapters button:focus-visible, .vp-hits button:focus-visible, .vp-line button:focus-visible, .vp-deck button:focus-visible, .vp-find input:focus-visible, .vp-frag:focus-visible, .vp-controls button:focus-visible {
   outline: 2px solid var(--cyan, currentColor); outline-offset: 2px; }
 .vp-cols { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; margin-top: 28px; }
 .vp-chapters { max-height: 520px; overflow: auto; padding-right: 4px; }
@@ -46,18 +47,19 @@
 }
 .vp-frame-wrap:fullscreen { border: 0; border-radius: 0; background: #000; }
 .vp-frame-wrap:-webkit-full-screen { border: 0; border-radius: 0; background: #000; }
-.vp-timer { position: absolute; top: 13%; right: 2%; padding: .5em .9em; border-radius: 10px; background: rgba(0,0,0,.62); color: #fff; font-weight: 700; line-height: 1.15; text-align: left; pointer-events: none; }
+/* табло стоит в полосе кнопок колоды (52 px под слайдом) и текст слайда не закрывает */
+.vp-timer { --timer-bg: #1b2733; --timer-ink: #fff; position: absolute; bottom: 6px; right: 8px; display: flex; gap: 10px; align-items: center; height: 40px; padding: 0 14px; border-radius: 10px;
+  background: var(--timer-bg); color: var(--timer-ink); font-weight: 700; line-height: 1.15; pointer-events: none; }
 .vp-timer[hidden] { display: none; }
-.vp-timer span { display: block; font-size: .9rem; }
-.vp-timer b { display: block; font-size: 2rem; font-variant-numeric: tabular-nums; }
-@media (max-width: 600px) { .vp-timer span { font-size: .7rem; } .vp-timer b { font-size: 1.3rem; } }
+.vp-timer span { font-size: .85rem; }
+.vp-timer b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 /* с дня 3: преподаватель в кадре – слайд слева, видео справа, как в вебинаре (пропорции готовых видео 1920×1080) */
 .vp-head { display: none; }
 .vp-frame-wrap.has-head { background: #f4f6f5; }
 .vp-frame-wrap.has-head iframe { inset: auto; left: .52%; top: 10.37%; width: 79.17%; height: 79.17%; background: #fff; }
 .vp-frame-wrap.has-head .vp-head { display: block; position: absolute; left: 79.69%; top: 27.78%; width: 19.79%; height: 43.98%; object-fit: cover; background: #000; }
 .vp-frame-wrap.has-head .vp-head[hidden] { display: none; }
-.vp-frame-wrap.has-head .vp-timer { right: 21.5%; }
+.vp-frame-wrap.has-head .vp-timer { right: 21.5%; bottom: calc(10.45% + 6px); }
 .vp-frame-wrap.has-head:fullscreen { background: #f4f6f5; }
 .vp-frame-wrap.has-head:-webkit-full-screen { background: #f4f6f5; }
 /* сцена 16:9 внутри рамки: во весь экран на мониторе с другими пропорциями – по центру, с полями */
@@ -72,3 +74,31 @@
 .vp-fs-bar button { font: 700 16px/1.2 system-ui, sans-serif; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.62); color: #fff; cursor: pointer; }
 .vp-fs-bar button:hover { background: rgba(0,0,0,.8); }
 .vp-fs-bar button:focus-visible { outline: 3px solid #4FC7B5; outline-offset: 2px; }
+/* 26.12.2026: сообщения под звуком и поверх рамки, поиск по тексту дня, метки строк списка */
+.vp-line { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0; font-weight: 700; }
+.vp-line button, .vp-deck button { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--cyan, currentColor); background: transparent; color: inherit; cursor: pointer; }
+.vp-line[hidden], .vp-deck[hidden], .vp-line button:empty { display: none; }
+.vp-deck { position: absolute; left: 0; right: 0; top: 45%; transform: translateY(-50%); width: fit-content; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; margin: 0 auto; padding: 10px 16px; max-width: 90%;
+  border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 12px; background: var(--panel-solid, Canvas); color: var(--text, CanvasText); font-weight: 700; }
+.vp-controls #vp-skip { border-color: var(--cyan, currentColor); font-weight: 700; }
+.vp-tag { display: block; margin-top: 2px; font-size: .78rem; font-weight: 700; color: var(--cyan, currentColor); }
+.vp-find { margin-top: 28px; }
+.vp-find label { display: block; margin-bottom: 6px; font-weight: 700; }
+.vp-find input { box-sizing: border-box; width: min(100%, 520px); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(127,127,127,.35)); background: var(--panel-solid, transparent); color: inherit; font: inherit; }
+.vp-found { margin: 6px 0; font-size: .9rem; }
+.vp-hits { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+.vp-hits button { width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vp-hits button:hover { background: color-mix(in srgb, var(--cyan, currentColor) 10%, transparent); }
+.vp-find + .vp-cols { margin-top: 16px; }
+/* телефон: полоса кнопок колоды (52 px) не отнимает высоту у самого слайда */
+@media (max-width: 700px) {
+  .vp-frame-wrap:not(:fullscreen):not(.is-full) { aspect-ratio: auto; height: calc((100vw - 28px) * .5625 + 52px); }
+  .vp-timer { padding: 0 10px; }
+  .vp-timer span { display: none; }
+  .vp-timer b { font-size: 1.15rem; }
+}
+/* iPhone: полного экрана для блока страницы нет, рамка разворачивается поверх страницы */
+.vp-frame-wrap.is-full { position: fixed; inset: 0; z-index: 1000; height: auto; border: 0; border-radius: 0; aspect-ratio: auto; background: #000; }
+.vp-frame-wrap.is-full .vp-fs-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; position: absolute; top: 14px; right: 14px; z-index: 5; }
+.vp-frame-wrap.is-full .vp-scene { margin: auto; width: 100%; height: min(100%, calc(56.25vw + 52px)); }
+body.vp-lock { overflow: hidden; }

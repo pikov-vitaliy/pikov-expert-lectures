@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Проверяемые требования: кодекс качества и работа с ИИ</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Дополнительный материал к теме 2.2 для тех, кто пишет или согласует технические задания. В лекции кодекс качества требований дан коротко. Здесь все десять…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-02/extra/%D0%94%D0%B5%D0%BD%D1%8C-2-%D0%9F%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8F%D0%B5%D0%BC%D1%8B%D0%B5-%D1%82%D1%80%D0%B5%D0%B1%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F-%D0%BA%D0%BE%D0%B4%D0%B5%D0%BA%D1%81-%D0%BA%D0%B0%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%B0.html">
+<meta property="og:title" content="Проверяемые требования: кодекс качества и работа с ИИ – ИИ для инженеров">
+<meta property="og:description" content="Дополнительный материал к теме 2.2 для тех, кто пишет или согласует технические задания. В лекции кодекс качества требований дан коротко. Здесь все десять…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Проверяемые требования: кодекс качества и работа с ИИ – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,27 +135,50 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-02.html">День 2. Безопасная работа с ИИ и техническая документация</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-02.html">День 2<span class="kcb-long">. Безопасная работа с ИИ и техническая документация</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Проверяемые требования: кодекс качества и работа с ИИ</h1>
-<p>Дополнительный материал к теме 2.2 для тех, кто пишет или согласует технические задания. В лекции кодекс качества требований дан коротко. Здесь все десять критериев разобраны на примерах из учебного узла ЭС-24, приведена короткая проверка требования перед передачей в работу и три запроса к модели, которые помогают проверять ТЗ. Кодекс, проверка и запросы взяты из авторского курса В. А. Пикова по техническим заданиям (https://tz.pikov.expert) [46], [51] и переложены на инженерное ТЗ.</p>
+<p>Дополнительный материал к теме 2.2 для тех, кто пишет или согласует технические задания. В лекции кодекс качества требований дан коротко. Здесь все десять критериев разобраны на примерах из учебного узла ЭС-24, приведена короткая проверка требования перед передачей в работу и три запроса к модели, которые помогают проверять ТЗ. Кодекс, проверка и запросы взяты из авторского курса В. А. Пикова по техническим заданиям (<a href="https://tz.pikov.expert" target="_blank" rel="noopener">https://tz.pikov.expert</a>) [46], [51] и переложены на инженерное ТЗ.</p>
 <p>Правило курса прежнее: в разрешённые внешние сервисы – только учебные и открытые документы. Рабочие ТЗ – только тем путём, который разрешают правила вашей организации.</p>
-<h2>1. Что значит «требование можно проверить»</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Что значит «требование можно проверить»</a></li><li><a href="#s2">2. Десять критериев на примерах ЭС-24</a><ol><li><a href="#s1-2">1. Требование как требование</a></li><li><a href="#s2-2">2. Атомарность</a></li><li><a href="#s3">3. Однозначность</a></li><li><a href="#s4">4. Проверяемость</a></li><li><a href="#s5">5. Реализуемость</a></li><li><a href="#s6">6. Обоснованность</a></li><li><a href="#s7">7. Полнота и неизбыточность</a></li><li><a href="#s8">8. Непротиворечивость</a></li><li><a href="#s9">9. Трассируемость</a></li><li><a href="#s10">10. Приоритизация</a></li></ol></li><li><a href="#s3-2">3. Нормативная опора</a></li><li><a href="#s4-2">4. Короткая проверка перед передачей в работу</a></li><li><a href="#s5-2">5. Как работать с ТЗ вместе с ИИ</a><ol><li><a href="#zapros-1-razobrat-ishodnye-materialy-do-">Запрос 1. Разобрать исходные материалы до ТЗ</a></li><li><a href="#zapros-2-proverit-atomarnost-i-proveryae">Запрос 2. Проверить атомарность и проверяемость</a></li><li><a href="#zapros-3-predlozhit-formulirovku-trebova">Запрос 3. Предложить формулировку требования с критерием приёмки</a></li><li><a href="#chto-pokazyvayut-issledovaniya">Что показывают исследования</a></li><li><a href="#kakim-dolzhen-byt-rezultat">Каким должен быть результат</a></li></ol></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Что значит «требование можно проверить»</h2>
 <p>Формулировка курса: «У каждого требования должен быть способ проверки. Проверка может быть тестом, демонстрацией, измерением, анализом или инспекцией. Без проверки это не требование, а пожелание» [46].</p>
 <div class="table-wrap"><table>
 <thead>
@@ -151,60 +217,60 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Готовое требование проходит четыре вопроса из курса: «Понять – Одна трактовка у всех участников. Реализовать – Есть техническая возможность и границы. Проверить – Есть метод и ожидаемый результат. Принять – Есть пункт ПМИ и артефакт приемки» [46].</p>
-<h2>2. Десять критериев на примерах ЭС-24</h2>
+<h2 id="s2">2. Десять критериев на примерах ЭС-24</h2>
 <p>Примеры «плохо» придуманы для упражнения. Примеры «хорошо» по возможности взяты из редакции 2 учебного ТЗ (документ 5 дополнения к кейсу). Где в кейсе значения нет, стоит «[значение задаёт разработчик]»: придумывать числа за разработчика ТЗ нельзя ни инженеру, ни модели.</p>
-<h3>1. Требование как требование</h3>
+<h3 id="s1-2">1. Требование как требование</h3>
 <p>Формулировка задаёт обязанность, а не описывает состояние или пожелание.</p>
 <ul>
 <li>Плохо: «Желательно предусмотреть индикацию разряда аккумуляторных батарей».</li>
 <li>Хорошо: «Индикатор разряда должен включаться при напряжении бортовой сети ниже [значение задаёт разработчик] В». Если функция действительно необязательна, это пишут прямо. Обязательность и приоритет – разные вещи: приоритет говорит о важности требования и задаётся отдельно (критерий 10).</li>
 </ul>
 <p>Опора – ГОСТ Р 2.105-2019, п. 5.2.2: для обязательных требований применяют слова «должен», «следует», «необходимо», «требуется», «не допускается» и другие, для других положений – «могут быть», «как правило», «при необходимости», «допускается», «разрешается» [44]. Слова «желательно» нет ни в одном из этих перечней. Повествовательная форма («применяют», «указывают») тем же пунктом допускается [44], поэтому «Измеряется через 60 мин после выключения зажигания» – нормальная запись.</p>
-<h3>2. Атомарность</h3>
+<h3 id="s2-2">2. Атомарность</h3>
 <p>Один пункт – одна функция, одно свойство или одно ограничение. В курсе уточнено: «Если пункт нельзя проверить одним тестом или одной группой связанных проверок, его надо разделить» [46].</p>
 <ul>
 <li>Плохо: «Система должна обеспечивать контроль напряжения бортовой сети, защиту цепей от короткого замыкания и сигнализацию разряда батарей».</li>
 <li>Хорошо: три пункта, у каждого своё значение и своя проверка. Образец атомарного пункта – п. 4.8: «Цепь тахографа защищается отдельным предохранителем номиналом 10 А».</li>
 </ul>
 <p>Различайте пункт документа и отдельное требование. П. 4.7 – один пункт, но в нём два требования: момент затяжки клемм и защитная смазка. У них разные критерии выполнения (7 ± 1 Н·м и «смазка нанесена») и разные способы проверки (динамометрический ключ и осмотр, ПМИ, п. 5.8). Каждое из них учитывают отдельно и отдельно связывают с проверкой. Для атомарной записи пункт удобно разделить на подпункты 4.7а (момент затяжки) и 4.7б (смазка); при извлечении в таблицу – две строки.</p>
-<h3>3. Однозначность</h3>
+<h3 id="s3">3. Однозначность</h3>
 <p>Одна трактовка у заказчика, разработчика и испытателя. Термины определены.</p>
 <ul>
 <li>Плохо: «Генератор должен быстро восстанавливать заряд батарей после пуска двигателя». Насколько быстро, до какого состояния, в каком режиме двигателя?</li>
 <li>Хорошо: время, режим и критерий заряда указаны явно: «[значение задаёт разработчик]».</li>
 </ul>
 <p>Удачный пример из кейса – п. 4.6: «холостой ход» сразу уточнён числом «(600 мин⁻¹)», и спорить о нём не придётся.</p>
-<h3>4. Проверяемость</h3>
+<h3 id="s4">4. Проверяемость</h3>
 <p>Есть объективный способ проверки и заранее известно, какой результат означает «годен».</p>
 <ul>
 <li>Плохо (редакция 1, п. 4.4): «…двигатель должен запускаться штатным стартером без внешнего источника питания». Сколько попыток допустимо, не сказано. Замечание З-1 («запустился только со второй попытки») получено после 9 суток при −18…−22 °C, то есть не в условиях п. 4.4, и формально по нему не оценивается. Но даже в условиях пункта редакция 1 не позволила бы решить, годен ли пуск со второй попытки.</li>
 <li>Хорошо (редакция 2, п. 4.4): «…не более чем с трёх попыток продолжительностью до 10 с каждая».</li>
 </ul>
 <p>Для чисел опора – ГОСТ 34.602-2020, п. 5.3: «Значения показателей, норм и требований указывают, как правило, с предельными отклонениями или максимальным и минимальным значениями» [43]. «28,2 В» без допуска и температуры проверить нельзя, «при температуре +25 °C, – 28,2 ± 0,2 В» можно.</p>
-<h3>5. Реализуемость</h3>
+<h3 id="s5">5. Реализуемость</h3>
 <p>Требование выполнимо при заданных технологиях, сроках, бюджете и ограничениях.</p>
 <ul>
 <li>Плохо: «Все возможные аварийные режимы должны отрабатываться без повреждения узла». Перечислить и проверить «все возможные» режимы нельзя.</li>
 <li>Хорошо: перечень конкретных аварийных ситуаций (например, короткое замыкание в цепи тахографа), для каждой – реакция узла и критерий приёмки. Рамку такого перечня даёт ГОСТ 34.602-2020, п. 4.6.4.3: в требования к надёжности включают «перечень аварийных ситуаций, по которым должны быть регламентированы требования к надежности, и значения соответствующих показателей» [43].</li>
 </ul>
-<h3>6. Обоснованность</h3>
+<h3 id="s6">6. Обоснованность</h3>
 <p>У требования есть источник: цель, сценарий, нормативный документ, ограничение. Источник объясняет, зачем требование нужно и кто вправе его изменить [46].</p>
 <p>В учебном ТЗ источники не записаны. Для п. 4.7 (момент затяжки клемм) естественный источник – замечание З-4: «Момент затяжки клемм в документации не указан». Предложение записывать источник рядом с пунктом – хорошее дополнение к ТЗ. Модель источник не придумывает: если его нет в документах, в поле пишут «источник не указан».</p>
-<h3>7. Полнота и неизбыточность</h3>
+<h3 id="s7">7. Полнота и неизбыточность</h3>
 <p>Нужное описано без пробелов, одно и то же не повторяется в нескольких местах. В курсе это сказано так: «Если одно требование повторяется в трех местах, через месяц в одном месте его изменят, а в двух забудут» [46].</p>
 <ul>
 <li>Плохо (условный пример): напряжение регулятора записано и в требованиях к генератору, и в требованиях к бортовой сети. При выпуске редакции 2 допуск сменился с ± 0,3 В на ± 0,2 В – одно место поправили, второе забыли.</li>
 <li>Хорошо: значение записано в одном пункте (п. 4.2), остальные пункты ссылаются на него.</li>
 </ul>
-<h3>8. Непротиворечивость</h3>
+<h3 id="s8">8. Непротиворечивость</h3>
 <p>Требования и документы не конфликтуют между собой. В кейсе есть живой пример: письмо поставщика (документ 4) ссылается на п. 4.6 «не менее 40 А» по редакции 1, а действует редакция 2 с «не менее 45 А». Конфликт возник между документами разных редакций, и найти его можно, только сверяя редакции.</p>
 <p>Модели ищут такие конфликты хуже, чем расплывчатые слова: им трудно сопоставлять места по всему документу [47]. Пары противоречий от модели всегда проверяйте по тексту.</p>
-<h3>9. Трассируемость</h3>
+<h3 id="s9">9. Трассируемость</h3>
 <p>У требования есть постоянный номер и связь с источником, проверкой и протоколом. В курсе цепочка такая: источник, номер требования, задача, реализация, тест, ПМИ, протокол приёмки [46].</p>
 <p>Хороший пример – ПМИ ЭС-24 (документ 6): пп. 5.2–5.10 методики ссылаются на пункты 4.1–4.9 ТЗ, например «5.4. Ток покоя (п. 4.3 ТЗ)». Пп. 5.1, 5.11 и 5.12 (общие условия, оформление и оценка результатов) ссылок на ТЗ не имеют, и это нормально. Сама по себе ссылка не доказывает, что проверены все требования внутри пункта. Полноту проверяют отдельным сопоставлением: каждое требование ТЗ – и проверка, которая его подтверждает. Например, у п. 4.7 два требования, и в п. 5.8 ПМИ должны найтись проверки обоих: момента затяжки и смазки.</p>
-<h3>10. Приоритизация</h3>
+<h3 id="s10">10. Приоритизация</h3>
 <p>Указано, насколько требование важно. В учебном ТЗ приоритетов нет, хотя последствия невыполнения у пп. 4.4 (пуск после стоянки) и 4.7 (смазка клемм) разные. Приоритет назначает команда вместе с заказчиком, а не модель.</p>
-<h2>3. Нормативная опора</h2>
+<h2 id="s3-2">3. Нормативная опора</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -240,7 +306,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Оговорка о применимости. ГОСТ 34.602-2020 относится к ТЗ на автоматизированные системы, ГОСТ Р 71752-2024 – к ТЗ на работы, услуги и поставки в области ИИ, ГОСТ Р 2.105-2019 – к текстовым конструкторским документам. Для ТЗ на узел изделия первые два – образец хорошей практики, а не обязательная норма (вывод автора курса). Какие стандарты обязательны для ваших ТЗ, определяют договор и правила вашей организации.</p>
-<h2>4. Короткая проверка перед передачей в работу</h2>
+<h2 id="s4-2">4. Короткая проверка перед передачей в работу</h2>
 <p>В курсе по ТЗ требование проходит «мини-gate» до постановки задач: «Не надо ждать конца проекта. Слабое требование дешевле исправить до постановки задач» [46]. Восемь пунктов проверки и что они значат для инженерного ТЗ:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -294,10 +360,10 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Эту проверку удобно пройти самому после модели: она ловит то, что модель пропустила.</p>
-<h2>5. Как работать с ТЗ вместе с ИИ</h2>
+<h2 id="s5-2">5. Как работать с ТЗ вместе с ИИ</h2>
 <p>В учебнике авторского курса по ТЗ правило сформулировано прямо: «Аналитик обязан проверить результат» [51]. И пример, почему: модель может предложить «отправку уведомлений через спутник», что, по словам автора, «будет стоить дороже самой фуры апельсинов» [51]. Для инженера то же самое: модель предлагает, решает и отвечает за ТЗ человек.</p>
 <p>Там же совет: не просить модель «просто напиши мне ТЗ», а давать ей узкую задачу и роль [51]. Ниже три запроса из учебника, переложенные на инженерное ТЗ. Отправлять в разрешённый сервис – только учебные или открытые документы.</p>
-<h3>Запрос 1. Разобрать исходные материалы до ТЗ</h3>
+<h3 id="zapros-1-razobrat-ishodnye-materialy-do-">Запрос 1. Разобрать исходные материалы до ТЗ</h3>
 <pre><code>Действуй как опытный инженер-конструктор электрооборудования.
 Ниже текст исходных материалов по узлу (служебная записка, замечания
 по испытаниям, выписки из протокола совещания). Выдели из него:
@@ -312,7 +378,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 Текст: [учебный текст]
 </code></pre>
 <p>Что проверить: все ли значения из пункта 4 действительно есть в тексте (поиск по дословной фразе); не превратила ли модель предположение в цель; есть ли в открытых вопросах то, о чём вы сами подумали.</p>
-<h3>Запрос 2. Проверить атомарность и проверяемость</h3>
+<h3 id="zapros-2-proverit-atomarnost-i-proveryae">Запрос 2. Проверить атомарность и проверяемость</h3>
 <pre><code>Проверь список требований на атомарность: одно требование – одна
 функция, одно свойство или одно ограничение. Если требование
 комплексное, разбей его на несколько простых. Перечень условий
@@ -328,7 +394,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 Список: [пункты учебного ТЗ]
 </code></pre>
 <p>Что проверить: каждую находку по тексту пункта; ложные срабатывания (повествовательная форма, перечень условий, «допускается» в разрешающем пункте); пропуски – пройти пункты по короткой проверке из раздела 4; ни одного числа, которого нет в ТЗ.</p>
-<h3>Запрос 3. Предложить формулировку требования с критерием приёмки</h3>
+<h3 id="zapros-3-predlozhit-formulirovku-trebova">Запрос 3. Предложить формулировку требования с критерием приёмки</h3>
 <pre><code>На основе функции [описание функции узла] предложи 3 варианта
 формулировки требования по шаблону «[объект] должен [действие]
 [условия]». Для каждого варианта добавь критерий приёмки (что должен
@@ -341,7 +407,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 Данные: [описание узла, известные значения и условия]
 </code></pre>
 <p>Что проверить: атомарен ли каждый вариант; соответствует ли метод проверки требованию (численное свойство – измерение, наличие детали или маркировки – инспекция); не появились ли значения «из головы»; можно ли по критерию приёмки сказать «годен» без спора.</p>
-<h3>Что показывают исследования</h3>
+<h3 id="chto-pokazyvayut-issledovaniya">Что показывают исследования</h3>
 <p>Подробно – в лекции 2.2, раздел 6. Коротко:</p>
 <ul>
 <li>модели надёжнее находят проблемы, видимые по формулировке (неоднозначность, проверяемость), и хуже – те, что требуют суждения инженера (правильность, необходимость) [48];</li>
@@ -350,27 +416,27 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>в повторении эксперимента по инспекции требований модели сообщали об ограниченном числе недостатков и редко совпадали с эталонным решением [50].</li>
 </ul>
 <p>Исследования выполнены на требованиях к программному обеспечению, космическому телескопу и условной технической системе. Проценты на инженерное ТЗ не переносятся, вывод переносится: у модели бывают и ложные находки, и пропуски.</p>
-<h3>Каким должен быть результат</h3>
+<h3 id="kakim-dolzhen-byt-rezultat">Каким должен быть результат</h3>
 <p>Итог проверки ТЗ с моделью – не «исправленный моделью текст», а перечень: пункт ТЗ – находка – решение (принято, отклонено как ложное срабатывание, отложено) – кто решил – что изменено. Отклонённые находки тоже записывают: по ним видно, что проверка была, а не просто копирование ответа модели.</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация – по общему списку источников второго дня.</p>
 <p><strong>Нормативные документы</strong> (цитаты сверены по официальным изданиям; ссылки ведут на справочную систему и каталог стандартов, открыты 10.11.2026)</p>
 <ul>
-<li>[43] ГОСТ 34.602-2020. Информационные технологии. Комплекс стандартов на автоматизированные системы. Техническое задание на создание автоматизированной системы. Введён в действие приказом Росстандарта от 19.11.2021 № 1522-ст с 01.01.2022. Текст в справочной системе: https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_34_602-2020_mezhgosudarstvennyy_standart.html (вторичный источник)</li>
-<li>[44] ГОСТ Р 2.105-2019. Единая система конструкторской документации. Общие требования к текстовым документам. Утверждён приказом Росстандарта от 29.04.2019 № 175-ст. Текст с изменениями № 1 и 2 в справочной системе: https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_2_105-2019_natsionalnyy_standart_rossiyskoy.html (вторичный источник)</li>
-<li>[45] ГОСТ Р 71752-2024. Искусственный интеллект. Техническое задание. Требования к содержанию. Утверждён приказом Росстандарта от 28.10.2024 № 1548-ст. Карточка в каталоге стандартов: https://meganorm.ru/Index/83/83933.htm (вторичный источник)</li>
+<li>[43] ГОСТ 34.602-2020. Информационные технологии. Комплекс стандартов на автоматизированные системы. Техническое задание на создание автоматизированной системы. Введён в действие приказом Росстандарта от 19.11.2021 № 1522-ст с 01.01.2022. Текст в справочной системе: <a href="https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_34_602-2020_mezhgosudarstvennyy_standart.html" target="_blank" rel="noopener">https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_34_602-2020_mezhgosudarstvennyy_standart.html</a> (вторичный источник)</li>
+<li>[44] ГОСТ Р 2.105-2019. Единая система конструкторской документации. Общие требования к текстовым документам. Утверждён приказом Росстандарта от 29.04.2019 № 175-ст. Текст с изменениями № 1 и 2 в справочной системе: <a href="https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_2_105-2019_natsionalnyy_standart_rossiyskoy.html" target="_blank" rel="noopener">https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_2_105-2019_natsionalnyy_standart_rossiyskoy.html</a> (вторичный источник)</li>
+<li>[45] ГОСТ Р 71752-2024. Искусственный интеллект. Техническое задание. Требования к содержанию. Утверждён приказом Росстандарта от 28.10.2024 № 1548-ст. Карточка в каталоге стандартов: <a href="https://meganorm.ru/Index/83/83933.htm" target="_blank" rel="noopener">https://meganorm.ru/Index/83/83933.htm</a> (вторичный источник)</li>
 </ul>
 <p><strong>Материалы автора курса</strong></p>
 <ul>
-<li>[46] Пиков В. А. Авторский курс по техническим заданиям: слайды блока «Кодекс качества требований» (критерии 1–10, проверка перед передачей в разработку), методические материалы курса. https://tz.pikov.expert</li>
+<li>[46] Пиков В. А. Авторский курс по техническим заданиям: слайды блока «Кодекс качества требований» (критерии 1–10, проверка перед передачей в разработку), методические материалы курса. <a href="https://tz.pikov.expert" target="_blank" rel="noopener">https://tz.pikov.expert</a></li>
 <li>[51] Пиков В. А. Искусство написания ТЗ: большой учебник системного аналитика. Версия 1.0, июнь 2026. Учебник авторского курса по техническим заданиям, раздел «Инструментарий и AI»: библиотека запросов для аналитика. Материал автора, открытой ссылки нет.</li>
 </ul>
 <p><strong>Научные публикации</strong></p>
 <ul>
-<li>[47] Mahbub T., Dghaym D., Shankarnarayanan A., et al. Can GPT-4 Aid in Detecting Ambiguities, Inconsistencies, and Incompleteness in Requirements Analysis? A Comprehensive Case Study // IEEE Access. 2024. Vol. 12. https://doi.org/10.1109/access.2024.3464242</li>
-<li>[48] Shefa J., Iyer A., Topcu T. G. The Tale of the Broken Clock: How LLMs Evaluate Requirement Quality and Where They Fail // INCOSE International Symposium. 2026. Vol. 36. https://doi.org/10.1002/iis2.70245</li>
-<li>[49] Poulsen V. V., Guertler M., Eisenbart B., et al. Context-aware large language models for ambiguity detection in requirements // Proceedings of the Design Society. 2026. Vol. 6. https://doi.org/10.1017/pds.2026.10607</li>
-<li>[50] Seifert D., Jöckel L., Trendowicz A., et al. Can Large Language Models (LLMs) Compete with Human Requirements Reviewers? – Replication of an Inspection Experiment on Requirements Documents // Product-Focused Software Process Improvement (PROFES 2024). Lecture Notes in Computer Science. Springer, 2024. https://doi.org/10.1007/978-3-031-78386-9_3</li>
+<li>[47] Mahbub T., Dghaym D., Shankarnarayanan A., et al. Can GPT-4 Aid in Detecting Ambiguities, Inconsistencies, and Incompleteness in Requirements Analysis? A Comprehensive Case Study // IEEE Access. 2024. Vol. 12. <a href="https://doi.org/10.1109/access.2024.3464242" target="_blank" rel="noopener">https://doi.org/10.1109/access.2024.3464242</a></li>
+<li>[48] Shefa J., Iyer A., Topcu T. G. The Tale of the Broken Clock: How LLMs Evaluate Requirement Quality and Where They Fail // INCOSE International Symposium. 2026. Vol. 36. <a href="https://doi.org/10.1002/iis2.70245" target="_blank" rel="noopener">https://doi.org/10.1002/iis2.70245</a></li>
+<li>[49] Poulsen V. V., Guertler M., Eisenbart B., et al. Context-aware large language models for ambiguity detection in requirements // Proceedings of the Design Society. 2026. Vol. 6. <a href="https://doi.org/10.1017/pds.2026.10607" target="_blank" rel="noopener">https://doi.org/10.1017/pds.2026.10607</a></li>
+<li>[50] Seifert D., Jöckel L., Trendowicz A., et al. Can Large Language Models (LLMs) Compete with Human Requirements Reviewers? – Replication of an Inspection Experiment on Requirements Documents // Product-Focused Software Process Improvement (PROFES 2024). Lecture Notes in Computer Science. Springer, 2024. <a href="https://doi.org/10.1007/978-3-031-78386-9_3" target="_blank" rel="noopener">https://doi.org/10.1007/978-3-031-78386-9_3</a></li>
 </ul>
 <p><strong>Учебные материалы</strong></p>
 <p>Учебный кейс ЭС-24 и дополнение ко второму дню составлены для курса. Примеры «плохо» в разделе 2 придуманы для упражнения.</p>
@@ -385,9 +451,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-02.html">Вернуться ко дню 2</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

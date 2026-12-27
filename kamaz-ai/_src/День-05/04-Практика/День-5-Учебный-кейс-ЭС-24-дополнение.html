@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -97,8 +104,10 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <h1>Учебный кейс ЭС-24: дополнение к пятому дню</h1>
 <p>Все документы ниже учебные и условные. Перечень задач, частота работ, время, число сотрудников и часовая ставка придуманы для упражнений и не описывают ни одну реальную службу. Описание узла, техническое задание (п. 4.1–4.6) и замечания З-1…З-5 остаются такими, как в основном файле кейса первого дня, их значения здесь не меняются.</p>
 <p>Везде в этом файле ТЗ – это редакция 1 из файла первого дня: пункты 4.1–4.6, ток покоя по п. 4.3 – не более 40 мА через 30 мин. Редакция 2 из дополнения второго дня (в ней п. 4.3 – не более 30 мА через 60 мин и добавлены п. 4.7–4.9) упоминается только там, где это сказано прямо.</p>
+<p>Документы учебного кейса и всех дополнений к нему можно отправлять в сервисы, с которыми мы работаем на занятиях. Исключение – рекламационный акт, документ 2 второго дня: его отправляют только обезличенным, после задания 2 практики 2.1. Блок «Автор курса» в конце страницы не копируйте: там контактные данные.</p>
 <p>В пятый день на этом кейсе мы учимся выбирать инструмент для задачи, описывать сценарий работы с ИИ и оценивать его эффект.</p>
-<h2>Документ 5-1. Перечень типовых задач учебной службы</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#dokument-5-1-perechen-tipovyh-zadach-uch">Документ 5-1. Перечень типовых задач учебной службы</a></li><li><a href="#dokument-5-2-shablon-pasporta-stsenariya">Документ 5-2. Шаблон паспорта сценария применения ИИ</a></li><li><a href="#dokument-5-3-primer-zapolnennogo-pasport">Документ 5-3. Пример заполненного паспорта: первичный разбор замечаний по испытаниям</a></li><li><a href="#dokument-5-4-uchebnyy-otvet-modeli-paspo">Документ 5-4. Учебный ответ модели: паспорт, составленный моделью</a></li><li><a href="#dokument-5-5-opisanie-ii-agenta-dopolnit">Документ 5-5. Описание ИИ-агента: дополнительное задание для тех, кто программирует</a></li><li><a href="#dokument-5-6-korotkie-primery-dlya-proby">Документ 5-6. Короткие примеры для пробы сценария и единица сравнения</a></li></ol></nav>
+<h2 id="dokument-5-1-perechen-tipovyh-zadach-uch">Документ 5-1. Перечень типовых задач учебной службы</h2>
 <p>Условная служба: шесть инженеров ведут электрооборудование узла ЭС-24 и участвуют в конструкторской работе по нему. Ниже их типовые задачи и учебная разметка: какой маршрут данных и какой инструмент подходят. Маршруты те же, что в теме 2.1: можно в разрешённый внешний сервис; можно после обезличивания и согласования; только во внутренний сервис; нельзя.</p>
 <p>Разметка уровня данных учебная. В настоящей работе уровень определяют перечни и правила вашей организации, а не этот файл.</p>
 <div class="table-wrap"><table>
@@ -225,7 +234,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tbody>
 </table></div>
 <p>Строки 1, 8 и 9 удобно взять для итоговой работы: задача частая, у неё понятный вход и проверяемый результат.</p>
-<h2>Документ 5-2. Шаблон паспорта сценария применения ИИ</h2>
+<h2 id="dokument-5-2-shablon-pasporta-stsenariya">Документ 5-2. Шаблон паспорта сценария применения ИИ</h2>
 <p>Паспорт описывает одну задачу. Заполняйте его так, чтобы коллега мог повторить сценарий без вас.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -292,7 +301,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
   С – условная стоимость часа работы сотрудника с начислениями.
   Настоящую ставку для расчёта даёт экономическая служба по порядку организации.
 </code></pre>
-<h2>Документ 5-3. Пример заполненного паспорта: первичный разбор замечаний по испытаниям</h2>
+<h2 id="dokument-5-3-primer-zapolnennogo-pasport">Документ 5-3. Пример заполненного паспорта: первичный разбор замечаний по испытаниям</h2>
 <p>Пример построен на строке 1 документа 5-1. Числа учебные.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -413,7 +422,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </table></div>
 <p>Тот же результат по формуле: Э_ч = (50 − 30) × 20 × 6 × 11 / 60 = 26 400 / 60 = 440 ч; Э_руб = (440 − 38) × 1200 = 482 400 руб.</p>
 <p>Экономия посчитана как время, которое освобождается у инженеров. Это не сокращение штата и не прямая экономия денег: освободившиеся часы уходят на другую работу.</p>
-<h2>Документ 5-4. Учебный ответ модели: паспорт, составленный моделью</h2>
+<h2 id="dokument-5-4-uchebnyy-otvet-modeli-paspo">Документ 5-4. Учебный ответ модели: паспорт, составленный моделью</h2>
 <p>Этот ответ подготовлен для занятия, в нём специально оставлены ошибки. Вопрос, на который «отвечала модель»:</p>
 <blockquote>
 <p>Заполни паспорт сценария для первичного разбора замечаний по испытаниям системы электроснабжения 24 В. В службе 6 инженеров, каждый разбирает 20 замечаний в месяц, вручную на одно замечание уходит 50 минут.</p>
@@ -428,7 +437,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p><strong>Развитие.</strong> Следующий шаг – агент, который сам закрывает замечание в системе учёта, если нашёл причину.</p>
 </blockquote>
 <p>Задача слушателя – найти ошибки, сверяясь с основным кейсом, документами 5-2 и 5-3 и правилами курса.</p>
-<h2>Документ 5-5. Описание ИИ-агента: дополнительное задание для тех, кто программирует</h2>
+<h2 id="dokument-5-5-opisanie-ii-agenta-dopolnit">Документ 5-5. Описание ИИ-агента: дополнительное задание для тех, кто программирует</h2>
 <p>Образец описания агента для внутренней инфраструктуры. Это учебный проект, не утверждённая архитектура. Личные учётные записи и внешние облачные сервисы в нём не используются.</p>
 <p><strong>Назначение.</strong> «Помощник разбора замечаний ЭС-24» читает замечание, раздел 4 ТЗ и описание узла, готовит таблицу соответствия и черновик записи в перечень замечаний. Решение о соответствии принимает инженер.</p>
 <div class="table-wrap"><table>
@@ -524,7 +533,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tbody>
 </table></div>
 <p>Случаи 1–3 и 6 можно разобрать в обычном чате, сравнивая тексты ответов. Случаи 4 и 5 проверяются только на стенде с настоящими правами, в чате их можно обсудить как правило.</p>
-<h2>Документ 5-6. Короткие примеры для пробы сценария и единица сравнения</h2>
+<h2 id="dokument-5-6-korotkie-primery-dlya-proby">Документ 5-6. Короткие примеры для пробы сценария и единица сравнения</h2>
 <p>Полная операция из документа 5-3 занимает с моделью около 30 минут, две такие операции в пробу на занятии не помещаются. Поэтому на занятии пробуют одну часть операции на двух коротких примерах, а полную операцию замеряют после занятия.</p>
 <p><strong>Единица сравнения на занятии</strong> – таблица соответствия по одному замечанию: запрос 1 из документа 5-3 и проверка таблицы (числа – с замечанием, пункты – с разделом 2 основного файла кейса). Перечень причин и черновик записи в пробу не входят.</p>
 <div class="table-wrap"><table>
@@ -563,8 +572,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {
