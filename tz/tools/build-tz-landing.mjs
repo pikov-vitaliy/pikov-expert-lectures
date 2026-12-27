@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withRelated } from '../../_PROJECT/related-materials.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -835,7 +836,7 @@ add({
   lead: 'Лучше показать источники на слайде, чем оставлять безопасность как “общий раздел”.',
   body: cards([
     { title: 'Модель угроз', text: 'Активы, нарушители, сценарии атаки, поверхность атаки.' },
-    { title: 'Базы уязвимостей', text: 'БДУ ФСТЭК, NVD, OSV: известные CVE и обновления компонентов.' },
+    { title: 'Базы уязвимостей', text: 'БДУ ФСТЭК России, NVD, OSV: известные CVE и обновления компонентов.' },
     { title: 'Стандарты', text: 'OWASP, CWE, CERT C/C++, MISRA C/C++, ГОСТ Р 56939.' }
   ])
 });
@@ -1180,7 +1181,7 @@ add({
   body: `<div class="contact-card">
     <div><strong>Email</strong><a href="mailto:vitaly@pikov.expert">vitaly@pikov.expert</a></div>
     <div><strong>Telegram</strong><a href="https://t.me/UnderLineSecurity">@UnderLineSecurity</a></div>
-    <div><strong>Сайт</strong><a href="https://pikov.expert/">pikov.expert</a></div>
+    <div><strong>Сайт</strong><a href="https://pikov.expert/ru/">pikov.expert</a></div>
     <div><strong>Материалы</strong><a href="${MATERIALS_HREF}" download>Скачать Markdown</a></div>
   </div>`
 });
@@ -1822,7 +1823,8 @@ body.mode-longread .toc-sidebar { display: block; }
   .brand-logo { display: none; }
   .brand-title { max-width: 150px; font-size: 14px; }
   .brand-sub { display: none; }
-  .brand-back { font-size: 0; padding-right: 4px; }
+  .brand-back { font-size: 20px; }
+  .brand-back span { display: none; }
   .tool-link { display: none; }
   .slide { padding: 42px 16px 88px; }
   body.mode-slides .slide { padding-bottom: 132px; }
@@ -2102,7 +2104,7 @@ const toc = blocks.map(block => {
   return `<h4>${esc(block.name)}</h4>${links}`;
 }).join('');
 
-const html = `<!DOCTYPE html>
+let html = `<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -2120,16 +2122,16 @@ const html = `<!DOCTYPE html>
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
-<meta name="description" content="Большой учебный лендинг-презентация В.А. Пикова по написанию технических заданий: ГОСТ, РБПО, требования безопасности, SAST, SCA, SBOM и ПМИ.">
+<meta name="description" content="Как написать техническое задание на разработку ПО: ГОСТ 19.201 и ГОСТ 34.602, РБПО, требования безопасности, SAST, SCA, SBOM, программа и методика испытаний (ПМИ). Учебная презентация В. А. Пикова.">
 <meta name="author" content="Виталий Александрович Пиков">
 <meta name="keywords" content="техническое задание, ТЗ, ГОСТ 19.201, ГОСТ 34.602, ГОСТ Р 56939-2024, РБПО, безопасная разработка, SAST, SCA, SBOM, ПМИ">
 <link rel="canonical" href="https://tz.pikov.expert/">
-<meta property="og:title" content="${COURSE_TITLE} | В.А. Пиков">
-<meta property="og:description" content="Большой учебный лендинг-презентация В.А. Пикова по написанию технических заданий: ГОСТ, РБПО, требования безопасности, SAST, SCA, SBOM и ПМИ.">
+<meta property="og:title" content="Техническое задание на разработку ПО: ГОСТ 34, ГОСТ 19, ПМИ – В. А. Пиков">
+<meta property="og:description" content="Как написать техническое задание на разработку ПО: ГОСТ 19.201 и ГОСТ 34.602, РБПО, требования безопасности, SAST, SCA, SBOM, программа и методика испытаний (ПМИ). Учебная презентация В. А. Пикова.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://tz.pikov.expert/">
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
-<title>${COURSE_TITLE} | В.А. Пиков</title>
+<title>Техническое задание на разработку ПО: ГОСТ 34, ГОСТ 19, ПМИ – В. А. Пиков</title>
 <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
 <style>${css}</style>
 <script type="application/ld+json">
@@ -2137,7 +2139,7 @@ const html = `<!DOCTYPE html>
   "@context": "https://schema.org",
   "@type": "Course",
   "name": "Техническое задание: проверяемые требования и РБПО",
-  "description": "Большой учебный лендинг-презентация В.А. Пикова по написанию технических заданий: ГОСТ, РБПО, требования безопасности, SAST, SCA, SBOM и ПМИ.",
+  "description": "Как написать техническое задание на разработку ПО: ГОСТ 19.201 и ГОСТ 34.602, РБПО, требования безопасности, SAST, SCA, SBOM, программа и методика испытаний (ПМИ). Учебная презентация В. А. Пикова.",
   "url": "https://tz.pikov.expert/",
   "inLanguage": "ru",
   "provider": {
@@ -2155,7 +2157,7 @@ const html = `<!DOCTYPE html>
 <body class="mode-slides" data-theme="light" data-fs="large">
 <a class="skip-link" href="#main">Перейти к содержанию</a>
 <header class="app-header">
-  <a class="brand-back" href="https://pikov.expert/" aria-label="Вернуться на pikov.expert">← <span>pikov.expert</span></a>
+  <a class="brand-back" href="https://pikov.expert/ru/" aria-label="Все материалы на pikov.expert">← <span>Все материалы</span></a>
   <div class="brand-text">
     <div class="brand-title">${COURSE_TITLE}</div>
     <div class="brand-sub">${COURSE_SUBTITLE}</div>
@@ -2229,6 +2231,7 @@ function fail(operation, error) {
 }
 
 try {
+  html = withRelated(html, 'tz/index.html');
   assertGeneratedHtml(html);
   if (mode === '--check') {
     if (!existsSync(out)) throw new Error(`${out} does not exist`);

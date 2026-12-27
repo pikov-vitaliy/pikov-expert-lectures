@@ -13,9 +13,13 @@ import html
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.append(os.path.join(os.path.dirname(ROOT), '_PROJECT'))
+import related_materials
+
 SITE = 'https://gost56939-webinars.pikov.expert/'
 LASTMOD = '2026-12-17'  # дата последней правки содержимого страницы
 
@@ -199,6 +203,7 @@ def main():
               .replace('{{COUNT_S2}}', str(len(s2)))
               .replace('{{COUNT_ALL}}', str(len(s1) + len(s2))))
     assert '{{' not in out, re.findall(r'\{\{\w+\}\}', out)
+    out = related_materials.apply(out, 'gost56939-webinars/index.html')
     open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(out)
     sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           f'  <url>\n    <loc>{SITE}</loc>\n    <lastmod>{LASTMOD}</lastmod>\n  </url>\n</urlset>\n')

@@ -10,6 +10,7 @@ import {spawnSync} from 'node:child_process';
 import {inflateRawSync} from 'node:zlib';
 import {createCsv,csvColumns,labels} from '../threats/_build/catalog-config.mjs';
 import {renderThreatRecord} from '../threats/_build/catalog-render.mjs';
+import { catalogueLinkProblem } from './catalogue-link.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','threats');
 const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
@@ -77,8 +78,14 @@ function snapshotTree(directory){
 }
 function runBuild(directory,args=['--check']){return spawnSync(process.execPath,[path.join(directory,'_build','build.mjs'),...args],{encoding:'utf8'});}
 function temporaryCatalogue(fn){
- const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'pikov-threats-test-'));
- try{fs.cpSync(root,temporary,{recursive:true});return fn(temporary);}
+ const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'pikov-threats-test-')),site=path.join(temporary,'threats');
+ try{
+  fs.cpSync(root,site,{recursive:true});
+  // Блок «Что дальше» сборщик берёт из общего сценария сайта.
+  fs.mkdirSync(path.join(temporary,'_PROJECT'));
+  for(const file of ['related-materials.mjs','related_materials.py','related-materials.json'])fs.copyFileSync(path.join(root,'..','_PROJECT',file),path.join(temporary,'_PROJECT',file));
+  return fn(site);
+ }
  finally{fs.rmSync(temporary,{recursive:true,force:true});}
 }
 function catalogueContext(file='index.html',hash='',query=''){
@@ -139,7 +146,7 @@ test('all records and downloads are available in static HTML without JavaScript'
   const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
   assert.deepEqual([...markup.matchAll(/<details class="record" id="ubi-(\d+)"/g)].map(([,id])=>Number(id)),expected.map(row=>row.id));
   assert.match(markup,/<noscript>/);assert.match(markup,/href="thrlist\.xlsx" download/);
-  assert.match(markup,/class="brand-back" href="https:\/\/pikov\.expert\/"/);
+  assert.equal(catalogueLinkProblem(markup),'',file);
    assert.match(markup,/Построчная сверка с повторно загруженной официальной выгрузкой на эту дату не подтверждена/);
   for(const [,href] of markup.matchAll(/href="([^"]+)"/g)){
    if(href.startsWith('#')||href.startsWith('https://'))continue;

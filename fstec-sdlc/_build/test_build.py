@@ -57,6 +57,11 @@ class Copy(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name) / 'fstec-sdlc'
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns('__pycache__', '*.tmp', '*.pptx', '*.docx', '*.pdf', '*.zip', '*.xlsx'))
+        # Блок «Что дальше» первая страница берёт из общего сценария сайта.
+        shared = Path(self.tmp.name) / '_PROJECT'
+        shared.mkdir()
+        for name in ('related_materials.py', 'related-materials.json'):
+            shutil.copy(ROOT.parent / '_PROJECT' / name, shared / name)
 
     def build(self, *keys):
         p = subprocess.run([sys.executable, '-X', 'utf8', str(self.root / '_build/build.py'), *keys], capture_output=True, text=True, encoding='utf-8')

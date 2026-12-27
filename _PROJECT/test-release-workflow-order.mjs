@@ -117,6 +117,8 @@ test('CI runs the static content and workflow regression tests', () => {
     'test-reverse-video.mjs',
     'test-fstec-sdlc.mjs',
     'test-kapo-lesson.mjs',
+    'test-related-materials.mjs',
+    'qa-related-materials.mjs',
     'test_lesson.py',
     'qa-root-locale-routes.mjs',
     'qa-former-employer.mjs',
@@ -161,6 +163,11 @@ test('CI runs the static content and workflow regression tests', () => {
     workflow,
     /test-public-release-independence\.ps1\s+-PolicySelfTest/,
     'CI must execute context-aware affiliation policy fixtures',
+  );
+  assert.match(
+    workflow,
+    /python\s+-X\s+utf8\s+\.\\_PROJECT\\related_materials\.py\s+--check/,
+    'CI must check that every page carries the current "what next" block',
   );
 });
 

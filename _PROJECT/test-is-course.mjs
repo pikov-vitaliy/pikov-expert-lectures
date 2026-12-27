@@ -54,6 +54,9 @@ const broken = (from, to) => {
   return good.replace(from, () => to);
 };
 
+// причина: после стилей страницы теперь идут стили блока «Что дальше», порча дописывается в конец последних.
+const LAST_STYLE = '</style><!-- related-materials:end -->';
+
 // Возвращает список нарушений вёрстки на одной ширине.
 const layout = () => {
   const bad = [], box = e => e.getBoundingClientRect(), seen = e => box(e).width > 0 && box(e).height > 0;
@@ -89,12 +92,12 @@ async function widths(html, list = WIDTHS) {
 }
 
 test('вёрстка: логотип свободен, текст помещается на всех ширинах', async () => {
-  const styled = broken('</style>', `${FONT}\n</style>`);
+  const styled = broken(LAST_STYLE, `${FONT}\n</style>`);
   const [plain, wide] = await Promise.all([widths(good), widths(styled, [320, 390, 768, 981, 1440])]);
   assert.deepEqual([...plain, ...wide], []);
 });
 test('вёрстка: испорченные варианты замечены', async () => {
-  const css = add => broken('</style>', `${add}\n</style>`);
+  const css = add => broken(LAST_STYLE, `${add}\n</style>`);
   const [over, wide, foot] = await Promise.all([
     widths(css('.brand-back{position:fixed;top:12px;left:12px;z-index:3000}'), [1440, 390]),
     widths(css('.two-col.wide{grid-template-columns:1fr minmax(590px,.7fr)!important}'), [700]),
@@ -254,6 +257,6 @@ test('печать: белый фон, чёрный текст, шапки не�
     return { lost, odd: [...new Set(r)].filter(x => !/^(rgb\(255, 255, 255\)|rgba\(0, 0, 0, 0\)) rgb\(0, 0, 0\)$/.test(x)), top };
   };
   assert.deepEqual(await look(good), { lost: [], odd: [], top: false });
-  assert.equal((await look(broken('</style>', '@media print{.slide:nth-child(n+3){display:none!important}}\n</style>'))).lost.length, 38, 'скрытые при печати слайды не замечены');
+  assert.equal((await look(broken(LAST_STYLE, '@media print{.slide:nth-child(n+3){display:none!important}}\n</style>'))).lost.length, 38, 'скрытые при печати слайды не замечены');
   assert.notDeepEqual((await look(broken('--bg1:#fff;--bg2:#fff;--card:#fff;', ''))).odd, [], 'цветной фон при печати не замечен');
 });

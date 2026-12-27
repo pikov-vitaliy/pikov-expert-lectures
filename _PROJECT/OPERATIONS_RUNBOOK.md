@@ -47,7 +47,7 @@ git status --short --branch
 - Yandex Metrika `109116119` с `webvisor:false`;
 - OpenGraph: `og:title`, `og:description`, `og:type`, `og:url`, `og:image`;
 - JSON-LD `Course`, `CreativeWork` или `ItemList` по типу страницы;
-- навигационная ссылка `brand-back` на `https://pikov.expert`, кроме самого корневого каталога;
+- навигационная ссылка `brand-back` в каталог на языке страницы: с русской – на `https://pikov.expert/ru/`, с английской – на `https://pikov.expert/`, кроме самого корневого каталога;
 - отсутствие ссылок на `_PROJECT`, локальные staging-папки, старые `index-v*`, `indexOLD*`, `index1.html`.
 
 ## 4. Обязательная локальная цепочка
@@ -362,3 +362,24 @@ node .\_PROJECT\build-site-icons.mjs
 Сценарий пишет `favicon.ico` (кадры 16, 32 и 48 px) и непрозрачный
 `apple-touch-icon.png` 180×180. Все три файла перечислены в
 `Get-RootReleaseFiles` и публикуются только на главном домене.
+
+## 10. Блок «Что дальше» на страницах материалов
+
+Связи материалов, подписи и место блока на каждой странице лежат в
+`_PROJECT/related-materials.json`. Страницы вручную не править: после изменения
+списка запустить вставку и проверку.
+
+```powershell
+python -X utf8 .\_PROJECT\related_materials.py
+python -X utf8 .\_PROJECT\related_materials.py --check
+node --test .\_PROJECT\test-related-materials.mjs
+node .\_PROJECT\qa-related-materials.mjs
+```
+
+Сборщики `is`, `isprasopen-2026-day-01`, `isprasopen-2026-day-02`, `kapo`,
+`fstec-sdlc`, `mossecos-lessons`, `gost56939-webinars`, `tz` и `threats` ставят
+блок сами. После правки списка запустить ещё
+`python -X utf8 .\fstec-sdlc\_build\make_all.py`: он обновит запись о сборке. Главная курса `kamaz-ai` и страницы «Цифры» приходят из других
+мест: после их замены запустить вставку ещё раз. Для нового материала нужны
+запись в `materials`, своя страница в `pages` и ссылка на него с соседней
+страницы, иначе тест не пройдёт.

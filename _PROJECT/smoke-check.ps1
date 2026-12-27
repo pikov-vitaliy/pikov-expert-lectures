@@ -36,18 +36,62 @@ function Assert-PublicHtmlMetadata([string]$Html, [string]$Label, [string]$Expec
   if ($Matches[1] -ne $ExpectedUrl) { Fail "$Label og:url $($Matches[1]) != $ExpectedUrl" }
   if ($Html -notmatch 'application/ld\+json') { Fail "$Label missing JSON-LD" }
   if ($RequireBrandBack) {
-    $brandBackLinks = @([regex]::Matches($Html, '<a\b[^>]*class="[^"]*\bbrand-back\b[^"]*"[^>]*>', 'IgnoreCase'))
-    if ($brandBackLinks.Count -eq 0) { Fail "$Label missing brand-back link" }
-    $hasCatalogLink = $false
-    foreach ($link in $brandBackLinks) {
-      if ($link.Value -match 'href="https://pikov\.expert/?"') {
-        $hasCatalogLink = $true
-        break
-      }
-    }
-    if (-not $hasCatalogLink) { Fail "$Label brand-back does not link to https://pikov.expert" }
+    $catalogueProblem = Get-CatalogueLinkProblem -Html $Html -Lang $ExpectedLang -Required $true
+    if ($catalogueProblem) { Fail "$Label $catalogueProblem" }
   }
 }
+
+# Требование от 27.12.2026: со страницы на русском возврат ведёт в русский каталог, с английской - в английский.
+# Раньше обе вели на https://pikov.expert/, и читатель русской лекции попадал на английскую главную.
+# На вложенной странице курса (scaner-vs/inspector) та же кнопка может вести к его программе: только '../' и только с AllowParent.
+function Get-CatalogueLinkProblem([string]$Html, [string]$Lang, [bool]$Required, [bool]$AllowParent = $false) {
+  $expected = if ($Lang -eq 'ru') { 'https://pikov.expert/ru/' } else { 'https://pikov.expert/' }
+  $links = @([regex]::Matches($Html, '<a\b[^>]*\bclass="[^"]*(?<![\w-])brand-back(?![\w-])[^"]*"[^>]*>', 'IgnoreCase'))
+  if ($links.Count -eq 0) {
+    if ($Required) { return 'missing brand-back link' }
+    return ''
+  }
+  foreach ($link in $links) {
+    $href = [regex]::Match($link.Value, '\bhref="([^"]*)"', 'IgnoreCase').Groups[1].Value
+    if ($AllowParent -and $href -ceq '../') { continue }
+    if ($href -cne $expected) { return "brand-back links to '$href', a lang=`"$Lang`" page must link to $expected" }
+  }
+  return ''
+}
+
+function Assert-CatalogueLinkCheckWorks {
+  $good = @(
+    @('ru', '<a class="brand-back" href="https://pikov.expert/ru/">x</a>'),
+    @('ru', '<a href="https://pikov.expert/ru/" class="brand brand-back">x</a>'),
+    @('en', '<a class="brand-back" href="https://pikov.expert/">x</a>')
+  )
+  $bad = @(
+    @('ru', '<a class="brand-back" href="https://pikov.expert/">x</a>'),
+    @('ru', '<a class="brand-back" href="https://pikov.expert">x</a>'),
+    @('ru', '<a class="brand-back" href="https://pikov.expert/ru">x</a>'),
+    @('en', '<a class="brand-back" href="https://pikov.expert/ru/">x</a>'),
+    @('ru', '<a class="brand-back" href="https://pikov.expert/ru/">x</a><a class="brand-back" href="https://pikov.expert/">x</a>'),
+    @('ru', '<a class="brand-back">x</a>'),
+    @('ru', '<a class="brand-back" href="../">x</a>'),
+    @('ru', '<a class="my-brand-back" href="https://pikov.expert/ru/">x</a>')
+  )
+  foreach ($sample in $good) {
+    $problem = Get-CatalogueLinkProblem -Html $sample[1] -Lang $sample[0] -Required $true
+    if ($problem) { Fail "catalogue link check rejects a good sample: $($sample[1]): $problem" }
+  }
+  foreach ($sample in $bad) {
+    if (-not (Get-CatalogueLinkProblem -Html $sample[1] -Lang $sample[0] -Required $true)) { Fail "catalogue link check accepts a bad sample: $($sample[0]) $($sample[1])" }
+  }
+  $parent = '<a class="brand-back" href="../">x</a>'
+  if (Get-CatalogueLinkProblem -Html $parent -Lang 'ru' -Required $true -AllowParent $true) { Fail 'catalogue link check rejects a link from a nested page to its course' }
+  if (-not (Get-CatalogueLinkProblem -Html ($parent + $bad[0][1]) -Lang 'ru' -Required $true -AllowParent $true)) { Fail 'catalogue link check accepts a wrong catalogue link next to a parent link' }
+}
+
+Assert-CatalogueLinkCheckWorks
+
+# причина: три презентации кейса владелец запретил менять (27.11.2026), их хеши держит test-root-professional-profile.mjs.
+# Поэтому там остаётся прежняя ссылка на https://pikov.expert/; другая тоже считается ошибкой.
+$frozenDecks = @('rbpo-audit', 'rbpo-audit-start-result', 'sbom-license-audit')
 
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $projectPath = Join-Path $rootPath '_PROJECT'
@@ -406,7 +450,7 @@ foreach ($folder in $domainFolders) {
   }
   # The digit lab opens in English; its Russian pages live under /ru/.
   $pageLang = if ($folder -eq 'neural-network-digit-recognition') { 'en' } else { 'ru' }
-  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true -ExpectedLang $pageLang
+  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack ($folder -notin $frozenDecks) -ExpectedLang $pageLang
 }
 
 foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0].EndsWith('.html') })) {
@@ -417,6 +461,26 @@ foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0]
   $pageHtml = Get-Content -LiteralPath $pagePath -Encoding UTF8 -Raw
   Assert-PublicHtmlMetadata -Html $pageHtml -Label "$($lecture.folder)/$fileName" -ExpectedUrl $cleanUrl -RequireBrandBack $true
 }
+
+# Обратная ссылка стоит не только на первых страницах: проверяются все страницы поддоменов, кроме исходников и сборок.
+$catalogueLinkPages = 0
+$catalogueLinkFolders = @($domainFolders + $additionalFolders | Select-Object -Unique)
+foreach ($folder in $catalogueLinkFolders) {
+  $folderPath = Join-Path $rootPath $folder
+  foreach ($page in @(Get-ChildItem -LiteralPath $folderPath -Recurse -File -Filter '*.html')) {
+    $relative = $page.FullName.Substring($rootPath.TrimEnd('\').Length + 1).Replace('\', '/')
+    if ($relative -match '/(?:_[^/]+|release|node_modules)/') { continue }
+    $pageHtml = [System.IO.File]::ReadAllText($page.FullName, [System.Text.Encoding]::UTF8)
+    if ($folder -notin $frozenDecks -and $pageHtml.IndexOf('brand-back', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+    $pageLang = [regex]::Match($pageHtml, '<html\b[^>]*\blang="([^"]+)"', 'IgnoreCase').Groups[1].Value
+    if (-not $pageLang) { Fail "$relative has a brand-back link but no lang" }
+    if ($folder -in $frozenDecks) { $pageLang = 'en' }
+    $catalogueProblem = Get-CatalogueLinkProblem -Html $pageHtml -Lang $pageLang -Required ($folder -in $frozenDecks) -AllowParent ($relative -match '^[^/]+/[^/]+/index\.html$')
+    if ($catalogueProblem) { Fail "$relative $catalogueProblem" }
+    $catalogueLinkPages++
+  }
+}
+if ($catalogueLinkPages -lt $domainFolders.Count) { Fail "catalogue link sweep read only $catalogueLinkPages pages" }
 
 foreach ($folder in @('main-rbpo', 'tz', 'fstec-sdlc', 'kapo', 'sast', 'p19', 'ppk')) {
   $lectureHtmlPath = Join-Path (Join-Path $rootPath $folder) 'index.html'
@@ -431,3 +495,4 @@ Write-Output "domainFolders=$($domainFolders.Count)"
 Write-Output "readyLocal=$readyLocal"
 Write-Output "publishedSnapshot=$publishedSnapshot"
 Write-Output "sitemapUrls=$($sitemapUrls.Count)"
+Write-Output "catalogueLinkPages=$catalogueLinkPages"

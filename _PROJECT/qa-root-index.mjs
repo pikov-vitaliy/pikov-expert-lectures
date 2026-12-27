@@ -96,6 +96,12 @@ try {
     check("ItemList positions are a 1..N sequence", positions.every((p, i) => p === i + 1));
     check("ItemList includes spdx.pikov.expert", (itemList.itemListElement || []).some(i => normalize(i.item.url) === "https://spdx.pikov.expert"));
     const providers = new Set((itemList.itemListElement || []).map(i => i.item.provider?.["@type"]));
+    const typeAt = url => (itemList.itemListElement || []).find(i => i.item.url === url)?.item["@type"];
+    for (const [url, type] of [
+      ["https://kapo.pikov.expert/", "Course"], ["https://fstec-sdlc.pikov.expert/", "Course"],
+      ["https://sast.pikov.expert/", "LearningResource"], ["https://seclab.pikov.expert/", "LearningResource"],
+      ["https://spdx.pikov.expert/", "CreativeWork"], ["https://threats.pikov.expert/", "CreativeWork"],
+    ]) check(`ItemList type of ${url} is ${type}`, typeAt(url) === type, String(typeAt(url)));
     check("ItemList provider is Person (not an organization)", providers.size === 1 && providers.has("Person"), [...providers].join(","));
   }
 
@@ -351,6 +357,16 @@ try {
   await desktop.waitForTimeout(50);
   const visibleAfterSearch = await desktop.$$eval(".card", els => els.filter(el => el.offsetParent !== null).length);
   check("search narrows the visible card list", visibleAfterSearch > 0 && visibleAfterSearch < lectures.length, String(visibleAfterSearch));
+  // Порядок на странице, а не только в движке: первой видна подходящая карточка.
+  for (const [query, host] of [["что такое рбпо", "gost56939"], ["обучение рбпо", "new-courses"], ["sbom это", "kapo"], ["astra linux обучение", "astra-intro"], ["категорирование кии", "risk"], ["как получить лицензию фстэк", "lic-tzi"], ["what is sbom", "kapo"], ["secure software development course", "56939-lections"]]) {
+    await desktop.fill("#q", query);
+    const first = await desktop.$$eval(".card", els => els.find(el => el.offsetParent !== null)?.getAttribute("href") || "");
+    check(`search for "${query}" shows ${host} first`, first.startsWith(`https://${host}.pikov.expert/`), first);
+  }
+  await desktop.fill("#q", "курсы xyzzy");
+  check("a nonsense query stays empty", await desktop.$$eval(".card", els => els.every(el => el.offsetParent === null)));
+  const chipLabels = await desktop.$$eval("#topicChips .chip", els => els.map(el => el.firstChild.textContent));
+  check("quick topics start with secure development and GOST R 56939", chipLabels[0] === "Secure development" && chipLabels[1] === "GOST R 56939", chipLabels.join(" | "));
   await desktop.click("#resetFilters");
   await desktop.waitForTimeout(50);
   const visibleAfterReset = await desktop.$$eval(".card", els => els.filter(el => el.offsetParent !== null).length);

@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { readCatalogue } from './new-site-catalogue.mjs';
+import { catalogueLinkProblem } from './catalogue-link.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const read = name => readFileSync(resolve(base, name), 'utf8');
@@ -41,7 +42,7 @@ test('У каждой страницы один заголовок, свой а�
     assert.ok(page.includes(`<link rel="canonical" href="${url}${name === 'index.html' ? '' : name}">`), `${name}: canonical`);
     assert.equal(/<meta name="robots" content="noindex/.test(page), hidden(name), `${name}: noindex`);
     assert.match(page, /webvisor\s*:\s*false/, name);
-    if (!/^(?:slides|prompter)/.test(name)) assert.match(page, /<a[^>]*brand-back[^>]*href="https:\/\/pikov\.expert\/"|<a[^>]*href="https:\/\/pikov\.expert\/"[^>]*brand-back/, name);
+    if (!/^(?:slides|prompter)/.test(name)) assert.equal(catalogueLinkProblem(page), '', name);
     const loaded = [...page.matchAll(/<(?:script|img|iframe|source|video|audio)\b[^>]*\ssrc="([^"]+)"|<link\b[^>]*rel="(?:stylesheet|preload|icon)"[^>]*href="([^"]+)"/g)].map(m => m[1] || m[2]);
     for (const src of loaded) assert.ok(src === 'https://mc.yandex.ru/watch/109116119' || !/^(?:https?:)?\/\//.test(src), `${name}: ${src}`);
     assert.doesNotMatch(page, /[CDV]:\\|file:\/\/|localhost|127\.0\.0\.1/i, name);
