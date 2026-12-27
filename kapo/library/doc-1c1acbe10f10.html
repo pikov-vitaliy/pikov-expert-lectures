@@ -1,56 +1,166 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Итоговый проект — КАПО · Пиков</title><meta name="description" content="Итоговый проект. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-1c1acbe10f10.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>10 Оценивание</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#задание">Задание</a></li>
-<li><a href="#состав-сдачи">Состав сдачи</a></li>
-<li><a href="#критерии-оценки">Критерии оценки</a></li>
-</ul>
-</div>
-<h1 id="итоговый-проект">Итоговый проект</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Итоговый проект · Справочник КАПО</title>
+<meta name="description" content="Спроектируйте приёмку выпуска программы на C/C++ от двух поставщиков. Покажите, в каких случаях выпуск можно передать получателю и что изменит ваше решение. Работу можно выполнить на бумаге по условию ниже."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-1c1acbe10f10.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Итоговый проект · Справочник КАПО"><meta property="og:description" content="Спроектируйте приёмку выпуска программы на C/C++ от двух поставщиков. Покажите, в каких случаях выпуск можно передать получателю и что изменит ваше решение. Работу можно выполнить на бумаге по условию ниже.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-1c1acbe10f10.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li class="open"><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a><ul class="tree"><li><span class="grp">Билеты</span><ul><li><a href="doc-e3466a87f85b.html"><span class="no">01</span><span>Границы SCA и OSA</span></a></li><li><a href="doc-4cbf7dde37a1.html"><span class="no">02</span><span>SBOM, ППК и реестр учёта</span></a></li><li><a href="doc-d71acd0d5b68.html"><span class="no">03</span><span>Как выбрать CycloneDX, SPDX или SWID</span></a></li><li><a href="doc-6814c9a655a5.html"><span class="no">04</span><span>PURL, CPE и границы сопоставления</span></a></li><li><a href="doc-b2a36e064743.html"><span class="no">05</span><span>Сопоставление отчётов Syft, Trivy и cdxgen</span></a></li><li><a href="doc-021cf338bce0.html"><span class="no">06</span><span>Отчёт сканера, VDR и VEX</span></a></li><li><a href="doc-14212b8bec90.html"><span class="no">07</span><span>Сопоставление БДУ ФСТЭК России, CVE и бюллетеней</span></a></li><li><a href="doc-f85f183d3d2c.html"><span class="no">08</span><span>Лицензии отдельных файлов и выводы в SPDX</span></a></li><li><a href="doc-9b50c2148d60.html"><span class="no">09</span><span>Происхождение пакета и контроль источников</span></a></li><li><a href="doc-864c056bb94a.html"><span class="no">10</span><span>C/C++ и границы вывода по #include</span></a></li><li><a href="doc-a8a448905f73.html"><span class="no">11</span><span>Динамические и статические библиотеки в ELF</span></a></li><li><a href="doc-c1521decd6a7.html"><span class="no">12</span><span>Связь ELF с пакетом Debian</span></a></li><li><a href="doc-c9e865c304e2.html"><span class="no">13</span><span>Идентификация пакетов Conan и vcpkg в проектах C/C++</span></a></li><li><a href="doc-f6f1e2c12801.html"><span class="no">14</span><span>Как объединять сведения нескольких поставщиков</span></a></li><li><a href="doc-80b195179765.html"><span class="no">15</span><span>Как учитывать неподтверждённые компоненты</span></a></li><li><a href="doc-d4ac52bb99bd.html"><span class="no">16</span><span>Как оценить SCA-инструмент в пилоте</span></a></li><li><a href="doc-b2ca30ae1372.html"><span class="no">17</span><span>Проверка требований ГОСТ, NIST и BSI</span></a></li><li><a href="doc-4a27137dc91a.html"><span class="no">18</span><span>Исключение из правила и принятие риска</span></a></li><li><a href="doc-9dc9368a91e3.html"><span class="no">19</span><span>Состав системы искусственного интеллекта</span></a></li><li><a href="doc-0e6dbcbecc2b.html"><span class="no">20</span><span>Состав контейнерного образа и история слоёв</span></a></li></ul></li><li><span class="grp">Итоговая работа</span><ul><li><a href="doc-1c1acbe10f10.html" aria-current="page"><span>Итоговый проект</span></a></li></ul></li></ul></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=10#s10">Оценивание</a><span>Итоговая работа</span></nav>
+<article data-page="1c1acbe10f10"><h1>Итоговый проект</h1><div class="facts"><a class="tag" href="index.html?section=10#s10">Оценивание</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h3"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%B5-%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D0%B5">Учебное условие</a></li><li class="h2"><a href="#%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D1%81%D0%B4%D0%B0%D1%87%D0%B8">Состав сдачи</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B8-%D0%BE%D1%86%D0%B5%D0%BD%D0%BA%D0%B8">Критерии оценки</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0">Защита</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B2%D1%8B-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE">Если вы занимаетесь самостоятельно</a></li><li class="h2"><a href="#%D0%B4%D0%BB%D1%8F-%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B8">Для подготовки</a></li></ul></details>
+<div class="text">
 <h2 id="задание">Задание</h2>
-<p>Спроектировать SCA/OSA процесс для C/C++ legacy-продукта с несколькими исполнителями. Процесс должен покрывать генерацию SBOM/ППК, качество координат, controlled repository, лицензионный workflow, уязвимости, BDU/VDR/VEX, CI/CD gate и готовность релиза.</p>
-<h2 id="состав-сдачи">Состав сдачи</h2>
+<p>Спроектируйте приёмку выпуска программы на C/C++ от двух поставщиков. Покажите, в каких случаях выпуск можно передать получателю и что изменит ваше решение. Работу можно выполнить на бумаге по условию ниже. Компилировать программу или запускать файлы поставщиков не требуется.</p>
+<h3 id="учебное-условие">Учебное условие</h3>
 <ul>
-<li>архитектурная схема;</li>
-<li>регламент поставки артефактов;</li>
-<li>пример SBOM quality checklist;</li>
-<li>license policy;</li>
-<li>vulnerability triage policy с порядком выпуска VEX, issuer, justification, evidence и сроками пересмотра;</li>
-<li>acceptance criteria для пилота инструмента;</li>
-<li>матрица соответствия ГОСТ Р 56939-2024, проекту КАПО, NIST SSDF и BSI TR-03183-2.</li>
+<li>Первый поставщик передал список имён из <code>DT_NEEDED</code> без путей и версий пакетов целевой системы. Второй указал статический архив в настройках компоновки без карты компоновки и сведений о происхождении архива.</li>
+<li>Для одного из сторонних файлов отсутствует подтверждение условий распространения. Продукт планируют передать внешнему получателю.</li>
+<li>По учебному правилу выпуск приостанавливают, если не подтверждены происхождение зависимостей или право на передачу. Исключения по этим двум условиям не предусмотрены.</li>
+<li>Чтобы показать разбор конкретного бюллетеня, возьмите отдельно пример с lodash из <a href="doc-4dd67c415f11.html">лабораторной работы</a>. Этот пример не устанавливает, что в программе на C/C++ есть npm-пакеты.</li>
 </ul>
-<p>Опорная справка для блока уязвимостей: <a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a>.</p>
-<h2 id="критерии-оценки">Критерии оценки</h2>
-<div class="table-wrap"><table>
+<p><strong>Исходные данные (вымышленные).</strong> Продукт <code>catalog-native</code>, выпуск 2.0, файл <code>catalogd</code>, Linux amd64.</p>
+<div aria-label="Таблица: Учебное условие" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Блок</th>
-<th style="text-align: right;">Баллы</th>
+<th>Поставщик</th>
+<th>Что передал</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Полнота процесса и ролей</td>
-<td style="text-align: right;">20</td>
+<td>Первый</td>
+<td>Список <code>DT_NEEDED</code>: <code>libssl.so.3</code>, <code>libz.so.1</code>, <code>libc.so.6</code>. Путей, пакетов и версий нет</td>
 </tr>
 <tr>
-<td>Качество технической архитектуры</td>
-<td style="text-align: right;">20</td>
+<td>Второй</td>
+<td>Строка проекта <code>LIBS += -L$$PWD/third_party -ldemo</code> и имя архива <code>third_party/libdemo.a</code>. Карты компоновки и сведений о происхождении нет</td>
 </tr>
 <tr>
-<td>Учет C/C++ legacy и сборочного контекста</td>
-<td style="text-align: right;">20</td>
-</tr>
-<tr>
-<td>Лицензионная чистота и юридический workflow</td>
-<td style="text-align: right;">15</td>
-</tr>
-<tr>
-<td>Уязвимости, БДУ, VDR/VEX и readiness</td>
-<td style="text-align: right;">15</td>
-</tr>
-<tr>
-<td>Нормативная трассировка и evidence</td>
-<td style="text-align: right;">10</td>
+<td>Второй</td>
+<td>Файл <code>third_party/demo/table.c</code> без заголовка лицензии и сопроводительного текста</td>
 </tr>
 </tbody>
-</table></div></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+</table></div>
+<p>Если подтверждения нет, прямо укажите пробел и запрос поставщику. Выдумывать версии, результаты проверки и подписи не нужно.</p>
+<p>По исходному условию верное решение одно – приостановить выпуск: не подтверждены ни происхождение зависимостей, ни право на передачу одного файла. Проверку А4 засчитывают, если названы оба основания, ответственный и условие, при котором решение пересмотрят. Допуск опишите отдельно, как второй сценарий: какие документы должны прийти от поставщиков, как их проверить и что тогда изменится в решении.</p>
+<h2 id="состав-сдачи">Состав сдачи</h2>
+<ol>
+<li><strong>Схема процесса.</strong> Покажите путь от разрешённого источника через приёмку компонентов до решения о выпуске. Назовите роли и отметьте места контроля в CI/CD. В этом курсе проверку открытых компонентов при получении условно называют OSA.</li>
+<li><strong>Правила поставки.</strong> Задайте формат, версию, идентификатор выпуска, проверку целостности и происхождения, возврат и повторную приёмку. Опишите, как объединить сведения поставщиков без потери связей.</li>
+<li><strong>Лист проверки состава.</strong> Разберите одну динамическую зависимость из списка на выбор и архив <code>libdemo.a</code>. Остальные имена внесите как нерешённые. Для каждой разобранной зависимости укажите наблюдение, границы вывода и запрос доказательств. Объясните, когда один SBOM может выполнять функцию перечня программных компонентов (ППК). Решения и сроки пересмотра внесите в отдельный реестр учёта.</li>
+<li><strong>Лицензионное решение.</strong> Перечислите документы и условия, которые проверяют перед распространением стороннего файла. Покажите порядок согласования спорного случая.</li>
+<li><strong>Разбор уязвимости.</strong> На отдельном примере сопоставьте версию с бюллетенем. Опишите проверку в БДУ ФСТЭК России. При отсутствии доступа отметьте ограничение. Покажите, что можно сообщить в VDR и какое заявление VEX допустимо. Укажите порядок исправления, пересмотра и возможного исключения по риску уязвимости.</li>
+<li><strong>План пилота.</strong> Задайте единицу сравнения, эталон, способ подсчёта пропусков и ложных совпадений, критерий приёмки и ограничения автономной работы. Отделите план проверки от полученных результатов.</li>
+<li><strong>Матрица требований.</strong> Сопоставьте как минимум одно положение из каждого документа ниже. Для каждой строки укажите статус, применимость, действие, артефакт, границу вывода и недостающее подтверждение. По Методике ФСТЭК России отдельно разберите условие применимости ППК.</li>
+</ol>
+<div aria-label="Таблица: Состав сдачи" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Документ</th>
+<th>Что проверить в работе</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a>, п. 5.16.3.2</td>
+<td>Известны ли версии и источники либо поставщики заимствованных модулей?</td>
+</tr>
+<tr>
+<td><a href="doc-9ed897f12463.html">Проект ГОСТ Р КАПО</a>, раздел 9.1</td>
+<td>Как предлагается идентифицировать компоненты? Отметьте статус проекта.</td>
+</tr>
+<tr>
+<td><a href="doc-0e548f119316.html">NIST SSDF 1.1</a>, PS.3.2</td>
+<td>Как хранят, защищают и передают сведения о происхождении компонентов выпуска?</td>
+</tr>
+<tr>
+<td><a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a>, разделы 3.1 и 5</td>
+<td>Как разделить состав и сведения об уязвимостях? Где провести границу охвата?</td>
+</tr>
+<tr>
+<td><a href="doc-ac75b53d6d54.html">Методика ФСТЭК России от 12.05.2026</a>, пп. 1.2–1.5, приложение 1</td>
+<td>Есть ли основание требовать именно этот профиль ППК? Достаточно ли проверки корневых полей?</td>
+</tr>
+</tbody>
+</table></div>
+<p>В учебном условии не задана сертификация средства защиты информации. Сравнение с профилем не означает его обязательного применения. Используйте редакции документов, указанные в карточках курса. После П36 дополните подготовленный комплект до полного задания. Образцы из П28 и П29 рассматривайте отдельно от условия этого проекта.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<p>За каждую из 20 проверок поставьте <strong>5 баллов</strong>, если в работе можно указать место, которое подтверждает все части пункта, и <strong>0 баллов</strong> в остальных случаях. К нулевой оценке добавьте, чего не хватило. Если исходных данных нет, принимается обоснованное указание на пробел с запросом сведений и способом проверки. Максимум за проект составляет <strong>100 баллов</strong>.</p>
+<div aria-label="Таблица: Критерии оценки" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Блок</th>
+<th style="text-align: right;">Максимум</th>
+<th>Проверки</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>А. Процесс и роли</td>
+<td style="text-align: right;">20</td>
+<td>А1. Показаны границы поставки, вклады обоих поставщиков и роль интегратора.<br/>А2. Названы ответственные за сбор сведений, проверку, допуск и пересмотр.<br/>А3. Определены требования к передаче, возврату и повторной приёмке.<br/>А4. Приведено решение по выпуску с основанием, ответственным и условием пересмотра.</td>
+</tr>
+<tr>
+<td>Б. Техническая архитектура</td>
+<td style="text-align: right;">20</td>
+<td>Б1. Показаны разрешённые источники, проверка происхождения и действия при обходе контроля.<br/>Б2. Проверяются связь SBOM с выпуском, версия формата, идентификаторы и граф.<br/>Б3. Описано правило проверки в CI/CD для неполных данных, включая фиксацию результата и повторную проверку.<br/>Б4. Для пилота заданы независимый эталон, способ измерения и критерий приёмки.</td>
+</tr>
+<tr>
+<td>В. Особенности C/C++</td>
+<td style="text-align: right;">20</td>
+<td>В1. Установлено, какие сведения о платформе и конфигурации нужны для привязки отчётов к файлу.<br/>В2. Для динамической зависимости описана проверка пути и версии пакета в целевой среде.<br/>В3. Для статической библиотеки описана проверка выбранных объектов, сохранившихся секций и происхождения архива.<br/>В4. Показана запись о нерешённой зависимости с причиной, запросом и способом проверки ответа.</td>
+</tr>
+<tr>
+<td>Г. Лицензии</td>
+<td style="text-align: right;">15</td>
+<td>Г1. Разделены заявление поставщика, сведения по файлам и вывод проверяющего.<br/>Г2. Для сценария распространения указано, какие условия и материалы нужно проверить.<br/>Г3. При неопределённости названы ответственный, необходимые подтверждения и условие возобновления согласования.</td>
+</tr>
+<tr>
+<td>Д. Уязвимости и решение по риску</td>
+<td style="text-align: right;">15</td>
+<td>Д1. Сопоставлены бюллетень, сведения об уязвимости и конкретная версия. Указаны источник и ограничение проверки по БДУ.<br/>Д2. Различены отчёт сканера, VDR и VEX. Для VEX названы профиль, издатель, объект, статус, основание и условие пересмотра.<br/>Д3. Описан порядок исправления и повторной проверки. Для исключения определены допустимость, полномочия, меры и срок.</td>
+</tr>
+<tr>
+<td>Е. Требования и свидетельства</td>
+<td style="text-align: right;">10</td>
+<td>Е1. Указаны редакции, область применения и статус каждого сопоставляемого документа, включая проект КАПО.<br/>Е2. Показана проверяемая связь пункта документа с действием и свидетельством. Для пробела указан способ его устранить.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="защита">Защита</h2>
+<p>Покажите на одной строке решения источник факта, способ или инструмент проверки, ответственную роль, основание и подтверждающий материал. Для непроверенного факта укажите, чего недостаёт и как изменится решение после проверки.</p>
+<p>На защите разберите один из 20 билетов. Пять пунктов эталонного ответа служат для обратной связи. Эксперт отмечает, что подтверждено и что нужно уточнить. Устное пояснение учитывают по соответствующему пункту рубрики, если оно раскрывает представленную часть проекта. Сам билет не добавляет баллов сверх 100. За вопрос вне темы работы баллы проекта не снимают.</p>
+<h2 id="если-вы-занимаетесь-самостоятельно">Если вы занимаетесь самостоятельно</h2>
+<ol>
+<li>Закончите работу и отложите её на день.</li>
+<li>Откройте <a href="doc-6ee796579866.html">оценочный лист</a>. Для каждой из 20 проверок впишите страницу или строку работы, где есть подтверждение. Не нашли место – ставьте 0.</li>
+<li>Возьмите билет, запишите ответ, затем откройте разбор. Отметьте, какие из пяти пунктов вы назвали сами.</li>
+<li>Работа готова, если набрано не меньше 80 баллов и нет нулей в А4, В3 и Г3: на них держится решение о выпуске, статическом архиве и файле без лицензии. Если набрано меньше, исправьте пункты с нулём и проверьте их снова.</li>
+</ol>
+<p>Ориентир по билету: 5 пунктов – тема усвоена, 3–4 – перечитайте пропущенное, 0–2 – вернитесь к конспекту модуля. Все пороги здесь учебные, на занятии их назначает организатор.</p>
+<h2 id="для-подготовки">Для подготовки</h2>
+<p><a href="doc-220e6273310a.html">П36. Репетиция защиты</a> · <a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a> · <a href="doc-e6347f4cd6c7.html">Матрица соответствия</a> · <a href="doc-6ee796579866.html">Оценочный лист</a></p></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-0e6dbcbecc2b.html" rel="prev"><small>Назад</small><span>20. Состав контейнерного образа и история слоёв</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span><small>Практика</small></a></li><li><a href="doc-f254895f2b31.html"><span class="no">М15</span><span>Методика преподавания и итоговая аттестация · карта модуля</span><small>Курс</small></a></li><li><a href="doc-45cc24a6aca4.html"><span class="no">М15</span><span>Как провести занятие по анализу состава · конспект</span><small>Курс</small></a></li><li><a href="doc-0f2d8f29e2d9.html"><span class="no">М15</span><span>План итоговой аттестации на 180 минут · план занятия</span><small>Курс</small></a></li><li><a href="doc-92de120477f3.html"><span class="no">М15</span><span>Практическая работа. Как сверить оценки экспертов</span><small>Курс</small></a></li><li><a href="doc-05291bff26fe.html"><span class="no">М15</span><span>Контрольные вопросы для преподавателя</span><small>Курс</small></a></li><li><a href="doc-6ee796579866.html"><span class="no">М15</span><span>Оценочный лист итогового проекта · что проверять на проекте</span><small>Курс</small></a></li><li><a href="doc-e3466a87f85b.html"><span class="no">01</span><span>Границы SCA и OSA</span><small>Билет</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h3"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%B5-%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D0%B5">Учебное условие</a></li><li class="h2"><a href="#%D1%81%D0%BE%D1%81%D1%82%D0%B0%D0%B2-%D1%81%D0%B4%D0%B0%D1%87%D0%B8">Состав сдачи</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B8-%D0%BE%D1%86%D0%B5%D0%BD%D0%BA%D0%B8">Критерии оценки</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0">Защита</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%B2%D1%8B-%D0%B7%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D0%B5%D1%82%D0%B5%D1%81%D1%8C-%D1%81%D0%B0%D0%BC%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE">Если вы занимаетесь самостоятельно</a></li><li class="h2"><a href="#%D0%B4%D0%BB%D1%8F-%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B8">Для подготовки</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

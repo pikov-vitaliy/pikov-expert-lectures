@@ -1,49 +1,60 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Статическая линковка и форки — КАПО · Пиков</title><meta name="description" content="Статическая линковка и форки. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-135282a613dc.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>07 CodeScoring</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Статическая библиотека и локальная модификация · Справочник КАПО</title>
+<meta name="description" content="В сценарии Johnny сведения о системных библиотеках берутся из данных о пакетах ОС. Для локального архива версию можно получить из подходящего файла .pc или передать через --lib-versions."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-135282a613dc.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Статическая библиотека и локальная модификация · Справочник КАПО"><meta property="og:description" content="В сценарии Johnny сведения о системных библиотеках берутся из данных о пакетах ОС. Для локального архива версию можно получить из подходящего файла .pc или передать через --lib-versions.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-135282a613dc.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li class="open"><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a><ul class="tree"><li><span class="grp">AppSec Solutions</span><ul><li><a href="doc-7fac93ee3b68.html"><span>AppSec Solutions</span></a></li><li><a href="doc-1348275abc75.html"><span>AppSec.Track. Как пакет оказался в сборке после блокировки?</span></a></li><li><a href="doc-4cdaa4aa031c.html"><span>AppSec.Track. Два архива .tar и три способа проверки</span></a></li><li><a href="doc-20f5745b0163.html"><span>AppSec.Track. Почему у всех библиотек один уровень?</span></a></li><li><a href="doc-c099b4d80c37.html"><span>AppSec.Track. Как читать пустой список уязвимостей</span></a></li><li><a href="doc-0944035b4f37.html"><span>AppSec.Track. Когда начнёт действовать блокировка?</span></a></li><li><a href="doc-7d733b17e334.html"><span>AppSec.Track. Можно ли сделать вывод о вызове уязвимой функции?</span></a></li><li><a href="doc-94e5c848e57d.html"><span>AppSec.Track. Сборка прошла. Была ли проверка?</span></a></li><li><a href="doc-0863ffbec8bc.html"><span>AppSec.Hub. Откуда появилась находка?</span></a></li><li><a href="doc-f7ab645ae821.html"><span>AppSec.Hub. Почему четыре компонента превратились в один?</span></a></li><li><a href="doc-c865ac9936f7.html"><span>AppSec.Hub. Закрыта одна задача. Сколько проблем устранено?</span></a></li><li><a href="doc-f847ed743f7d.html"><span>AppSec.Hub. Когда решение в Hub меняет поведение Track</span></a></li><li><a href="doc-c5cf7399b86c.html"><span>AppSec.Hub. Почему нулевой код не разрешает выпуск</span></a></li><li><a href="doc-ce783c8f585c.html"><span>Что проверить при переходе на Track 4.11.0 и Hub 2026.4.2</span></a></li><li><a href="doc-1b2cb9692367.html"><span>AppSec.Hub. Как отличить исчезновение строки от устранения причины</span></a></li><li><a href="doc-c7a9b9d0d60d.html"><span>Как защитить результат пилота AppSec Solutions</span></a></li></ul></li><li><span class="grp">CodeScoring</span><ul><li><a href="doc-cf0410c38be1.html"><span>CodeScoring</span></a></li><li><a href="doc-ecda758e9fc0.html"><span>Состав C/C++ при сборке с Make, CMake и qmake</span></a></li><li><a href="doc-52554dc4889b.html"><span>Права Johnny при проверке через eBPF</span></a></li><li><a href="doc-a9daaa0657cc.html"><span>Локальная установка и работа без внешней сети</span></a></li><li><a href="doc-db92598d5eb0.html"><span>Что проверяет OSA Proxy в разных экосистемах</span></a></li><li><a href="doc-50bc8d856ca3.html"><span>Поиск секретов на синтетических примерах</span></a></li><li><a href="doc-491e7f05d546.html"><span>Как интерпретировать результаты CodeScoring.TQI</span></a></li><li><a href="doc-c88d413f95e0.html"><span>Вопросы для пилота CodeScoring</span></a></li><li><a href="doc-949dbb3b3637.html"><span>Как проверить передачу данных за границы стенда</span></a></li><li><a href="doc-ad7c3d3de064.html"><span>Проверка CodeScoring в GitLab CI</span></a></li><li><a href="doc-ed246e9adf3a.html"><span>Как принять решение по итогам пилота</span></a></li><li><a href="doc-765d7f069356.html"><span>Матрица испытаний CodeScoring для SCA и OSA</span></a></li><li><a href="doc-dbc3a2e1423b.html"><span>Что можно доказать по готовому файлу</span></a></li><li><a href="doc-dd4ac51e3d11.html"><span>Сценарии приёмки на учебном стенде</span></a></li><li><a href="doc-135282a613dc.html" aria-current="page"><span>Статическая библиотека и локальная модификация</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=07#s07">AppSec Solutions и CodeScoring</a><span>CodeScoring</span></nav>
+<article data-page="135282a613dc"><h1>Статическая библиотека и локальная модификация</h1><div class="facts"><a class="tag" href="index.html?section=07#s07">AppSec Solutions и CodeScoring</a><span class="upd">Обновлено 24 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D1%83%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D1%8C-%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8E">Как установить версию</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BF%D1%80%D0%BE%D0%B8%D1%81%D1%85%D0%BE%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F">Проверка происхождения</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BE%D1%86%D0%B5%D0%BD%D0%B8%D1%82%D1%8C-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Как оценить результат</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D1%82%D0%B5%D0%BC%D1%8B">Связанные темы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<h2 id="как-установить-версию">Как установить версию</h2>
+<p>В сценарии Johnny сведения о системных библиотеках берутся из данных о пакетах ОС. Для локального архива версию можно получить из подходящего файла <code>.pc</code> или передать через <code>--lib-versions</code>. Отдельный параметр <code>--unresolved-file</code> позволяет сохранить сведения о библиотеках без подтверждённой версии.</p>
+<h2 id="проверка-происхождения">Проверка происхождения</h2>
+<ol>
+<li>Подготовьте две сборки из общего открытого проекта. Во второй примените документированное локальное изменение. Зафиксируйте исходную ревизию, изменение и контрольные суммы архивов.</li>
+<li>Проведите чистую сборку без вручную заданной версии. Сравните обнаруженные библиотеки с картой компоновки, включая фактически использованные объектные файлы.</li>
+<li>Добавьте подтверждённые метаданные и повторите проверку, выбрав новые имена файлов результата. Отметьте, какие поля определены автоматически и какие переданы оператором.</li>
+<li>Сопоставьте одинаковые имена и версии с различиями исходных ревизий. Проверьте, где сохраняются сведения об изменениях.</li>
+</ol>
+<h2 id="как-оценить-результат">Как оценить результат</h2>
+<p>Заданная вручную версия не доказывает тождество с исходным проектом. Для локальной модификации сохраните историю изменений, хеш результата и основание решения о применимости исправлений. Если версия не установлена, оставьте этот вопрос открытым.</p>
+<h2 id="связанные-темы">Связанные темы</h2>
 <ul>
-<li><a href="#о-чём">О чём</a></li>
-<li><a href="#что-подтверждено">Что подтверждено</a></li>
-<li><a href="#что-не-подтверждено-или-ограничено">Что не подтверждено или ограничено</a></li>
-<li><a href="#что-проверить-на-пилоте">Что проверить на пилоте</a></li>
-<li><a href="#связь">Связь</a></li>
+<li><a href="doc-dbc3a2e1423b.html">Что можно доказать по готовому файлу</a></li>
+<li><a href="doc-765d7f069356.html">Матрица испытаний CodeScoring для SCA и OSA</a></li>
+<li><a href="doc-ecda758e9fc0.html">Состав C/C++ при сборке с Make, CMake и qmake</a></li>
+<li><a href="doc-dd4ac51e3d11.html">Сценарии приёмки на учебном стенде</a></li>
+<li><a href="doc-ed246e9adf3a.html">Как принять решение по итогам пилота</a></li>
+<li><a href="doc-0e2dcd9e30c8.html">CodeScoring</a></li>
 </ul>
-</div>
-<h1 id="статическая-линковка-и-форки">Статическая линковка и форки</h1>
-<h2 id="о-чём">О чём</h2>
-<p>Предмет проверки — <strong>пробелы идентификации внутри сборки, которую мы контролируем</strong>. Даже когда build scan отработал и сборочный контекст есть, два класса кода плохо сопоставляются с известным пакетом+версией: <strong>статически слинкованный</strong> сторонний код и <strong>внутренние форки</strong> библиотек (vendored-копии, патченные ветки). Открытый вопрос — что система ловит автоматически, а что требует <strong>ручной разметки</strong>. Это отличается от случая «подали готовый бинарник без сборки» — там нет контекста вовсе (см. <a href="doc-dbc3a2e1423b.html">Ограничения готовых бинарников</a>); здесь контекст есть, но компонент всё равно не распознан.</p>
-<blockquote>
-<p>Граница с соседней темой
-«Готовые бинарники» = нам передали артефакт, сборки нет. «Статическая линковка и форки» = сборка наша и наблюдается, но vendored/forked/статический код не маппится на запись в базе компонентов. Разные причины одной проблемы — отсутствие чистого соответствия «файл → пакет → версия».</p>
-</blockquote>
-<h2 id="что-подтверждено">Что подтверждено</h2>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>C/C++ build scan через агент захватывает фактическую сборку (GCC/Clang, CMake/Make) и восстанавливает состав на этапе компиляции/линковки.</li>
-<li>Для пакетных экосистем разделение прямых/транзитивных зависимостей и граф поддержаны; механизм идентификации Open Source-включений по базе метаданных производителя в продукте есть.</li>
-</ul>
-<h2 id="что-не-подтверждено-или-ограничено">Что не подтверждено или ограничено</h2>
-<ul>
-<li><strong>Статически слинкованный сторонний код</strong> в C/C++ без пакетного менеджера — зона риска: что именно build scan распознаёт в статике, на реальных сборках Организации не проверялось.</li>
-<li><strong>Внутренние форки</strong> (vendored-копии, патченные библиотеки, отколовшиеся ветки) могут не сопоставляться с upstream-компонентом и его версией.</li>
-<li>Объём <strong>ручной разметки</strong> неопознанных компонентов не определён: сколько ручной работы потребуется и в каком интерфейсе она ведётся — неизвестно.</li>
-<li>Полноценная идентификация native .a/.so/исполняемых файлов без сборочного контекста ограничена (поставщик обозначил это как нерешённое) — пересекается с разрывом № 4.</li>
-</ul>
-<blockquote>
-<p>Риск для достоверности SBOM
-Если статика и форки уходят в «неопознанное», SBOM по C/C++ legacy будет неполным, а значит часть уязвимостей и лицензионных обязательств останется невидимой. Для контура Организации, где Conan внедрён не везде и есть внутренние библиотеки, это ключевой риск достоверности — проверяется только на реальном проекте с форкнутой библиотекой.</p>
-</blockquote>
-<h2 id="что-проверить-на-пилоте">Что проверить на пилоте</h2>
-<blockquote>
-<p>Вопросы и приёмочные проверки
-- Собрать тестовый C/C++ проект со <strong>статически слинкованной</strong> сторонней библиотекой и зафиксировать: распознан ли компонент и версия.
-- Включить в проект <strong>внутренний форк</strong> известной OSS-библиотеки (патченную копию) и проверить, маппится ли он на upstream.
-- Что система делает с <strong>неопознанным</strong> компонентом: помечает, требует ручной разметки, игнорирует молча? Где и как ведётся ручная разметка?
-- Насколько <strong>трудозатратна</strong> ручная разметка на типовом legacy-проекте Организации?
-- Как форк/статика отражаются в <strong>графе зависимостей</strong> и попадают ли в финальный SBOM.</p>
-</blockquote>
-<h2 id="связь">Связь</h2>
-<ul>
-<li><a href="doc-765d7f069356.html">Матрица соответствия требованиям OSA SCA</a> — разрыв № 4 (статическая линковка) и приёмочный сценарий с .a/.so, stripped binary и форкнутой библиотекой.</li>
-<li><a href="doc-dbc3a2e1423b.html">Ограничения готовых бинарников</a> — иной случай: артефакт <strong>без</strong> сборочного контекста.</li>
-<li><a href="doc-ecda758e9fc0.html">C C++ build scan make cmake qmake</a> — механизм сборочного захвата, на котором держится идентификация.</li>
-<li><a href="doc-dd4ac51e3d11.html">Приемочные сценарии пилота</a> · <a href="doc-ed246e9adf3a.html">Критерии Go No-Go после пилота</a></li>
-<li>Документация: https://docs.codescoring.ru/en/user-guide/agent/scan-build</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext url" href="https://docs.codescoring.ru/user-guide/agent/scan-build" rel="noopener noreferrer" target="_blank">docs.codescoring.ru/user-guide/agent/scan-build</a></li>
+<li><a class="ext url" href="https://docs.codescoring.ru/tutorials/c-cpp-build-scan" rel="noopener noreferrer" target="_blank">docs.codescoring.ru/tutorials/c-cpp-build-scan</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-dd4ac51e3d11.html" rel="prev"><small>Назад</small><span>Сценарии приёмки на учебном стенде</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span><small>Практика</small></a></li><li><a href="doc-cf0410c38be1.html"><span>CodeScoring</span><small>Разбор продукта</small></a></li><li><a href="doc-ecda758e9fc0.html"><span>Состав C/C++ при сборке с Make, CMake и qmake</span><small>Разбор продукта</small></a></li><li><a href="doc-765d7f069356.html"><span>Матрица испытаний CodeScoring для SCA и OSA</span><small>Разбор продукта</small></a></li><li><a href="doc-dbc3a2e1423b.html"><span>Что можно доказать по готовому файлу</span><small>Разбор продукта</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D1%83%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D1%8C-%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8E">Как установить версию</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0-%D0%BF%D1%80%D0%BE%D0%B8%D1%81%D1%85%D0%BE%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F">Проверка происхождения</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BE%D1%86%D0%B5%D0%BD%D0%B8%D1%82%D1%8C-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82">Как оценить результат</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D1%82%D0%B5%D0%BC%D1%8B">Связанные темы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

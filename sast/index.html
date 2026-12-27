@@ -6,11 +6,13 @@
 <script>
   // Тема до отрисовки: ночью (20:00–07:00) тёмная, днём светлая; ручной выбор действует до ближайшей смены дня и ночи.
   (function () {
-    var root = document.documentElement, h = new Date().getHours();
+    var root = document.documentElement, n = new Date(), h = n.getHours(), b = new Date(n);
+    if (h >= 20) b.setDate(b.getDate() + 1);
+    b.setHours(h >= 20 || h < 7 ? 7 : 20, 0, 0, 0);
     var theme = (h >= 20 || h < 7) ? 'dark' : 'light';
     try {
       var saved = JSON.parse(localStorage.getItem('sast-theme') || 'null');
-      if (saved && (saved.t === 'dark' || saved.t === 'light') && saved.u > Date.now()) theme = saved.t;
+      if (saved && (saved.t === 'dark' || saved.t === 'light') && saved.u > Date.now() && saved.u <= b.getTime()) theme = saved.t;
     } catch (e) {}
     root.setAttribute('data-theme', theme);
   })();
@@ -822,7 +824,7 @@
     font-size: 14px;
     line-height: 1.1;
   }
-  .deadline-time small { display: block; font-size: 10px; font-weight: 500; opacity: 0.85; margin-top: 2px; }
+  .deadline-time small { display: block; font-size: 10px; font-weight: 500; margin-top: 2px; }
   .deadline-text { font-size: 14px; line-height: 1.5; color: var(--text); }
 
   /* Accordion */
@@ -1229,6 +1231,65 @@
   table.data.compact td, table.data.compact th { padding: 10px 12px; font-size: 14px; vertical-align: top; }
   table.data.compact th { font-size: 11.5px; }
 
+  .wide-hint { display: none; }
+  table.data td code.long-id[data-name] { white-space: nowrap; overflow-wrap: normal; }
+
+  /* Подпункты оглавления для длинных разделов */
+  .section h3[id] { scroll-margin-top: 16px; }
+  .toc-sub { list-style: none; margin: 0 0 6px 34px; padding: 0; }
+  .toc-list .toc-sub a { padding: 4px 10px; font-size: 12.5px; }
+
+  /* Самостоятельные занятия */
+  .hero .hero-for { font-size: 16.5px; line-height: 1.6; color: var(--text); margin-bottom: 24px; max-width: 680px; }
+  .hero-for a, .solo a { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+  .resume { margin-bottom: 24px; }
+  .solo {
+    padding: 24px 26px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    scroll-margin-top: 16px;
+  }
+  .solo h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; margin-bottom: 18px; }
+  .solo dl { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px 20px; }
+  .solo dt { font-size: 14.5px; font-weight: 600; line-height: 1.75; color: var(--text); }
+  .solo dd { margin: 0; }
+  .solo dd p { font-size: 15.5px; line-height: 1.65; color: var(--text); }
+  .solo dd p + p { margin-top: 8px; }
+  .solo-route { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.7; color: var(--text-muted); }
+  .solo-route strong { color: var(--text); }
+
+  /* Кнопка «Копировать» над блоком кода */
+  .copy-btn {
+    display: block;
+    margin: 0 0 6px auto;
+    min-height: 32px;
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); }
+  .copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .code-box { margin: 20px 0; }
+  .code-box pre.code { margin: 0; }
+
+  /* Шаги практикума */
+  table.steps { table-layout: fixed; }
+  table.steps th:nth-child(1) { width: 17%; }
+  table.steps th:nth-child(2) { width: 47%; }
+  table.steps pre.code { margin: 0; padding: 10px 12px; font-size: 12.5px; }
+  table.steps pre.code code { white-space: pre-wrap; }
+  table.steps .ln { display: block; padding-left: 1.6em; text-indent: -1.6em; }
+  table.steps .w { white-space: nowrap; }
+  table.steps .code-box { margin: 0 0 8px; }
+  table.steps code + .code-box { margin-top: 10px; }
+
   /* Responsive */
   @media (max-width: 1100px) {
     .layout { grid-template-columns: 220px 1fr; gap: 36px; }
@@ -1280,8 +1341,30 @@
     .hero-eyebrow { white-space: normal; }
   }
 
+  @media (max-width: 640px) {
+    .wide-hint { display: block; }
+    .chart { overflow-x: auto; }
+    .chart svg { min-width: 640px; }
+    .solo { padding: 20px 18px; }
+    .solo dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .solo dd { margin-bottom: 12px; }
+    table.steps { table-layout: auto; }
+    table.steps thead { display: none; }
+    table.steps, table.steps tbody, table.steps tr, table.steps td { display: block; width: auto; min-width: 0; }
+    table.data.steps td { border-bottom: none; padding: 6px 14px; }
+    table.steps tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
+    table.steps tr:last-child { border-bottom: none; }
+    table.steps td:first-child { font-weight: 600; }
+    table.steps td + td + td::before { content: "Что получится: "; font-weight: 600; }
+  }
+
   @media print {
-    .site-header, .toc, .back-to-top, .reading-progress, .toc-toggle { display: none !important; }
+    .site-header, .toc, .back-to-top, .reading-progress, .toc-toggle, .copy-btn, .resume, .bug-spoiler, .wide-hint { display: none !important; }
+    pre.code { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .table-wrap, .chart { overflow: visible; }
+    .solo, table.data tr, pre.code { break-inside: avoid; }
+    .section h2, .section h3, .section h4 { break-after: avoid; }
+    .hero h1, [data-theme="dark"] .hero h1 { background: none; -webkit-text-fill-color: currentColor; }
     .layout { grid-template-columns: 1fr; }
     .content { max-width: 100%; }
     body { font-size: 11pt; }
@@ -1372,6 +1455,7 @@
       <span class="hero-eyebrow">Авторская лекция · РБПО</span>
       <h1>Статический анализ безопасности приложений</h1>
       <p class="hero-lead">Зачем нужно автоматическое код-ревью, какие ошибки и уязвимости оно находит, чем SAST отличается от обычного статанализа, зачем анализатору контролируемая сборка и как внедрить статический анализ по ГОСТ Р 71207-2024.</p>
+      <p class="hero-for">Для разработчиков и инженеров, которые встраивают анализ кода в сборку. С чего начать, сколько времени отвести и что установить – <a href="#solo">в блоке ниже</a>.</p>
 
       <div class="key-stats">
         <div class="key-stat">
@@ -1383,12 +1467,12 @@
           <div class="key-stat-label">разборов реальных ошибок</div>
         </div>
         <div class="key-stat">
-          <div class="key-stat-value">71207</div>
-          <div class="key-stat-label">ГОСТ Р от 2024 года</div>
+          <div class="key-stat-value">≈ 2 ч</div>
+          <div class="key-stat-label">чтение без практикума</div>
         </div>
         <div class="key-stat">
-          <div class="key-stat-value">№10</div>
-          <div class="key-stat-label">процесс в ГОСТ Р 56939</div>
+          <div class="key-stat-value">13</div>
+          <div class="key-stat-label">шагов практикума</div>
         </div>
       </div>
 
@@ -1408,6 +1492,36 @@
       </div>
     </header>
 
+    <!-- SOLO -->
+    <section class="solo" id="solo" aria-labelledby="solo-h">
+      <h2 id="solo-h">Если занимаетесь самостоятельно</h2>
+      <dl>
+        <dt>Время</dt>
+        <dd>
+          <p>Примерно 8–9 часов, удобно за два дня. Короткий путь – примерно 3 часа: разделы <a href="#what">03</a>, <a href="#sast">06</a>, <a href="#implementation">10</a>, <a href="#critical-errors">13</a>, <a href="#lab-files">файлы проекта</a> и <a href="#lab-steps">шаг 12</a> практикума. Это оценка, у вас может выйти иначе.</p>
+        </dd>
+        <dt>Понадобится</dt>
+        <dd>
+          <p>Умение читать простой код на C и C#, командная строка Linux и Ubuntu 24.04: отдельная, в WSL или в контейнере Docker. Для короткого пути из программ хватит <code>clang</code>.</p>
+        </dd>
+        <dt>Начните здесь</dt>
+        <dd>
+          <p><strong>Первый день.</strong> Разделы <a href="#why">01</a>–<a href="#cases">04</a>, <a href="#sast">06</a>, <a href="#sql-injection">08</a>, <a href="#implementation">10</a> и <a href="#critical-errors">13</a>. Затем откройте практикум в <a href="#practice-build">разделе 16</a>: <a href="#lab-files">скачайте файлы проекта</a>, распакуйте архив, перейдите в папку <code>sast-build-lab</code> и выполните в ней <a href="#lab-steps">шаг 12</a>. Для него нужен один <code>clang</code>.</p>
+          <p><strong>Второй день.</strong> Остальные шаги практикума по порядку и вопросы к ним, потом <a href="#build-capture">раздел 11</a>: в нём объяснено, зачем анализатору сведения о сборке и что об этом говорит ГОСТ Р 71207-2024.</p>
+          <p><a href="#ispras-build">Раздел 12</a> – справочник по Svace и Buildography. Если вы с ними не работаете, пропустите его вместе с вопросами 7 и 8 из раздела 17. Остальные разделы короткие, их можно читать в любом порядке.</p>
+        </dd>
+        <dt>Готово, когда</dt>
+        <dd>
+          <p>Вы можете объяснить, почему дефект А виден только с флагом сборки, и ответили на вопросы <a href="#self-check">раздела 17</a>. После короткого пути проверьте себя вопросами 1, 10 и 11.</p>
+        </dd>
+        <dt>Дальше</dt>
+        <dd>
+          <p><a href="https://local-triage.pikov.expert/">local-triage.pikov.expert</a> – как решить, настоящая ли находка.</p>
+        </dd>
+      </dl>
+      <p class="solo-route">Весь порядок: <strong aria-current="page">sast</strong>, <a href="https://local-triage.pikov.expert/">local-triage</a>, <a href="https://kapo.pikov.expert/">kapo</a>, <a href="https://dast.pikov.expert/">dast</a>, <a href="https://ppk.pikov.expert/">ppk</a>, <a href="https://appsec-lections.pikov.expert/">appsec-lections</a>, <a href="https://p19.pikov.expert/">p19</a>. Все курсы – на <a href="https://pikov.expert/course-map.html">карте</a>.</p>
+    </section>
+
     <!-- 01. WHY -->
     <section id="why" class="section">
       <div class="section-eyebrow"><span class="section-num">01</span> · Мотивация</div>
@@ -1415,7 +1529,7 @@
       <p class="lead">За последние 30 лет программное обеспечение прошло путь от десятков тысяч строк кода до миллионов и десятков миллионов. Вместе с размером кодовых баз изменилась и природа ошибок в них.</p>
 
       <h3>Историческая иллюстрация плотности дефектов</h3>
-      <p>Диапазоны ниже приводились в отраслевой литературе конца XX — начала XXI века для <strong>всех программных дефектов</strong>. Они не являются современным универсальным бенчмарком и не доказывают, что размер проекта сам по себе причинно повышает плотность ошибок. Для управления качеством нужна собственная измеримая baseline: <strong>SAST finding ≠ defect ≠ vulnerability</strong>.</p>
+      <p>Диапазоны ниже приводились в отраслевой литературе конца XX — начала XXI века для <strong>всех программных дефектов</strong>. Это не норма для современных проектов. Из таблицы не следует и то, что ошибок на тысячу строк становится больше из-за самого размера проекта. Чтобы следить за качеством, сравнивайте проект с его же прошлыми измерениями. <strong>Предупреждение анализатора, дефект и уязвимость – разные вещи:</strong> не каждое предупреждение указывает на дефект, и не каждый дефект становится уязвимостью.</p>
 
       <div class="table-wrap">
         <table class="data">
@@ -1434,7 +1548,7 @@
           </tbody>
         </table>
       </div>
-      <p class="chart-source">Граница применимости: первичная выборка и методика получения этих диапазонов в исходном учебном комплекте не зафиксированы; таблицу нельзя использовать как норматив, KPI или прогноз для конкретного проекта.</p>
+      <p class="chart-source">Таблица из книги С. Макконнелла «Совершенный код», приведена по <a href="https://pvs-studio.ru/ru/blog/posts/0158/" target="_blank" rel="noopener">статье в блоге PVS-Studio</a> (вторичный источник). В книге указаны работы К. Джонса 1977 и 1998 годов. Как собирали данные, в статье не сказано, поэтому таблица не годится ни как норматив, ни как прогноз для вашего проекта.</p>
 
       <p>Объём контролировать вручную становится физически невозможно. К тому же появляются разные классы ошибок — те, что ловят тесты, и те, что не ловят; критичные для безопасности и косметические; явные и скрытые.</p>
 
@@ -1444,6 +1558,7 @@
       <div class="chart-wrap">
         <div class="chart-title">Иллюстративная относительная стоимость исправления дефекта</div>
         <div class="chart-source">Источник: <a href="https://www.nist.gov/system/files/documents/director/planning/report02-3.pdf" target="_blank" rel="noopener">NIST Planning Report 02-3, Table 5-1 (p. 5-4)</a>, «Example Only». Шкала относится к дефектам, внесённым при сборе требований и проектировании архитектуры; база 1× объединяет эти два этапа. Для дефектов, внесённых при кодировании, Table 5-2 той же страницы даёт 1 / 10 / 20 / 30 (найден при кодировании / при интеграции / на бета-тестировании / после релиза), тоже с пометкой «Example Only».</div>
+        <p class="note-sm wide-hint">График прокручивается вбок.</p>
         <div class="chart">
           <svg viewBox="0 0 720 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="График стоимости исправления">
             <line x1="60" y1="20" x2="60" y2="220" class="chart-grid"/>
@@ -1609,8 +1724,8 @@
               Показать предупреждение
             </button>
             <div class="bug-answer">
-              <span class="pvs-code">V3022</span> <strong>Выражение <code>string.IsNullOrEmpty("password")</code> всегда равно <code>false</code>.</strong> Вместо переменной <code>password</code> в проверку попал её строковый литерал – кавычки скопировали из соседней строки. Проверка ничего не делает, и пустой пароль молча принимается. По словам автора кода, пароль дополнительно проверяется в интерфейсе программы.
-              <span class="case-src">Источник: <a href="https://pvs-studio.com/en/b/0783/" target="_blank" rel="noopener">разбор PVS-Studio проекта ONLYOFFICE</a>; диагностика <a href="https://pvs-studio.com/en/docs/warnings/v3022/" target="_blank" rel="noopener">V3022</a> (CWE-570, CWE-571).</span>
+              <span class="pvs-code">V3022</span> <strong>Выражение <code>string.IsNullOrEmpty("password")</code> всегда равно <code>false</code>.</strong> Вместо переменной <code>password</code> в проверку попал её строковый литерал – кавычки скопировали из соседней строки. Проверка ничего не делает, и пустой пароль молча принимается. По словам автора кода, пароль дополнительно проверяется в интерфейсе программы. Исправление: <code>if (string.IsNullOrEmpty(password))</code>, без кавычек.
+              <span class="case-src">Источник: <a href="https://pvs-studio.ru/ru/blog/posts/csharp/0783/" target="_blank" rel="noopener">разбор PVS-Studio проекта ONLYOFFICE</a>; диагностика <a href="https://pvs-studio.ru/ru/docs/warnings/v3022/" target="_blank" rel="noopener">V3022</a> (CWE-570, CWE-571).</span>
             </div>
           </div>
         </div>
@@ -1642,8 +1757,8 @@
               Показать предупреждение
             </button>
             <div class="bug-answer">
-              <span class="pvs-code">V3112</span> <strong>Аномалия в схеме сравнений.</strong> На строке про <code>ContentLanguage</code> объект сравнивается не с <code>other.ContentLanguage</code>, а с <code>other.ContentEncoding</code> (повтор предыдущей строки). Классическая ошибка copy-paste, типичная для длинных перечислений. Глазами в 14 одинаковых строках такое не находится — а анализатор видит мгновенно.
-              <span class="case-src">Источник: <a href="https://pvs-studio.com/en/blog/examples/v3112/" target="_blank" rel="noopener">пример ошибки Azure SDK в базе PVS-Studio</a>; диагностика <a href="https://pvs-studio.com/en/docs/warnings/v3112/" target="_blank" rel="noopener">V3112</a> (CWE-697).</span>
+              <span class="pvs-code">V3112</span> <strong>Аномалия в схеме сравнений.</strong> На строке про <code>ContentLanguage</code> объект сравнивается не с <code>other.ContentLanguage</code>, а с <code>other.ContentEncoding</code> (повтор предыдущей строки). Классическая ошибка copy-paste, типичная для длинных перечислений. Глазами в 14 одинаковых строках такое не находится — а анализатор видит мгновенно. Исправление: <code>ContentLanguage == other.ContentLanguage</code>.
+              <span class="case-src">Источник: <a href="https://pvs-studio.ru/ru/blog/examples/v3112/" target="_blank" rel="noopener">пример ошибки Azure SDK в базе PVS-Studio</a>; диагностика <a href="https://pvs-studio.ru/ru/docs/warnings/v3112/" target="_blank" rel="noopener">V3112</a> (CWE-697).</span>
             </div>
           </div>
         </div>
@@ -1668,7 +1783,7 @@
             </button>
             <div class="bug-answer">
               <span class="pvs-code">V3022</span> <strong>Выражение всегда равно <code>false</code>.</strong> Условие требует, чтобы число одновременно было меньше нуля и больше 100 — это невозможно. Должно быть <code>||</code> (или) вместо <code>&amp;&amp;</code> (и). Сообщение об ошибке валидации никогда не покажется, и невалидные значения молча принимаются.
-              <span class="case-src">Источник: <a href="https://pvs-studio.com/en/blog/posts/csharp/1051/" target="_blank" rel="noopener">разбор PVS-Studio проекта BTCPay Server</a>; диагностика <a href="https://pvs-studio.com/en/docs/warnings/v3022/" target="_blank" rel="noopener">V3022</a> (CWE-570, CWE-571).</span>
+              <span class="case-src">Источник: <a href="https://pvs-studio.ru/ru/blog/posts/csharp/1051/" target="_blank" rel="noopener">разбор PVS-Studio проекта BTCPay Server</a>; диагностика <a href="https://pvs-studio.ru/ru/docs/warnings/v3022/" target="_blank" rel="noopener">V3022</a> (CWE-570, CWE-571).</span>
             </div>
           </div>
         </div>
@@ -1695,8 +1810,8 @@
               Показать предупреждение
             </button>
             <div class="bug-answer">
-              <span class="pvs-code">V3076</span> <strong>Сравнение с <code>float.NaN</code> бессмысленно.</strong> По стандарту IEEE 754 любое сравнение с NaN (включая <code>NaN == NaN</code>) возвращает <code>false</code>. Третья ветка условия никогда не сработает: NaN-значения молча проскальзывают через <code>IsFinite</code> и считаются «конечными». Правильный способ — <code>float.IsNaN(f)</code>.
-              <span class="case-src">Источник: <a href="https://pvs-studio.com/en/blog/examples/v3076/" target="_blank" rel="noopener">пример ошибки UnityCsReference в базе PVS-Studio</a>; диагностика <a href="https://pvs-studio.com/en/docs/warnings/v3076/" target="_blank" rel="noopener">V3076</a> (CWE-570, CWE-571).</span>
+              <span class="pvs-code">V3076</span> <strong>Сравнение с <code>float.NaN</code> бессмысленно.</strong> По стандарту IEEE 754 сравнения <code>==</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> и <code>&gt;=</code> с NaN всегда возвращают <code>false</code>, даже <code>NaN == NaN</code>; оператор <code>!=</code>, наоборот, возвращает <code>true</code> (<a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/comparison-operators" target="_blank" rel="noopener">справка по операторам C#</a>). Третья ветка условия никогда не сработает: NaN-значения молча проскальзывают через <code>IsFinite</code> и считаются «конечными». Правильный способ — <code>float.IsNaN(f)</code>.
+              <span class="case-src">Источник: <a href="https://pvs-studio.ru/ru/blog/examples/v3076/" target="_blank" rel="noopener">пример ошибки UnityCsReference в базе PVS-Studio</a>; диагностика <a href="https://pvs-studio.ru/ru/docs/warnings/v3076/" target="_blank" rel="noopener">V3076</a> (CWE-570, CWE-571).</span>
             </div>
           </div>
         </div>
@@ -1719,8 +1834,8 @@
               Показать предупреждение
             </button>
             <div class="bug-answer">
-              <span class="pvs-code">V3001</span> <strong>Идентичные подвыражения <code>firstUrl.Host</code> слева и справа от оператора <code>==</code>.</strong> На последней строке должно быть <code>secondUrl.Host</code>. Сравнение объекта самого с собой всегда возвращает <code>true</code>, поэтому хост из проверки выпадает: метод <code>CheckSameOrigin</code> считает «одинаковыми» адреса с разными хостами, если у них совпали схема и порт. Насколько это опасно, авторы разбора оценивать не берутся: <span lang="en">«It is difficult to determine how critical this oversight is»</span>.
-              <span class="case-src">Источник: <a href="https://pvs-studio.com/en/blog/posts/csharp/0926/" target="_blank" rel="noopener">разбор PVS-Studio проекта eShopOnContainers</a>; диагностика <a href="https://pvs-studio.com/en/docs/warnings/v3001/" target="_blank" rel="noopener">V3001</a> (CWE-570, CWE-571).</span>
+              <span class="pvs-code">V3001</span> <strong>Идентичные подвыражения <code>firstUrl.Host</code> слева и справа от оператора <code>==</code>.</strong> На последней строке должно быть <code>secondUrl.Host</code>. Сравнение объекта самого с собой всегда возвращает <code>true</code>, поэтому хост из проверки выпадает: метод <code>CheckSameOrigin</code> считает «одинаковыми» адреса с разными хостами, если у них совпали схема и порт. Авторы разбора оценивают последствия осторожно: «Сложно определить, насколько критична данная оплошность, но, скорее всего, где-то имеются нарушения в логике из-за неправильного возвращаемого значения».
+              <span class="case-src">Источник: <a href="https://pvs-studio.ru/ru/blog/posts/csharp/0926/" target="_blank" rel="noopener">разбор PVS-Studio проекта eShopOnContainers</a>; диагностика <a href="https://pvs-studio.ru/ru/docs/warnings/v3001/" target="_blank" rel="noopener">V3001</a> (CWE-570, CWE-571).</span>
             </div>
           </div>
         </div>
@@ -1744,8 +1859,8 @@
               Показать предупреждение
             </button>
             <div class="bug-answer">
-              <span class="pvs-code">V3110</span> <strong>Возможна бесконечная рекурсия в свойстве <code>ParagraphFormat</code> [CWE-674: Uncontrolled Recursion].</strong> В сеттере вместо приватного поля <code>paragraphFormat</code> с маленькой буквы используется само свойство <code>ParagraphFormat</code> с большой. При записи свойства сеттер вызывает сам себя, пока не переполнится стек. CWE – каталог слабостей, а не уязвимостей; соответствие CWE есть и у диагностик остальных пяти кейсов.
-              <span class="case-src">Источник: <a href="https://pvs-studio.com/en/blog/posts/csharp/0595/" target="_blank" rel="noopener">разбор PVS-Studio проекта FastReport</a>; диагностика <a href="https://pvs-studio.com/en/docs/warnings/v3110/" target="_blank" rel="noopener">V3110</a> (CWE-674).</span>
+              <span class="pvs-code">V3110</span> <strong>Возможна бесконечная рекурсия в свойстве <code>ParagraphFormat</code> [CWE-674: Uncontrolled Recursion].</strong> В сеттере вместо приватного поля <code>paragraphFormat</code> с маленькой буквы используется само свойство <code>ParagraphFormat</code> с большой. При записи свойства сеттер вызывает сам себя, пока не переполнится стек. CWE – каталог слабостей, а не уязвимостей; соответствие CWE есть и у диагностик остальных пяти кейсов. Исправление: <code>set { paragraphFormat = value; }</code>.
+              <span class="case-src">Источник: <a href="https://pvs-studio.ru/ru/blog/posts/csharp/0595/" target="_blank" rel="noopener">разбор PVS-Studio проекта FastReport</a>; диагностика <a href="https://pvs-studio.ru/ru/docs/warnings/v3110/" target="_blank" rel="noopener">V3110</a> (CWE-674).</span>
             </div>
           </div>
         </div>
@@ -1754,6 +1869,7 @@
 
       <div class="callout">
         <p>Все шесть ошибок найдены в открытых проектах: OnlyOffice, Azure SDK, BTCPay Server, UnityCsReference, eShopOnContainers, FastReport. Внимание разработчика ограничено, а статический анализатор не устаёт.</p>
+        <p>Пишете на C или C++? Продолжите на ошибках из открытых проектов: <a href="https://pvs-studio.ru/ru/blog/examples/v522/" target="_blank" rel="noopener">V522, разыменование нулевого указателя</a> (CWE-476, CWE-690), <a href="https://pvs-studio.ru/ru/blog/examples/v557/" target="_blank" rel="noopener">V557, выход за границы массива</a> (CWE-119, CWE-125, CWE-787), <a href="https://pvs-studio.ru/ru/blog/examples/v773/" target="_blank" rel="noopener">V773, утечка памяти или ресурса</a> (CWE-401, CWE-775), <a href="https://pvs-studio.ru/ru/blog/examples/v501/" target="_blank" rel="noopener">V501, одинаковые выражения слева и справа от оператора</a> (CWE-570, CWE-571). Предупреждение там стоит над кодом и написано по-английски. Прочитайте его, найдите в коде место, о котором речь, и объясните себе, при каких данных программа ошибётся и как это исправить.</p>
       </div>
     </section>
 
@@ -1836,7 +1952,7 @@
     <!-- 07. CWE / CVE -->
     <section id="cwe-cve" class="section">
       <div class="section-eyebrow"><span class="section-num">07</span> · Терминология</div>
-      <h2>CWE и CVE: каталоги уязвимостей</h2>
+      <h2>CWE и CVE: каталоги слабостей и уязвимостей</h2>
       <p class="lead">Чтобы говорить об уязвимостях на одном языке, индустрия выработала два стандартных каталога: один для типов слабостей, другой — для конкретных найденных уязвимостей.</p>
 
       <div class="two-col">
@@ -1883,6 +1999,7 @@
       <div class="chart-wrap">
         <div class="chart-title">Число опубликованных CVE по годам</div>
         <div class="chart-source">Источник: CVE.org, страница Metrics, опубликованные записи CVE (сумма по кварталам), данные на 08.12.2026. 2026 год на графике не показан: за I–III кварталы – 72&nbsp;812 записей, IV квартал на сайте ещё не заполнен.</div>
+        <p class="note-sm wide-hint">График прокручивается вбок.</p>
         <div class="chart">
           <svg viewBox="0 0 720 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Число опубликованных записей CVE по годам: 2015 – 6 494; 2016 – 6 457; 2017 – 14 645; 2018 – 16 512; 2019 – 17 308; 2020 – 18 375; 2021 – 20 161; 2022 – 25 059; 2023 – 28 961; 2024 – 40 077; 2025 – 48 244">
             <line x1="60" y1="20" x2="60" y2="220" class="chart-grid"/>
@@ -1935,7 +2052,7 @@
       </div>
 
       <div class="callout">
-        <p><strong>Какие слабости опаснее.</strong> MITRE публикует список CWE Top 25. Место в списке зависит от того, как часто слабость приводит к уязвимостям и какова их средняя тяжесть по CVSS (<a href="https://cwe.mitre.org/top25/archive/2025/2025_methodology.html" target="_blank" rel="noopener">методика 2025 года</a>). На 14.12.2026 последний опубликованный список – <a href="https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html" target="_blank" rel="noopener">2025 CWE Top 25</a>. Первые пять мест в нём: CWE-79 (XSS), CWE-89 (SQL-инъекция, пример из раздела 08), CWE-352 (CSRF), CWE-862 (отсутствие проверки авторизации) и CWE-787 (запись за границей буфера). Сам каталог CWE обновляется: 28.10.2026 вышла версия 5.0 со схемой 8.0, а для прежней схемы параллельно выпущена версия 4.21 (<a href="https://cwe.mitre.org/news/archives/news2026.html" target="_blank" rel="noopener">новости CWE за 2026 год</a>).</p>
+        <p><strong>Какие слабости опаснее.</strong> MITRE публикует список CWE Top 25. Последний, <a href="https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html" target="_blank" rel="noopener">2026 CWE Top 25</a>, вышел 16.12.2026. Раньше место зависело от того, как часто слабость приводит к уязвимостям и какова их средняя тяжесть по CVSS. В 2026 году добавили ещё два показателя: сколько таких уязвимостей попало в каталог эксплуатируемых уязвимостей CISA KEV и какова их средняя оценка вероятности эксплуатации EPSS (<a href="https://cwe.mitre.org/top25/archive/2026/2026_methodology.html" target="_blank" rel="noopener">методика 2026 года</a>). Первые пять мест: CWE-79 (XSS), CWE-78 (внедрение команд ОС), CWE-89 (SQL-инъекция, пример из раздела 08), CWE-306 (нет аутентификации для критичной функции) и CWE-284 (неверное управление доступом). Из ошибок работы с памятью, частых в C и C++, CWE-416 (использование памяти после освобождения) на девятом месте, CWE-787 (запись за границей буфера) на двенадцатом. Сам каталог CWE тоже обновляется: 28.10.2026 вышли версия 5.0 со схемой 8.0 и версия 4.21 для прежней схемы, 16.12.2026 – версия 5.1 (<a href="https://cwe.mitre.org/news/archives/news2026.html" target="_blank" rel="noopener">новости CWE за 2026 год</a>).</p>
       </div>
     </section>
 
@@ -1975,7 +2092,7 @@
 
       <div class="callout warning">
         <p lang="en"><span class="pvs-code">V5608</span> <strong>Possible SQL injection.</strong> Potentially tainted data in the <code>'userName'</code> variable is used to create SQL command.</p>
-        <p>Анализатор проследил путь пользовательских данных от источника до SQL-запроса и выдал предупреждение. Исправление – параметризованные запросы (<code>SqlParameter</code>). Описание диагностики: <a href="https://pvs-studio.com/en/docs/warnings/v5608/" target="_blank" rel="noopener">V5608</a>, соответствие CWE-89.</p>
+        <p>Анализатор проследил путь пользовательских данных от источника до SQL-запроса и выдал предупреждение. Исправление – параметризованные запросы (<code>SqlParameter</code>). Текст запроса становится постоянным: <code>CommandText = "SELECT * FROM Users WHERE UserName = @userName"</code>, а перед <code>ExecuteReader</code> добавляют <code>command.Parameters.Add("@userName", SqlDbType.NVarChar, 128).Value = userName;</code> (<a href="https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlparametercollection.add?view=netframework-4.8.1" target="_blank" rel="noopener">справка по Parameters.Add</a>). Введённое значение передаётся отдельно от текста запроса и не может стать его частью. Размер 128 взят для примера, укажите длину своего поля. Описание диагностики: <a href="https://pvs-studio.ru/ru/docs/warnings/v5608/" target="_blank" rel="noopener">V5608</a>, соответствие CWE-89.</p>
       </div>
 
       <p>Этот же подход (taint-анализ) лежит в основе поиска большинства injection-уязвимостей: Command injection, Path traversal, XSS, LDAP injection и т. д. Везде SAST ищет связку source → flow → sink с проверкой санитизации на пути.</p>
@@ -2097,6 +2214,8 @@
         </div>
       </div>
 
+      <p>Потренироваться в разметке можно на сайте <a href="https://local-triage.pikov.expert/">«Локальный триаж»</a>: там нужно разобрать находку в коде учебного приложения OWASP Juice Shop и обосновать решение. Следующая тема, динамический анализ, – на сайте <a href="https://dast.pikov.expert/">dast.pikov.expert</a>, там есть практикум по фаззингу.</p>
+
       <h3>Контрольные сроки регулярного анализа</h3>
       <p>Почти все сроки стандарт формулирует через «следует» – это рекомендации (п. 4.3). Срок со словом «должно» один: при анализе ПО целиком устранить критические ошибки не позднее начала квалификационного тестирования (п. 5.9). Обязательны и требования без сроков: анализ должен применяться регулярно, результаты каждого анализа – сохраняться, а если используется CI, анализ должен входить в его автоматические проверки (п. 5.6); предупреждения должны быть размечены (пп. 5.5, 5.8); исправления должны однозначно идентифицироваться (п. 5.9). На каждой карточке ниже – сила требования. Для гибкой разработки п. 5.9 добавляет фразу без слов «должен» и «следует»: план устранения «включается в ближайший цикл разработки».</p>
 
@@ -2150,7 +2269,7 @@
         <p><strong>Коротко, своими словами.</strong> Программу на C и C++ собирают не из одних исходников, а с параметрами компилятора: где искать заголовки, какие макросы включены, под какой процессор собирать. От этих параметров зависит, какой участок кода вообще попадёт в программу. Анализатору нужны те же параметры, иначе он может проверить не тот вариант кода: сообщить об ошибке, которой в программе нет, и пропустить ту, что есть. Один из способов их узнать – запустить обычную сборку под наблюдением и записать каждый запуск компилятора с параметрами. Это и есть перехват сборки; анализатор потом проверяет код с записанными параметрами, а саму программу не запускает. ГОСТ Р 71207-2024 называет похожий, но более строгий порядок контролируемой сборкой ПО.</p>
       </div>
 
-      <h3>Перехват сборки на одном примере</h3>
+      <h3 id="build-example">Перехват сборки на одном примере</h3>
       <p>Вы запускаете <code>make</code>, чтобы собрать программу. <code>make</code> читает инструкции из <code>Makefile</code> и запускает компилятор. Для одного из файлов учебного проекта из практикума команда такая:</p>
 <pre class="code"><code>cc -Iinclude -DAUDIT_LOG=1 -O0 -g -c src/audit.c -o build/audit.o</code></pre>
         <p>Компилятор получает файл <code>audit.c</code>. <code>-Iinclude</code> говорит, где искать заголовочные файлы. <code>-DAUDIT_LOG=1</code> включает в файле код ведения журнала; без этого параметра компилятор возьмёт другой участок того же файла.</p>
@@ -2162,7 +2281,7 @@ bear -- make</code></pre>
         <p><code>-p .</code> говорит, что файл с командами лежит в текущем каталоге. Из него анализатор узнаёт, где искать заголовки и какие участки кода вошли в программу, и разбирает каждый файл с теми же параметрами, что и компилятор. Это и есть статический анализ с перехватом сборки: сборку выполняют, чтобы получить сведения для анализа, а готовую программу для поиска ошибок не запускают.</p>
         <p>Что будет без параметров, показывает практикум (<a href="#practice-build">раздел 16</a>). Без них анализатор не может даже разобрать файл: не находит <code>app.h</code>. С одним <code>-Iinclude</code>, но без <code>-DAUDIT_LOG=1</code> он проверяет другую ветку кода: сообщает о дефекте, которого в программе нет, и пропускает тот, что есть. Некоторые анализаторы сами восстанавливают недостающие параметры по исходникам, но могут ошибиться. Получить параметры можно и без перехвата: например, CMake записывает их ещё до сборки.</p>
 
-      <h3>Слова, которые понадобятся дальше</h3>
+      <h3 id="build-terms">Слова, которые понадобятся дальше</h3>
       <ul>
         <li><strong>Сборка</strong> – превращение исходников в готовую программу или библиотеку (ГОСТ Р 71207-2024, п. 3.1.26). Её запускает система сборки: make, CMake, Gradle, MSBuild. <strong>Сборочная среда</strong> – то, на чём сборка идёт: компьютер или контейнер, операционная система, компиляторы, библиотеки, настройки (п. 3.1.27).</li>
         <li><strong>Препроцессор.</strong> Перед компиляцией C и C++ препроцессор вставляет в файл заголовки (<code>#include</code>), раскрывает макросы (<code>#define</code>, ключ компилятора <code>-D</code>) и выбирает участки кода по условиям <code>#if</code>: в учебном проекте при <code>AUDIT_LOG=1</code> остаётся код ведения журнала, без него – код из ветки <code>#else</code>. Где искать заголовки, говорит ключ <code>-I</code>. От <code>-D</code> и <code>-I</code> зависит, какой код компилятор вообще увидит.</li>
@@ -2174,8 +2293,8 @@ bear -- make</code></pre>
         <li><strong>Межпроцедурный и межмодульный анализ.</strong> Функция <code>main</code> вызывает функцию <code>audit_write</code>. Межпроцедурный анализ прослеживает, какое значение передаётся при вызове и что с ним происходит внутри <code>audit_write</code>. Контекстно-чувствительный вариант различает вызовы одной функции с разными аргументами и состоянием глобальных переменных (п. 3.1.18). Если функции лежат в разных модулях (отдельно собираемых частях программы), нужен межмодульный анализ: он связывает модули через вызовы функций и общие переменные (пп. 3.1.16, 3.1.17). Сведения от компоновщика помогают уточнить, какие модули входят в одну программу.</li>
       </ul>
 
-      <h3>Почему исходников мало</h3>
-      <p>Компилятор C или C++ и анализатор разбирают единицу трансляции – файл после препроцессора, с подставленными заголовками и раскрытыми макросами. PVS-Studio объясняет в документации, почему нельзя <span lang="en">«"just take and check" the source files on the disk»</span>: кроме самих файлов, анализатору нужны сведения, чтобы получить препроцессированные <code>.i</code>-файлы (<a href="https://pvs-studio.com/en/docs/manual/0031/" target="_blank" rel="noopener">PVS-Studio, Build-system independent analysis</a>).</p>
+      <h3 id="build-why">Почему исходников мало</h3>
+      <p>Компилятор C или C++ и анализатор разбирают единицу трансляции – файл после препроцессора, с подставленными заголовками и раскрытыми макросами. PVS-Studio пишет в документации о невозможности «"просто проверить" исходные файлы на диске»: кроме самих файлов, анализатору нужны сведения, чтобы получить препроцессированные <code>.i</code>-файлы (<a href="https://pvs-studio.ru/ru/docs/manual/0031/" target="_blank" rel="noopener">PVS-Studio, Проверка проектов независимо от сборочной системы (C и C++)</a>).</p>
       <p>Из сборки анализатор узнаёт:</p>
       <ul>
         <li>какие файлы реально компилируются, а какие лежат в репозитории без дела;</li>
@@ -2184,14 +2303,15 @@ bear -- make</code></pre>
         <li>код, который сборка генерирует сама;</li>
         <li>какие модули компонуются вместе.</li>
       </ul>
-      <p>По документации CodeQL, в режиме без сборки анализатор пропускает код, сгенерированный при сборке, а флаги компиляции и пути включения угадывает. Если код зависит от макросов, которых нет в заголовках, точность падает. Чтобы были доступны платформенные заголовки, извлечение советуют запускать на целевой платформе (<a href="https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages" target="_blank" rel="noopener">сравнение режимов CodeQL</a>, <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages" target="_blank" rel="noopener">режимы для компилируемых языков</a>). Svace строит граф вызовов программы «в том числе, с использованием информации, полученной от компоновщиков» и учитывает «связи между модулями, которые реально линковались друг с другом» (<a href="https://web.archive.org/web/20260102213212/https://svace.pages.ispras.ru/svace-website/2025/12/22/release-5.0.html" target="_blank" rel="noopener">блог Svace, релиз 5.0, 22.12.2025</a>).</p>
+      <p>По документации CodeQL, в режиме без сборки анализатор пропускает код, сгенерированный при сборке, а флаги компиляции и пути включения угадывает. Если код зависит от макросов, которых нет в заголовках, точность падает. Чтобы были доступны платформенные заголовки, извлечение советуют запускать на целевой платформе (<a href="https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/codeql-for-compiled-languages" target="_blank" rel="noopener">сравнение режимов CodeQL</a>, <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages" target="_blank" rel="noopener">режимы для компилируемых языков</a>). Svace строит граф вызовов программы «в том числе, с использованием информации, полученной от компоновщиков» и учитывает «связи между модулями, которые реально линковались друг с другом» (<a href="https://web.archive.org/web/20260102213212/https://svace.pages.ispras.ru/svace-website/2025/12/22/release-5.0.html" target="_blank" rel="noopener">блог Svace, релиз 5.0, 22.12.2025</a>).</p>
       <p>Mordahl и соавторы проверили четыре анализатора на трёх конфигурируемых проектах на C: из 36&nbsp;061 предупреждения 80&nbsp;% зависели от выбранной конфигурации, а сами анализаторы <span lang="en">«only operate on a single configuration at a time»</span> (<a href="https://doi.org/10.1145/3338906.3338967" target="_blank" rel="noopener">Mordahl et al., 2019</a>). Melo и соавторы пишут, что распространённые анализаторы <span lang="en">«require full source files. They usually integrate with the build system»</span> (<a href="https://doi.org/10.1145/3158117" target="_blank" rel="noopener">Melo et al., 2018</a>).</p>
       <div class="callout">
         <p><strong>Вывод автора.</strong> Без точных сведений о сборке анализатор может проверить другую конфигурацию программы: пропустить ошибку в коде, который собирается, и сообщить об ошибке в ветке, которая в программу не входит. Как это выглядит на маленьком проекте, показывает <a href="#practice-build">практикум</a>.</p>
       </div>
 
-      <h3>Как это выглядит в командах</h3>
+      <h3 id="build-commands">Как это выглядит в командах</h3>
       <p>Обычную команду сборки не заменяют, а запускают через инструмент, который за ней следит. Одна тонкость: если результаты прошлой сборки сохранились, а исходники и их зависимости не изменились, <code>make</code> может вообще не запустить компилятор. Команда <code>make clean</code> удаляет результаты прошлой сборки, после неё <code>make</code> снова компилирует все файлы, и инструмент может их записать. Три законченных сценария:</p>
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead>
@@ -2205,9 +2325,10 @@ bear -- make</code></pre>
           </tbody>
         </table>
       </div>
+      <p>Bear и clang-tidy свободные, практикум сделан на них. Svace и Buildography ИСП РАН предоставляет по лицензии. Заявку подаёт организация через <a href="https://www.ispras.ru/sdl/" target="_blank" rel="noopener">форму на сайте</a>, есть и тестовая лицензия. Если доступа к этим инструментам нет, две последние строки таблицы читайте как пример.</p>
       <p>Bear только записывает команды компиляции, ошибки в этом примере ищет <code>clang-tidy</code>. У Svace обе задачи решают разные команды одного инструмента. Buildography ошибок не ищет, а записывает сведения для аудита сборки. Во всех случаях проект должен действительно собираться: если <code>make</code> решит, что всё уже собрано, компилятор не запустится и перехватывать будет нечего (практикум, шаги 5 и 9).</p>
 
-      <h3>Как анализатор использует сведения о сборке</h3>
+      <h3 id="build-how">Как анализатор использует сведения о сборке</h3>
       <ol class="flow" aria-label="Упрощённая схема анализа со сведениями о сборке">
         <li class="flow-step"><strong>Команда сборки</strong><code>make</code>, <code>cmake --build</code>, <code>msbuild</code>, <code>gradle</code></li>
         <li class="flow-step"><strong>Запуски инструментов</strong>компилятор, ассемблер, компоновщик, архиватор – каждый со своими аргументами, каталогом и окружением</li>
@@ -2218,11 +2339,11 @@ bear -- make</code></pre>
       </ol>
       <p class="note-sm">В практикуме показано, как параметры сборки меняют результат анализа одного файла. Межмодульный анализ в этом опыте отдельно не проверяется; требования ГОСТ Р 71207-2024 к нему – ниже.</p>
       <div class="flow-branches">
-        <div class="flow-branch"><strong>Обычная сборка продолжается.</strong> Разработчики Svace ставят цель не менять её результат: «Важно не влиять при этом на исходную сборку, чтобы ее результаты совпали с выполнением сборки без мониторинга» (<a href="https://doi.org/10.15514/ISPRAS-2017-29(3)-5" target="_blank" rel="noopener">Меркулов, Поляков, Белеванцев, 2017</a>). Не у всех инструментов так: трассировщик CodeQL сам добавляет флаги к вызову компилятора C# (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages" target="_blank" rel="noopener">документация CodeQL</a>).</div>
+        <div class="flow-branch"><strong>Обычная сборка продолжается.</strong> Разработчики Svace ставят цель не менять её результат: «Важно не влиять при этом на исходную сборку, чтобы ее результаты совпали с выполнением сборки без мониторинга» (<a href="https://doi.org/10.15514/ISPRAS-2017-29(3)-5" target="_blank" rel="noopener">Меркулов, Поляков, Белеванцев, 2017</a>). Не у всех инструментов так: трассировщик CodeQL сам добавляет флаги к вызову компилятора C# (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages" target="_blank" rel="noopener">документация CodeQL</a>).</div>
         <div class="flow-branch dashed"><strong>Журнал сборки для аудита.</strong> Buildography записывает процессы и файлы с хэшами, код при этом не анализируется, см. <a href="#ispras-build">раздел 12</a>.</div>
       </div>
 
-      <h3>Что требует ГОСТ Р 71207-2024</h3>
+      <h3 id="build-gost">Что требует ГОСТ Р 71207-2024</h3>
       <p>Своими словами: если программу нужно собирать и всё для сборки есть, стандарт задаёт такой порядок. Сначала программу собирают под контролем анализатора, и во время сборки анализатор готовит данные о программе. Потом он ищет ошибки. Сборку и анализ можно выполнять на разных компьютерах, если передать подготовленные данные. Ниже – дословные формулировки.</p>
       <div class="callout">
         <p><strong>3.1.12 контролируемая сборка ПО:</strong> «Сборка ПО, при выполнении которой статическим анализатором фиксируются порядок запуска программных средств, их настройки и используемые конфигурации».</p>
@@ -2250,8 +2371,9 @@ bear -- make</code></pre>
       </div>
       <p>Нормативный термин один – «контролируемая сборка». Выражений «перехват сборки» и «build capture» нет ни в ГОСТ Р 71207-2024, ни в ГОСТ Р 56939-2024, ни в опубликованной выписке из Методики ФСТЭК России от 12.05.2026. В ГОСТ Р 56939-2024 сборка и статический анализ встречаются вместе, в частности, в таких пунктах: конфигурацию инструментов статического анализа пересматривают при «изменениях в правилах сборки» (п. 5.10.2.5), повторный анализ проводят в том числе после «изменения используемых версий компиляторов» (п. 5.10.2.6), а на схеме сборочной среды среди её компонентов показывают и инструменты статического анализа (п. 5.13.3.3).</p>
 
-      <h3>Четыре значения слов «контроль сборки»</h3>
+      <h3 id="build-meanings">Четыре значения слов «контроль сборки»</h3>
       <p>В разговорах о сертификации и РБПО «контролем сборки» называют разные вещи. Перед обсуждением полезно уточнить, какую из них имеет в виду собеседник.</p>
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead>
@@ -2267,13 +2389,14 @@ bear -- make</code></pre>
       </div>
       <p class="note-sm">Вывод автора: технически первые три могут опираться на один приём – наблюдение за запусками процессов сборки. Цели и исполнители у них разные, смешивать их нельзя.</p>
 
-      <h3>Как инструменты узнают о сборке: пять способов</h3>
+      <h3 id="build-methods">Как инструменты узнают о сборке: пять способов</h3>
       <p>Два механизма Linux, на которых построены способы 2 и 3:</p>
       <ul>
         <li><strong>LD_PRELOAD.</strong> Многие программы подгружают нужные библиотеки при запуске – это динамическая компоновка. Переменная окружения <code>LD_PRELOAD</code> позволяет загрузить указанную библиотеку раньше остальных, и она может подменять их функции (<a href="https://man7.org/linux/man-pages/man8/ld.so.8.html" target="_blank" rel="noopener">ld.so(8)</a>). Так инструмент перехвата встраивает свою библиотеку в программы сборки и узнаёт, когда они запускают компилятор. Если код библиотек уже вставлен в исполняемый файл при сборке, программа скомпонована статически, и внедрить в неё библиотеку этим способом нельзя: её собственный запуск перехватчик может увидеть, а то, что она запускает сама, пропустит.</li>
         <li><strong>ptrace</strong> – системный вызов, через который одна программа наблюдает за другой и управляет ею; на нём построены отладчики и трассировщики системных вызовов (<a href="https://man7.org/linux/man-pages/man2/ptrace.2.html" target="_blank" rel="noopener">ptrace(2)</a>). Через ptrace анализатор или Buildography видит, какие программы запускает сборка и какие файлы они открывают.</li>
       </ul>
       <p>Классификация – вывод автора по документации инструментов; каждый пример в таблице подтверждён документацией производителя.</p>
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead>
@@ -2319,9 +2442,9 @@ bear -- make</code></pre>
         <li>В базе <code>compile_commands.json</code> только команды компиляции. В практикуме (шаг 6) <code>make</code> запускает и компоновку, но в базе две записи – по одной на файл <code>.c</code>. Параметров компоновщика, которые п. 7.5 ГОСТ Р 71207-2024 требует учитывать, такая база не даёт (вывод автора).</li>
         <li>Плюс готовой базы: её можно передать нескольким анализаторам, а межмодульный анализ Clang (CTU) берёт из неё флаги компиляции: <span lang="en">«The mapping of external definitions implicitly uses a compilation database to determine the compilation flags used»</span> (<a href="https://clang.llvm.org/docs/analyzer/user-docs/CrossTranslationUnit.html" target="_blank" rel="noopener">Clang, Cross Translation Unit Analysis</a>).</li>
       </ul>
-      <p class="note-sm">Документация к таблице: <a href="https://clang.llvm.org/docs/analyzer/user-docs/CommandLineUsage.html" target="_blank" rel="noopener">scan-build</a>, <a href="https://rizsotto.github.io/Bear/understanding/how-it-works.html" target="_blank" rel="noopener">Bear: how it works</a>, <a href="https://rizsotto.github.io/Bear/platforms/linux.html" target="_blank" rel="noopener">Bear on Linux</a>, <a href="https://pvs-studio.com/en/docs/manual/0031/" target="_blank" rel="noopener">PVS-Studio 0031</a>, <a href="https://pvs-studio.com/en/docs/manual/0036/" target="_blank" rel="noopener">PVS-Studio 0036</a>, <a href="https://github.com/Ericsson/codechecker/blob/master/docs/analyzer/user_guide.md" target="_blank" rel="noopener">CodeChecker</a>, <a href="https://github.com/Ericsson/codechecker/blob/master/analyzer/tools/build-logger/README.md" target="_blank" rel="noopener">ld-logger</a>, <a href="https://web.archive.org/web/20260814010419/https://svace.pages.ispras.ru/svace-website/docs/5.0.260306/user-guide.html" target="_blank" rel="noopener">руководство Svace 5.0.260306</a>, <a href="https://clang.llvm.org/extra/clang-tidy/" target="_blank" rel="noopener">clang-tidy</a>, <a href="https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html" target="_blank" rel="noopener">CMake</a>, <a href="https://github.com/nickdiego/compiledb" target="_blank" rel="noopener">compiledb</a>, <a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/prerequisites" target="_blank" rel="noopener">SonarQube: CFamily prerequisites</a>, <a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/analysis-modes" target="_blank" rel="noopener">SonarQube: analysis modes</a>, <a href="https://fbinfer.com/docs/infer-workflow" target="_blank" rel="noopener">Infer workflow</a>, <a href="https://raw.githubusercontent.com/facebook/infer/main/infer/man/man1/infer-capture.txt" target="_blank" rel="noopener">infer capture</a>, <a href="https://fbinfer.com/docs/analyzing-apps-or-projects" target="_blank" rel="noopener">Infer: make</a>, <a href="https://docs.blackduck.com/r/YNSNgG5p2DEhW8PYiVv2mw/39aqAFiZENjPi2OTi1jEHA" target="_blank" rel="noopener">Coverity: build capture</a>, <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages" target="_blank" rel="noopener">CodeQL</a>.</p>
+      <p class="note-sm">Документация к таблице: <a href="https://clang.llvm.org/docs/analyzer/user-docs/CommandLineUsage.html" target="_blank" rel="noopener">scan-build</a>, <a href="https://rizsotto.github.io/Bear/understanding/how-it-works.html" target="_blank" rel="noopener">Bear: how it works</a>, <a href="https://rizsotto.github.io/Bear/platforms/linux.html" target="_blank" rel="noopener">Bear on Linux</a>, <a href="https://pvs-studio.ru/ru/docs/manual/0031/" target="_blank" rel="noopener">PVS-Studio 0031</a>, <a href="https://pvs-studio.ru/ru/docs/manual/0036/" target="_blank" rel="noopener">PVS-Studio 0036</a>, <a href="https://github.com/Ericsson/codechecker/blob/master/docs/analyzer/user_guide.md" target="_blank" rel="noopener">CodeChecker</a>, <a href="https://github.com/Ericsson/codechecker/blob/master/analyzer/tools/build-logger/README.md" target="_blank" rel="noopener">ld-logger</a>, <a href="https://web.archive.org/web/20260814010419/https://svace.pages.ispras.ru/svace-website/docs/5.0.260306/user-guide.html" target="_blank" rel="noopener">руководство Svace 5.0.260306</a>, <a href="https://clang.llvm.org/extra/clang-tidy/" target="_blank" rel="noopener">clang-tidy</a>, <a href="https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html" target="_blank" rel="noopener">CMake</a>, <a href="https://github.com/nickdiego/compiledb" target="_blank" rel="noopener">compiledb</a>, <a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/prerequisites" target="_blank" rel="noopener">SonarQube: CFamily prerequisites</a>, <a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/analysis-modes" target="_blank" rel="noopener">SonarQube: analysis modes</a>, <a href="https://fbinfer.com/docs/infer-workflow" target="_blank" rel="noopener">Infer workflow</a>, <a href="https://raw.githubusercontent.com/facebook/infer/main/infer/man/man1/infer-capture.txt" target="_blank" rel="noopener">infer capture</a>, <a href="https://fbinfer.com/docs/analyzing-apps-or-projects" target="_blank" rel="noopener">Infer: make</a>, <a href="https://docs.blackduck.com/r/YNSNgG5p2DEhW8PYiVv2mw/39aqAFiZENjPi2OTi1jEHA" target="_blank" rel="noopener">Coverity: build capture</a>, <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages" target="_blank" rel="noopener">CodeQL</a>.</p>
 
-      <h3>Без сборки: когда можно и чем платим</h3>
+      <h3 id="build-without">Без сборки: когда можно и чем платим</h3>
       <p>ГОСТ Р 71207-2024 рассматривает два случая, когда сборки нет:</p>
       <ul>
         <li>ПО сборки не требует, например состоит из интерпретируемых скриптов (примечание к п. 3.1.8, пп. 5.3, 5.7 а) 2));</li>
@@ -2329,17 +2452,17 @@ bear -- make</code></pre>
       </ul>
       <p>П. 4.9 касается выбора инструмента. Если нет инструментов, отвечающих всем требованиям разделов 6–8 (например, не поддерживаются используемые средства сборки), следует брать инструменты, «наиболее полно выполняющие данные требования». Прямого разрешения анализировать без сборки в этом пункте нет.</p>
       <p>Когда ПО требует сборки и может быть собрано, действует «должен» из первого абзаца п. 7.5, и угадывание флагов сборку не заменяет. Вывод автора: на уровне контроля 4 Методики ФСТЭК России лаборатория проверяет, что анализатор отвечает ГОСТ Р 71207-2024, а значит, косвенно и выполнение п. 7.5.</p>
-      <p>CodeQL оценивает точность режима без сборки как <span lang="en">«Good»</span>, ручной сборки – как <span lang="en">«Best»</span> и советует: <span lang="en">«you may want to switch to advanced setup with a manual build process for high risk repositories»</span> (<a href="https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages" target="_blank" rel="noopener">сравнение режимов CodeQL</a>). SonarQube об AutoConfig: <span lang="en">«in rare instances, AutoConfig may result in some issues being overlooked»</span> (<a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/analysis-modes" target="_blank" rel="noopener">SonarQube, analysis modes</a>).</p>
-      <p>Где режим без сборки к месту: по документации CodeQL, он <span lang="en">«particularly useful when you want to enable code scanning for many repositories»</span> (<a href="https://docs.github.com/en/code-security/codeql-cli/getting-started-with-the-codeql-cli/preparing-your-code-for-codeql-analysis" target="_blank" rel="noopener">Preparing your code for CodeQL analysis</a>). Вывод автора: это быстрый старт на сотнях репозиториев, а для важных из них потом настраивают анализ со сборкой.</p>
-      <p class="note-sm">Для C/C++ и Rust анализ CodeQL без сборки объявлен общедоступным 14.10.2025 (<a href="https://github.blog/changelog/2025-10-14-codeql-scanning-rust-and-c-c-without-builds-is-now-generally-available" target="_blank" rel="noopener">GitHub Changelog</a>). Справка CLI <code>codeql database create</code> на 14.12.2026 перечисляет для режима <code>none</code> другие языки, без C/C++ и Rust (<a href="https://docs.github.com/en/code-security/codeql-cli/codeql-cli-manual/database-create" target="_blank" rel="noopener">database create</a>). Перед применением сверяйтесь со справкой своей версии CLI.</p>
+      <p>CodeQL оценивает точность режима без сборки как <span lang="en">«Good»</span>, ручной сборки – как <span lang="en">«Best»</span> и советует: <span lang="en">«you may want to switch to advanced setup with a manual build process for high risk repositories»</span> (<a href="https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/codeql-for-compiled-languages" target="_blank" rel="noopener">сравнение режимов CodeQL</a>). SonarQube об AutoConfig: <span lang="en">«in rare instances, AutoConfig may result in some issues being overlooked»</span> (<a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/analysis-modes" target="_blank" rel="noopener">SonarQube, analysis modes</a>).</p>
+      <p>Где режим без сборки к месту: по документации CodeQL, он <span lang="en">«particularly useful when you want to enable code scanning for many repositories»</span> (<a href="https://docs.github.com/en/code-security/tutorials/customize-code-scanning/prepare-code-for-analysis" target="_blank" rel="noopener">Preparing your code for CodeQL analysis</a>). Вывод автора: это быстрый старт на сотнях репозиториев, а для важных из них потом настраивают анализ со сборкой.</p>
+      <p class="note-sm">Для C/C++ и Rust анализ CodeQL без сборки объявлен общедоступным 14.10.2025 (<a href="https://github.blog/changelog/2025-10-14-codeql-scanning-rust-and-c-c-without-builds-is-now-generally-available" target="_blank" rel="noopener">GitHub Changelog</a>). Справка CLI <code>codeql database create</code> на 14.12.2026 перечисляет для режима <code>none</code> другие языки, без C/C++ и Rust (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-cli-manual/database-create" target="_blank" rel="noopener">database create</a>). Перед применением сверяйтесь со справкой своей версии CLI.</p>
 
-      <h3>Частые заблуждения</h3>
+      <h3 id="build-myths">Частые заблуждения</h3>
       <div class="callout warning">
         <p><strong>«Статический анализ – это просто прочитать исходники».</strong> Для C и C++ анализатор разбирает единицу трансляции после препроцессора, а для неё нужны флаги сборки. Так пишет PVS-Studio, так построен порядок работ ГОСТ Р 71207-2024 (п. 5.7 а) 1)). В практикуме без пути <code>-I</code> анализа нет вовсе, а с флагами «на глаз» результат другой (шаги 2 и 3).</p>
       </div>
       <div class="callout warning">
         <p><strong>«Перехват сборки – это уже динамический анализ».</strong> Исследуемую программу анализатор не выполняет. Перехватываются запуски компиляторов и компоновщиков, а внутреннее представление строит компилятор анализатора <span lang="en">«using the same options and environment»</span> (руководство Svace 5.0). Это остаётся анализом «в режиме, не предусматривающем реального выполнения кода» (ГОСТ Р 71207-2024, п. 3.1.33).</p>
-        <p>Оговорка: сама сборка может выполнять код проекта – генераторы и сборочные скрипты. Например, CodeQL даже без полной сборки запускает сборочные скрипты Rust <code>build.rs</code> (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages" target="_blank" rel="noopener">документация CodeQL</a>). Но анализатор смотрит на запуски компиляторов, а не на поведение программы. Вывод автора: ptrace – механизм отладчиков, но здесь он наблюдает за сборкой, а не за выполнением исследуемой программы, поэтому анализ динамическим не становится.</p>
+        <p>Оговорка: сама сборка может выполнять код проекта – генераторы и сборочные скрипты. Например, CodeQL даже без полной сборки запускает сборочные скрипты Rust <code>build.rs</code> (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages" target="_blank" rel="noopener">документация CodeQL</a>). Но анализатор смотрит на запуски компиляторов, а не на поведение программы. Вывод автора: ptrace – механизм отладчиков, но здесь он наблюдает за сборкой, а не за выполнением исследуемой программы, поэтому анализ динамическим не становится.</p>
       </div>
       <div class="callout warning">
         <p><strong>«Можно без сборки, результат тот же».</strong> Когда без сборки можно, сказано выше. Результат может отличаться: в практикуме с параметрами, подобранными вручную, анализатор проверяет другую ветку того же файла – сообщает о дефекте в коде, который не собирается, и пропускает дефект в поставляемом коде. С параметрами сборки он этот дефект находит. Правильные параметры можно получить и до запуска компилятора: в практикуме это делает CMake (шаг 10). CodeQL сам оценивает точность режима без сборки ниже, чем у ручной сборки.</p>
@@ -2359,9 +2482,11 @@ bear -- make</code></pre>
     <section id="ispras-build" class="section">
       <div class="section-eyebrow"><span class="section-num">12</span> · Инструменты ИСП РАН</div>
       <h2>Svace и Buildography: два инструмента, два смысла «контроля сборки»</h2>
-      <p class="lead">Оба инструмента разработаны в ИСП РАН и следят за сборкой, не меняя сборочных скриптов. Svace делает это, чтобы проанализировать код. Buildography – чтобы записать, из чего и чем собран результат.</p>
+      <p class="lead">Оба инструмента разработаны в ИСП РАН и следят за сборкой, не меняя сборочных скриптов. Svace делает это, чтобы проанализировать код. Buildography – чтобы записать, из чего и чем собран результат. Оба инструмента предоставляются по лицензии, поэтому команды этого раздела выполнять не обязательно.</p>
+      <p class="note-sm">Это справочный раздел, для практикума он не нужен. Если вы не работаете со Svace и Buildography, прочитайте только начало и таблицу или сразу переходите к <a href="#critical-errors">разделу 13</a>. К этому разделу относятся вопросы 7 и 8 из <a href="#self-check">раздела 17</a>.</p>
       <p>Пример. Вы получили программу и её исходники, и нужно ответить на два вопроса. Есть ли в исходном коде ошибки? Это задача Svace. Из каких файлов собрали программу, какие компиляторы запускали и какие готовые библиотеки использовали? Это задача Buildography.</p>
 
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead>
@@ -2379,7 +2504,7 @@ bear -- make</code></pre>
         </table>
       </div>
 
-      <h3>Svace: как устроен перехват</h3>
+      <h3 id="svace-capture">Svace: как устроен перехват</h3>
       <p class="note-sm">По <a href="https://web.archive.org/web/20260814010419/https://svace.pages.ispras.ru/svace-website/docs/5.0.260306/user-guide.html" target="_blank" rel="noopener">руководству пользователя Svace 5.0.260306</a> (архивная копия от 14.08.2026), блогу Svace и материалам ИСП РАН. У формулировок разных лет указан год источника.</p>
       <p>Проще говоря, <code>svace build</code> запускает вашу обычную сборку и по ходу делает собственную копию программы во внутреннем представлении, а <code>svace analyze</code> ищет ошибки в этой копии. Руководство описывает четыре этапа: сборка под наблюдением Svace с подготовкой файлов внутреннего представления, анализ локально или на сервере, выгрузка результатов в хранилище истории и работа с историей и разметкой. Минимальная последовательность команд:</p>
 <pre class="code"><code>svace init          <span class="cm"># папка проекта .svace-dir</span>
@@ -2398,7 +2523,7 @@ svace analyze       <span class="cm"># анализ последнего рез�
       </ul>
       <p>Заявления разработчика: страница Svace на сайте ИСП РАН называет «Полная совместимость с ГОСТ Р 71207-2024» среди возможностей (<a href="https://www.ispras.ru/technologies/svace/" target="_blank" rel="noopener">ispras.ru</a>), а в версии 5.0 выделен набор предупреждений, соответствующих критическим ошибкам по ГОСТ, – <code>svace warning GOST</code> (пост о релизе 5.0). Независимое подтверждение этих заявлений в открытых источниках не найдено.</p>
 
-      <h3>Buildography: контроль сборки на уровне файлов и процессов, а не анализатор</h3>
+      <h3 id="bxy-what">Buildography: контроль сборки на уровне файлов и процессов, а не анализатор</h3>
       <p class="note-sm">По руководству «Buildography v3.7.5. Описание ПО и руководство пользователя» (ИСП РАН, 03.06.2026). Руководство опубликовано: оно лежит в <a href="https://nextcloud.ispras.ru/index.php/s/Hnks3WSZoaSy9ZM" target="_blank" rel="noopener">общей папке ИСП РАН</a> и приложено к <a href="https://assist.ispras.ru/buildography" target="_blank" rel="noopener">странице Buildography на портале поддержки ИСП РАН</a>, выпуски инструмента – по адресу <a href="https://download.ispras.ru/buildography" target="_blank" rel="noopener">download.ispras.ru/buildography</a>. Прежнее публичное <a href="https://list.ispras.ru/mailman3/hyperkitty/list/safec-announce@list.ispras.ru/message/V7UDCDA4LV2VCENCL5RPSVJRYLSHWFEO/attachment/2/buildography-manual-1.2.3.pdf" target="_blank" rel="noopener">руководство 1.2.3</a> (20.11.2024) нужно только для сравнения версий. Сведения из других источников помечены: <a href="https://doi.org/10.15514/ISPRAS-2024-36(5)-2" target="_blank" rel="noopener">статья разработчиков 2024 года</a>, письма рассылки ИСП РАН, <a href="https://www.ispras.ru/technologies/buildography/" target="_blank" rel="noopener">страница инструмента</a>, <a href="https://www.ispras.ru/downloads/ISP_RAS_Catalogue_of_technologies_ru.pdf" target="_blank" rel="noopener">сборник технологий ИСП РАН 2025 года</a>.</p>
       <p>Коротко: Buildography записывает сборку, как видеорегистратор записывает поездку. Ошибок в коде он не ищет. Он запускает сборку под наблюдением и фиксирует, какие программы запускались и с какими аргументами, какие файлы они открывали на чтение и на запись, и хэш каждого файла. По этой записи можно проверить, использовала ли сборка только разрешённые файлы, какие готовые двоичные файлы она подключила, из каких исходников получена конкретная программа или библиотека и с какими флагами её собирали. Для первой проверки нужен заранее определённый перечень разрешённых файлов (вывод автора).</p>
       <ul>
@@ -2407,7 +2532,7 @@ svace analyze       <span class="cm"># анализ последнего рез�
         <li><strong>Что записывает.</strong> Рабочую директорию, аргументы командной строки порождаемых процессов, данные об открытых этими процессами файлах и сведения, идентифицирующие вызываемые программы. Результат нужен для «анализа происхождения файлов, возникших в результате сборки: из каких исходных файлов и с помощью каких инструментов они были получены». Трассировать можно и любые другие процессы Linux, не только сборку.</li>
       </ul>
 
-      <h3>Buildography: как работает перехват</h3>
+      <h3 id="bxy-capture">Buildography: как работает перехват</h3>
       <p>«Buildography отслеживает системные вызовы дочернего дерева процессов с помощью системного вызова ptrace». Утилита <code>buildography</code> «имеет интерфейс, аналогичный классическим отладчикам и трассировщикам»: для обычной сборки вы запускаете <code>make</code>, а для записи – <code>buildography make</code>. Buildography следит за процессом <code>make</code> и программами, которые тот запускает. Процессы обращаются к ядру Linux, когда открывают файлы и запускают другие программы. Фильтр seccomp отбирает обращения, о которых нужно сообщить трассировщику: «BPF программа, определяющая, как обрабатывать системные вызовы, выполняется в контексте ядра, что позволяет существенно снизить накладные расходы». Отслеживаемые вызовы по таблице руководства:</p>
       <div class="table-wrap">
         <table class="data compact">
@@ -2422,7 +2547,7 @@ svace analyze       <span class="cm"># анализ последнего рез�
         </table>
       </div>
 
-      <h3>Buildography: запуск и ключи</h3>
+      <h3 id="bxy-run">Buildography: запуск и ключи</h3>
 <pre class="code"><code>buildography [options...] &lt;program&gt; [args...]</code></pre>
       <div class="table-wrap">
         <table class="data compact">
@@ -2456,7 +2581,7 @@ cd build2
 /opt/buildography/bin/buildography ../configure --without-readline
 /opt/buildography/bin/buildography make -j16</code></pre>
 
-      <h3>Buildography: формат результата</h3>
+      <h3 id="bxy-output">Buildography: формат результата</h3>
       <p>Результат – «единственный .json файл с информацией о процессах, порождённых в процессе сборки». Структура по руководству:</p>
 <pre class="code"><code>{
     "buildography": { "major": "&lt;ARG&gt;", "minor": "&lt;ARG&gt;", "patch": "&lt;ARG&gt;", "prerelease": "&lt;ARG&gt;" },
@@ -2484,45 +2609,47 @@ cd build2
         <li>Файл описывают четыре поля: <code>seqno</code> – уникальный номер файла, <code>path</code> – абсолютный путь, <code>hash</code> – хэш-сумма содержимого, <code>is_text</code> – 1 для текстового файла, иначе 0. Текстовым считается файл без байтов 0x00..0x06, 0x0E..0x19, 0x1C..0x1F и 0x7F. Один путь может встретиться с разными <code>seqno</code>: «в процессе сборки содержимое файлов может изменяться, и файл с новым содержимым мы уже считаем другим файлом».</li>
       </ul>
 
-      <h3>Buildography: контрольные суммы</h3>
+      <h3 id="bxy-hashes">Buildography: контрольные суммы</h3>
       <p>«Для идентификации файлов используются контрольные суммы (хэш-суммы) их содержимого». Их вычисляют хэш-функцией по ГОСТ 34.11-2018 (ГОСТ Р 34.11-2012), сейчас это 256-битный вариант, в JSON – строка из 64 шестнадцатеричных символов. Из хэш-суммы содержимого составлено и имя выходного файла, например <code class="long-id">8b5177e2bd383896983965e793bee81c19a358068d0d84460442603edc715979.json</code>. По хэшу скрипты разбора отождествляют файлы: <code>bxy_merge_json</code> по умолчанию объединяет файлы с совпадающими хэшами, <code>bxy_classify_files</code> относит копии одного файла к одной категории, <code>bxy_trace_origins</code> находит артефакт по его хэшу. Если одинаковое содержимое у нескольких выходных файлов, скрипт перечислит кандидатов, и нужный выбирают по <code>seqno</code>.</p>
 
-      <h3>Buildography: средства анализа в поставке</h3>
+      <h3 id="bxy-tools">Buildography: средства анализа в поставке</h3>
       <p>Какой скрипт под какой вопрос:</p>
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead><tr><th scope="col">Вопрос</th><th scope="col">Скрипт</th></tr></thead>
           <tbody>
-            <tr><td>Какие готовые двоичные файлы использовала сборка?</td><td><code class="long-id">bxy_find_unbuilt_binaries</code></td></tr>
-            <tr><td>Какие входные текстовые файлы лежат вне разрешённых каталогов?</td><td><code class="long-id">bxy_find_external_sources</code></td></tr>
-            <tr><td>Из каких файлов получена конкретная библиотека или программа?</td><td><code class="long-id">bxy_trace_origins</code></td></tr>
-            <tr><td>Какие файлы поступили компиляторам?</td><td><code class="long-id">bxy_get_compilable_sources</code></td></tr>
-            <tr><td>Чем отличаются две сборки?</td><td><code class="long-id">bxy_diff</code></td></tr>
-            <tr><td>Какие команды участвовали в создании выбранного файла?</td><td><code class="long-id">bxy_sieve</code></td></tr>
-            <tr><td>С какими флагами компилировали и компоновали, проходит ли сборка проверку на класс безопасного компилятора?</td><td><code class="long-id">bxy_parse_flags</code>, <code class="long-id">test_build</code></td></tr>
+            <tr><td>Какие готовые двоичные файлы использовала сборка?</td><td><code class="long-id" data-name>bxy_find_unbuilt_binaries</code></td></tr>
+            <tr><td>Какие входные текстовые файлы лежат вне разрешённых каталогов?</td><td><code class="long-id" data-name>bxy_find_external_sources</code></td></tr>
+            <tr><td>Из каких файлов получена конкретная библиотека или программа?</td><td><code class="long-id" data-name>bxy_trace_origins</code></td></tr>
+            <tr><td>Какие файлы поступили компиляторам?</td><td><code class="long-id" data-name>bxy_get_compilable_sources</code></td></tr>
+            <tr><td>Чем отличаются две сборки?</td><td><code class="long-id" data-name>bxy_diff</code></td></tr>
+            <tr><td>Какие команды участвовали в создании выбранного файла?</td><td><code class="long-id" data-name>bxy_sieve</code></td></tr>
+            <tr><td>С какими флагами компилировали и компоновали, проходит ли сборка проверку на класс безопасного компилятора?</td><td><code class="long-id" data-name>bxy_parse_flags</code>, <code class="long-id">test_build</code></td></tr>
           </tbody>
         </table>
       </div>
       <p>Скрипты разбирают JSON о сборке, исходный код они не анализируют. Общее определение руководства: «Входными файлами сборки будем называть файлы, которые были открыты на чтение и не были открыты на запись в процессе трассировки». Скрипты работают, только если основная версия и подверсия Buildography в JSON совпадают с версией установленного инструмента, иначе «вызывается аварийный останов скрипта». Например, журнал Buildography 3.7.5 нужно разбирать скриптами версии 3.7.x, совпадения только первой цифры мало. Вывод автора: для разбора архива журналов сборки нужны скрипты с той же основной версией и подверсией.</p>
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead>
             <tr><th scope="col">Скрипт</th><th scope="col">Что выдаёт</th></tr>
           </thead>
           <tbody>
-            <tr><td><code class="long-id">bxy_find_unbuilt_binaries</code></td><td>«бинарные» файлы (<code>is_text</code> = 0), которые сборка использовала, но не создала. Цель – «убедиться в том, что ПО собирается целиком из исходных файлов или выявить предсобранные зависимости». В примере с PostgreSQL в списке <code>libc.so.6</code>, <code>libstdc++.so.6.0.33</code>, <code>crti.o</code>, <code>/usr/bin/install</code></td></tr>
-            <tr><td><code class="long-id">bxy_find_external_sources</code></td><td>«исходники» (<code>is_text</code> = 1) вне заданных ключом <code>-d</code> каталогов, не созданные сборкой. В примере в список попадают <code>/etc/passwd</code>, <code>/proc/…/maps</code>, файлы bison и Perl</td></tr>
-            <tr><td><code class="long-id">bxy_trace_origins</code></td><td>входные файлы сборки, из которых получен артефакт, в том числе промежуточный. Артефакт задают путём (тогда нужен <code>--hasher</code>), хэшем или <code>seqno</code>; отчёт – текстом или в PDF. В синтаксисе 3.7.5 путь к JSON – позиционный аргумент, а пример руководства передаёт его ключом <code>--input</code></td></tr>
-            <tr><td><code class="long-id">bxy_get_input_files</code></td><td>множество входных файлов сборки, его можно ограничить каталогом</td></tr>
-            <tr><td><code class="long-id">bxy_merge_json</code></td><td>один JSON из нескольких</td></tr>
-            <tr><td><code class="long-id">bxy_diff</code></td><td>разницу между двумя журналами сборки «с заданной точностью»: можно подменить каталог сборки, задать классы эквивалентности имён (<code>-e</code>, <code>-E</code>), исключить аргументы (<code>-s</code>, <code>-S</code>) и разницу хэшей (<code>--ignore-hash-diffs</code>)</td></tr>
-            <tr><td><code class="long-id">bxy_classify_files</code></td><td>открытые файлы по категориям из YAML-файла правил, полным списком или числом файлов в категории</td></tr>
-            <tr><td><code class="long-id">bxy_get_compilable_sources</code></td><td>файлы, поступившие на вход компиляторам, по YAML-классификации утилит; отдельно – неклассифицированные утилиты, похожие на компиляторы и компоновщики</td></tr>
-            <tr><td><code class="long-id">bxy_print_tree</code></td><td>дерево команд сборки в виде, похожем на вывод <code>pstree</code></td></tr>
-            <tr><td><code class="long-id">bxy_dependency_dag</code></td><td>зависимости между выбранными командами. Пример: компилятор создал <code>main.o</code>, архиватор включил его в библиотеку, компоновщик собрал из библиотеки программу. Если в правилах выбраны <code>gcc</code> и <code>ar</code>, скрипт покажет цепочку: компиляция, архивация, компоновка. Если <code>ar</code> исключить, отдельного узла архивации не будет. Подкоманды, например <code>cc1</code> и <code>as</code> внутри <code>gcc</code>, сворачиваются в выбранную команду. В руководстве это «сокращённый ациклический ориентированный граф (DAG) зависимостей по данным»</td></tr>
-            <tr><td><code class="long-id">bxy_parse_flags</code></td><td>наборы флагов компиляции и компоновки и связи между ними по правилам разбора командных строк из YAML; на входе – вывод <code>bxy_dependency_dag</code>, на выходе – строки JSON с командами <code>compile</code> и <code>link</code></td></tr>
-            <tr><td><code class="long-id">bxy_sieve</code></td><td>JSON с командами, которые участвуют в создании заданных артефактов, и по умолчанию с их родительскими командами (отключает <code>--no-keep-parents</code>); так убирают, например, компиляции тестов конфигурации</td></tr>
-            <tr><td><code class="long-id">bxy_check_json</code></td><td>проверка JSON на соответствие схеме формата Buildography</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_find_unbuilt_binaries</code></td><td>«бинарные» файлы (<code>is_text</code> = 0), которые сборка использовала, но не создала. Цель – «убедиться в том, что ПО собирается целиком из исходных файлов или выявить предсобранные зависимости». В примере с PostgreSQL в списке <code>libc.so.6</code>, <code>libstdc++.so.6.0.33</code>, <code>crti.o</code>, <code>/usr/bin/install</code></td></tr>
+            <tr><td><code class="long-id" data-name>bxy_find_external_sources</code></td><td>«исходники» (<code>is_text</code> = 1) вне заданных ключом <code>-d</code> каталогов, не созданные сборкой. В примере в список попадают <code>/etc/passwd</code>, <code>/proc/…/maps</code>, файлы bison и Perl</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_trace_origins</code></td><td>входные файлы сборки, из которых получен артефакт, в том числе промежуточный. Артефакт задают путём (тогда нужен <code>--hasher</code>), хэшем или <code>seqno</code>; отчёт – текстом или в PDF. В синтаксисе 3.7.5 путь к JSON – позиционный аргумент, а пример руководства передаёт его ключом <code>--input</code></td></tr>
+            <tr><td><code class="long-id" data-name>bxy_get_input_files</code></td><td>множество входных файлов сборки, его можно ограничить каталогом</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_merge_json</code></td><td>один JSON из нескольких</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_diff</code></td><td>разницу между двумя журналами сборки «с заданной точностью»: можно подменить каталог сборки, задать классы эквивалентности имён (<code>-e</code>, <code>-E</code>), исключить аргументы (<code>-s</code>, <code>-S</code>) и разницу хэшей (<code>--ignore-hash-diffs</code>)</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_classify_files</code></td><td>открытые файлы по категориям из YAML-файла правил, полным списком или числом файлов в категории</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_get_compilable_sources</code></td><td>файлы, поступившие на вход компиляторам, по YAML-классификации утилит; отдельно – неклассифицированные утилиты, похожие на компиляторы и компоновщики</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_print_tree</code></td><td>дерево команд сборки в виде, похожем на вывод <code>pstree</code></td></tr>
+            <tr><td><code class="long-id" data-name>bxy_dependency_dag</code></td><td>зависимости между выбранными командами. Пример: компилятор создал <code>main.o</code>, архиватор включил его в библиотеку, компоновщик собрал из библиотеки программу. Если в правилах выбраны <code>gcc</code> и <code>ar</code>, скрипт покажет цепочку: компиляция, архивация, компоновка. Если <code>ar</code> исключить, отдельного узла архивации не будет. Подкоманды, например <code>cc1</code> и <code>as</code> внутри <code>gcc</code>, сворачиваются в выбранную команду. В руководстве это «сокращённый ациклический ориентированный граф (DAG) зависимостей по данным»</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_parse_flags</code></td><td>наборы флагов компиляции и компоновки и связи между ними по правилам разбора командных строк из YAML; на входе – вывод <code>bxy_dependency_dag</code>, на выходе – строки JSON с командами <code>compile</code> и <code>link</code></td></tr>
+            <tr><td><code class="long-id" data-name>bxy_sieve</code></td><td>JSON с командами, которые участвуют в создании заданных артефактов, и по умолчанию с их родительскими командами (отключает <code>--no-keep-parents</code>); так убирают, например, компиляции тестов конфигурации</td></tr>
+            <tr><td><code class="long-id" data-name>bxy_check_json</code></td><td>проверка JSON на соответствие схеме формата Buildography</td></tr>
           </tbody>
         </table>
       </div>
@@ -2540,7 +2667,7 @@ $ bxy_print_tree gcc.json
        ├─[2]as
        └─[3]collect2───[4]ld</code></pre>
 
-      <h3>Buildography: проверка сборки на класс безопасного компилятора</h3>
+      <h3 id="bxy-safe-compiler">Buildography: проверка сборки на класс безопасного компилятора</h3>
       <p>В руководстве 3.7.5 описан отдельный сценарий: «Buildography может использоваться для проверки соответствия трассируемой сборки заданному классу безопасного компилятора». Скрипты применяют по цепочке, вход каждого – выход предыдущего:</p>
       <ol>
         <li><code>bxy_merge_json</code> – объединить журналы частей распределённой сборки или нескольких сборок (по желанию);</li>
@@ -2553,7 +2680,7 @@ $ bxy_print_tree gcc.json
       <p><code>bxy_parse_flags</code> готовит описание сборки: удаляет из команд параметры, перечисленные в правилах, их аргументы и распознанные позиционные аргументы, а одинаковые после этого команды по умолчанию склеивает (в примере руководства из двух компиляций остаётся одна). <code>test_build</code> берёт одну команду компиляции и связанную с ней команду компоновки, собирает ими тестовые программы и проверяет результат, затем повторяет то же для остальных пар. Ключ <code>--level</code> задаёт класс 1, 2 или 3, по умолчанию 3. Набор тестов для пары успешен, «если данная пара команд удовлетворяет требованиям безопасного компилятора заданного класса»; проверка пройдена, если успешны все пары. Файл спецификации задаёт настройки проверки для конкретного компилятора: шаблоны диагностик, коды возврата защитных механизмов, список возможностей. В поставку включены спецификации для безопасных компиляторов «SAFEC» и «Safelang», GNU GCC 14 и Clang 19. Встроенные спецификации определяют также наборы флагов <code>safe_flags1</code>, <code>safe_flags2</code>, <code>safe_flags3</code>, с которыми компилятор и компоновщик соответствуют заданному классу; флаги нужно указывать и при компиляции, и при компоновке.</p>
       <p>Вывод автора: ГОСТ Р 71206-2024 в руководстве не назван, но классы 1–3 совпадают со схемой п. 4.7 стандарта, где выделены три класса безопасного компилятора, самый низкий из них третий, самый высокий первый. Результат относится к проверенным парам команд после обработки и к выбранному набору тестов. Сам по себе он не подтверждает выполнение всех требований ГОСТ Р 71206-2024 и ничего не говорит о том, проверил ли код анализатор. Совет автора: для аудита сохранять исходный журнал и файл правил вместе с результатом.</p>
 
-      <h3>Buildography: ограничения</h3>
+      <h3 id="bxy-limits">Buildography: ограничения</h3>
       <ul>
         <li><strong>Платформа.</strong> Только Linux: трассировщику нужны ядро не ниже 4.8 с <code>CONFIG_SECCOMP_FILTER=y</code> и glibc не ниже 2.27. Средствам анализа – bash, jq, rhash не ниже 1.3.8, python не ниже 3.10, pyyaml, для отчёта в PDF – typst, для <code>bxy_check_json</code> – jsonschema. Архитектуры – AMD64 и ARM64. Работоспособность «протестирована для систем сборки GNU autotools+make, CMake, Meson», для апробации брали ПО «преимущественно на языках Си и C++». Поставка – готовые бинарные сборки: <code>tar xf buildography-amd64.tar.gz -C &lt;install-dir&gt;</code>.</li>
         <li><strong>Эвристики.</strong> Входным считается файл, открытый на чтение и не открывавшийся на запись; учитываются только вызовы из таблицы выше. Текст и двоичные файлы различаются по набору байтов. Вывод автора: текст в UTF-16 с нулевыми байтами окажется «бинарным», а двоичный файл без перечисленных байтов – «исходником», и от этого зависят оба скрипта поиска посторонних файлов. <code>bxy_get_compilable_sources</code> знает компиляторы только из YAML-файла. Неклассифицированную утилиту он считает подозрительной, если она читает созданный в этой сборке бинарный файл или выдаёт бинарный файл; в примере руководства так выявлены <code>ld</code> и <code>as</code>, а <code>gcc</code> виден среди их предков. Вывод автора: незнакомый компилятор может попасть в отчёт как подозрительная утилита или как предок такой утилиты, но его обнаружение не гарантировано.</li>
@@ -2564,7 +2691,7 @@ $ bxy_print_tree gcc.json
         <li><strong>Лицензия.</strong> Оформляется через <a href="https://www.ispras.ru/sdl/" target="_blank" rel="noopener">форму на сайте ИСП РАН</a>: лицензия на год или тестовая. Открытого репозитория исходного кода не найдено.</li>
       </ul>
 
-      <h3>Buildography и статический анализ</h3>
+      <h3 id="bxy-sast">Buildography и статический анализ</h3>
       <p>В руководстве 3.7.5 статический анализ, Svace, SARIF и <code>compile_commands.json</code> не упоминаются, совместное применение с анализатором не описано. Ниже – выводы автора, на стенде они не проверялись.</p>
       <p>Анализатор отвечает на вопрос «есть ли в коде ошибки», Buildography – «из чего и как собрана программа». Вместе они помогают проверить, что анализатор видел весь код, который попал в продукт.</p>
       <p><strong>Чем это отличается от перехвата сборки анализатором.</strong> Svace перехватывает вызовы компиляторов, чтобы построить своё внутреннее представление тех же единиц трансляции с теми же параметрами и найти в нём дефекты. Buildography записывает все запуски программ и все открытые файлы с хэшами, а на выходе даёт журнал сборки и перечни файлов. В журнале есть сведения, полезные для проверки п. 3.1.12 ГОСТ Р 71207-2024: по нему можно восстановить дерево команд (<code>parent_id</code>), сопоставить время их запуска (<code>starts_at</code>, <code>ends_at</code>), изучить аргументы (<code>command</code>) и входные файлы (<code>dependencies</code>). Хватает ли этого, чтобы восстановить все настройки и конфигурации, нужно проверять отдельно (вывод автора). Но по стандарту всё это фиксирует статический анализатор, а Buildography внутреннего представления не строит, и передача его JSON анализатору не описана. Поэтому журнал Buildography сам по себе – ещё не контролируемая сборка ПО в смысле ГОСТ Р 71207-2024.</p>
@@ -2577,8 +2704,9 @@ $ bxy_print_tree gcc.json
       </ol>
       <p><strong>Связь с документами.</strong> <code>bxy_find_unbuilt_binaries</code> и <code>bxy_find_external_sources</code> по смыслу близки к двум целям контролируемой сборки дистрибутивов (ПОД.2) в Методике ФСТЭК России: найти обращения к артефактам за пределами контролируемого разработчиком репозитория и исполняемые файлы, не собранные из исходных кодов. Друг на друга документы не ссылаются. В 2024 году ИСП РАН писал, что инструмент «учитывает требования ГОСТ Р 71206-2024 в части журналирования процесса трансляции» (п. 5.2.5 этого стандарта). В руководстве 3.7.5 из стандартов назван только ГОСТ 34.11-2018 (ГОСТ Р 34.11-2012) для хэшей. Пункт 5.2.5 требует JSON, «совместимый с форматом базы данных компиляции компилятора clang»; в описанном формате Buildography другие поля (<code>component_commands</code>, <code>dependencies</code>, <code>output</code>), а не записи <code>directory</code>, <code>command</code>, <code>file</code> из примера стандарта. Соответствие п. 5.2.5 в открытых источниках не подтверждено. Связь с классами безопасного компилятора (п. 4.7) – выше, в описании <code>test_build</code>.</p>
 
-      <h3>Что изменилось с версии 1.2.3</h3>
+      <h3 id="bxy-changes">Что изменилось с версии 1.2.3</h3>
       <p class="note-sm">Сравниваются тексты руководств 1.2.3 (20.11.2024) и 3.7.5 (03.06.2026), а не журнал изменений: «не описано» не значит «удалено из инструмента». Промежуточные версии и их даты в открытых источниках не найдены.</p>
+      <p class="note-sm wide-hint">Таблица прокручивается вбок.</p>
       <div class="table-wrap">
         <table class="data compact">
           <thead>
@@ -2590,11 +2718,11 @@ $ bxy_print_tree gcc.json
             <tr><td>Код возврата</td><td>не описан</td><td>1, 128 + s или код команды</td></tr>
             <tr><td>Формат JSON</td><td><code class="long-id">dependencies</code> и <code class="long-id">output</code> – пары «путь: хэш», сводное поле <code class="long-id">input</code></td><td>файлы с полями <code class="long-id">seqno</code>, <code class="long-id">path</code>, <code class="long-id">hash</code>, <code class="long-id">is_text</code>; поле версии, в пре-релизах с <code class="long-id">prerelease</code>; у команд <code class="long-id">id</code>, <code class="long-id">parent_id</code>, <code class="long-id">starts_at</code>, <code class="long-id">ends_at</code>; поля <code class="long-id">input</code> нет</td></tr>
             <tr><td>«Бинарный» и «исходник»</td><td>по умолчанию бинарные – ELF и архивы ar, исходники – все остальные файлы; оба правила переопределяются ключами <code class="long-id">--is-binary-pred</code>, <code class="long-id">--is-source-pred</code></td><td>по полю <code class="long-id">is_text</code>, ключей-предикатов нет</td></tr>
-            <tr><td>Скрипты разбора</td><td><code class="long-id">bxy-find-unbuilt-binaries</code>, <code class="long-id">bxy-find-external-sources</code>, <code class="long-id">bxy_trace_origins</code> по каталогу JSON</td><td>имена через подчёркивание, <code class="long-id">bxy_trace_origins</code> берёт один JSON; новые – <code class="long-id">bxy_merge_json</code>, <code class="long-id">bxy_get_input_files</code>, <code class="long-id">bxy_diff</code>, <code class="long-id">bxy_classify_files</code>, <code class="long-id">bxy_get_compilable_sources</code>, <code class="long-id">bxy_print_tree</code>, <code class="long-id">bxy_dependency_dag</code>, <code class="long-id">bxy_parse_flags</code>, <code class="long-id">bxy_sieve</code>, <code class="long-id">bxy_check_json</code></td></tr>
+            <tr><td>Скрипты разбора</td><td><code class="long-id" data-name>bxy-find-unbuilt-binaries</code>, <code class="long-id" data-name>bxy-find-external-sources</code>, <code class="long-id" data-name>bxy_trace_origins</code> по каталогу JSON</td><td>имена через подчёркивание, <code class="long-id" data-name>bxy_trace_origins</code> берёт один JSON; новые – <code class="long-id" data-name>bxy_merge_json</code>, <code class="long-id" data-name>bxy_get_input_files</code>, <code class="long-id" data-name>bxy_diff</code>, <code class="long-id" data-name>bxy_classify_files</code>, <code class="long-id" data-name>bxy_get_compilable_sources</code>, <code class="long-id" data-name>bxy_print_tree</code>, <code class="long-id" data-name>bxy_dependency_dag</code>, <code class="long-id" data-name>bxy_parse_flags</code>, <code class="long-id" data-name>bxy_sieve</code>, <code class="long-id" data-name>bxy_check_json</code></td></tr>
             <tr><td>Класс безопасного компилятора</td><td>не описан</td><td>цепочка скриптов и <code class="long-id">test_build</code>, классы 1–3, встроенные спецификации SAFEC, Safelang, GCC 14, Clang 19</td></tr>
             <tr><td>Совместимость версий</td><td>не описана</td><td>скрипты требуют совпадения основной версии и подверсии</td></tr>
-            <tr><td>Постпроцессор</td><td><code class="long-id">bxy_postprocessor</code> с точками расширения</td><td>не описан</td></tr>
-            <tr><td>Требования</td><td>инструменту – ядро не ниже 4.8 с seccomp, librhash и rhash не ниже 1.3.8, python3</td><td>трассировщику – ядро не ниже 4.8 с seccomp и glibc не ниже 2.27; средствам анализа – rhash, python не ниже 3.10, pyyaml, jsonschema для <code class="long-id">bxy_check_json</code></td></tr>
+            <tr><td>Постпроцессор</td><td><code class="long-id" data-name>bxy_postprocessor</code> с точками расширения</td><td>не описан</td></tr>
+            <tr><td>Требования</td><td>инструменту – ядро не ниже 4.8 с seccomp, librhash и rhash не ниже 1.3.8, python3</td><td>трассировщику – ядро не ниже 4.8 с seccomp и glibc не ниже 2.27; средствам анализа – rhash, python не ниже 3.10, pyyaml, jsonschema для <code class="long-id" data-name>bxy_check_json</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -2710,7 +2838,7 @@ $ bxy_print_tree gcc.json
       <h2>Требования к инструментам и специалистам</h2>
       <p class="lead">Стандарт предъявляет конкретные численные и функциональные требования – как к самому статическому анализатору, так и к людям, которые с ним работают.</p>
 
-      <h3>Чек-лист для инструмента (п. 8)</h3>
+      <h3>Чек-лист для инструмента (раздел 8 ГОСТ Р 71207-2024)</h3>
       <ul class="checklist">
         <li><strong>Качество анализа:</strong> доля ложноположительных срабатываний (FP) ≤ 50%, доля ложноотрицательных (FN, пропусков) ≤ 50% – на квалификационном наборе тестов. Доли считаются отдельно для малых тестов и для тестов на реальных программах (пп. 10.4, 10.5).</li>
         <li><strong>Скорость (рекомендация, п. 8.3):</strong> для поиска критических ошибок полный анализ ПО вместе с заимствованными компонентами на технических средствах разработчика рекомендуется укладывать в двое суток; обязательный п. 8.2 ссылается на этот пункт.</li>
@@ -2724,7 +2852,7 @@ $ bxy_print_tree gcc.json
         <li><strong>Документация:</strong> описание всех типов ошибок с причинами, примерами кода и способами исправления.</li>
       </ul>
 
-      <h3>Две роли специалистов (п. 9)</h3>
+      <h3>Две роли специалистов (раздел 9)</h3>
       <div class="two-col">
         <div class="col-card">
           <div class="col-card-head">
@@ -2774,7 +2902,7 @@ $ bxy_print_tree gcc.json
       <h2>Интеграция в процесс разработки</h2>
       <p class="lead">Статический анализ запускают не изредка отдельной программой, а на всех этапах разработки: в редакторе кода (IDE), при сборке и в CI.</p>
 
-      <p>Ниже – карта интеграций на примере PVS-Studio. Каждая плитка сверена с <a href="https://pvs-studio.com/en/docs/" target="_blank" rel="noopener">документацией PVS-Studio</a> (для встраиваемых систем – со страницей <a href="https://pvs-studio.com/en/docs/manual/0045/" target="_blank" rel="noopener">PVS-Studio for embedded development</a>) или с <a href="https://pvs-studio.ru/ru/blog/posts/cpp/1335/" target="_blank" rel="noopener">обзором производителя</a> на 22.01.2026; данные на 14.12.2026. У других анализаторов набор интеграций свой, его проверяют по их документации.</p>
+      <p>Ниже – карта интеграций на примере PVS-Studio. Каждая плитка сверена с <a href="https://pvs-studio.ru/ru/docs/" target="_blank" rel="noopener">документацией PVS-Studio</a> (для встраиваемых систем – со страницей <a href="https://pvs-studio.ru/ru/docs/manual/0045/" target="_blank" rel="noopener">PVS-Studio для Embedded-разработки</a>) или с <a href="https://pvs-studio.ru/ru/blog/posts/cpp/1335/" target="_blank" rel="noopener">обзором производителя</a> на 22.01.2026; данные на 14.12.2026. У других анализаторов набор интеграций свой, его проверяют по их документации.</p>
 
       <div class="integrations">
         <h4>IDE и редакторы кода</h4>
@@ -2841,13 +2969,13 @@ $ bxy_print_tree gcc.json
 
       <div class="callout success">
         <p><strong>Условие допуска изменений для кода на C и C++ (рекомендация автора).</strong> При каждом предложении изменений (merge request) проверяйте изменённый код. Если появилось новое предупреждение о критической ошибке, изменение не попадает в основную ветку, пока ответственный не разберёт предупреждение и не примет решение. Ложные срабатывания помечайте отдельным статусом. Полный анализ проекта можно выполнять ночью. Набор правил выбирайте по применяемому стандарту кодирования, например CERT C/C++ или MISRA C/C++. Такая проверка в конвейере (quality gate) – не то же самое, что контролируемая сборка ПО из ГОСТ Р 71207-2024, о ней – <a href="#build-capture">раздел 11</a>.</p>
-        <p>Статический анализ не заменяет другие проверки. В тестовых сборках добавляют проверки во время выполнения программы: ASan находит ошибки работы с памятью, UBSan – неопределённое поведение, TSan – гонки данных. Для выпускной сборки включают защитные механизмы компилятора и компоновщика (compiler hardening: <code>-fstack-protector-strong</code>, <code>-D_FORTIFY_SOURCE</code>, PIE/RELRO/NX). По каждому подтверждённому предупреждению сохраняют связь с требованием, задачей, исправлением и повторной проверкой.</p>
+        <p>Статический анализ не заменяет другие проверки. В тестовых сборках добавляют проверки во время выполнения программы: ASan находит ошибки работы с памятью, UBSan – неопределённое поведение, TSan – гонки данных. Для выпускной сборки включают защитные механизмы компилятора и компоновщика (compiler hardening: <code>-fstack-protector-strong</code>, <code>-D_FORTIFY_SOURCE=3</code> вместе с <code>-O2</code>, PIE/RELRO/NX). Без оптимизации <code>_FORTIFY_SOURCE</code> не действует, а уровень 3 появился в GCC 12: для более ранних версий указывайте <code>=2</code> (<a href="https://best.openssf.org/Compiler-Hardening-Guides/Compiler-Options-Hardening-Guide-for-C-and-C++.html" target="_blank" rel="noopener">руководство OpenSSF</a>). По каждому подтверждённому предупреждению сохраняют связь с требованием, задачей, исправлением и повторной проверкой.</p>
       </div>
 
       <h3>Сборка в CI: что проверить</h3>
       <ol>
         <li><strong>При перехвате анализатор видит только те компиляции, которые удалось перехватить в этом прогоне.</strong> Нужна чистая или полная сборка, об этом пишут сами производители: PVS-Studio – <span lang="en">«To analyze the entire project, a full recompilation is required»</span> (<a href="https://pvs-studio.com/en/docs/manual/0031/" target="_blank" rel="noopener">0031</a>), CodeChecker советует собирать <span lang="en">«after a 'make clean'»</span> (<a href="https://github.com/Ericsson/codechecker/blob/master/docs/analyzer/user_guide.md" target="_blank" rel="noopener">руководство</a>), Infer – <span lang="en">«Make sure your project is clean when you first run Infer on it»</span> (<a href="https://fbinfer.com/docs/infer-workflow" target="_blank" rel="noopener">Infer workflow</a>), SonarQube – <span lang="en">«A clean build command should always build the project from scratch»</span> (<a href="https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/languages/c-family/prerequisites" target="_blank" rel="noopener">CFamily prerequisites</a>). В <a href="#practice-build">практикуме</a> по уже собранному дереву Bear записывает пустую базу (шаг 5), а повторный scan-build сообщает «No bugs found» (шаг 9): компиляций не было.</li>
-        <li><strong>Кэш сборки, демоны (фоновые процессы сборки, которые живут между запусками), сервер компиляции и компиляция в другом контейнере могут помешать перехвату.</strong> CodeQL объясняет, почему мешает сервер компиляции MSBuild: <span lang="en">«the CodeQL tracer depends on inspecting the arguments of newly created processes»</span> (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages" target="_blank" rel="noopener">документация CodeQL</a>).</li>
+        <li><strong>Кэш сборки, демоны (фоновые процессы сборки, которые живут между запусками), сервер компиляции и компиляция в другом контейнере могут помешать перехвату.</strong> CodeQL объясняет, почему мешает сервер компиляции MSBuild: <span lang="en">«the CodeQL tracer depends on inspecting the arguments of newly created processes»</span> (<a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages" target="_blank" rel="noopener">документация CodeQL</a>).</li>
         <li><strong>Полноту перехвата проверяют.</strong> В CI отдельно проверяют три вещи: все ли ожидаемые компиляции перехвачены, все ли подготовлены к анализу и завершился ли сам анализ. Начать можно с кода возврата <code>svace build</code>. По умолчанию код 255 – сборка прошла и серьёзных сбоев Svace нет, но ни одной компиляции успешно не перехвачено; код 254 – хотя бы для одного языка доля подготовленных к анализу единиц ниже порога, а порог по умолчанию равен нулю, то есть проверка выключена (<a href="#ispras-build">раздел 12</a>). Компиляции, которых в прогоне не было, эти коды не показывают: состав перехваченных единиц сверяют с ожидаемым (вывод автора). В выводе команды <code>parse</code> CodeChecker есть строка «Total analyzed compilation commands» (практикум, шаг 11).</li>
         <li><strong>В файлах перехвата могут оказаться аргументы команд, переменные окружения и секреты CI.</strong> Окружение, например, сохраняют SonarQube Build Wrapper и PVS-Studio CLMonitor. Доступ к таким файлам ограничивают, см. последнее заблуждение в <a href="#build-capture">разделе 11</a>.</li>
       </ol>
@@ -2860,8 +2988,15 @@ $ bxy_print_tree gcc.json
       <p class="lead">Небольшой проект на C проверяют тремя способами, везде – одним и тем же движком Clang Static Analyzer. С одними исходниками провести анализ не удаётся. С флагами «на глаз» анализатор проверяет другую конфигурацию: сообщает о дефекте Б, которого в поставляемой программе нет, и пропускает дефект А. С флагами из перехваченной сборки найден дефект А, а предупреждения о дефекте Б нет.</p>
       <p>Оба дефекта – из перечня п. 6.5 ГОСТ Р 71207-2024 для C и C++: разыменование нулевого указателя (дефект А) и деление на ноль (дефект Б). Инструменты свободные: GCC, Clang, clang-tidy, scan-build, Bear, CMake, CodeChecker. Минимальный вариант – один <code>clang</code> (шаг 12).</p>
 
-      <h3>Файлы проекта</h3>
-      <p>Создайте папку <code>sast-build-lab</code> с пятью файлами. Поставляемая сборка передаёт компилятору <code>-DAUDIT_LOG=1</code>, поэтому в программу входит ветка с дефектом А, а ветка с дефектом Б не собирается.</p>
+      <h3 id="lab-files">Файлы проекта</h3>
+      <p>Готовая папка с файлами лежит в архиве, создавать их вручную не нужно.</p>
+      <p><a class="btn btn-primary" href="sast-build-lab.tar.gz" download>Скачать sast-build-lab.tar.gz</a></p>
+      <p>В Ubuntu то же самое можно сделать командами. Если Ubuntu ещё нет, сначала выполните раздел <a href="#lab-setup">«Подготовка»</a>.</p>
+<pre class="code"><code>wget https://sast.pikov.expert/sast-build-lab.tar.gz
+tar xf sast-build-lab.tar.gz
+cd sast-build-lab</code></pre>
+      <p>Шаг 1 после этого уже сделан. Если работаете в контейнере, скачайте архив браузером в папку, из которой его запускаете, и выполните две последние команды. Ниже – содержимое файлов; их можно создать и вручную, кнопка «Копировать» сохраняет табуляции в <code>Makefile</code>.</p>
+      <p>В папке <code>sast-build-lab</code> пять файлов. Поставляемая сборка передаёт компилятору <code>-DAUDIT_LOG=1</code>, поэтому в программу входит ветка с дефектом А, а ветка с дефектом Б не собирается.</p>
       <h4><code>include/app.h</code></h4>
 <pre class="code"><code>#ifndef APP_H
 #define APP_H
@@ -2932,41 +3067,54 @@ add_executable(app src/main.c src/audit.c)
 target_include_directories(app PRIVATE include)
 target_compile_definitions(app PRIVATE AUDIT_LOG=1)</code></pre>
 
-      <h3>Подготовка</h3>
-      <p>Ubuntu 24.04 или WSL с Ubuntu 24.04:</p>
-<pre class="code"><code>sudo apt install make gcc libc6-dev clang clang-tidy clang-tools perl bear cmake ninja-build python3-venv</code></pre>
+      <h3 id="lab-setup">Подготовка</h3>
+      <p>Нужна Ubuntu 24.04. В Windows откройте PowerShell от имени администратора и выполните <code>wsl --install -d Ubuntu-24.04</code> (<a href="https://learn.microsoft.com/en-us/windows/wsl/install" target="_blank" rel="noopener">справка Microsoft</a>). Версию указывайте обязательно: без неё установится более новая Ubuntu. Если система попросит, перезагрузите компьютер. Затем запустите Ubuntu командой <code>wsl -d Ubuntu-24.04</code>, при первом запуске придумайте имя пользователя и пароль и перейдите в домашнюю папку командой <code>cd ~</code>. В другой версии Ubuntu номера версий программ и текст сообщений могут отличаться от приведённых. В Ubuntu выполните:</p>
+<pre class="code"><code>sudo apt update &amp;&amp; sudo apt install make gcc libc6-dev clang clang-tidy clang-tools perl bear cmake ninja-build python3-venv</code></pre>
       <ul>
         <li>Пакет <code>perl</code> нужен для <code>scan-build</code>. При проверке в образе <code>ubuntu:24.04</code> пакеты ставили без рекомендуемых зависимостей, и без <code>perl</code> утилита завершилась ошибкой «Can't locate FindBin.pm».</li>
-        <li>Без прав администратора можно работать в одноразовом контейнере: <code>docker run --rm -it -v "$PWD:/lab" -w /lab ubuntu:24.04</code>, а внутри выполнить <code>apt-get update &amp;&amp; apt-get install -y</code> с тем же списком пакетов.</li>
-        <li>Если доступен только <code>clang</code>, суть шагов 3 и 7 воспроизводит шаг 12. Это и самый короткий путь для первого знакомства:<pre class="code"><code>clang --analyze -Iinclude src/audit.c -o /dev/null
+        <li>Если Docker уже установлен, можно работать в одноразовом контейнере. Запустите его из папки, в которой лежит или будет лежать <code>sast-build-lab</code>. Команда одинакова для bash в Linux и для PowerShell: <code>docker run --rm -it -v "${PWD}:/lab" -w /lab ubuntu:24.04</code>. Внутри выполните <code>apt-get update &amp;&amp; apt-get install -y</code> с тем же списком пакетов. Текущая папка компьютера видна в контейнере как <code>/lab</code>, поэтому файлы можно править обычным редактором. После выхода из контейнера файлы останутся, а установленные пакеты пропадут: при следующем запуске их нужно поставить снова.</li>
+        <li>Если доступен только <code>clang</code>, суть шагов 3 и 7 воспроизводит шаг 12. Это и самый короткий путь для первого знакомства. Выполняйте команды в папке <code>sast-build-lab</code>:<pre class="code"><code>clang --analyze -Iinclude src/audit.c -o /dev/null
 clang --analyze -Iinclude -DAUDIT_LOG=1 src/audit.c -o /dev/null</code></pre>В первой команде <code>AUDIT_LOG</code> не задан, и анализатор сообщает только о делении на ноль (дефект Б). Во второй он равен единице, и анализатор сообщает только о разыменовании нулевого указателя (дефект А). Один параметр меняет результат анализа; остальные шаги показывают, как получить правильные параметры автоматически.</li>
       </ul>
 
-      <h3>Шаги</h3>
+      <h3 id="lab-steps">Шаги</h3>
       <div class="table-wrap">
-        <table class="data compact">
+        <table class="data compact steps">
           <thead>
             <tr><th scope="col">Шаг</th><th scope="col">Команда</th><th scope="col">Что получится</th></tr>
           </thead>
           <tbody>
-            <tr><td>1</td><td><code>mkdir -p sast-build-lab/include sast-build-lab/src &amp;&amp; cd sast-build-lab</code>, затем создать пять файлов выше. Все дальнейшие команды – из этой папки</td><td>–</td></tr>
-            <tr><td>2. Только исходники</td><td><code>clang-tidy src/main.c src/audit.c --</code></td><td><code>error: 'app.h' file not found [clang-diagnostic-error]</code> в обоих файлах, «Found compiler error(s).», код возврата 1. Анализа нет</td></tr>
-            <tr><td>3. Флаги «на глаз»</td><td><code>clang-tidy src/main.c src/audit.c -- -Iinclude</code></td><td>одно предупреждение <code>audit.c:21:21: warning: Division by zero [clang-analyzer-core.DivideZero]</code> – в ветке <code>#else</code>, которая не собирается. Дефект А анализатор пропускает</td></tr>
-            <tr><td>4. Компилятор</td><td><code>gcc -Wall -Wextra -Iinclude -DAUDIT_LOG=1 -c src/audit.c</code>, затем <code>clang -Wall -Wextra -Iinclude -DAUDIT_LOG=1 -c src/audit.c</code></td><td>предупреждений нет, у <code>clang -Wall -Wextra</code> тоже. Дефект А находит анализатор, компилятор о нём не предупреждает</td></tr>
-            <tr><td>5. Повторная сборка без изменений</td><td><code>make</code>, затем <code>bear -- make</code> и <code>cat compile_commands.json</code></td><td><code>make: 'app' is up to date.</code>; база – <code>[]</code></td></tr>
-            <tr><td>6. Перехват полной сборки</td><td><code>make clean &amp;&amp; bear -- make</code>, затем <code>cat compile_commands.json</code></td><td>две записи, в каждой <code>-Iinclude</code> и <code>-DAUDIT_LOG=1</code></td></tr>
-            <tr><td>7. Анализ по базе</td><td><code>clang-tidy -p . src/main.c src/audit.c</code></td><td><code>audit.c:14:13: warning: Array access (from variable 'line') results in a null pointer dereference [clang-analyzer-core.NullDereference]</code> с трассой «Assuming the condition is false», «Taking false branch». Деления на ноль нет</td></tr>
-            <tr><td>8. Дефект настоящий</td><td><code>make clean &amp;&amp; make &amp;&amp; ./app $(seq -s x 100 | tr -d 0-9)</code></td><td><code>Segmentation fault</code>, код возврата 139; <code>./app short</code> печатает <code>ok</code>. Команда в скобках создаёт строку из 99 символов <code>x</code>: она не помещается в буфер на 64 байта, <code>line</code> остаётся <code>NULL</code>, и запись по нему роняет программу. Здесь программу запускают специально, чтобы подтвердить найденный дефект; сам статический анализ выполнен на предыдущих шагах</td></tr>
-            <tr><td>9. Подмена компилятора</td><td><code>make clean &amp;&amp; scan-build make</code>, затем ещё раз <code>scan-build make</code></td><td>в первый раз – строки с <code>ccc-analyzer</code> и «1 bug found» (NullDereference); во второй – «make: 'app' is up to date.» и «No bugs found.»</td></tr>
-            <tr><td>10. CMake</td><td><code>cmake -S . -B cbuild -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON</code>, затем <code>clang-tidy -p cbuild src/main.c src/audit.c</code></td><td>файл <code>cbuild/compile_commands.json</code> есть, а <code>cbuild/app</code> ещё нет: база записана до сборки. clang-tidy выдаёт ту же NullDereference</td></tr>
-            <tr><td>11. CodeChecker</td><td><code>python3 -m venv cc &amp;&amp; cc/bin/pip install codechecker==6.29.3</code>; <code>make clean</code>; <code>cc/bin/CodeChecker log -b "make" -o cc.json</code>; <code>cc/bin/CodeChecker analyze cc.json -o reports --analyzers clangsa</code>; <code>cc/bin/CodeChecker parse reports</code></td><td><code>[HIGH] …/audit.c:14:13: Array access (from variable 'line') results in a null pointer dereference [core.NullDereference]</code>, «Total analyzed compilation commands: 2»</td></tr>
-            <tr><td>12. Без дополнительных утилит</td><td><code>clang --analyze -Iinclude src/audit.c -o /dev/null</code>, затем то же с <code>-DAUDIT_LOG=1</code></td><td>без флага – только DivideZero, с флагом – только NullDereference</td></tr>
+            <tr><td>1</td><td><pre class="code"><code><span class="ln">mkdir <span class="w">-p</span> <span class="w">sast-build-lab/include</span> <span class="w">sast-build-lab/src</span> &amp;&amp; cd <span class="w">sast-build-lab</span></span></code></pre>и создать пять файлов, приведённых выше. Если скачали архив, распакуйте его и перейдите в папку <code>sast-build-lab</code>. Все дальнейшие команды – из этой папки</td><td>папка <code>sast-build-lab</code> с пятью файлами</td></tr>
+            <tr><td>2. Только исходники</td><td><pre class="code"><code><span class="ln"><span class="w">clang-tidy</span> src/main.c src/audit.c <span class="w">--</span></span></code></pre></td><td><code>error: 'app.h' file not found [clang-diagnostic-error]</code> в обоих файлах, «Found compiler error(s).», код возврата 1. Анализа нет</td></tr>
+            <tr><td>3. Флаги «на глаз»</td><td><pre class="code"><code><span class="ln"><span class="w">clang-tidy</span> src/main.c src/audit.c <span class="w">--</span> <span class="w">-Iinclude</span></span></code></pre></td><td>одно предупреждение <code>audit.c:21:21: warning: Division by zero [clang-analyzer-core.DivideZero]</code> – в ветке <code>#else</code>, которая не собирается. Дефект А анализатор пропускает</td></tr>
+            <tr><td>4. Компилятор</td><td><pre class="code"><code><span class="ln">gcc <span class="w">-Wall</span> <span class="w">-Wextra</span> <span class="w">-Iinclude</span> <span class="w">-DAUDIT_LOG=1</span> <span class="w">-c</span> src/audit.c
+</span><span class="ln">clang <span class="w">-Wall</span> <span class="w">-Wextra</span> <span class="w">-Iinclude</span> <span class="w">-DAUDIT_LOG=1</span> <span class="w">-c</span> src/audit.c</span></code></pre></td><td>предупреждений нет, у <code>clang -Wall -Wextra</code> тоже. Дефект А находит анализатор, компилятор о нём не предупреждает</td></tr>
+            <tr><td>5. Повторная сборка без изменений</td><td><pre class="code"><code><span class="ln">make
+</span><span class="ln">bear <span class="w">--</span> make
+</span><span class="ln">cat compile_commands.json</span></code></pre></td><td><code>make: 'app' is up to date.</code>; база – <code>[]</code></td></tr>
+            <tr><td>6. Перехват полной сборки</td><td><pre class="code"><code><span class="ln">make clean &amp;&amp; bear <span class="w">--</span> make
+</span><span class="ln">cat compile_commands.json</span></code></pre></td><td>две записи, в каждой <code>-Iinclude</code> и <code>-DAUDIT_LOG=1</code></td></tr>
+            <tr><td>7. Анализ по базе</td><td><pre class="code"><code><span class="ln"><span class="w">clang-tidy</span> <span class="w">-p</span> . src/main.c src/audit.c</span></code></pre></td><td><code>audit.c:14:13: warning: Array access (from variable 'line') results in a null pointer dereference [clang-analyzer-core.NullDereference]</code> с трассой «Assuming the condition is false», «Taking false branch». Деления на ноль нет</td></tr>
+            <tr><td>8. Дефект настоящий</td><td><pre class="code"><code><span class="ln">make clean &amp;&amp; make &amp;&amp; ./app $(seq <span class="w">-s</span> x 100 | tr <span class="w">-d</span> <span class="w">0-9)</span></span></code></pre></td><td><code>Segmentation fault</code>, код возврата 139; <code>./app short</code> печатает <code>ok</code>. Команда в скобках создаёт строку из 99 символов <code>x</code>: она не помещается в буфер на 64 байта, <code>line</code> остаётся <code>NULL</code>, и запись по нему роняет программу. Здесь программу запускают специально, чтобы подтвердить найденный дефект; сам статический анализ выполнен на предыдущих шагах</td></tr>
+            <tr><td>9. Подмена компилятора</td><td><pre class="code"><code><span class="ln">make clean &amp;&amp; <span class="w">scan-build</span> make
+</span><span class="ln"><span class="w">scan-build</span> make</span></code></pre></td><td>в первый раз – строки с <code>ccc-analyzer</code> и «1 bug found» (NullDereference); во второй – «make: 'app' is up to date.» и «No bugs found.»</td></tr>
+            <tr><td>10. CMake</td><td><pre class="code"><code><span class="ln">cmake <span class="w">-S</span> . <span class="w">-B</span> cbuild <span class="w">-G</span> Ninja <span class="w">-DCMAKE_EXPORT_COMPILE_COMMANDS=ON</span>
+</span><span class="ln"><span class="w">clang-tidy</span> <span class="w">-p</span> cbuild src/main.c src/audit.c</span></code></pre></td><td>файл <code>cbuild/compile_commands.json</code> есть, а <code>cbuild/app</code> ещё нет: база записана до сборки. clang-tidy выдаёт ту же NullDereference</td></tr>
+            <tr><td>11. CodeChecker</td><td><pre class="code"><code><span class="ln">python3 <span class="w">-m</span> venv cc &amp;&amp; cc/bin/pip install codechecker==6.29.3
+</span><span class="ln">make clean
+</span><span class="ln">cc/bin/CodeChecker log <span class="w">-b</span> "make" <span class="w">-o</span> cc.json
+</span><span class="ln">cc/bin/CodeChecker analyze cc.json <span class="w">-o</span> reports <span class="w">--analyzers</span> clangsa
+</span><span class="ln">cc/bin/CodeChecker parse reports</span></code></pre></td><td><code>[HIGH] …/audit.c:14:13: Array access (from variable 'line') results in a null pointer dereference [core.NullDereference]</code>, «Total analyzed compilation commands: 2»</td></tr>
+            <tr><td>12. Без дополнительных утилит</td><td><pre class="code"><code><span class="ln">clang <span class="w">--analyze</span> <span class="w">-Iinclude</span> src/audit.c <span class="w">-o</span> /dev/null
+</span><span class="ln">clang <span class="w">--analyze</span> <span class="w">-Iinclude</span> <span class="w">-DAUDIT_LOG=1</span> src/audit.c <span class="w">-o</span> /dev/null</span></code></pre></td><td>без флага – только DivideZero, с флагом – только NullDereference</td></tr>
+            <tr><td>13. Исправление</td><td>в <code>src/audit.c</code> после строки 13 вставить<pre class="code"><code><span class="ln">    if (line == NULL) return;</span></code></pre>и повторить шаги 7 и 8. Если установлен только <code>clang</code>, повторить вторую команду шага 12</td><td>предупреждения о NullDereference нет, программа с длинной строкой печатает <code>ok</code>. Но слишком длинное сообщение теперь молча не попадает в журнал. Подумайте, допустимо ли это для настоящего журнала и как поступили бы вы. Перед вопросом 7 уберите вставленную строку</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note-sm">Проверено 14.12.2026 в контейнере <code>ubuntu:24.04</code> (Ubuntu 24.04.5): clang и clang-tidy 18.1.3, Bear 3.1.3, CMake 3.28.3, GNU Make 4.3, GCC 13.3.0, CodeChecker 6.29.3; шаг 12 повторён в WSL с Ubuntu 24.04 и clang 18.1.3. Номера строк в выводе верны для файлов ровно в том виде, как они приведены выше. В Windows без WSL и Docker и в macOS практикум не проверялся. Документация инструментов: <a href="https://clang.llvm.org/docs/analyzer/user-docs/CommandLineUsage.html" target="_blank" rel="noopener">scan-build и CodeChecker</a>, <a href="https://clang.llvm.org/extra/clang-tidy/" target="_blank" rel="noopener">clang-tidy</a>, <a href="https://rizsotto.github.io/Bear/understanding/how-it-works.html" target="_blank" rel="noopener">Bear</a>, <a href="https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html" target="_blank" rel="noopener">CMake</a>, <a href="https://github.com/Ericsson/codechecker/blob/master/docs/analyzer/user_guide.md" target="_blank" rel="noopener">CodeChecker</a>.</p>
+      <p>Код возврата последней команды показывает <code>echo $?</code>, выполните её сразу после шага 2 или 8.</p>
+      <p class="note-sm">Проверено 14.12.2026 в контейнере <code>ubuntu:24.04</code> (Ubuntu 24.04.5): clang и clang-tidy 18.1.3, Bear 3.1.3, CMake 3.28.3, GNU Make 4.3, GCC 13.3.0, CodeChecker 6.29.3; шаг 12 повторён в WSL с Ubuntu 24.04 и clang 18.1.3. Шаг 13 проверен 26.12.2026 в WSL с Ubuntu 24.04 и clang 18.1.3. После вставки строки вторая команда шага 12 предупреждений не выдаёт (код 0), а программа, собранная <code>make</code>, с длинной строкой печатает <code>ok</code> (код 0). Повтор шага 7 через <code>clang-tidy</code> не выполнялся. Номера строк в выводе верны для файлов ровно в том виде, как они приведены выше. В Windows без WSL и Docker и в macOS практикум не проверялся. Документация инструментов: <a href="https://clang.llvm.org/docs/analyzer/user-docs/CommandLineUsage.html" target="_blank" rel="noopener">scan-build и CodeChecker</a>, <a href="https://clang.llvm.org/extra/clang-tidy/" target="_blank" rel="noopener">clang-tidy</a>, <a href="https://rizsotto.github.io/Bear/understanding/how-it-works.html" target="_blank" rel="noopener">Bear</a>, <a href="https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html" target="_blank" rel="noopener">CMake</a>, <a href="https://github.com/Ericsson/codechecker/blob/master/docs/analyzer/user_guide.md" target="_blank" rel="noopener">CodeChecker</a>.</p>
 
-      <h3>Вопросы к практикуму</h3>
+      <h3 id="lab-questions">Вопросы к практикуму</h3>
       <div class="accordion">
         <details class="acc-item">
           <summary class="acc-summary"><div class="acc-summary-left"><span class="acc-tag">1</span><span>Почему на шаге 2 нет ни одного предупреждения о дефектах? Как отличить это от «код чистый»?</span></div><svg class="acc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
@@ -3068,14 +3216,14 @@ clang --analyze -Iinclude -DAUDIT_LOG=1 src/audit.c -o /dev/null</code></pre>В 
     <section id="sources" class="section">
       <div class="section-eyebrow"><span class="section-num">18</span> · Источники</div>
       <h2>Источники</h2>
-      <p class="lead">Все ссылки лекции, сгруппированные по видам. Адреса проверены 14.12.2026.</p>
+      <p class="lead">Все ссылки лекции, сгруппированные по видам. Адреса проверены 26.12.2026.</p>
       <h3 class="sources-group">Нормативные документы</h3>
       <ol class="sources">
-          <li>ГОСТ Р 71207-2024 «Защита информации. Разработка безопасного программного обеспечения. Статический анализ программного обеспечения. Общие требования». Утверждён приказом Росстандарта от 18.01.2024 № 25-ст, введён с 01.04.2024.</li>
-          <li>ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования». Утверждён приказом Росстандарта от 24.10.2024 № 1504-ст, введён с 20.12.2024.</li>
-          <li>ГОСТ Р 71206-2024 «Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков С/С++. Общие требования».</li>
-          <li>Приказ ФСТЭК России от 01.12.2023 № 240 в редакции приказа ФСТЭК России от 30.06.2025 № 230.</li>
-          <li>Приказ ФСТЭК России от 11.04.2025 № 117 (вступил в силу 01.03.2026).</li>
+          <li>ГОСТ Р 71207-2024 «Защита информации. Разработка безопасного программного обеспечения. Статический анализ программного обеспечения. Общие требования». Утверждён приказом Росстандарта от 18.01.2024 № 25-ст, введён с 01.04.2024. Карточка стандарта: <a href="https://protect.gost.ru/gost/details/9dd6f064-6014-4416-a3ca-ef72ce0a6c3a" target="_blank" rel="noopener">https://protect.gost.ru/gost/details/9dd6f064-6014-4416-a3ca-ef72ce0a6c3a</a>, текст в PDF: <a href="https://dast.pikov.expert/downloads/gost-r-71207-2024.pdf" target="_blank" rel="noopener">https://dast.pikov.expert/downloads/gost-r-71207-2024.pdf</a></li>
+          <li>ГОСТ Р 56939-2024 «Защита информации. Разработка безопасного программного обеспечения. Общие требования». Утверждён приказом Росстандарта от 24.10.2024 № 1504-ст, введён с 20.12.2024. Карточка стандарта: <a href="https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64" target="_blank" rel="noopener">https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64</a>, текст в PDF: <a href="https://dast.pikov.expert/downloads/gost-r-56939-2024.pdf" target="_blank" rel="noopener">https://dast.pikov.expert/downloads/gost-r-56939-2024.pdf</a></li>
+          <li>ГОСТ Р 71206-2024 «Защита информации. Разработка безопасного программного обеспечения. Безопасный компилятор языков С/С++. Общие требования». Карточка стандарта: <a href="https://protect.gost.ru/gost/details/69c88ad4-65e4-41b5-a9dd-f43131dfb249" target="_blank" rel="noopener">https://protect.gost.ru/gost/details/69c88ad4-65e4-41b5-a9dd-f43131dfb249</a></li>
+          <li>Приказ ФСТЭК России от 01.12.2023 № 240 в редакции приказа ФСТЭК России от 30.06.2025 № 230. Приказ № 240: <a href="http://publication.pravo.gov.ru/document/0001202404170002" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202404170002</a>, изменения приказом № 230: <a href="http://publication.pravo.gov.ru/document/0001202509190005" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202509190005</a></li>
+          <li>Приказ ФСТЭК России от 11.04.2025 № 117 (вступил в силу 01.03.2026). <a href="http://publication.pravo.gov.ru/document/0001202506170011" target="_blank" rel="noopener">http://publication.pravo.gov.ru/document/0001202506170011</a></li>
           <li>Методика выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждена ФСТЭК России 12.05.2026 (выписка).</li>
           <li>Информационное сообщение ФСТЭК России о применении Методики выявления уязвимостей и недекларированных возможностей в программном обеспечении, утверждённой 12.05.2026.</li>
       </ol>
@@ -3102,14 +3250,14 @@ clang --analyze -Iinclude -DAUDIT_LOG=1 src/audit.c -o /dev/null</code></pre>В 
       </ol>
       <h3 class="sources-group">Документация анализаторов и инструментов сборки</h3>
       <ol class="sources">
-          <li>PVS-Studio. Документация. <a href="https://pvs-studio.com/en/docs/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/</a></li>
-          <li>PVS-Studio. Build-system independent analysis (C and C++). <a href="https://pvs-studio.com/en/docs/manual/0031/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/manual/0031/</a></li>
-          <li>PVS-Studio. How to run PVS-Studio C++ on Linux and macOS. <a href="https://pvs-studio.com/en/docs/manual/0036/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/manual/0036/</a></li>
-          <li>PVS-Studio. PVS-Studio for embedded development. <a href="https://pvs-studio.com/en/docs/manual/0045/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/manual/0045/</a></li>
-          <li>GitHub Docs. CodeQL code scanning for compiled languages. <a href="https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages" target="_blank" rel="noopener">https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages</a></li>
-          <li>GitHub Docs. CodeQL build options and steps for compiled languages. <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages" target="_blank" rel="noopener">https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-build-options-and-steps-for-compiled-languages</a></li>
-          <li>GitHub Docs. Preparing your code for CodeQL analysis. <a href="https://docs.github.com/en/code-security/codeql-cli/getting-started-with-the-codeql-cli/preparing-your-code-for-codeql-analysis" target="_blank" rel="noopener">https://docs.github.com/en/code-security/codeql-cli/getting-started-with-the-codeql-cli/preparing-your-code-for-codeql-analysis</a></li>
-          <li>GitHub Docs. database create (CodeQL CLI manual). <a href="https://docs.github.com/en/code-security/codeql-cli/codeql-cli-manual/database-create" target="_blank" rel="noopener">https://docs.github.com/en/code-security/codeql-cli/codeql-cli-manual/database-create</a></li>
+          <li>PVS-Studio. Документация. <a href="https://pvs-studio.ru/ru/docs/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/</a></li>
+          <li>PVS-Studio. Проверка проектов независимо от сборочной системы (C и C++). <a href="https://pvs-studio.ru/ru/docs/manual/0031/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/manual/0031/</a>, английская версия: <a href="https://pvs-studio.com/en/docs/manual/0031/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/manual/0031/</a></li>
+          <li>PVS-Studio. Как запустить PVS-Studio на Linux и macOS. <a href="https://pvs-studio.ru/ru/docs/manual/0036/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/manual/0036/</a></li>
+          <li>PVS-Studio. PVS-Studio для Embedded-разработки. <a href="https://pvs-studio.ru/ru/docs/manual/0045/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/manual/0045/</a></li>
+          <li>GitHub Docs. CodeQL code scanning for compiled languages. <a href="https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/codeql-for-compiled-languages" target="_blank" rel="noopener">https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/codeql-for-compiled-languages</a></li>
+          <li>GitHub Docs. CodeQL build options and steps for compiled languages. <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages" target="_blank" rel="noopener">https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages</a></li>
+          <li>GitHub Docs. Preparing your code for CodeQL analysis. <a href="https://docs.github.com/en/code-security/tutorials/customize-code-scanning/prepare-code-for-analysis" target="_blank" rel="noopener">https://docs.github.com/en/code-security/tutorials/customize-code-scanning/prepare-code-for-analysis</a></li>
+          <li>GitHub Docs. database create (CodeQL CLI manual). <a href="https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-cli-manual/database-create" target="_blank" rel="noopener">https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-cli-manual/database-create</a></li>
           <li>GitHub Docs. Error: "No source code was seen during the build". <a href="https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/no-source-code-seen-during-build" target="_blank" rel="noopener">https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/no-source-code-seen-during-build</a></li>
           <li>GitHub Changelog, 14.10.2025. CodeQL scanning Rust and C/C++ without builds is now generally available. <a href="https://github.blog/changelog/2025-10-14-codeql-scanning-rust-and-c-c-without-builds-is-now-generally-available" target="_blank" rel="noopener">https://github.blog/changelog/2025-10-14-codeql-scanning-rust-and-c-c-without-builds-is-now-generally-available</a></li>
           <li>Clang Static Analyzer. Command Line Usage: scan-build и CodeChecker. <a href="https://clang.llvm.org/docs/analyzer/user-docs/CommandLineUsage.html" target="_blank" rel="noopener">https://clang.llvm.org/docs/analyzer/user-docs/CommandLineUsage.html</a></li>
@@ -3130,6 +3278,10 @@ clang --analyze -Iinclude -DAUDIT_LOG=1 src/audit.c -o /dev/null</code></pre>В 
           <li>Linux manual page. ptrace(2). <a href="https://man7.org/linux/man-pages/man2/ptrace.2.html" target="_blank" rel="noopener">https://man7.org/linux/man-pages/man2/ptrace.2.html</a></li>
           <li>Linux manual page. ld.so(8). <a href="https://man7.org/linux/man-pages/man8/ld.so.8.html" target="_blank" rel="noopener">https://man7.org/linux/man-pages/man8/ld.so.8.html</a></li>
           <li>Clang. JSON Compilation Database Format Specification. <a href="https://clang.llvm.org/docs/JSONCompilationDatabase.html" target="_blank" rel="noopener">https://clang.llvm.org/docs/JSONCompilationDatabase.html</a></li>
+          <li>OpenSSF. Compiler Options Hardening Guide for C and C++. <a href="https://best.openssf.org/Compiler-Hardening-Guides/Compiler-Options-Hardening-Guide-for-C-and-C++.html" target="_blank" rel="noopener">https://best.openssf.org/Compiler-Hardening-Guides/Compiler-Options-Hardening-Guide-for-C-and-C++.html</a></li>
+          <li>Microsoft Learn. How to install Linux on Windows with WSL. <a href="https://learn.microsoft.com/en-us/windows/wsl/install" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/windows/wsl/install</a></li>
+          <li>Microsoft Learn. Comparison operators (C# reference). <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/comparison-operators" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/comparison-operators</a></li>
+          <li>Microsoft Learn. SqlParameterCollection.Add Method. <a href="https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlparametercollection.add?view=netframework-4.8.1" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlparametercollection.add?view=netframework-4.8.1</a></li>
       </ol>
       <h3 class="sources-group">Научные публикации</h3>
       <ol class="sources">
@@ -3145,29 +3297,34 @@ clang --analyze -Iinclude -DAUDIT_LOG=1 src/audit.c -o /dev/null</code></pre>В 
           <li>CVE.org. Overview. <a href="https://www.cve.org/About/Overview" target="_blank" rel="noopener">https://www.cve.org/About/Overview</a></li>
           <li>NVD. CVE process. <a href="https://nvd.nist.gov/general/cve-process" target="_blank" rel="noopener">https://nvd.nist.gov/general/cve-process</a></li>
           <li>CWE-119: Improper Restriction of Operations within the Bounds of a Memory Buffer. <a href="https://cwe.mitre.org/data/definitions/119.html" target="_blank" rel="noopener">https://cwe.mitre.org/data/definitions/119.html</a></li>
-          <li>2025 CWE Top 25 Most Dangerous Software Weaknesses. <a href="https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html" target="_blank" rel="noopener">https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html</a></li>
-          <li>2025 CWE Top 25 Methodology. <a href="https://cwe.mitre.org/top25/archive/2025/2025_methodology.html" target="_blank" rel="noopener">https://cwe.mitre.org/top25/archive/2025/2025_methodology.html</a></li>
+          <li>2026 CWE Top 25 Most Dangerous Software Weaknesses. <a href="https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html" target="_blank" rel="noopener">https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html</a></li>
+          <li>2026 CWE Top 25 Methodology. <a href="https://cwe.mitre.org/top25/archive/2026/2026_methodology.html" target="_blank" rel="noopener">https://cwe.mitre.org/top25/archive/2026/2026_methodology.html</a></li>
           <li>CWE. News &amp; Events – 2026. <a href="https://cwe.mitre.org/news/archives/news2026.html" target="_blank" rel="noopener">https://cwe.mitre.org/news/archives/news2026.html</a></li>
           <li>NIST Planning Report 02-3. The Economic Impacts of Inadequate Infrastructure for Software Testing, 2002. <a href="https://www.nist.gov/system/files/documents/director/planning/report02-3.pdf" target="_blank" rel="noopener">https://www.nist.gov/system/files/documents/director/planning/report02-3.pdf</a></li>
       </ol>
       <h3 class="sources-group">Разборы кейсов и описания диагностик PVS-Studio (первоисточник самих предупреждений)</h3>
       <ol class="sources">
-          <li>Кейс 1, ONLYOFFICE. <a href="https://pvs-studio.com/en/b/0783/" target="_blank" rel="noopener">https://pvs-studio.com/en/b/0783/</a></li>
-          <li>Кейс 2, Azure SDK for .NET. <a href="https://pvs-studio.com/en/blog/examples/v3112/" target="_blank" rel="noopener">https://pvs-studio.com/en/blog/examples/v3112/</a></li>
-          <li>Кейс 3, BTCPay Server. <a href="https://pvs-studio.com/en/blog/posts/csharp/1051/" target="_blank" rel="noopener">https://pvs-studio.com/en/blog/posts/csharp/1051/</a></li>
-          <li>Кейс 4, UnityCsReference. <a href="https://pvs-studio.com/en/blog/examples/v3076/" target="_blank" rel="noopener">https://pvs-studio.com/en/blog/examples/v3076/</a></li>
-          <li>Кейс 5, eShopOnContainers. <a href="https://pvs-studio.com/en/blog/posts/csharp/0926/" target="_blank" rel="noopener">https://pvs-studio.com/en/blog/posts/csharp/0926/</a></li>
-          <li>Кейс 6, FastReport. <a href="https://pvs-studio.com/en/blog/posts/csharp/0595/" target="_blank" rel="noopener">https://pvs-studio.com/en/blog/posts/csharp/0595/</a></li>
-          <li>Диагностика V3001. <a href="https://pvs-studio.com/en/docs/warnings/v3001/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/warnings/v3001/</a></li>
-          <li>Диагностика V3022. <a href="https://pvs-studio.com/en/docs/warnings/v3022/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/warnings/v3022/</a></li>
-          <li>Диагностика V3076. <a href="https://pvs-studio.com/en/docs/warnings/v3076/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/warnings/v3076/</a></li>
-          <li>Диагностика V3110. <a href="https://pvs-studio.com/en/docs/warnings/v3110/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/warnings/v3110/</a></li>
-          <li>Диагностика V3112. <a href="https://pvs-studio.com/en/docs/warnings/v3112/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/warnings/v3112/</a></li>
-          <li>Диагностика V5608. <a href="https://pvs-studio.com/en/docs/warnings/v5608/" target="_blank" rel="noopener">https://pvs-studio.com/en/docs/warnings/v5608/</a></li>
+          <li>Кейс 1, ONLYOFFICE. <a href="https://pvs-studio.ru/ru/blog/posts/csharp/0783/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/posts/csharp/0783/</a></li>
+          <li>Кейс 2, Azure SDK for .NET. <a href="https://pvs-studio.ru/ru/blog/examples/v3112/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/examples/v3112/</a></li>
+          <li>Кейс 3, BTCPay Server. <a href="https://pvs-studio.ru/ru/blog/posts/csharp/1051/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/posts/csharp/1051/</a></li>
+          <li>Кейс 4, UnityCsReference. <a href="https://pvs-studio.ru/ru/blog/examples/v3076/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/examples/v3076/</a></li>
+          <li>Кейс 5, eShopOnContainers. <a href="https://pvs-studio.ru/ru/blog/posts/csharp/0926/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/posts/csharp/0926/</a></li>
+          <li>Кейс 6, FastReport. <a href="https://pvs-studio.ru/ru/blog/posts/csharp/0595/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/posts/csharp/0595/</a></li>
+          <li>Диагностика V3001. <a href="https://pvs-studio.ru/ru/docs/warnings/v3001/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/warnings/v3001/</a></li>
+          <li>Диагностика V3022. <a href="https://pvs-studio.ru/ru/docs/warnings/v3022/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/warnings/v3022/</a></li>
+          <li>Диагностика V3076. <a href="https://pvs-studio.ru/ru/docs/warnings/v3076/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/warnings/v3076/</a></li>
+          <li>Диагностика V3110. <a href="https://pvs-studio.ru/ru/docs/warnings/v3110/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/warnings/v3110/</a></li>
+          <li>Диагностика V3112. <a href="https://pvs-studio.ru/ru/docs/warnings/v3112/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/warnings/v3112/</a></li>
+          <li>Диагностика V5608. <a href="https://pvs-studio.ru/ru/docs/warnings/v5608/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/docs/warnings/v5608/</a></li>
+          <li>Примеры ошибок V522, разыменование нулевого указателя. <a href="https://pvs-studio.ru/ru/blog/examples/v522/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/examples/v522/</a></li>
+          <li>Примеры ошибок V557, выход за границы массива. <a href="https://pvs-studio.ru/ru/blog/examples/v557/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/examples/v557/</a></li>
+          <li>Примеры ошибок V773, утечка памяти или ресурса. <a href="https://pvs-studio.ru/ru/blog/examples/v773/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/examples/v773/</a></li>
+          <li>Примеры ошибок V501, одинаковые выражения слева и справа от оператора. <a href="https://pvs-studio.ru/ru/blog/examples/v501/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/examples/v501/</a></li>
       </ol>
       <h3 class="sources-group">Отраслевые публикации (вторичные источники, выводы на них не строятся)</h3>
       <ol class="sources">
           <li>PVS-Studio. Блог производителя: возможности анализатора в 2026 году в связи с ГОСТ Р 71207, ГОСТ Р 56939 и приказом ФСТЭК России № 117, 22.01.2026 – мнение производителя. <a href="https://pvs-studio.ru/ru/blog/posts/cpp/1335/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/posts/cpp/1335/</a></li>
+          <li>PVS-Studio. Ощущения, которые подтвердились числами. <a href="https://pvs-studio.ru/ru/blog/posts/0158/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/posts/0158/</a></li>
           <li>PVS-Studio. Термин «Shift-left testing». <a href="https://pvs-studio.ru/ru/blog/terms/7013/" target="_blank" rel="noopener">https://pvs-studio.ru/ru/blog/terms/7013/</a></li>
       </ol>
     </section>
@@ -3258,42 +3415,122 @@ clang --analyze -Iinclude -DAUDIT_LOG=1 src/audit.c -o /dev/null</code></pre>В 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
-  // TOC active section via IntersectionObserver
+  // Оглавление
+  const toc = document.getElementById('toc');
   const tocLinks = document.querySelectorAll('.toc-list a');
-  const sections = document.querySelectorAll('.section, .hero');
   const linkBySection = {};
   tocLinks.forEach(a => {
     const id = a.getAttribute('data-section');
     if (id) linkBySection[id] = a;
   });
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const id = entry.target.id;
-        tocLinks.forEach(a => a.classList.remove('active'));
-        if (linkBySection[id]) linkBySection[id].classList.add('active');
-      }
+  // Подпункты в оглавлении: у подзаголовков длинных разделов есть id, список строится по ним
+  document.querySelectorAll('.section').forEach(section => {
+    const subs = section.querySelectorAll(':scope > h3[id]');
+    if (!subs.length || !linkBySection[section.id]) return;
+    const ul = document.createElement('ul');
+    ul.className = 'toc-sub';
+    subs.forEach(h => {
+      const link = document.createElement('a');
+      link.href = '#' + h.id;
+      link.textContent = h.textContent;
+      const li = document.createElement('li');
+      li.append(link);
+      ul.append(li);
+      linkBySection[h.id] = link;
     });
-  }, { rootMargin: '-30% 0px -65% 0px', threshold: 0 });
+    linkBySection[section.id].after(ul);
+  });
 
-  sections.forEach(s => { if (s.id) observer.observe(s); });
+  // Место на странице: раздел или подзаголовок, который уже дошёл до верхней части экрана
+  const PLACE_KEY = 'sast-place';
+  const marks = [...document.querySelectorAll('.section[id], .section > h3[id], .content-footer[id]')].filter(m => linkBySection[m.id]);
+  let current = null, placeTimer;
+  function updateCurrent() {
+    const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+    const passed = marks.filter(m => m.getBoundingClientRect().top <= 170);
+    const found = atEnd ? marks[marks.length - 1] : passed[passed.length - 1] || null;
+    if (found === current) return;
+    current = found;
+    document.querySelectorAll('.toc-list a').forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
+    if (!found) return;
+    const link = linkBySection[found.id];
+    link.classList.add('active');
+    link.setAttribute('aria-current', 'location');
+    const parent = found.closest('.section');
+    if (parent && linkBySection[parent.id]) linkBySection[parent.id].classList.add('active');
+    const box = toc.getBoundingClientRect(), at = link.getBoundingClientRect();
+    if (at.top < box.top || at.bottom > box.bottom) toc.scrollTop += at.top - box.top - box.height / 2;
+    clearTimeout(placeTimer);
+    // причина пустого catch: хранилище может быть запрещено, тогда место просто не запоминается
+    if (found.id !== 'contacts') placeTimer = setTimeout(() => { try { localStorage.setItem(PLACE_KEY, found.id); } catch (e) {} }, 400);
+  }
+
+  // Продолжить с места, где остановились
+  let saved = null;
+  try { saved = localStorage.getItem(PLACE_KEY); } catch (e) {} // причина: хранилище может быть запрещено
+  const place = marks.find(m => m.id === saved);
+  if (place && place !== marks[0] && !location.hash) {
+    const p = document.createElement('p');
+    p.className = 'resume';
+    const link = document.createElement('a');
+    link.className = 'btn btn-secondary';
+    link.href = '#' + place.id;
+    link.textContent = 'Продолжить: ' + (place.matches('h3') ? place : place.querySelector('h2')).textContent;
+    p.append(link);
+    document.querySelector('.hero-for').after(p);
+  }
 
   // Mobile TOC toggle
   const tocToggle = document.getElementById('tocToggle');
-  const toc = document.getElementById('toc');
   tocToggle.addEventListener('click', function() {
     const open = toc.classList.toggle('open');
     tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
+  function closeToc() {
+    toc.classList.remove('open');
+    tocToggle.setAttribute('aria-expanded', 'false');
+  }
   // Close TOC on link click (mobile)
-  tocLinks.forEach(a => {
-    a.addEventListener('click', function() {
-      if (window.innerWidth <= 900) {
-        toc.classList.remove('open');
-        tocToggle.setAttribute('aria-expanded', 'false');
-      }
+  toc.addEventListener('click', e => { if (e.target.closest('a')) closeToc(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && toc.classList.contains('open')) { closeToc(); tocToggle.focus(); }
+  });
+  window.addEventListener('scroll', updateCurrent, { passive: true });
+  window.addEventListener('resize', updateCurrent);
+  updateCurrent();
+
+  // Копирование: без перевода строки в конце, чтобы вставленная команда не запустилась сама
+  if (navigator.clipboard) document.querySelectorAll('pre.code').forEach(pre => {
+    if (pre.closest('.bug-case')) return;
+    const box = document.createElement('div');
+    box.className = 'code-box';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = 'Копировать';
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.textContent.replace(/\n$/, '')); btn.textContent = 'Скопировано'; }
+      catch (e) { btn.textContent = 'Не удалось'; }
+      setTimeout(() => { btn.textContent = 'Копировать'; }, 1500);
     });
+    pre.before(box);
+    box.append(btn, pre);
+  });
+
+  // Печать: светлая тема и раскрытые ответы, потом всё как было
+  let printed = null;
+  window.addEventListener('beforeprint', () => {
+    if (printed) return;
+    printed = { theme: root.getAttribute('data-theme'), closed: [...document.querySelectorAll('details:not([open])')] };
+    root.setAttribute('data-theme', 'light');
+    printed.closed.forEach(d => { d.open = true; });
+  });
+  window.addEventListener('afterprint', () => {
+    if (!printed) return;
+    root.setAttribute('data-theme', printed.theme);
+    printed.closed.forEach(d => { d.open = false; });
+    printed = null;
   });
 
   // Bug spoilers

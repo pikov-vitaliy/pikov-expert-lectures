@@ -1,25 +1,15 @@
 ---
-title: "IgnoredVulns"
+title: "IgnoredVulns – исключения в OSV-Scanner"
 type: "glossary"
+aliases: ["IgnoredVulns"]
 tags: [глоссарий, исключения, уязвимости]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
+redirect: "02 Справочник/Глоссарий/OSV-Scanner#Исключения"
 ---
 
-# IgnoredVulns
+# IgnoredVulns – исключения в OSV-Scanner
 
-## Термин
-- English: ignored vulnerabilities
-- Русский вариант: игнорируемые уязвимости
+Ключ `IgnoredVulns` в файле `osv-scanner.toml` скрывает из отчёта указанные уязвимости. Параметры, срок действия и версии описаны в статье об OSV-Scanner.
 
-## Определение
-IgnoredVulns — перечень уязвимостей, временно исключенных из блокирующих проверок по утвержденному правилу. Такое исключение должно иметь scope, justification, owner, expiry и evidence, иначе оно становится скрытым принятием риска.
-
-## Источник
-- [CodeScoring Documentation, Scan command](https://docs.codescoring.ru/en/user-guide/agent/scan)
-
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
-
-## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[VEX]] · [[exception]] · [[Vulnerability triage]]
+Статья: [[02 Справочник/Глоссарий/OSV-Scanner#Исключения|OSV-Scanner – сканер зависимостей по базе OSV]].

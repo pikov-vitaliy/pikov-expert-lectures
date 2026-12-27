@@ -1,54 +1,51 @@
 ---
-title: "sanitizers in CI"
+title: "Санитайзеры в проверках C и C++"
 type: "cpp-handbook"
 tags: [c-cpp, legacy, справочник, sanitizers, ci]
 status: ready
-updated: 2026-06-17
+updated: 2026-12-26
 ---
 
-# sanitizers in CI
+# Санитайзеры в проверках C и C++
 
-## Почему это важно для SCA/OSA
+Санитайзеры помогают обнаружить ошибки на выполненных путях. AddressSanitizer выявляет ряд ошибок доступа к памяти, UndefinedBehaviorSanitizer проверяет выбранные случаи неопределённого поведения, ThreadSanitizer ищет гонки данных.
 
-Санитайзеры (ASan, UBSan, TSan, MSan) — это динамические, тест-время проверки: они ловят ошибки памяти и неопределённое поведение во время выполнения тестов, а не описывают состав поставки. Связь с SCA непрямая, но важная: SCA говорит «в сборку входит vendored `libfoo` версии X», а санитайзер в CI отвечает на следующий вопрос — действительно ли этот код не падает на heap-overflow и use-after-free на ваших данных. Особенно это ценно для C/C++-кода, который SBOM перечисляет, но за который никто не отвечает: вкомпилированные `third_party`, форки, копипаста. Санитайзеры превращают «компонент присутствует» в «компонент проверен под нагрузкой тестов».
+## Отдельная тестовая сборка
 
-## Как это проявляется
+Пример для доверенного проекта с тестами CTest, совместимыми версиями Clang и CMake и генератором с одной конфигурацией. Включайте параметры и для C, и для C++. Средства диагностики должны участвовать также в окончательной компоновке через драйвер компилятора.
 
-Санитайзер — это инструментирующая пересборка под тесты, которая на лету ловит дефект и печатает точный стек. Это не статический анализ и не часть релизного бинаря.
+Скобки запускают команды в отдельной оболочке. Без них `set -e` закроет ваш терминал при первом ненулевом коде.
 
 ```bash
-# отдельная сборка для CI, не для production:
-cmake -DCMAKE_BUILD_TYPE=Debug \
-      -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g" ..
-cmake --build . && ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 ctest
-
-# типичный вывод ASan на ошибку в vendored-коде:
-# ==1234==ERROR: AddressSanitizer: heap-buffer-overflow
-#   READ of size 4 at 0x... thread T0
-#     #0 in parse_header third_party/libfoo/parser.c:88
+(
+set -eu
+flags="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+cmake -S . -B build-san -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags"
+cmake --build build-san --verbose
+ctest --test-dir build-san --output-on-failure --no-tests=error
+)
 ```
 
-Важно: `-fsanitize=address` несёт overhead по памяти и скорости и не предназначен для production — это режим CI/тестов. В релиз идёт обычная сборка (см. hardening-флаги), санитайзеры остаются в пайплайне тестов.
+В этом примере `CMAKE_C_FLAGS` и `CMAKE_CXX_FLAGS` действуют и при вызовах драйверов для компоновки. Проверьте фактические команды. Для TSan создайте отдельную конфигурацию. GCC не допускает совместное использование `-fsanitize=thread` и `-fsanitize=address`.
 
-## Слепая зона или приём
+## Что доказывают пройденные тесты
 
-> [!warning] Покрытие = покрытию тестов
-> Санитайзер находит баг только на том пути, который реально исполнили тесты. Непокрытый код vendored-библиотеки останется без проверки, даже если он в SBOM. «ASan зелёный» означает «на прогнанных входах чисто», а не «кода без ошибок».
+Сохраните перечень выполненных тестов и сведения о том, какие библиотеки пересобраны с диагностикой. Добавьте обычный вход и допустимый отрицательный тест, например пустой документ, который парсер должен отклонить. Для готовой библиотеки без инструментирования укажите ограничения. Связь с процессом проверки исполняемого кода описана в SSDF 1.1, PW.8.2.
 
-Слепая зона: запуск ASan только на unit-тестах при пустом фаззинге и отсутствии негативных входов — самые опасные пути парсеров так и не выполняются. Приём: сочетать санитайзеры с фаззингом (libFuzzer/AFL под ASan) на компонентах, разбирающих недоверенные данные.
+## Связанные материалы
 
-## Что делать на проекте
+- [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. Как восстановить состав приложения C и C++]]
+- [[03 Практикум/П16. GitLab CI security gate|П16. Три обязательные проверки в GitLab CI]] · [[03 Практикум/П19. C C++ make build inventory|П19. От заголовка до библиотеки в GNU make]]
+- [[05 Нормативка/ГОСТ Р 56939-2024|ГОСТ Р 56939-2024]] · [[05 Нормативка/NIST SP 800-218 SSDF|NIST SP 800-218 SSDF]]
+- [[06 C C++ legacy/secure compiler flags|Как проверить параметры защитной сборки ELF]] · [[06 C C++ legacy/CERT MISRA рядом с SCA|Как сопоставить результаты CERT, MISRA и SCA]] · [[06 C C++ legacy/vendored source|Сторонние исходники в дереве проекта]] · [[06 C C++ legacy/ручные third_party каталоги|Как проверить содержимое third_party]]
 
-1. Завести отдельную CI-сборку с `-fsanitize=address,undefined` (Debug, `-fno-omit-frame-pointer`), не смешивая её с релизной.
-2. Никогда не тащить санитайзеры в production-бинарь — там hardening-флаги, а не ASan.
-3. Гонять санитайзеры в том числе по vendored/`third_party`-коду, который перечисляет SBOM, — это код без явного владельца.
-4. Подключить фаззинг под ASan для парсеров и обработчиков недоверенного ввода, чтобы покрыть опасные пути.
-5. Падение санитайзера в CI трактовать как блокирующее: настроить `abort_on_error`, фиксировать стек как evidence.
-6. Различать роли: санитайзер — runtime-проверка поведения, SCA — инвентаризация состава, статический анализ (CERT/MISRA) — соответствие правилам написания.
+## Источники
 
-## Связь
-
-- Модуль: [[01 Курс/М09 C и C++ legacy без дисциплины пакетного менеджера/00 Карта модуля|М09. C/C++ legacy без дисциплины пакетного менеджера]].
-- Практики: [[П16. GitLab CI security gate]], [[П19. C C++ make build inventory]].
-- Нормативка: [[05 Нормативка/ГОСТ Р 56939-2024|ГОСТ Р 56939-2024]], [[05 Нормативка/NIST SP 800-218 SSDF|NIST SP 800-218 SSDF]].
-- Смежные заметки: [[06 C C++ legacy/secure compiler flags|secure compiler flags]], [[06 C C++ legacy/CERT MISRA рядом с SCA|CERT MISRA рядом с SCA]], [[06 C C++ legacy/vendored source|vendored source]], [[06 C C++ legacy/ручные third_party каталоги|ручные third_party каталоги]].
+- [Clang, AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html)
+- [Clang, UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html)
+- [Clang, ThreadSanitizer](https://clang.llvm.org/docs/ThreadSanitizer.html)
+- [GCC, Instrumentation Options](https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html)
+- [CMake, языковые флаги компилятора](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_FLAGS.html)
+- [CTest, запуск тестов](https://cmake.org/cmake/help/latest/manual/ctest.1.html)
+- [NIST SP 800-218, SSDF 1.1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf)

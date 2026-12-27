@@ -1,69 +1,140 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М09. Практическая работа: динамическая vs статическая линковка и полнота SBOM — КАПО · Пиков</title><meta name="description" content="М09. Практическая работа: динамическая vs статическая линковка и полнота SBOM. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-183968486ec7.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М09. Практическая работа. Как восстановить состав приложения C и C++ · Справочник КАПО</title>
+<meta name="description" content="Работа выполняется по готовым фрагментам, компилятор не нужен. Время – около 30 минут."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-183968486ec7.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М09. Практическая работа. Как восстановить состав приложения C и C++ · Справочник КАПО"><meta property="og:description" content="Работа выполняется по готовым фрагментам, компилятор не нужен. Время – около 30 минут.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-183968486ec7.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><span class="grp">М09. Как восстановить состав приложения C и C++</span><ul><li data-done="М09"><a href="doc-fa808e147d8e.html"><span>Карта модуля</span></a></li><li><a href="doc-0487a02db2f1.html"><span>Конспект</span></a></li><li><a href="doc-7e18abef7929.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-183968486ec7.html" aria-current="page"><span>Практическая работа</span></a></li><li><a href="doc-eca38c3b1286.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-6ea06bb75d3e.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М09. Как восстановить состав приложения C и C++</span></nav>
+<article data-page="183968486ec7"><h1><span class="pos">М09</span> Практическая работа. Как восстановить состав приложения C и C++</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Практическая работа</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Исходные данные</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BD%D0%B0-%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80%D0%B5">Продолжение на компьютере</a></li></ul></details>
+<div class="text">
+<p>Работа выполняется по готовым фрагментам, компилятор не нужен. Время – около 30 минут.</p>
+<h2 id="исходные-данные">Исходные данные</h2>
+<p>Учебная программа <code>app</code> собрана в Ubuntu 24.04 (GCC 13.3, GNU ld 2.42). Библиотеки <code>pack</code>, <code>img</code> и <code>tinyhash</code> придуманы для занятия. Известно следующее:</p>
 <ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#входные-данные-зафиксировать">Входные данные (зафиксировать)</a></li>
-<li><a href="#порядок-выполнения">Порядок выполнения</a><ul>
-<li><a href="#шаг-1-собрать-проект-динамически">Шаг 1. Собрать проект динамически</a></li>
-<li><a href="#шаг-2-снять-динамические-зависимости-из-elf">Шаг 2. Снять динамические зависимости из ELF</a></li>
-<li><a href="#шаг-3-смаппить-so-на-deb-пакеты">Шаг 3. Смаппить .so на DEB-пакеты</a></li>
-<li><a href="#шаг-4-пересобрать-статически-и-сравнить">Шаг 4. Пересобрать статически и сравнить</a></li>
-<li><a href="#шаг-5-сгенерировать-cdxgen-sbom-и-сравнить-с-фактом">Шаг 5. Сгенерировать cdxgen SBOM и сравнить с фактом</a></li>
-<li><a href="#шаг-6-оформить-реестр-unresolved-и-вывод">Шаг 6. Оформить реестр unresolved и вывод</a></li>
+<li><code>main.c</code> вызывает функции <code>unpack_block</code> и <code>tinyhash</code>;</li>
+<li>в <code>third_party/pack.h</code> есть строка <code>#define PACK_VERSION "2.1"</code>;</li>
+<li><code>third_party/tinyhash.h</code> содержит реализацию функции целиком и строку <code>#define TINYHASH_VERSION "0.3"</code>;</li>
+<li>откуда взяты архивы, в каталоге не сказано.</li>
 </ul>
-</li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="практическая-работа-динамическая-vs-статическая-линковка-и-полнота-sbom">Практическая работа: динамическая vs статическая линковка и полнота SBOM</h1>
-<h2 id="цель">Цель</h2>
-<p>На одном и том же C/C++ проекте увидеть, как состав ПО меняется в зависимости от способа линковки, и почему сырой <code>cdxgen</code> SBOM неполон без бинарного анализа. Результат — таблица «факт против SBOM» и заполненный реестр unresolved libraries.</p>
-<h2 id="входные-данные-зафиксировать">Входные данные (зафиксировать)</h2>
-<p>Перед началом запишите: путь к тестовому проекту, commit/tag, версии <code>gcc</code>, <code>cdxgen</code>, <code>readelf</code> (<code>--version</code>), дистрибутив (<code>cat /etc/os-release</code>), дату анализа. Без этого результат невоспроизводим.</p>
-<h2 id="порядок-выполнения">Порядок выполнения</h2>
-<h3 id="шаг-1-собрать-проект-динамически">Шаг 1. Собрать проект динамически</h3>
-<p>Тестовый проект линкуется с OpenSSL и zlib. Соберите с verbose-выводом линковки:</p>
-<pre><code class="language-bash">make VERBOSE=1            # или: cmake --build build --verbose
-</code></pre>
-<p>В строке линковки должны быть видны <code>-lssl -lcrypto -lz</code>. См. <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>, <a href="doc-a47c43e70b05.html">П20. CMake dependency graph</a>.</p>
-<h3 id="шаг-2-снять-динамические-зависимости-из-elf">Шаг 2. Снять динамические зависимости из ELF</h3>
-<pre><code class="language-bash">readelf -d ./app | grep NEEDED
-ldd ./app
-</code></pre>
-<p>Выпишите все <code>.so</code> из <code>DT_NEEDED</code>. См. <a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a>.</p>
-<h3 id="шаг-3-смаппить-so-на-deb-пакеты">Шаг 3. Смаппить .so на DEB-пакеты</h3>
-<pre><code class="language-bash">dpkg -S /usr/lib/x86_64-linux-gnu/libssl.so.3
-apt-cache policy libssl3        # версия пакета для PURL
-</code></pre>
-<p>Для каждой <code>.so</code> получите пакет и версию → координата <code>pkg:deb/&lt;distro&gt;/&lt;pkg&gt;@&lt;version&gt;</code>.</p>
-<h3 id="шаг-4-пересобрать-статически-и-сравнить">Шаг 4. Пересобрать статически и сравнить</h3>
-<p>Соберите тот же проект со статической линковкой (например <code>-static</code> или <code>-l:libssl.a -l:libcrypto.a</code>), затем:</p>
-<pre><code class="language-bash">readelf -d ./app-static | grep NEEDED     # OpenSSL/zlib здесь НЕ появятся
-readelf -s ./app-static | grep -i SSL     # символы остаются, если не stripped
-</code></pre>
-<p>Зафиксируйте: что пропало из <code>DT_NEEDED</code> по сравнению с шагом 2. См. <a href="doc-deff60ff9043.html">П23. Статическая линковка как слепая зона</a>.</p>
-<h3 id="шаг-5-сгенерировать-cdxgen-sbom-и-сравнить-с-фактом">Шаг 5. Сгенерировать cdxgen SBOM и сравнить с фактом</h3>
-<pre><code class="language-bash">cdxgen -t cpp -o cdxgen-bom.json .
-</code></pre>
-<p>Сравните список компонентов из <code>cdxgen-bom.json</code> с фактом из шагов 2–4. См. <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C C++</a>. Если есть Conan — добавьте <code>conan graph info . --format=json</code> (<a href="doc-cf04954d5997.html">П21. Conan graph и package identity</a>).</p>
-<h3 id="шаг-6-оформить-реестр-unresolved-и-вывод">Шаг 6. Оформить реестр unresolved и вывод</h3>
-<p>Каждую <code>.so</code> без DEB-координаты и каждый статически вшитый/vendored компонент занесите в <a href="doc-bf3827cc407c.html">реестр unresolved libraries</a> с ответственным.</p>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<ul>
-<li>Динамический бинарь: <code>DT_NEEDED</code> содержит <code>libssl.so.3</code>, <code>libcrypto.so.3</code>, <code>libz.so.1</code>; каждая маппится на DEB-пакет с версией.</li>
-<li>Статический бинарь: тех же записей в <code>DT_NEEDED</code> <strong>нет</strong> — OpenSSL/zlib «исчезли», хотя код в бинаре присутствует.</li>
-<li><code>cdxgen-bom.json</code>: компонентов меньше, чем фактических зависимостей; у части нет версии/PURL — это и есть пробел, который закрывает обогащение (бинарный анализ ELF + маппинг на DEB).</li>
-</ul>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><code>ldd</code> пишет <code>not a dynamic executable</code> → собрали статически (это ожидаемо на шаге 4) либо перепутали бинарь.</li>
-<li><code>dpkg -S</code> отвечает <code>no path found</code> → библиотека не из системного пакета (vendored или ручная сборка) — это кандидат в unresolved, а не ошибка.</li>
-<li><code>cdxgen</code> нашёл 0 компонентов → нет <code>conanfile</code>/<code>CMakeLists</code> с зависимостями; именно поэтому и нужен бинарный анализ.</li>
-<li><code>readelf -s</code> пуст на статическом бинаре → бинарь stripped, символы вырезаны (слепая зона усилилась).</li>
-</ul>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: (1) таблицу «динамика vs статика» с <code>DT_NEEDED</code> для обоих бинарей; (2) минимум одну <code>.so</code>, смапленную на DEB-пакет с версией; (3) заполненный реестр unresolved libraries с ответственным; (4) одно предложение, почему сырой <code>cdxgen</code> SBOM здесь неполон и что должен дать build-scan.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
-<p><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> (управляемость работ), <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (PS.3.2, PW.4, RV.1), <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (качество SBOM).</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code># команда компоновки
+gcc main.o third_party/libpack.a third_party/libimg.a -Wl,-Map=app.map -o app
+
+# содержимое архивов, ar t
+libpack.a: pack.o unpack.o
+libimg.a:  img.o
+
+# main.d, создан ключом -MMD
+main.o: main.c third_party/pack.h third_party/tinyhash.h
+
+# app.map, начало
+Archive member included to satisfy reference by file (symbol)
+
+third_party/libpack.a(unpack.o)
+                              main.o (unpack_block)
+
+# app.map, выдержка из перечня входных файлов
+LOAD main.o
+LOAD third_party/libpack.a
+LOAD third_party/libimg.a
+
+# readelf -dW app, только записи NEEDED
+(NEEDED)  Shared library: [libc.so.6]</code></pre></div>
+<h2 id="задание">Задание</h2>
+<p>Заполните таблицу по одной строке на <code>pack</code>, <code>img</code>, <code>tinyhash</code> и <code>libc.so.6</code>. Если данных не хватает, напишите, какой документ их даст.</p>
+<div aria-label="Таблица: Задание" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Библиотека</th>
+<th>Где она видна</th>
+<th>Вошёл ли её код в app</th>
+<th>Известна ли версия</th>
+<th>Что запросить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Затем ответьте одной фразой: что из фрагментов доказывает включение кода библиотеки <code>pack</code>?</p>
+<h2 id="повторная-проверка">Повторная проверка</h2>
+<p>Базовая версия библиотеки осталась прежней, но сборщик дистрибутива перенёс в неё исправление. По какому источнику можно отличить эту поставку от исходного выпуска?</p>
+<details class="callout success"><summary>Разбор</summary>
+<div aria-label="Таблица: Повторная проверка" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Библиотека</th>
+<th>Где она видна</th>
+<th>Вошёл ли её код в app</th>
+<th>Известна ли версия</th>
+<th>Что запросить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pack</code></td>
+<td>Заголовок, команда, карта</td>
+<td>Да, объект <code>unpack.o</code>. Объект <code>pack.o</code> из того же архива не взят</td>
+<td>Нет. «2.1» – версия заголовка</td>
+<td>Источник архива, ревизию и команду его сборки</td>
+</tr>
+<tr>
+<td><code>img</code></td>
+<td>Команда и строка <code>LOAD</code></td>
+<td>Нет, среди включённых объектов её нет</td>
+<td>Нет</td>
+<td>Зачем архив передан компоновщику</td>
+</tr>
+<tr>
+<td><code>tinyhash</code></td>
+<td><code>main.d</code></td>
+<td>Да, код приходит из заголовка и компилируется в <code>main.o</code></td>
+<td>В заголовке указано 0.3, источник не подтверждён</td>
+<td>Ревизию и хеш заголовка</td>
+</tr>
+<tr>
+<td><code>libc.so.6</code></td>
+<td><code>NEEDED</code></td>
+<td>Нет, это внешний файл</td>
+<td>Нет, известно только имя</td>
+<td>Пакет и его версию в целевой системе</td>
+</tr>
+</tbody>
+</table></div>
+<p>Включение кода <code>pack</code> доказывает строка карты: из <code>libpack.a</code> взят <code>unpack.o</code>, потому что <code>main.o</code> обращается к <code>unpack_block</code>. Заголовок показывает доступный интерфейс, архив в каталоге – что его могли использовать. Отсутствие <code>pack</code> в <code>NEEDED</code> для статической библиотеки ожидаемо.</p>
+<p><strong>Повторная проверка.</strong> Сравните полную версию пакета вместе с редакцией дистрибутива и найдите исправление в журнале изменений пакета или бюллетене сопровождающего. Например, у пакета <code>zlib1g</code> в Ubuntu 24.04 бывает версия <code>1:1.3.dfsg-3.1ubuntu2.3</code>. Редакция дистрибутива стоит после последнего дефиса: <code>3.1ubuntu2.3</code>. По одному номеру 1.3 перенесённое исправление не увидеть. Если библиотека включена статически, выясните ещё, с каким пакетом собирали эту программу: обновление пакета в системе её не изменит.</p>
+</details>
+<h2 id="продолжение-на-компьютере">Продолжение на компьютере</h2>
+<p><a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> · <a href="doc-a47c43e70b05.html">П20. Что показывает граф CMake</a> · <a href="doc-cf04954d5997.html">П21. Как Conan различает сборки одного пакета</a> · <a href="doc-68e23af83949.html">П22. Как найти пакет по динамической зависимости ELF</a> · <a href="doc-deff60ff9043.html">П23. Как доказать включение кода из статического архива</a></p>
+<p><a href="doc-fa808e147d8e.html">Карта модуля</a> · <a href="doc-eca38c3b1286.html">Контрольные вопросы</a> · <a href="doc-1937718e2fd8.html">Карта курса</a></p></div></article>
+<div class="done" data-done-box="М09" data-done-name="Модуль М09" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-7e18abef7929.html" rel="prev"><small>Назад</small><span>М09. План занятия</span></a><a class="next" href="doc-eca38c3b1286.html" rel="next"><small>Дальше</small><span>М09. Контрольные вопросы</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Исходные данные</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BD%D0%B0-%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80%D0%B5">Продолжение на компьютере</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

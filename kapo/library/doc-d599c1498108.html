@@ -1,74 +1,98 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М02. План занятия (90 минут) — КАПО · Пиков</title><meta name="description" content="М02. План занятия (90 минут). Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-d599c1498108.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цели">Цели</a></li>
-<li><a href="#материалы">Материалы</a></li>
-<li><a href="#ход-занятия">Ход занятия</a></li>
-<li><a href="#контрольная-точка">Контрольная точка</a></li>
-<li><a href="#домашнее-задание">Домашнее задание</a></li>
-</ul>
-</div>
-<h1 id="план-занятия-90-минут">План занятия (90 минут)</h1>
-<h2 id="цели">Цели</h2>
-<p>К концу занятия слушатель умеет:
-- перечислить минимальные элементы SBOM (NTIA/CISA) и показать их в CycloneDX JSON;
-- развести три слоя — факт, интерпретацию, решение — на конкретном компоненте;
-- объяснить, чем ППК Организации дополняет одноразовый SBOM;
-- оценить полноту произвольного <code>bom.json</code> командами <code>jq</code> и сформулировать, что в нём дефект данных, а что дефект процесса.</p>
-<h2 id="материалы">Материалы</h2>
-<ul>
-<li>Тестовый <code>bom.json</code> (CycloneDX) с заранее внесёнными дефектами: компоненты без <code>purl</code>, пустая версия, отсутствующие <code>metadata.authors</code>/<code>timestamp</code>.</li>
-<li>Установленный <code>jq</code>; редактор для просмотра JSON.</li>
-<li>Раздаточная таблица минимальных элементов и шаблон <a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a>.</li>
-<li>Доступ к практике <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a>.</li>
-</ul>
-<h2 id="ход-занятия">Ход занятия</h2>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М02. План занятия на 90 минут · Справочник КАПО</title>
+<meta name="description" content="Подготовьте JSON из практической работы и текстовый редактор. Для демонстрации команд понадобится jq. Расчёт можно повторить вручную."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-d599c1498108.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М02. План занятия на 90 минут · Справочник КАПО"><meta property="og:description" content="Подготовьте JSON из практической работы и текстовый редактор. Для демонстрации команд понадобится jq. Расчёт можно повторить вручную.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-d599c1498108.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><span class="grp">М02. SBOM и ППК как машинный источник фактов</span><ul><li data-done="М02"><a href="doc-97c8afb5a218.html"><span>Карта модуля</span></a></li><li><a href="doc-8da280ad5b13.html"><span>Конспект</span></a></li><li><a href="doc-d599c1498108.html" aria-current="page"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-672032012430.html"><span>Практическая работа</span></a></li><li><a href="doc-868e23421237.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-b24740789950.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М02. SBOM и ППК как машинный источник фактов</span></nav>
+<article data-page="d599c1498108"><h1><span class="pos">М02</span> План занятия на 90 минут</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">План занятия</span><span class="tag">Преподавателю</span><span class="tag"><span class="dots" aria-hidden="true">●○○</span>Сложность базовая</span><span class="tag">90 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F">Задание после занятия</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details><p class="hint">Это план для того, кто ведёт занятие. Занимаетесь сами? Эту страницу можно пропустить.</p>
+<div class="text">
+<p>Подготовьте JSON из практической работы и текстовый редактор. Для демонстрации команд понадобится jq. Расчёт можно повторить вручную.</p>
+<div aria-label="Таблица" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align: right;">Мин</th>
-<th>Блок</th>
-<th>Что происходит</th>
+<th>Минуты</th>
+<th>Задание</th>
+<th>Что обсудить</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;">0–10</td>
-<td>Вводный кейс</td>
-<td>«У нас где-то есть уязвимая версия библиотеки, но какой именно — не знает никто.» Показываем, как этот вопрос превращается из созвона в одну команду <code>jq</code> по SBOM.</td>
+<td>0–10</td>
+<td>Выяснить, где именно присутствует <code>lodash</code></td>
+<td>Разница между записью и поставляемым файлом</td>
 </tr>
 <tr>
-<td style="text-align: right;">10–30</td>
-<td>Лекция: минимальные элементы</td>
-<td>Семь элементов NTIA/CISA, кластер метаданных (автор SBOM, инструмент, timestamp, контекст генерации). Почему отсутствие <code>purl</code>/версии ломает автоматическое сопоставление с CVE.</td>
+<td>10–30</td>
+<td>Сравнить семь полей NTIA 2021 с приложением A CISA 2026</td>
+<td>Различие производителя компонента и составителя описи</td>
 </tr>
 <tr>
-<td style="text-align: right;">30–45</td>
-<td>Лекция: факт → интерпретация → решение</td>
-<td>Разбор на <code>pkg:npm/lodash@4.17.19</code>: что факт, что интерпретация (CVE-2021-23337), что решение. Где чему место: SBOM vs ППК vs реестр исключений.</td>
+<td>30–45</td>
+<td>Разобрать CVE-2021-23337 по бюллетеню</td>
+<td>Внедрение команд через <code>template</code>, границы вывода по версии</td>
 </tr>
 <tr>
-<td style="text-align: right;">45–55</td>
-<td>Лекция: SBOM и ППК дополняют друг друга</td>
-<td>Снимок vs учётный реестр; почему SBOM один не повышает безопасность и должен быть подключён к анализу.</td>
+<td>45–55</td>
+<td>Разделить функции SBOM, ППК и реестра организации</td>
+<td>Когда один документ достаточен и зачем хранить историю</td>
 </tr>
 <tr>
-<td style="text-align: right;">55–70</td>
-<td>Демо</td>
-<td>Преподаватель на «битом» <code>bom.json</code> показывает: подсчёт компонентов без <code>purl</code>, чтение <code>metadata</code>, обнаружение пустой версии. Вслух классифицирует каждую находку по слою.</td>
+<td>55–70</td>
+<td>Прочитать <code>metadata</code> и посчитать заполненные поля</td>
+<td>Как вложенный компонент меняет знаменатель</td>
 </tr>
 <tr>
-<td style="text-align: right;">70–85</td>
-<td>Практика в парах</td>
-<td>Слушатели на своём <code>bom.json</code> повторяют проверки и заполняют таблицу дефектов: что данные, что процесс. (Запуск практики <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a>.)</td>
+<td>70–85</td>
+<td>Повторить расчёт в парах и изменить входные данные</td>
+<td>Как отличить незаполненное поле от отсутствующего компонента</td>
 </tr>
 <tr>
-<td style="text-align: right;">85–90</td>
-<td>Рефлексия и контрольная точка</td>
-<td>Каждая пара называет один дефект факта и одно решение, которое НЕ должно жить в SBOM. Фиксируем, что закрепить в <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a>.</td>
+<td>85–90</td>
+<td>Предъявить вывод с указанием границ проверки</td>
+<td>Как записать проверяемое условие приёмки</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="контрольная-точка">Контрольная точка</h2>
-<p>Слушатель на конкретном компоненте показывает: где факт (поля SBOM), где интерпретация (сопоставление с уязвимостью/лицензией), где решение (вердикт с автором и датой), и объясняет, почему интерпретацию и решение нельзя записывать внутрь <code>bom.json</code>.</p>
-<h2 id="домашнее-задание">Домашнее задание</h2>
-<p>Прогнать проверку полноты на SBOM реального учебного репозитория и оформить вывод по форме практики <a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a> со ссылкой на <a href="doc-93a5f31bcb72.html">Чек-лист качества CycloneDX</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<h2 id="задание-после-занятия">Задание после занятия</h2>
+<p>Возьмите другую учебную опись и опишите критерий качества данных. Назовите источник требования, область подсчёта и действие при нулевом знаменателе. Обоснуйте, почему по проценту заполнения полей нельзя установить число пропущенных компонентов.</p>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-97c8afb5a218.html">Карта модуля</a> · <a href="doc-8da280ad5b13.html">Конспект</a> · <a href="doc-672032012430.html">Практическая работа</a> · <a href="doc-868e23421237.html">Контрольные вопросы</a> · <a href="doc-b24740789950.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-1796537889fe.html">П02. Чтение CycloneDX JSON руками</a></p>
+<p><strong>Шаблоны</strong></p>
+<p><a href="doc-0cc54b9609f7.html">Минимальный набор полей ППК</a> · <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a> · <a href="doc-93a5f31bcb72.html">Чек-лист качества CycloneDX</a></p>
+<p><strong>Документы и рекомендации</strong></p>
+<p><a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-ac75b53d6d54.html">Методика ФСТЭК России 2026 и состав ППК</a></p>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://www.cisa.gov/sites/default/files/2026-07/2026_cisa_sbom_minimum_elements_508c.pdf" rel="noopener noreferrer" target="_blank">CISA и партнёры. Минимальный состав SBOM, приложение A</a></li>
+<li><a class="ext" href="https://github.com/advisories/GHSA-35jh-r3h4-6jhm" rel="noopener noreferrer" target="_blank">GitHub Advisory Database. CVE-2021-23337, lodash</a></li>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">Справочник jq</a></li>
+</ul></div></article>
+<div class="done" data-done-box="М02" data-done-name="Модуль М02" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-8da280ad5b13.html" rel="prev"><small>Назад</small><span>М02. Конспект</span></a><a class="next" href="doc-672032012430.html" rel="next"><small>Дальше</small><span>М02. Практическая работа</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%BE%D1%81%D0%BB%D0%B5-%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F">Задание после занятия</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,58 +1,102 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П20. CMake dependency graph — КАПО · Пиков</title><meta name="description" content="П20. CMake dependency graph. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-a47c43e70b05.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п20-cmake-dependency-graph">П20. CMake dependency graph</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П20. Что показывает граф CMake · Справочник КАПО</title>
+<meta name="description" content="Проверьте, почему на графе CMake видно больше целей, чем библиотек в команде компоновки. Для сравнения соберите один проект с интерфейсной целью headers и статической библиотекой demo."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-a47c43e70b05.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П20. Что показывает граф CMake · Справочник КАПО"><meta property="og:description" content="Проверьте, почему на графе CMake видно больше целей, чем библиотек в команде компоновки. Для сравнения соберите один проект с интерфейсной целью headers и статической библиотекой demo.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-a47c43e70b05.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html" aria-current="page"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>C/C++ и идентификация</span></nav>
+<article data-page="a47c43e70b05"><h1><span class="pos">П20</span> Что показывает граф CMake</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">Нужен Linux</span><span class="tag">45 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта». Вывод команд сверьте с разделом «Что вы должны увидеть».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Получить из CMake-проекта два машинных артефакта состава: <code>compile_commands.json</code> (что и с какими <code>-I</code> компилировалось) и граф целей (<code>--graphviz</code>), показывающий, какие библиотеки линкуются к исполняемому файлу. Проверяемый результат: оба файла на диске и осознанный ответ, какие узлы графа — внешние зависимости, а какие — собственные цели проекта.</p>
+<p>Проверьте, почему на графе CMake видно больше целей, чем библиотек в команде компоновки. Для сравнения соберите один проект с интерфейсной целью <code>headers</code> и статической библиотекой <code>demo</code>.</p>
 <h2 id="команда-или-действие">Команда или действие</h2>
-<pre><code class="language-bash"># 1. сконфигурировать проект и попросить CMake выгрузить базу компиляции
-cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-
-# 2. выгрузить граф зависимостей целей (target dependency graph)
-cmake --graphviz=build/deps.dot -S . -B build
-
-# 3. посмотреть, какие библиотеки реально подключаются к таргету app
-grep -E 'target_link|-&gt;' build/deps.dot
-# при наличии graphviz — отрисовать в PNG
-dot -Tpng build/deps.dot -o build/deps.png
-</code></pre>
-<blockquote>
-<p>Что именно отдаёт CMake
-<code>compile_commands.json</code> — это массив записей вида «директория + команда компиляции + файл». Из него видны все <code>-I</code> и <code>-D</code>, но <strong>не</strong> линковка. Линковку показывает граф <code>--graphviz</code>: рёбра соответствуют <code>target_link_libraries(...)</code>. Вместе они дают то, чего нет в <code>#include</code>: какая внешняя цель действительно прицеплена к бинарю.</p>
-</blockquote>
+<p>Понадобятся Linux, Bash, CMake 3.20 или новее, GNU make, GCC с GNU ld и jq. Начните в новом пустом каталоге. Внешних библиотек в проекте нет, поэтому происхождение каждой цели можно проверить по <code>CMakeLists.txt</code>.</p>
+<p>Сохраните блок в файл <code>run.sh</code> и выполните <code>bash run.sh</code>. Строка <code>set -euo pipefail</code> останавливает сценарий на первой ошибке. Если вставить блок прямо в терминал, при ошибке закроется окно вместе с сообщением. Для повторного запуска возьмите новую папку: каталог <code>include</code> уже будет создан, и сценарий остановится на <code>mkdir</code>.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>set -euo pipefail
+mkdir include
+printf '%s\n' 'int demo(void);' &gt; include/demo.h
+printf '%s\n' '#include "demo.h"' 'int demo(void) { return 7; }' &gt; demo.c
+printf '%s\n' '#include "demo.h"' 'int main(void) { return demo() != 7; }' &gt; main.c
+cat &gt; CMakeLists.txt &lt;&lt;'CMAKE'
+cmake_minimum_required(VERSION 3.20)
+project(Inventory LANGUAGES C)
+add_library(headers INTERFACE)
+target_include_directories(headers INTERFACE include)
+add_library(demo STATIC demo.c)
+target_link_libraries(demo PUBLIC headers)
+add_executable(app main.c)
+target_link_libraries(app PRIVATE demo)
+target_link_options(app PRIVATE "-Wl,-Map=app.map")
+CMAKE
+cmake -S . -B build -G "Unix Makefiles" \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --graphviz=build/deps.dot
+cmake --build build --verbose 2&gt;&amp;1 | tee build.log
+jq -r '.[] | [.file, .command] | @tsv' build/compile_commands.json
+grep -E 'label = "(headers|demo|app)"|// (app|demo) ' build/deps.dot
+grep -F 'libdemo.a(' build/app.map | sed -n '1p'
+./build/app</code></pre></div>
 <h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p><code>build/compile_commands.json</code> — массив записей (фрагмент):</p>
-<pre><code class="language-json">[
-  {
-    "directory": "/proj/build",
-    "command": "/usr/bin/g++ -I/proj/include -I/usr/include/openssl -o main.o -c /proj/src/main.cpp",
-    "file": "/proj/src/main.cpp"
-  }
-]
-</code></pre>
-<p>В <code>build/deps.dot</code> — узлы и рёбра целей; внешние библиотеки выглядят как листовые узлы без исходников:</p>
-<pre><code class="language-text">"node0" [ label = "app", shape = egg ];
-"node1" [ label = "OpenSSL::SSL", shape = septagon ];
-"node0" -&gt; "node1"   // app линкуется с OpenSSL::SSL
-"node0" -&gt; "node2"   // app -&gt; z (zlib)
-</code></pre>
-<p>Ориентир: число рёбер <code>app -&gt; ...</code> примерно равно числу аргументов <code>target_link_libraries</code> в <code>CMakeLists.txt</code>. Если в графе библиотек меньше, чем <code>#include</code> сторонних заголовков, — часть зависимостей подтянута транзитивно или вшита, проверяйте через <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>.</p>
+<ol>
+<li>В <code>build/deps.dot</code> найдите зависимость <code>app</code> от <code>demo</code>, затем зависимость <code>demo</code> от <code>headers</code>. Имена внутренних узлов DOT зависят от генератора. Ориентируйтесь на метки и связи.</li>
+<li>В <code>build/compile_commands.json</code> проверьте команды для <code>main.c</code> и <code>demo.c</code>. Каталог <code>include</code> нужен обоим файлам. Его передаёт интерфейс <code>headers</code>, а область <code>PUBLIC</code> распространяет это требование на потребителей <code>demo</code>. База описывает запланированные команды компиляции.</li>
+<li>В <code>build.log</code> найдите команду создания <code>app</code>, в <code>build/app.map</code> найдите включённый объект из <code>libdemo.a</code>. Интерфейсная цель не создаёт <code>libheaders.a</code>. Обе библиотеки CMake определены в учебном проекте, даже если на графе у цели нет исходящих связей.</li>
+</ol>
+<p>Дополнительный опыт выполните в копии: сам проект понадобится в П04 и П31. Замените в ней <code>PUBLIC</code> на <code>PRIVATE</code> и соберите заново.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>mkdir ../p20-private
+cp -r include demo.c main.c CMakeLists.txt ../p20-private/
+cd ../p20-private
+sed -i 's/(demo PUBLIC headers)/(demo PRIVATE headers)/' CMakeLists.txt
+cmake -S . -B build -G "Unix Makefiles" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build --verbose; echo "код $?"</code></pre></div>
+<p>При отсутствии дополнительных путей поиска компиляция <code>main.c</code> завершится ошибкой, потому что требование о каталоге заголовков перестанет распространяться на <code>app</code>. Сравните команды для <code>main.c</code> в двух файлах <code>build/compile_commands.json</code>.</p>
 <h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong><code>compile_commands.json</code> не создаётся.</strong> Флаг <code>CMAKE_EXPORT_COMPILE_COMMANDS</code> работает только для генераторов Makefiles и Ninja. Если используете генератор Visual Studio или Xcode — переключитесь: <code>cmake -G Ninja ...</code> или <code>cmake -G "Unix Makefiles" ...</code>.</li>
-<li><strong>Граф <code>deps.dot</code> почти пустой.</strong> Зависимости подключены не как CMake-таргеты, а «сырыми» флагами (<code>target_link_libraries(app -lssl)</code> или прямой <code>link_libraries</code>). Такие связи в graphviz не всегда попадают — для них опирайтесь на verbose-лог сборки (<a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>).</li>
-<li><strong><code>dot: command not found</code>.</strong> Утилита <code>dot</code> (пакет <code>graphviz</code>) не установлена. Картинка необязательна — содержимое <code>.dot</code> можно читать как текст; установить при необходимости: <code>apt-get install graphviz</code>.</li>
-<li><strong>Цель <code>find_package(OpenSSL)</code> не нашлась.</strong> Конфигурация падает на <code>find_package</code>. Это уже сигнал, что зависимость не задекларирована управляемо (нет Conan/vcpkg) — отметьте её как кандидата в unresolved и переходите к <a href="doc-cf04954d5997.html">П21. Conan graph и package identity</a>.</li>
-</ul>
+<p>Проверьте выбранный генератор. <code>CMAKE_EXPORT_COMPILE_COMMANDS</code> поддерживают генераторы Makefiles и Ninja. Команда <code>dot</code> для чтения текстового графа не нужна. Если в журнале нет строки линковки, цель могла уже быть собрана. Повторите опыт с новым каталогом сборки. Для внешней цели проверьте место её объявления и настройки <code>find_package</code>. Сбой поиска пакета сам по себе ничего не говорит о способе управления зависимостями.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: <code>compile_commands.json</code> и <code>deps.dot</code> (или <code>deps.png</code>), а также короткий разбор графа — какие узлы являются внешними зависимостями (OpenSSL, zlib и т.п.), какие — собственными целями проекта, и совпадает ли число внешних рёбер с числом сторонних <code>#include</code>. Расхождение нужно объяснить.</p>
+<p>Разберите две связи по DOT, приведите команду компиляции <code>main.c</code>, команду линковки и строку из карты. Покажите, почему добавлять <code>headers</code> в SBOM как отдельную поставляемую библиотеку на основании одного графа нельзя. В отчёте сократите абсолютные пути до путей относительно проекта.</p>
 <h2 id="нормативная-связка">Нормативная связка</h2>
-<p>Декларативный граф целей CMake — это управляемая фиксация состава по <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> и практика PS.3.2 (<a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a>): зависимости описаны в сборочной конфигурации, а не угадываются. Полнота и связность (dependency relationship) — критерии качества SBOM по <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a>.
-Смежные практики модуля <a href="doc-fa808e147d8e.html">М09</a>: <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>, <a href="doc-cf04954d5997.html">П21. Conan graph и package identity</a>, <a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a>. Шаблон: <a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>Для профиля BSI TR-03183-2 v2.1.0 сверяйте границы состава по п. 5.1, а сведения о зависимостях компонентов и полноте их перечисления по п. 5.2.2. Смысл связи целей сборки и связи поставляемых компонентов может различаться.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
+<ul>
+<li><a href="doc-fa808e147d8e.html">М09</a></li>
+<li><a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> · <a href="doc-cf04954d5997.html">П21. Как Conan различает сборки одного пакета</a> · <a href="doc-68e23af83949.html">П22. Как найти пакет по динамической зависимости ELF</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a></li>
+<li><a href="doc-189e151e1830.html">Какие зависимости задаёт target_link_libraries</a> · <a href="doc-e70b62e31bd7.html">Что фиксировать при компиляции и компоновке</a></li>
+<li><a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/manual/cmake.1.html" rel="noopener noreferrer" target="_blank">CMake, интерфейс командной строки</a></li>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html" rel="noopener noreferrer" target="_blank">CMake, CMAKE_EXPORT_COMPILE_COMMANDS</a></li>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/command/add_library.html" rel="noopener noreferrer" target="_blank">CMake, add_library</a></li>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/command/target_include_directories.html" rel="noopener noreferrer" target="_blank">CMake, target_include_directories</a></li>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/command/target_link_libraries.html" rel="noopener noreferrer" target="_blank">CMake, target_link_libraries</a></li>
+<li><a class="ext" href="https://cmake.org/cmake/help/latest/command/target_link_options.html" rel="noopener noreferrer" target="_blank">CMake, target_link_options</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/ld/Options.html" rel="noopener noreferrer" target="_blank">GNU ld, Options</a></li>
+<li><a class="ext" href="https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TR03183/BSI-TR-03183-2_v2_1_0.pdf?__blob=publicationFile&amp;v=6" rel="noopener noreferrer" target="_blank">BSI TR-03183-2 v2.1.0</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П20" data-done-name="Работа П20" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-4378a07f26a0.html" rel="prev"><small>Назад</small><span>П19. От заголовка до библиотеки в GNU make</span></a><a class="next" href="doc-cf04954d5997.html" rel="next"><small>Дальше</small><span>П21. Как Conan различает сборки одного пакета</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span><small>Практика</small></a></li><li><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span><small>Практика</small></a></li><li><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span><small>Практика</small></a></li><li><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span><small>Практика</small></a></li><li><a href="doc-fa808e147d8e.html"><span class="no">М09</span><span>Как восстановить состав приложения C и C++ · карта модуля</span><small>Курс</small></a></li><li><a href="doc-183968486ec7.html"><span class="no">М09</span><span>Практическая работа. Как восстановить состав приложения C и C++</span><small>Курс</small></a></li><li><a href="doc-c6a99c0dee86.html"><span>CMake</span><small>Инструмент</small></a></li><li><a href="doc-35e5f81f86fe.html"><span>cdxgen</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

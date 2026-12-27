@@ -1,135 +1,138 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М04. Практическая работа: координаты компонентов и эффект битого PURL — КАПО · Пиков</title><meta name="description" content="М04. Практическая работа: координаты компонентов и эффект битого PURL. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-3517dff6d094.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#что-понадобится">Что понадобится</a></li>
-<li><a href="#часть-1-таблица-координат-4-компонента">Часть 1. Таблица координат (4 компонента)</a><ul>
-<li><a href="#шаги">Шаги</a></li>
-</ul>
-</li>
-<li><a href="#часть-2-эксперимент-битый-purl-тихий-ноль">Часть 2. Эксперимент «битый PURL → тихий ноль»</a></li>
-<li><a href="#ожидаемый-результат">Ожидаемый результат</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#практики">Практики</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="практическая-работа-координаты-компонентов-и-эффект-битого-purl">Практическая работа: координаты компонентов и эффект битого PURL</h1>
-<h2 id="цель">Цель</h2>
-<p>Собрать корректные координаты (PURL, CPE, идентификаторы уязвимостей) для четырёх компонентов и на собственном опыте увидеть, как порча координаты превращает уязвимый компонент в «чистый» в отчёте сканера.</p>
-<h2 id="что-понадобится">Что понадобится</h2>
-<ul>
-<li>стенд из <a href="doc-85ddbe5bccd7.html">П01</a> (Docker, доступ в сеть к публичным базам);</li>
-<li><code>osv-scanner</code> (см. <a href="doc-4ce78beb1257.html">П07</a>);</li>
-<li>доступ к NVD CPE Search (nvd.nist.gov/products/cpe/search), osv.dev, БДУ ФСТЭК (bdu.fstec.ru).</li>
-</ul>
-<h2 id="часть-1-таблица-координат-4-компонента">Часть 1. Таблица координат (4 компонента)</h2>
-<p>Заполните таблицу для <strong>OpenSSL, zlib, libcurl и одной внутренней библиотеки Организации</strong>. Версии берите фиксированные (как в реальном релизе).</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М04. Практическая работа. Идентификаторы компонентов и уязвимостей · Справочник КАПО</title>
+<meta name="description" content="Сведите сообщения трёх источников о log4j-core 2.14.1 и объясните пустой ответ четвёртого."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-3517dff6d094.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М04. Практическая работа. Идентификаторы компонентов и уязвимостей · Справочник КАПО"><meta property="og:description" content="Сведите сообщения трёх источников о log4j-core 2.14.1 и объясните пустой ответ четвёртого.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-3517dff6d094.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><span class="grp">М04. Идентификаторы компонентов и уязвимостей</span><ul><li data-done="М04"><a href="doc-4a0b7bceee7b.html"><span>Карта модуля</span></a></li><li><a href="doc-74da0a8aedc3.html"><span>Конспект</span></a></li><li><a href="doc-df9c68470b3a.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-3517dff6d094.html" aria-current="page"><span>Практическая работа</span></a></li><li><a href="doc-c6f52fa0fad9.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-5ee92be8feb6.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><a class="grp-link" href="doc-a69d6f30f09c.html">М12. Как проверить CodeScoring на учебном проекте</a></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М04. Идентификаторы компонентов и уязвимостей</span></nav>
+<article data-page="3517dff6d094"><h1><span class="pos">М04</span> Практическая работа. Идентификаторы компонентов и уязвимостей</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Практическая работа</span><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Исходные данные</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Условия зачёта</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li></ul></details>
+<div class="text">
+<p>Сведите сообщения трёх источников о log4j-core 2.14.1 и объясните пустой ответ четвёртого.</p>
+<h2 id="исходные-данные">Исходные данные</h2>
+<div aria-label="Таблица: Исходные данные" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Компонент</th>
-<th>PURL</th>
-<th>CPE 2.3</th>
-<th>CVE / GHSA</th>
-<th>BDU</th>
-<th>Источник координаты</th>
+<th>Источник</th>
+<th>Что получено 26 декабря 2026 года</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>OpenSSL 3.0.7</td>
-<td><code>pkg:generic/openssl@3.0.7</code> или экосистемный</td>
-<td><code>cpe:2.3:a:openssl:openssl:3.0.7:*:*:*:*:*:*:*</code></td>
-<td>…</td>
-<td>…</td>
-<td>NVD CPE Search / osv.dev</td>
+<td>Ведомость проекта</td>
+<td><code>pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1</code></td>
 </tr>
 <tr>
-<td>zlib 1.2.11</td>
-<td><code>pkg:generic/zlib@1.2.11</code></td>
-<td><code>cpe:2.3:a:zlib:zlib:1.2.11:*:*:*:*:*:*:*</code></td>
-<td>…</td>
-<td>…</td>
-<td>…</td>
+<td>Отчёт первого сканера</td>
+<td>CVE-2021-44228</td>
 </tr>
 <tr>
-<td>libcurl 7.74.0</td>
-<td><code>pkg:deb/debian/curl@7.74.0-1.3?arch=amd64</code></td>
-<td><code>cpe:2.3:a:haxx:curl:7.74.0:*:*:*:*:*:*:*</code></td>
-<td>…</td>
-<td>…</td>
-<td>проверить alias <code>curl:curl</code></td>
+<td>Отчёт второго сканера</td>
+<td>GHSA-jfh8-c2jp-5v3q и GHSA-7rjr-3q55-vv33</td>
 </tr>
 <tr>
-<td>внутренняя библиотека</td>
-<td><code>pkg:generic/&lt;name&gt;@&lt;ver&gt;</code> (приватный)</td>
-<td>назначить вручную или пометить «нет CPE»</td>
-<td>—</td>
-<td>—</td>
-<td>реестр Организации</td>
+<td>Поиск в словаре NVD</td>
+<td>Запрос <code>cpe:2.3:a:apache:log4j-core:2.14.1:*:*:*:*:*:*:*</code>, найдено ноль записей</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Где брать значения
-PURL экосистемного пакета часто берётся из самого SBOM. Для C/C++ компонента CPE приходится искать вручную: вбейте product в NVD CPE Search и посмотрите, под какими vendor он зарегистрирован. Для libcurl специально проверьте обе формы — <code>haxx:curl</code> и <code>curl:curl</code>.</p>
-</blockquote>
-<h3 id="шаги">Шаги</h3>
+<h2 id="задание">Задание</h2>
 <ol>
-<li>Зафиксируйте вход: компонент, версию, дату анализа, версии инструментов.</li>
-<li>Для каждого компонента найдите PURL и проверьте его в osv.dev → выпишите CVE/GHSA.</li>
-<li>Найдите CPE в NVD CPE Search; для libcurl зафиксируйте <strong>обе</strong> vendor-формы (alias).</li>
-<li>Проверьте каждый CVE по <a href="doc-9c5bd2624d9f.html">БДУ ФСТЭК</a> — выпишите <code>BDU:YYYY-NNNNN</code>, где есть; отметьте записи без CVE.</li>
-<li>Для внутренней библиотеки решите: есть ли публичная координата вообще; если нет — пометьте как «unresolved, требует ручной разметки».</li>
+<li>Заполните таблицу о компоненте.</li>
+<li>Откройте бюллетени по номерам и заполните таблицу об уязвимостях. На одну уязвимость – одна строка. Без сети возьмите сведения из <a href="doc-74da0a8aedc3.html">конспекта</a>.</li>
+<li>Объясните ответ словаря NVD и предложите другой запрос.</li>
+<li>Запишите, каких сведений не хватает, чтобы решить, затронут ли продукт.</li>
 </ol>
-<h2 id="часть-2-эксперимент-битый-purl-тихий-ноль">Часть 2. Эксперимент «битый PURL → тихий ноль»</h2>
-<ol>
-<li>Возьмите lockfile или manifest с заведомо уязвимым пакетом (например, устаревший npm/PyPI). Запустите базовый скан:</li>
-</ol>
-<pre><code class="language-bash">osv-scanner scan source --lockfile=package-lock.json
-</code></pre>
-<p>Зафиксируйте число находок (например, <code>N</code> уязвимостей).</p>
-<ol start="2">
-<li>Смоделируйте порчу координаты. В SBOM (CycloneDX JSON) у этого компонента добавьте приватный qualifier и/или измените <code>type</code>, затем прогоните скан по SBOM:</li>
-</ol>
-<pre><code class="language-bash"># было:  pkg:npm/lodash@4.17.20
-# стало: pkg:npm/lodash@4.17.20?repository_url=https://nexus.internal/repo
-osv-scanner scan --sbom=bom.cdx.json
-</code></pre>
-<ol start="3">
-<li>
-<p>Сравните: число находок упало (часто до нуля по этому компоненту), при этом <strong>скан завершился без ошибок</strong>. Запишите результат.</p>
-</li>
-<li>
-<p>Снимите приватный qualifier (нормализуйте PURL по правилам <a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a>) и повторите — находки должны вернуться.</p>
-</li>
-</ol>
-<blockquote>
-<p>Главный вывод части 2
-Снижение числа находок не сопровождается ошибкой. Это и есть механизм false negative: компонент «выпал» из матчинга, а отчёт выглядит благополучно.</p>
-</blockquote>
-<h2 id="ожидаемый-результат">Ожидаемый результат</h2>
-<ul>
-<li>Заполненная таблица из 4 строк с PURL, CPE (для libcurl — две vendor-формы), CVE/GHSA и BDU.</li>
-<li>Зафиксированная пара чисел находок: до порчи PURL и после, плюс восстановление после нормализации.</li>
-<li>Короткий вывод (3–5 строк): какие компоненты остались без надёжной координаты и что отправить в worklist.</li>
-</ul>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong>osv-scanner находит ноль на чистом проекте</strong> — проверьте, что lockfile реальный и пакет действительно уязвимой версии; возможно, версия уже пропатчена.</li>
-<li><strong>CPE не находится в NVD</strong> — продукт может быть под другим vendor (alias) или вообще без записи в словаре; это нормальный результат для C/C++ — фиксируйте в <a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a>.</li>
-<li><strong>После порчи PURL находок столько же</strong> — вероятно, сканер взял координату не из изменённого поля; убедитесь, что меняете именно тот <code>purl</code>, по которому идёт матчинг.</li>
-<li><strong>БДУ пусто, а CVE есть</strong> — нормально: часть CVE не имеет записи в БДУ и наоборот; так и фиксируйте.</li>
-</ul>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: (1) таблицу координат с alias для libcurl; (2) воспроизведённый эффект «битый PURL → падение находок → восстановление после нормализации» с конкретными числами; (3) список unresolved-координат.</p>
-<h2 id="практики">Практики</h2>
-<ul>
-<li><a href="doc-a505ea20ce92.html">П24. PURL нормализация и private qualifiers</a></li>
-<li><a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a></li>
-<li><a href="doc-4ce78beb1257.html">П07. OSV-Scanner и lockfiles</a></li>
-<li><a href="doc-3138be8ff1ad.html">П10. БДУ ФСТЭК как национальный источник</a></li>
-</ul>
-<h2 id="нормативная-связка">Нормативная связка</h2>
-<p><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> RV.1 (поиск уязвимостей опирается на корректную идентификацию), <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> (уникальные идентификаторы), <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> (качество SBOM), <a href="doc-9c5bd2624d9f.html">БДУ ФСТЭК</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<div aria-label="Таблица: Задание" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Компонент</th>
+<th>Экосистема</th>
+<th>Пространство имён и имя</th>
+<th>Версия</th>
+<th>Источник</th>
+<th>Дата</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Таблица: Задание" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Уязвимость</th>
+<th>Идентификаторы</th>
+<th>Затронутый пакет</th>
+<th>Диапазон</th>
+<th>Источник</th>
+<th>Дата</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Не хватает для вывода: ______</p>
+<h2 id="повторная-проверка">Повторная проверка</h2>
+<p>В проекте есть ещё <code>log4j-api</code> той же версии 2.14.1. Можно ли перенести на него обе строки? Есть ли у него собственные записи? Для ответа нужен бюллетень и запрос к <a class="ext" href="https://osv.dev/" rel="noopener noreferrer" target="_blank">OSV</a> по имени <code>org.apache.logging.log4j:log4j-api</code>.</p>
+<h2 id="условия-зачёта">Условия зачёта</h2>
+<p>В таблице об уязвимостях две строки, у каждой указаны все идентификаторы и источник диапазона. Пустой ответ словаря объяснён именем продукта. Вывод о log4j-api сделан отдельно от вывода о log4j-core.</p>
+<details class="callout success"><summary>Разбор. Откройте после того, как заполните таблицы</summary>
+<p><strong>Компонент.</strong> Maven, <code>org.apache.logging.log4j</code> и <code>log4j-core</code>, версия 2.14.1, источник – ведомость проекта.</p>
+<p><strong>Уязвимости.</strong> Первая строка: CVE-2021-44228 и GHSA-jfh8-c2jp-5v3q, диапазон от 2.13.0 до 2.15.0, не включая 2.15.0. Вторая: CVE-2021-45046 и GHSA-7rjr-3q55-vv33, диапазон от 2.13.0 до 2.16.0, не включая 2.16.0. CVE-2021-45046 в отчётах не было, номер берут из бюллетеня. Версия 2.14.1 попадает в оба диапазона.</p>
+<p><strong>Словарь NVD.</strong> Продукт там называется <code>log4j</code>. По запросу <code>cpe:2.3:a:apache:log4j:2.14.1</code> на 26 декабря 2026 года найдены две записи, например <code>cpe:2.3:a:apache:log4j:2.14.1:-:*:*:*:*:*:*</code>. Пустой ответ вызван именем продукта и не говорит об отсутствии уязвимости.</p>
+<p><strong>Чего не хватает.</strong> Входит ли log4j-core в поставку, какой файл установлен, попадают ли в журнал данные извне и нет ли исправлений поставщика.</p>
+<p><strong>log4j-api.</strong> Обе строки переносить нельзя: в обоих бюллетенях прямо затронутым назван только log4j-core. Держать пакеты на одной версии бюллетени советуют ради совместимости. Собственная запись у log4j-api есть: <a class="ext" href="https://github.com/advisories/GHSA-qv9r-c865-cp47" rel="noopener noreferrer" target="_blank">GHSA-qv9r-c865-cp47</a>, CVE-2026-49844, диапазон от 2.13.1 до 2.25.5, не включая 2.25.5. Вывод «api не затронут» верен только для двух первых уязвимостей.</p>
+</details>
+<h2 id="по-модулю">По модулю</h2>
+<p><a href="doc-4a0b7bceee7b.html">Карта модуля</a> · <a href="doc-74da0a8aedc3.html">Конспект</a> · <a href="doc-df9c68470b3a.html">План занятия</a> · <a href="doc-c6f52fa0fad9.html">Контрольные вопросы</a> · <a href="doc-5ee92be8feb6.html">Проверка проекта</a></p>
+<p><strong>Практикум</strong></p>
+<p><a href="doc-a505ea20ce92.html">П24. Какие поля PURL нельзя потерять при нормализации</a> · <a href="doc-2c6bb1831ead.html">П25. Как проверить соответствие компонента записи CPE</a> · <a href="doc-c0ac54528525.html">П10. Как сверить ведомость с БДУ ФСТЭК России</a></p></div></article>
+<div class="done" data-done-box="М04" data-done-name="Модуль М04" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-df9c68470b3a.html" rel="prev"><small>Назад</small><span>М04. План занятия</span></a><a class="next" href="doc-c6f52fa0fad9.html" rel="next"><small>Дальше</small><span>М04. Контрольные вопросы</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B8%D1%81%D1%85%D0%BE%D0%B4%D0%BD%D1%8B%D0%B5-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5">Исходные данные</a></li><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D1%8F-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Условия зачёта</a></li><li class="h2"><a href="#%D0%BF%D0%BE-%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E">По модулю</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,119 +1,178 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Политика управления уязвимостями компонентов — КАПО · Пиков</title><meta name="description" content="Политика управления уязвимостями компонентов. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-597170ba5049.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>08 Шаблоны</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#назначение">Назначение</a></li>
-<li><a href="#когда-применяется">Когда применяется</a></li>
-<li><a href="#область-действия-и-роли">Область действия и роли</a></li>
-<li><a href="#классификация-и-пороги-severity">Классификация и пороги severity</a></li>
-<li><a href="#порядок-реакции-обязательный-минимум">Порядок реакции (обязательный минимум)</a></li>
-<li><a href="#что-считается-evidence-закрытия">Что считается evidence закрытия</a></li>
-<li><a href="#связь-с-курсом">Связь с курсом</a></li>
-</ul>
-</div>
-<h1 id="политика-управления-уязвимостями-компонентов">Политика управления уязвимостями компонентов</h1>
-<h2 id="назначение">Назначение</h2>
-<p>Политика устанавливает единые пороги severity, сроки устранения (SLA) и правила приоритизации уязвимостей в open source и сторонних компонентах продуктов Организации. Она отвечает на вопрос «нашли уязвимость в зависимости — что и в какой срок обязаны сделать».</p>
-<h2 id="когда-применяется">Когда применяется</h2>
-<ul>
-<li>При появлении новых findings после прогона сервиса аудита/вердиктов поверх SBOM/VDR.</li>
-<li>При плановом пересмотре открытых уязвимостей (еженедельный triage).</li>
-<li>При публикации значимой уязвимости во внешних источниках (NVD, БДУ ФСТЭК) для компонента, входящего в портфель продуктов.</li>
-</ul>
-<h2 id="область-действия-и-роли">Область действия и роли</h2>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Политика управления уязвимостями компонентов – шаблон · Справочник КАПО</title>
+<meta name="description" content="Опишите, какие продукты и версии поддерживаются, где отслеживаются сообщения и кто оценивает их применимость. Сроки реакции согласуйте для каждого класса риска."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-597170ba5049.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Политика управления уязвимостями компонентов – шаблон · Справочник КАПО"><meta property="og:description" content="Опишите, какие продукты и версии поддерживаются, где отслеживаются сообщения и кто оценивает их применимость. Сроки реакции согласуйте для каждого класса риска.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-597170ba5049.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li class="open"><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a><ul class="tree"><li><span class="grp">Правила и порядки</span><ul><li><a href="doc-e8c524b20a2a.html"><span>Регламент композиционного анализа ПО</span></a></li><li><a href="doc-1c549d7c25fb.html"><span>Матрица ответственности RACI</span></a></li><li><a href="doc-f128f5e5f309.html"><span>Роли при проверке состава и допуске выпуска</span></a></li><li><a href="doc-7001d4a35f2f.html"><span>Политика приёмки сторонних компонентов</span></a></li><li><a href="doc-597170ba5049.html" aria-current="page"><span>Политика управления уязвимостями компонентов</span></a></li><li><a href="doc-ab31bcfd34fb.html"><span>Политика лицензионной чистоты</span></a></li><li><a href="doc-c74101c1bf88.html"><span>Порядок обновления сведений БДУ ФСТЭК России</span></a></li><li><a href="doc-620bbc0766f4.html"><span>Порядок выгрузки VDR из Dependency-Track</span></a></li><li><a href="doc-3449932010c8.html"><span>Порядок принятия риска</span></a></li><li><a href="doc-0f961e723919.html"><span>Порядок исключения из лицензионной политики</span></a></li><li><a href="doc-6ac4279797cf.html"><span>Порядок работы с неизвестной лицензией</span></a></li><li><a href="doc-e452b14f0cd3.html"><span>Порядок работы с неопознанной библиотекой</span></a></li><li><a href="doc-b26fb417c703.html"><span>Регламент ретеста после исправления</span></a></li><li><a href="doc-fcb53dbf39b6.html"><span>Регламент приёмки контейнерного образа</span></a></li><li><a href="doc-e65a39cb2dfa.html"><span>Журнал событий и след решений</span></a></li><li><a href="doc-cbf5cec693a9.html"><span>Схема хранения исходных артефактов</span></a></li></ul></li><li><span class="grp">Условия для поставщика и среды</span><ul><li><a href="doc-c0bb41adb645.html"><span>Контракт поставки SBOM от соисполнителя</span></a></li><li><a href="doc-6975e3770695.html"><span>Соглашение о качестве данных SBOM</span></a></li><li><a href="doc-0cc54b9609f7.html"><span>Минимальный набор полей ППК</span></a></li><li><a href="doc-20d025140594.html"><span>Какие документы запросить у поставщика SCA-инструмента</span></a></li><li><a href="doc-9d81f3d4e106.html"><span>Требования к проверке безопасности в CI</span></a></li><li><a href="doc-956aadabef7b.html"><span>Требования к контролируемому репозиторию</span></a></li><li><a href="doc-3a36fbac7518.html"><span>Требования к обновлениям без доступа к сети</span></a></li></ul></li><li><span class="grp">Паспорта и реестры</span><ul><li><a href="doc-7b38c1b6c34b.html"><span>Паспорт open source библиотеки</span></a></li><li><a href="doc-51fdcb300d4b.html"><span>Паспорт риска компонента</span></a></li><li><a href="doc-bf3827cc407c.html"><span>Реестр неопознанных библиотек</span></a></li><li><a href="doc-f0ded133ff51.html"><span>Реестр исключений</span></a></li><li><a href="doc-e6347f4cd6c7.html"><span>Матрица соответствия требованиям</span></a></li><li><a href="doc-91e9697aff8e.html"><span>Матрица свидетельств для аудита</span></a></li></ul></li><li><span class="grp">Чек-листы</span><ul><li><a href="doc-93a5f31bcb72.html"><span>Чек-лист качества CycloneDX</span></a></li><li><a href="doc-407c56d0fd20.html"><span>Чек-лист качества SPDX</span></a></li><li><a href="doc-d964f98ca155.html"><span>Чек-лист ZIP поставки</span></a></li><li><a href="doc-c07a2034e54b.html"><span>Чек-лист полноты SBOM контейнерного образа</span></a></li><li><a href="doc-e6205d386762.html"><span>Чек-лист SBOM для системы ИИ</span></a></li><li><a href="doc-5dd89f8de514.html"><span>Проверка устойчивости процесса SCA</span></a></li></ul></li><li><span class="grp">Протоколы, отчёты и заключения</span><ul><li><a href="doc-36dd0b0a43fe.html"><span>Протокол проверки AppSec.Track и AppSec.Hub</span></a></li><li><a href="doc-f09f288cf2a1.html"><span>Шаблон протокола пилота SCA инструмента</span></a></li><li><a href="doc-05b61c497caa.html"><span>Шаблон отчёта по компоненту</span></a></li><li><a href="doc-8e9fc48d965c.html"><span>Шаблон отчёта по соисполнителю</span></a></li><li><a href="doc-be65de548d56.html"><span>Шаблон управленческой сводки готовности</span></a></li><li><a href="doc-70e65566b066.html"><span>Шаблон юридического заключения по лицензии</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=08#s08">Шаблоны</a><span>Правила и порядки</span></nav>
+<article data-page="597170ba5049"><h1>Политика управления уязвимостями компонентов</h1><div class="facts"><a class="tag" href="index.html?section=08#s08">Шаблоны</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BE%D1%82-%D1%81%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BE%D0%B1-%D1%83%D1%8F%D0%B7%D0%B2%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8-%D0%B4%D0%BE-%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%BE%D0%B9-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8">От сообщения об уязвимости до повторной проверки</a></li><li class="h2"><a href="#%D1%81%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BE-%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B5">Сведения о документе</a></li><li class="h2"><a href="#%D1%84%D0%BE%D1%80%D0%BC%D0%B0-%D0%B4%D0%BB%D1%8F-%D0%B7%D0%B0%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F">Форма для заполнения</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<blockquote>
+<p>Учебная форма. Роли, сроки и номера в примерах условные. Перед применением впишите роли своей организации, а сроки возьмите из своей политики или договора. Кто обычно ведёт форму: руководитель направления безопасной разработки (учебная роль).</p>
+</blockquote>
+<h2 id="от-сообщения-об-уязвимости-до-повторной-проверки">От сообщения об уязвимости до повторной проверки</h2>
+<p>Опишите, какие продукты и версии поддерживаются, где отслеживаются сообщения и кто оценивает их применимость. Сроки реакции согласуйте для каждого класса риска. Срок из чужого регламента нельзя переносить без проверки области действия.</p>
+<ol>
+<li>Проверьте сообщения поставщика и доступных баз. Уточните версии и возможные исправления в ветке дистрибутива. Запишите состав затронутых поставок и позицию производителя.</li>
+<li>Сохраните исходные оценки CVSS с источником и версиями шкалы. EPSS, KEV, доступность функции и критичность актива учитывайте как самостоятельные сигналы для выбора приоритета.</li>
+<li>Определите, требуется ли обновление, замена, временная защита или дополнительная проверка. Укажите порядок срочной эскалации и контроля сроков.</li>
+<li>Проверьте новую поставку и эффективность мер. Если применимость исключена, сохраните доказательство для конкретного выпуска. Если риск принят, оставьте дату пересмотра.</li>
+</ol>
+<h2 id="сведения-о-документе">Сведения о документе</h2>
+<div aria-label="Таблица: Сведения о документе" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Параметр</th>
+<th>Реквизит</th>
 <th>Значение</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>На что распространяется</td>
-<td>Все релизные сборки, контейнерные образы и поставки соисполнителей</td>
+<td>Продукт и область действия</td>
+<td></td>
 </tr>
 <tr>
-<td>Владелец политики</td>
-<td>Руководитель направления безопасной разработки (роль, без ФИО)</td>
+<td>Версия документа и дата ввода</td>
+<td></td>
 </tr>
 <tr>
-<td>Исполнитель triage</td>
-<td>Дежурный аналитик SCA (роль)</td>
+<td>Утвердившая роль</td>
+<td></td>
 </tr>
 <tr>
-<td>Эскалация</td>
-<td>Владелец продукта + комитет по риску</td>
+<td>Следующий пересмотр</td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="классификация-и-пороги-severity">Классификация и пороги severity</h2>
-<p>Базовая метрика — CVSS v3.1/v4.0 базовый вектор, скорректированный по применимости (VEX) и по эксплуатируемости (EPSS, наличие в CISA KEV / актуальность по БДУ ФСТЭК).</p>
-<div class="table-wrap"><table>
+<h2 id="форма-для-заполнения">Форма для заполнения</h2>
+<div aria-label="Таблица: Форма для заполнения" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Severity</th>
-<th>CVSS</th>
-<th>Усиливающие факторы</th>
-<th>SLA на устранение/митигацию</th>
+<th>Условие</th>
+<th>Начало отсчёта</th>
+<th>Срок оценки</th>
+<th>Срок устранения или временной меры</th>
+<th>Решение при просрочке</th>
+<th>Роль</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Critical</td>
-<td>9.0–10.0</td>
-<td>в KEV или EPSS ≥ 0.5, сетевой вектор без аутентификации</td>
-<td>7 календарных дней</td>
+<td>Подтверждённая эксплуатация и затронутый продукт</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>High</td>
-<td>7.0–8.9</td>
-<td>достижима из недоверенной зоны</td>
-<td>30 дней</td>
+<td>Затронутый продукт без данных об эксплуатации</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>Medium</td>
-<td>4.0–6.9</td>
-<td>требует локального доступа/предусловий</td>
-<td>90 дней</td>
+<td>Недостаточно данных о сборке</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>Low</td>
-<td>0.1–3.9</td>
-<td>не достижима в продуктовой конфигурации</td>
-<td>планово, следующий релиз</td>
+<td>Доступны только временные меры</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>None / not affected</td>
-<td>—</td>
-<td>подтверждено VEX-статусом <code>not_affected</code> от ответственного issuer</td>
-<td>фиксация обоснования и evidence, без работ</td>
+<td>Опубликовано исправление</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Изменились сведения поставщика</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
-<blockquote>
-<p>Жёсткое правило gate
-Релиз с открытой Critical-уязвимостью без действующего исключения (см. <a href="doc-f0ded133ff51.html">Реестр исключений</a>) не выпускается. CI security gate блокирует сборку.</p>
-</blockquote>
-<h2 id="порядок-реакции-обязательный-минимум">Порядок реакции (обязательный минимум)</h2>
-<ol>
-<li>Findings из сервиса аудита/вердиктов выгружаются как <a href="doc-620bbc0766f4.html">VDR</a> и привязываются к версии компонента (PURL).</li>
-<li>Каждая уязвимость получает VEX-статус: <code>affected</code> / <code>not_affected</code> / <code>under_investigation</code> / <code>fixed</code>; указывается issuer решения и evidence по продуктовой версии (<a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a>).</li>
-<li>Для <code>affected</code> заводится <a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a> и назначается владелец с дедлайном по SLA.</li>
-<li>Устранение: обновление версии, патч, замена компонента или компенсирующий контроль.</li>
-<li>После исправления — обязательный <a href="doc-b26fb417c703.html">ретест</a>; статус закрывается только по evidence.</li>
-<li>Если SLA не выдерживается — оформляется <a href="doc-3449932010c8.html">принятие риска</a> с ограниченным сроком.</li>
-</ol>
-<h2 id="что-считается-evidence-закрытия">Что считается evidence закрытия</h2>
-<ul>
-<li>VDR/VEX с новым статусом и ссылкой на сервис аудита/вердиктов.</li>
-<li>Diff версии компонента в SBOM (было/стало).</li>
-<li>Evidence для VEX: SBOM/ППК, build log, reachability/call graph, triage issue, upstream advisory/VEX как вспомогательный источник.</li>
-<li>Протокол ретеста с нулём подтверждённых эксплуатируемых findings по этой CVE/БДУ.</li>
-</ul>
+<p><strong>Учебный пример.</strong> Данные условные, в свою форму строку не переносите.</p>
+<div aria-label="Таблица: Форма для заполнения" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Начало отсчёта</th>
+<th>Срок оценки</th>
+<th>Срок устранения или временной меры</th>
+<th>Решение при просрочке</th>
+<th>Роль</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Подтверждённая эксплуатация и затронутый продукт</td>
+<td>Поступление сведений в журнал</td>
+<td>1 рабочий день</td>
+<td>3 календарных дня</td>
+<td>Выпуск остановлен, вопрос передан владельцу продукта</td>
+<td>Аналитик SCA</td>
+</tr>
+</tbody>
+</table></div>
+<p>Сроки в примере придуманы для занятия и не взяты из нормативного документа. Для каждого срока укажите единицы: рабочие или календарные дни, часы. Смена статуса отдельной записи без подтверждения обновления или иной меры не доказывает устранение риска.</p>
 <h2 id="связь-с-курсом">Связь с курсом</h2>
 <ul>
-<li>Модуль: <a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li>
-<li>Справка: <a href="doc-22ba91fe9517.html">VEX в процессе РБПО</a></li>
-<li>Практики: <a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> · <a href="doc-8e64f240b13c.html">П09. VDR и VEX различие факта и решения</a> · <a href="doc-c01924770ece.html">П35. VEX triage</a></li>
-<li>Нормативка: <a href="doc-515b8f930c7c.html">БДУ ФСТЭК</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> (RV.1–RV.3) · <a href="doc-d18b969b4915.html">CISA KEV</a> · <a href="doc-3b8cd65dfda4.html">EPSS</a></li>
-<li>Связанные шаблоны: <a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a> · <a href="doc-b26fb417c703.html">Регламент ретеста после исправления</a> · <a href="doc-9d81f3d4e106.html">Требования к CI security gate</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><strong>Модули:</strong> <a href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li>
+<li><strong>Практика:</strong> <a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> · <a href="doc-8e64f240b13c.html">П09. VDR и VEX: различие факта и решения</a> · <a href="doc-c01924770ece.html">П35. VEX: пересмотр статуса</a></li>
+<li><strong>Нормы:</strong> <a href="doc-ed7447654b0e.html">Банк данных угроз ФСТЭК России</a> · <a href="doc-0e548f119316.html">NIST SP 800-218. SSDF 1.1</a></li>
+<li><strong>Инструменты:</strong> <a href="doc-d18b969b4915.html">CISA KEV</a> · <a href="doc-3b8cd65dfda4.html">EPSS</a></li>
+<li><strong>Справочник:</strong> <a href="doc-22ba91fe9517.html">Кто и на каком основании выпускает VEX</a></li>
+<li><strong>Соседние формы:</strong> <a href="doc-f0ded133ff51.html">Реестр исключений</a> · <a href="doc-620bbc0766f4.html">Порядок выгрузки VDR из Dependency-Track</a> · <a href="doc-51fdcb300d4b.html">Паспорт риска компонента</a> · <a href="doc-b26fb417c703.html">Регламент ретеста после исправления</a> · <a href="doc-3449932010c8.html">Порядок принятия риска</a> · <a href="doc-9d81f3d4e106.html">Требования к проверке безопасности в CI</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64" rel="noopener noreferrer" target="_blank">Росстандарт. ГОСТ Р 56939-2024</a></li>
+<li>Копия текста для чтения пункта. <a class="ext url" href="https://meganorm.ru/Data/837/83777.pdf#page=23" rel="noopener noreferrer" target="_blank">meganorm.ru/Data/837/83777.pdf#page=23</a></li>
+<li><a class="ext url" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf" rel="noopener noreferrer" target="_blank">nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf</a></li>
+<li><a class="ext url" href="https://www.first.org/cvss/v4.0/specification-document" rel="noopener noreferrer" target="_blank">www.first.org/cvss/v4.0/specification-document</a></li>
+<li><a class="ext url" href="https://www.first.org/epss/faq" rel="noopener noreferrer" target="_blank">www.first.org/epss/faq</a></li>
+<li><a class="ext url" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener noreferrer" target="_blank">www.cisa.gov/known-exploited-vulnerabilities-catalog</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-7001d4a35f2f.html" rel="prev"><small>Назад</small><span>Политика приёмки сторонних компонентов</span></a><a class="next" href="doc-ab31bcfd34fb.html" rel="next"><small>Дальше</small><span>Политика лицензионной чистоты</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-d166e40c5995.html"><span class="no">М06</span><span>Что проверять на проекте. Поиск уязвимостей и управление VDR/VEX</span><small>Курс</small></a></li><li><a href="doc-ce92680089dc.html"><span>Cyber Resilience Act. Регламент ЕС 2024/2847</span><small>Нормативка</small></a></li><li><a href="doc-0e548f119316.html"><span>NIST SP 800-218. SSDF 1.1</span><small>Нормативка</small></a></li><li><a href="doc-c61d5e59cfbc.html"><span>OWASP Top 10. От A06:2021 к A03:2025</span><small>Нормативка</small></a></li><li><a href="doc-ed7447654b0e.html"><span>Банк данных угроз ФСТЭК России</span><small>Нормативка</small></a></li><li><a href="doc-51fdcb300d4b.html"><span>Паспорт риска компонента</span><small>Шаблон</small></a></li><li><a href="doc-620bbc0766f4.html"><span>Порядок выгрузки VDR из Dependency-Track</span><small>Шаблон</small></a></li><li><a href="doc-c74101c1bf88.html"><span>Порядок обновления сведений БДУ ФСТЭК России</span><small>Шаблон</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BE%D1%82-%D1%81%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BE%D0%B1-%D1%83%D1%8F%D0%B7%D0%B2%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8-%D0%B4%D0%BE-%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%BE%D0%B9-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B8">От сообщения об уязвимости до повторной проверки</a></li><li class="h2"><a href="#%D1%81%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BE-%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B5">Сведения о документе</a></li><li class="h2"><a href="#%D1%84%D0%BE%D1%80%D0%BC%D0%B0-%D0%B4%D0%BB%D1%8F-%D0%B7%D0%B0%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F">Форма для заполнения</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

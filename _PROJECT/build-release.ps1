@@ -270,6 +270,7 @@ $script:ApprovedIgnoredReleaseArtifacts = @(
   'local-triage/materials.zip',
   'dast/downloads/my-first-python-project-v02.zip',
   'kapo/downloads/sca-osa-course.zip',
+  'kapo/downloads/sca-lab.zip',
   '27-07-2026/materials.zip',
   '29-07-2026/materials.zip',
   'appsec-lections/downloads/day-01-canonical-safe-package.zip',
@@ -380,6 +381,7 @@ $script:ReviewedNestedDistributables = @{
     'downloads\composition-analysis-national-standard-draft.pdf',
     'downloads\composition-analysis-national-standard-draft.docx',
     'downloads\sca-osa-course.zip',
+    'downloads\sca-lab.zip',
     'downloads\SHA256SUMS.txt'
   )
   'dast' = @(
@@ -422,6 +424,7 @@ $script:ReviewedNestedDistributables = @{
     'downloads\day-02-edited-transcript-and-protocol.zip',
     'downloads\day-02-laboratory-materials.zip',
     'downloads\day-02-public-materials.zip',
+    'downloads\day-02\participant-materials\lr-memory\README.md',
     'downloads\day-02\participant-materials\lr-ssrf\README.md'
   )
   # Offline packages of the five course days and of the whole course.

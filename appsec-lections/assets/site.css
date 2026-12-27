@@ -667,3 +667,140 @@ code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
 .quiz-score b { color: var(--cyan); }
 .quiz-hint { margin: 0; color: var(--muted); font-size: .84rem; }
 @media (max-width: 620px) { .quiz-bar { flex-direction: column; align-items: stretch; } }
+
+/* Контраст: значения не ниже 4,5:1 */
+:root[data-theme="light"] { --footer-bottom: #4a6580; }
+:root[data-theme="light"] th, :root[data-theme="light"] .callout code { background: #d6e8f3; color: #0a2139; }
+:root[data-theme="light"] .code-card-header { color: #c9d8e6; }
+:root[data-theme="light"] .skip-link { color: #fff; }
+.button.primary, .button.primary:hover { background: linear-gradient(115deg, #0f5fd6, #0b7391); color: #fff; }
+:root[data-theme="light"] .hero-art img { opacity: 0.25; }
+
+/* Самопроверка: рамка вокруг всей карточки, низкая панель на телефоне */
+.quiz-q > .quiz-text { float: left; width: 100%; padding: 0; }
+.quiz-q > .quiz-num, .quiz-opts { clear: both; }
+.quiz-check { margin-top: .85rem; }
+.quiz-check[hidden] { display: none; }
+/* Плашка результата закреплена внизу: элемент в фокусе прокручивается так, чтобы она его не закрывала. */
+.quiz-q :focus { scroll-margin: 5rem 0 6.5rem; }
+.quiz-check:disabled, .quiz-check:disabled:hover { border-color: var(--line); background: transparent; color: var(--muted); cursor: not-allowed; transform: none; }
+@media (max-width: 620px) {
+  .quiz-bar { flex-direction: row; padding: .45rem .8rem; }
+  .quiz-hint { display: none; }
+  .quiz-bar .button { min-height: 36px; margin-left: auto; }
+}
+
+/* Поиск по глоссарию */
+.term-find { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1.2rem 0 0; }
+.term-find input { flex: 1 1 16rem; max-width: 30rem; min-height: 47px; padding: .6rem .9rem; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel-solid); color: var(--text); }
+.term-find input::placeholder { color: var(--muted); opacity: 1; }
+dl.term[hidden], main section[hidden] { display: none; }
+
+/* Блок для тех, кто занимается без преподавателя */
+.solo h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.12; letter-spacing: -0.03em; }
+.panel.solo p:last-child { color: var(--text-soft); }
+.solo-facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: .55rem 1.2rem; margin: 0 0 1rem; }
+.solo-facts dt { color: var(--cyan); font-weight: 800; }
+.solo-facts dd { margin: 0; color: var(--text-soft); }
+.solo-steps { display: grid; gap: .7rem; margin: 0 0 1rem; padding-left: 1.5rem; color: var(--text-soft); }
+.solo-steps > li { min-width: 0; padding-left: .3rem; }
+.solo-steps > li::marker { color: var(--cyan); font-weight: 800; }
+.solo-steps .code-card { margin-top: .6rem; }
+.solo-current { color: var(--text); font-weight: 800; }
+.panel.launch { margin-top: 1rem; }
+.toc-list b { white-space: nowrap; }
+.table-note { margin: .9rem 0 1rem; color: var(--muted); font-size: .88rem; }
+
+/* Страница заданий labs.html */
+.labs-body h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 2.8vw, 2.3rem); line-height: 1.12; letter-spacing: -0.03em; }
+.labs-body h3 { margin: 1.6rem 0 .5rem; font-size: 1.12rem; }
+.labs-body p, .labs-body li { max-width: 78ch; color: var(--text-soft); line-height: 1.62; overflow-wrap: break-word; }
+.labs-body ul, .labs-body ol { padding-left: 1.4rem; }
+.labs-body li + li { margin-top: .3rem; }
+.labs-body .table-wrap, .labs-body .code-card { margin: .9rem 0 1.1rem; }
+.labs-body .section { padding: clamp(2rem, 4vw, 3rem) 0; scroll-margin-top: 4.5rem; }
+.labs-body a { overflow-wrap: anywhere; }
+.labs-body :not(pre) > code { overflow-wrap: break-word; white-space: normal; }
+
+@media (max-width: 720px) {
+  .figure svg { min-width: 960px; }
+  .figure-head::after { content: "Листайте схему вбок"; flex-basis: 100%; color: var(--muted); font-size: 0.8rem; }
+  .solo-facts { grid-template-columns: 1fr; gap: .15rem; }
+  .solo-facts dd { margin-bottom: .6rem; }
+}
+
+/* Печать всегда светлая: те же значения, что у светлой темы */
+@media print {
+  :root, :root[data-theme] {
+    --ink: #f5f9fd;
+    --ink-soft: #e8f0f8;
+    --panel: rgba(255, 255, 255, 0.88);
+    --panel-solid: #ffffff;
+    --line: rgba(25, 82, 132, 0.19);
+    --line-strong: rgba(0, 103, 151, 0.46);
+    --text: #0a2139;
+    --muted: #47627f;
+    --cyan: #006e94;
+    --blue: #1758c8;
+    --amber: #915800;
+    --good: #087a4d;
+    --danger: #b9462c;
+    --violet: #5f56b6;
+    --teal: #00786e;
+    --rose: #b03a63;
+    --gold: #8a6a00;
+    --body-glow-a: rgba(66, 137, 235, 0.16);
+    --body-glow-b: rgba(26, 163, 186, 0.11);
+    --grid-line: rgba(32, 91, 147, 0.055);
+    --link-hover: #004e78;
+    --header-bg: rgba(250, 253, 255, 0.76);
+    --header-scrolled-bg: rgba(248, 252, 255, 0.94);
+    --nav-active-bg: rgba(0, 110, 148, 0.1);
+    --control-bg: rgba(255, 255, 255, 0.86);
+    --control-hover-bg: #e5f2fb;
+    --brand-mark-bg: linear-gradient(135deg, rgba(0, 137, 183, 0.18), rgba(23, 88, 200, 0.12));
+    --brand-mark-shadow: inset 0 0 16px rgba(0, 110, 148, 0.08);
+    --hero-overlay: linear-gradient(90deg, rgba(248,252,255,.98) 0%, rgba(248,252,255,.92) 39%, rgba(248,252,255,.61) 68%, rgba(248,252,255,.26) 100%);
+    --hero-overlay-tablet: linear-gradient(90deg, rgba(248,252,255,.98), rgba(248,252,255,.88) 62%, rgba(248,252,255,.56));
+    --hero-overlay-mobile: linear-gradient(180deg, rgba(248,252,255,.96), rgba(248,252,255,.76) 75%, rgba(248,252,255,.94));
+    --hero-lead: #28435f;
+    --button-bg: rgba(255, 255, 255, 0.9);
+    --button-ghost-bg: rgba(248, 252, 255, 0.74);
+    --section-band-bg: rgba(226, 239, 249, 0.58);
+    --notice-bg: rgba(237, 246, 253, 0.91);
+    --notice-text: #1f405e;
+    --surface-card: rgba(255, 255, 255, 0.9);
+    --panel-gradient: linear-gradient(145deg, rgba(255,255,255,.96), rgba(233,243,251,.92));
+    --panel-decoration: rgba(0, 110, 148, 0.2);
+    --surface-subtle: rgba(246, 251, 255, 0.92);
+    --surface-download: rgba(255, 255, 255, 0.9);
+    --surface-footer: #e9f2f9;
+    --footer-bottom: #4a6580;
+    --nav-mobile-bg: #f8fcff;
+    --text-soft: #173650;
+    --tag-text: #075f79;
+    --tag-amber-text: #7e4a00;
+    --tag-good-text: #07653f;
+    --code-bg: #0b1d31;
+    --copy-bg: rgba(28, 92, 132, 0.86);
+    --rs-card-bg: rgba(255, 255, 255, .75);
+    --rs-shadow: 0 22px 65px rgba(29, 73, 111, .16);
+    color-scheme: light;
+  }
+  *, *::before, *::after { box-shadow: none !important; backdrop-filter: none !important; }
+  body, body::before { background: #fff !important; }
+  .skip-link, .site-header, .reading-line, .button, .button-row, .copy-button, .quiz-bar, .term-find, .toc, .hero-art, .hero::after { display: none !important; }
+  .hero { min-height: 0 !important; padding: 0 !important; }
+  .hero-grid { min-height: 0 !important; padding: 0 !important; }
+  h1, .labs-body h2, .section-top h2 { font-size: 20pt !important; max-width: none !important; }
+  .section, .labs-body .section { padding: 12pt 0; }
+  pre, .code-card-inner { background: #fff !important; color: #0a2139 !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code-card-header, :root[data-theme] .code-card-header { color: #47627f; }
+  th, :root[data-theme] th { background: #d6e8f3; color: #0a2139; }
+  .rs-canvas, .rs2-canvas { background: #fff !important; }
+  .table-wrap, .figure-scroll { overflow: visible; }
+  .figure svg { min-width: 0; }
+  .figure-head::after { content: none; }
+  .figure, .term, tr, .quiz-opt, .callout { break-inside: avoid; }
+  h2, h3, h4, .figure-head, .code-card-header { break-after: avoid; }
+}

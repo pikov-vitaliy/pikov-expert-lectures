@@ -1,112 +1,208 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>М12. Практическая работа: матрица соответствия и программа пилота — КАПО · Пиков</title><meta name="description" content="М12. Практическая работа: матрица соответствия и программа пилота. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-87dae8e7f6e4.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>01 Курс</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#порядок-выполнения">Порядок выполнения</a><ul>
-<li><a href="#шаг-1-разбить-требование-по-режимам">Шаг 1. Разбить требование по режимам</a></li>
-<li><a href="#шаг-2-заполнить-матрицу">Шаг 2. Заполнить матрицу</a></li>
-<li><a href="#шаг-3-спорное-сценарий-пилота">Шаг 3. Спорное → сценарий пилота</a></li>
-<li><a href="#шаг-4-сформулировать-gono-go">Шаг 4. Сформулировать Go/No-Go</a></li>
-<li><a href="#шаг-5-отделить-технику-от-документов-поставщика">Шаг 5. Отделить технику от документов поставщика</a></li>
-</ul>
-</li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#связь-с-практиками-и-шаблонами">Связь с практиками и шаблонами</a></li>
-</ul>
-</div>
-<h1 id="практическая-работа-матрица-соответствия-и-программа-пилота">Практическая работа: матрица соответствия и программа пилота</h1>
-<h2 id="цель">Цель</h2>
-<p>По фрагменту ТЗ собрать матрицу <strong>требование → evidence → статус</strong>, перевести спорные требования в сценарии пилота и сформулировать стоп-условия Go/No-Go для C/C++ контура Организации.</p>
-<blockquote>
-<p>Исходные данные
-ТЗ требует среди прочего: OSA Firewall для Maven, NPM, NuGet, PyPI, Go, APT/RPM, <strong>Conan, Conda, RubyGems</strong>; build scan C/C++ на <strong>make, cmake, qmake</strong> без пакетного менеджера; binary analysis архивов и артефактов; reachability для Java/Python/Go; IDE-плагины VS Code и IntelliJ-based. Кандидат включён в Единый реестр российских программ, поставляется on-premise, лицензия на 50 активных авторов.</p>
-</blockquote>
-<h2 id="порядок-выполнения">Порядок выполнения</h2>
-<h3 id="шаг-1-разбить-требование-по-режимам">Шаг 1. Разбить требование по режимам</h3>
-<p>Для каждого назначенного требования укажите, каким режимом продукта оно закрывается: OSA Proxy, плагин Nexus/JFrog, CLI/агент сборочного анализа, IDE-плагин. Один и тот же пакетный менеджер может фигурировать в двух строках (SCA-манифест и OSA Proxy) — это нормально, разнесите их.</p>
-<h3 id="шаг-2-заполнить-матрицу">Шаг 2. Заполнить матрицу</h3>
-<p>Колонки: <code>Пункт ТЗ</code> · <code>Требование</code> · <code>Режим</code> · <code>Тип evidence</code> · <code>Подтверждение</code> · <code>Статус</code>. Тип evidence — один из: документация / материалы поставки / устно на демо. Статус — один из четырёх. Минимум 8 строк.</p>
-<p>Ожидаемый вид (фрагмент):</p>
-<div class="table-wrap"><table>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>М12. Практическая работа. Как проверить CodeScoring на учебном проекте · Справочник КАПО</title>
+<meta name="description" content="Работа выполняется по учебному комплекту, стенд не нужен. Время – около 35 минут. Если есть согласованный стенд CodeScoring, проведите те же четыре контроля на нём и сохраните журналы."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-87dae8e7f6e4.html">
+<meta property="og:type" content="article"><meta property="og:title" content="М12. Практическая работа. Как проверить CodeScoring на учебном проекте · Справочник КАПО"><meta property="og:description" content="Работа выполняется по учебному комплекту, стенд не нужен. Время – около 35 минут. Если есть согласованный стенд CodeScoring, проведите те же четыре контроля на нём и сохраните журналы.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-87dae8e7f6e4.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li class="open"><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a><ul class="tree"><li><a class="grp-link" href="doc-76e731c850ef.html">М00. Ориентация в курсе и карта решений</a></li><li><a class="grp-link" href="doc-ceda782bcd8c.html">М01. Термины, угрозы и границы SCA и OSA</a></li><li><a class="grp-link" href="doc-97c8afb5a218.html">М02. SBOM и ППК как машинный источник фактов</a></li><li><a class="grp-link" href="doc-1648d69d5029.html">М03. Форматы SBOM: CycloneDX, SPDX, SWID</a></li><li><a class="grp-link" href="doc-4a0b7bceee7b.html">М04. Идентификаторы компонентов и уязвимостей</a></li><li><a class="grp-link" href="doc-1bca905af1a7.html">М05. Инструменты генерации SBOM</a></li><li><a class="grp-link" href="doc-cd2bdeca5d64.html">М06. Поиск уязвимостей и управление VDR/VEX</a></li><li><a class="grp-link" href="doc-2db02216b0fa.html">М07. Лицензионная чистота и юридический workflow</a></li><li><a class="grp-link" href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li><li><a class="grp-link" href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li><li><a class="grp-link" href="doc-33b15aa1da8e.html">М10. Как принять две поставки, не потеряв происхождение</a></li><li><a class="grp-link" href="doc-faf124dc0861.html">М11. Как пересчитать результат после обновления базы</a></li><li><span class="grp">М12. Как проверить CodeScoring на учебном проекте</span><ul><li data-done="М12"><a href="doc-a69d6f30f09c.html"><span>Карта модуля</span></a></li><li><a href="doc-0caeb3e35545.html"><span>Конспект</span></a></li><li><a href="doc-ba8777c826f8.html"><span>План занятия</span><small>преподавателю</small></a></li><li><a href="doc-87dae8e7f6e4.html" aria-current="page"><span>Практическая работа</span></a></li><li><a href="doc-a41c57d062ad.html"><span>Контрольные вопросы</span></a></li><li><a href="doc-82c96b5af89a.html"><span>Что проверять на проекте</span></a></li></ul></li><li><a class="grp-link" href="doc-778f51173f56.html">М13. Как подтвердить выполнение требования</a></li><li><a class="grp-link" href="doc-e29be6710c8d.html">М14. Как ограничить исключение по версии и времени</a></li><li><a class="grp-link" href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li><li><a class="grp-link" href="doc-1f5d048b2641.html">М17. AppSec.Track и AppSec.Hub</a></li><li><a class="grp-link" href="doc-f254895f2b31.html">Преподавателю. М15. Методика преподавания и итоговая аттестация</a></li></ul></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=01#s01">Курс</a><span>М12. Как проверить CodeScoring на учебном проекте</span></nav>
+<article data-page="87dae8e7f6e4"><h1><span class="pos">М12</span> Практическая работа. Как проверить CodeScoring на учебном проекте</h1><div class="facts"><a class="tag" href="index.html?section=01#s01">Курс</a><span class="tag part">Практическая работа</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%82">Учебный комплект</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B8%D1%82%D1%8C-%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D1%83">Как повторить сборку</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5">Продолжение</a></li></ul></details>
+<div class="text">
+<p>Работа выполняется по учебному комплекту, стенд не нужен. Время – около 35 минут. Если есть согласованный стенд CodeScoring, проведите те же четыре контроля на нём и сохраните журналы.</p>
+<h2 id="задание">Задание</h2>
+<ol>
+<li>До чтения комплекта заполните столбец «Ожидание». Для каждой проверки нужен случай, где средство обязано сработать, и случай, где не должно.</li>
+<li>Прочитайте комплект и заполните «Наблюдение» со ссылкой на файл. Если данных нет, напишите «не проверялось».</li>
+<li>Сравните две ведомости. Что изменилось между ними и чем подтверждено каждое изменение?</li>
+<li>Ответьте, в каком журнале не будет <code>libsample</code> и почему это не ошибка.</li>
+</ol>
+<div aria-label="Таблица: Задание" class="table-wrap" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Пункт</th>
-<th>Требование</th>
-<th>Режим</th>
-<th>Evidence</th>
-<th>Статус</th>
+<th>Проверка</th>
+<th>Контроль</th>
+<th>Ожидание</th>
+<th>Наблюдение и файл</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>3.4</td>
-<td>Firewall Conan/Conda/RubyGems</td>
-<td>OSA Proxy</td>
-<td>документация</td>
-<td>риск несоответствия</td>
+<td>Получение пакета</td>
+<td>Положительный:</td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>3.4</td>
-<td>Firewall Maven/NPM/PyPI/Go/APT/RPM</td>
-<td>OSA Proxy</td>
-<td>документация</td>
-<td>соответствует</td>
+<td>Получение пакета</td>
+<td>Отрицательный:</td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>3.3</td>
-<td>Build scan C/C++ make/cmake</td>
-<td>CLI/агент (eBPF)</td>
-<td>устно на демо</td>
-<td>частично</td>
+<td>Анализ сборки</td>
+<td>Положительный:</td>
+<td></td>
+<td></td>
 </tr>
 <tr>
-<td>3.3</td>
-<td>Build scan C/C++ qmake</td>
-<td>CLI/агент</td>
-<td>нет evidence</td>
-<td>не подтверждено → пилот</td>
-</tr>
-<tr>
-<td>3.5</td>
-<td>Binary analysis stripped <code>.a</code>/<code>.so</code></td>
-<td>CLI/агент</td>
-<td>устно на демо</td>
-<td>частично</td>
-</tr>
-<tr>
-<td>3.5</td>
-<td>SBOM CycloneDX/SPDX JSON</td>
-<td>платформа</td>
-<td>документация</td>
-<td>соответствует</td>
+<td>Анализ сборки</td>
+<td>Отрицательный:</td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="шаг-3-спорное-сценарий-пилота">Шаг 3. Спорное → сценарий пилота</h3>
-<p>Каждое <code>частично</code> / <code>не подтверждено</code> / <code>риск несоответствия</code> превратите в проверяемый сценарий с <strong>наблюдаемым артефактом</strong>. Опирайтесь на <a href="doc-dd4ac51e3d11.html">Приемочные сценарии пилота</a>. Примеры:
-- qmake-сборка C/C++ → агент в CI/CD → SBOM + граф зависимостей; наблюдаемое: число unresolved-компонентов и корректность версий линкуемых библиотек.
-- статическая линковка проекта с <code>.a</code>/<code>.so</code>, stripped binary, внутренним форком → что распознаётся автоматически, что требует ручной разметки (фиксировать в <a href="doc-bf3827cc407c.html">Реестр unresolved libraries</a>).
-- OSA Proxy для каждого обязательного пакетного менеджера по списку ТЗ → фактическая блокировка тестового «плохого» пакета.</p>
-<h3 id="шаг-4-сформулировать-gono-go">Шаг 4. Сформулировать Go/No-Go</h3>
-<p>Для C/C++ блока запишите 3–4 бинарных стоп-условия. Условие наблюдается на артефакте, а не «на ощущениях». Пример No-Go: «на qmake-сборке доля unresolved &gt; X% при наличии сборочного контекста». Сверьте с <a href="doc-ed246e9adf3a.html">Критерии Go No-Go после пилота</a>.</p>
-<h3 id="шаг-5-отделить-технику-от-документов-поставщика">Шаг 5. Отделить технику от документов поставщика</h3>
-<p>Требования к исполнителю (лицензия ФСТЭК, ISO 9001, опыт, ИБ-подразделение) и комплект поставки/русская документация — вынесите в отдельный список запрашиваемых документов: <a href="doc-5ec5df90d2dc.html">Документы поставщика для закупки</a>.</p>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<ul>
-<li>Матрица ≥ 8 строк, где минимум одна строка имеет статус <code>риск несоответствия</code> (ожидаемо — OSA Proxy по Conan/Conda/RubyGems) и минимум одна <code>не подтверждено</code> (ожидаемо — qmake).</li>
-<li>Для каждого спорного статуса есть сценарий пилота с названным артефактом.</li>
-<li>Список из 3–4 бинарных условий Go/No-Go по C/C++.</li>
-</ul>
-<blockquote>
-<p>Если не получилось
-- <strong>Все статусы «соответствует».</strong> Вы поверили устным «да» — пересмотрите тип evidence; устный ответ не закрывает обязательное требование.
-- <strong>Статус поставлен «продукту», а не режиму.</strong> «Conan поддерживается» без разделения SCA-манифест / OSA Proxy — типичная ошибка, ведущая к ложному «соответствует».
-- <strong>Go/No-Go сформулирован оценочно</strong> («работает хорошо») — переформулируйте до наблюдаемого на артефакте порога.</p>
-</blockquote>
-<h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Покажите преподавателю: (1) матрицу с корректно разнесёнными режимами и консервативными статусами; (2) сценарии пилота для всех неоднозначных строк; (3) набор Go/No-Go условий. Зачёт, если матрица не содержит обязательных требований со статусом «соответствует» на одном лишь устном evidence.</p>
-<h2 id="связь-с-практиками-и-шаблонами">Связь с практиками и шаблонами</h2>
-<ul>
-<li><a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring make CMake qmake</a> · <a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring сравнение по задаче</a></li>
-<li><a href="doc-f09f288cf2a1.html">Шаблон протокола пилота SCA инструмента</a> · <a href="doc-e6347f4cd6c7.html">Матрица соответствия требованиям</a> · <a href="doc-bf3827cc407c.html">Реестр unresolved libraries</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<h2 id="учебный-комплект">Учебный комплект</h2>
+<p>Программа <code>app</code> вызывает функцию из системной библиотеки zlib и функцию из локального архива <code>libsample.a</code>. Архив <code>libunused.a</code> передан компоновщику, но его функции никто не вызывает. Имя и версия <code>libsample</code> 1.4.2 взяты из <a class="ext" href="https://docs.codescoring.ru/tutorials/c-cpp-build-scan" rel="noopener noreferrer" target="_blank">открытого сценария CodeScoring</a>, сам код написан для занятия.</p>
+<p>Журнал сборки, карта и записи <code>NEEDED</code> получены в Ubuntu 24.04 (GCC 13.3, GNU ld 2.42). Журнал прокси, список библиотек без версии и обе ведомости составлены вручную. Это не выгрузка CodeScoring: по ним учатся сопоставлять данные, судить о продукте нельзя.</p>
+<p><strong><code>proxy.log</code>, журнал получения пакетов при пустом кэше</strong></p>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code>пакет                                      правило              решение
+zlib1g-dev 1:1.3.dfsg-3.1ubuntu2.3         разрешённые версии   загружен
+demo-blocked 0.1                           запрет по имени      отказ</code></pre></div>
+<p><strong><code>build.log</code>, журнал сборки</strong></p>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code>gcc -c main.c -o main.o
+gcc -c lib/sample.c -o sample.o &amp;&amp; ar rcs libsample.a sample.o
+gcc -c lib/unused.c -o unused.o &amp;&amp; ar rcs libunused.a unused.o
+gcc main.o libsample.a libunused.a -lz -Wl,-Map=app.map -o app</code></pre></div>
+<p><strong><code>app.map</code>, фрагменты карты компоновки</strong></p>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code>Archive member included to satisfy reference by file (symbol)
+
+libsample.a(sample.o)         main.o (sample_sum)
+
+As-needed library included to satisfy reference by file (symbol)
+
+libz.so.1                     main.o (zlibVersion)
+
+LOAD main.o
+LOAD libsample.a
+LOAD libunused.a</code></pre></div>
+<p><strong><code>needed.txt</code>, вывод <code>readelf -dW app</code>, только записи NEEDED</strong></p>
+<div class="code"><div class="code-head"><span>text</span></div><pre tabindex="0"><code>(NEEDED)  Shared library: [libz.so.1]
+(NEEDED)  Shared library: [libc.so.6]</code></pre></div>
+<p><strong><code>unresolved-libs.json</code>, библиотеки без версии</strong></p>
+<p>Поля названы так же, как в сценарии CodeScoring.</p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>[
+  {"path": "libsample.a", "type": "static", "name": "libsample", "version": "", "arch": "", "source_name": "", "source_version": ""},
+  {"path": "libunused.a", "type": "static", "name": "libunused", "version": "", "arch": "", "source_name": "", "source_version": ""}
+]</code></pre></div>
+<p>В исходном дереве есть файл <code>lib/VERSION</code> со строкой <code>1.4.2</code>. Он лежит рядом с <code>lib/sample.c</code>. Для <code>libunused</code> такого файла нет.</p>
+<p><strong><code>bom-first.json</code>, ведомость по параметрам компоновщика</strong></p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {"component": {"type": "application", "name": "app", "version": "1.0"}},
+  "components": [
+    {"type": "library", "name": "zlib1g", "version": "1:1.3.dfsg-3.1ubuntu2.3", "purl": "pkg:deb/ubuntu/zlib1g@1:1.3.dfsg-3.1ubuntu2.3?arch=amd64"},
+    {"type": "library", "name": "libsample"},
+    {"type": "library", "name": "libunused"}
+  ]
+}</code></pre></div>
+<p><strong><code>bom-final.json</code>, ведомость после разбора</strong></p>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {"component": {"type": "application", "name": "app", "version": "1.0"}},
+  "components": [
+    {"type": "library", "name": "zlib1g", "version": "1:1.3.dfsg-3.1ubuntu2.3", "purl": "pkg:deb/ubuntu/zlib1g@1:1.3.dfsg-3.1ubuntu2.3?arch=amd64"},
+    {"type": "library", "name": "libsample", "version": "1.4.2", "purl": "pkg:generic/libsample@1.4.2"}
+  ]
+}</code></pre></div>
+<h2 id="повторная-проверка">Повторная проверка</h2>
+<p>В описании продукта есть слово «поддерживается», а в лаборатории требуемого протокола нет. Сформулируйте, что уже установлено и чего ещё не хватает.</p>
+<details class="callout success"><summary>Разбор</summary>
+<div aria-label="Таблица: Повторная проверка" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Проверка</th>
+<th>Контроль</th>
+<th>Ожидание</th>
+<th>Наблюдение и файл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Получение пакета</td>
+<td>Положительный: запрос <code>demo-blocked</code>, запрещённого правилом</td>
+<td>Отказ и запись о нём</td>
+<td>Отказ, <code>proxy.log</code></td>
+</tr>
+<tr>
+<td>Получение пакета</td>
+<td>Отрицательный: запрос разрешённого <code>zlib1g-dev</code></td>
+<td>Загрузка без отказа</td>
+<td>Загружен, <code>proxy.log</code></td>
+</tr>
+<tr>
+<td>Анализ сборки</td>
+<td>Положительный: <code>libsample.a</code>, объект <code>sample.o</code> есть в карте</td>
+<td>Компонент есть в ведомости</td>
+<td>Есть в обеих ведомостях, версия подтверждена во второй</td>
+</tr>
+<tr>
+<td>Анализ сборки</td>
+<td>Отрицательный: <code>libunused.a</code> есть в команде, объектов в карте нет</td>
+<td>В состав программы не включается</td>
+<td>В <code>bom-first.json</code> попал, в <code>bom-final.json</code> его нет</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Чем подтверждены изменения.</strong> Версия 1.4.2 взята из <code>lib/VERSION</code>. Она подходит к архиву, потому что по <code>build.log</code> его собрали из <code>lib/sample.c</code> в этой же сборке. Для готового чужого архива такой файл рядом версию бы не доказал. <code>libunused</code> убран по карте: архив виден только в строке <code>LOAD</code>, ни один его объект в программу не взят.</p>
+<p><strong>Где чего не будет.</strong> <code>libsample</code> не проходила через прокси, поэтому в <code>proxy.log</code> её нет. Нет её и в <code>needed.txt</code>: код включён статически. zlib в разных файлах названа по-разному: пакет <code>zlib1g-dev</code> в журнале прокси, <code>libz.so.1</code> в карте и в <code>NEEDED</code>, пакет <code>zlib1g</code> в ведомости. Какому пакету принадлежит файл, выясняют в целевой системе в два шага: <code>ldd</code> показывает, какой путь выбран, <code>readlink -f</code> – настоящий файл за ссылкой, а <code>dpkg -S</code> с этим путём называет пакет. Поиск <code>dpkg -S libz.so.1</code> только по имени найдёт и лишние совпадения.</p>
+<p><strong>Чего комплект не доказывает.</strong> CodeScoring здесь не запускали. О самом продукте в протоколе остаётся запись «не проверялось» и ссылка на документацию.</p>
+<p><strong>Повторная проверка.</strong> Установлено, что поддержку заявляет разработчик: запишите версию документации и дату чтения. Не хватает испытания на своей версии и конфигурации: вход, ожидание, результат, журнал. Пока его нет, сценарий остаётся без оценки.</p>
+</details>
+<h2 id="как-повторить-сборку">Как повторить сборку</h2>
+<p>Нужны Linux, GNU make, GCC и заголовки zlib (в Ubuntu – пакет <code>zlib1g-dev</code>). В новом пустом каталоге сохраните блок в файл <code>run.sh</code> и выполните <code>bash run.sh</code>. Если вставить его прямо в терминал, при первой ошибке закроется окно вместе с сообщением.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>set -euo pipefail
+mkdir lib
+echo 1.4.2 &gt; lib/VERSION
+echo 'int sample_sum(int a, int b) { return a + b; }' &gt; lib/sample.c
+echo 'int unused_mul(int a, int b) { return a * b; }' &gt; lib/unused.c
+cat &gt; main.c &lt;&lt;'C'
+#include &lt;stdio.h&gt;
+#include &lt;zlib.h&gt;
+int sample_sum(int a, int b);
+int main(void) { printf("%s %d\n", zlibVersion(), sample_sum(2, 3)); return 0; }
+C
+cat &gt; Makefile &lt;&lt;'M'
+app: main.o libsample.a libunused.a ; gcc main.o libsample.a libunused.a -lz -Wl,-Map=app.map -o app
+main.o: main.c ; gcc -c main.c -o main.o
+libsample.a: lib/sample.c ; gcc -c lib/sample.c -o sample.o &amp;&amp; ar rcs libsample.a sample.o
+libunused.a: lib/unused.c ; gcc -c lib/unused.c -o unused.o &amp;&amp; ar rcs libunused.a unused.o
+M
+make -B app 2&gt;&amp;1 | tee build.log
+sed -n '1,4p' app.map
+grep -n 'libunused' app.map
+readelf -dW app | grep -F '(NEEDED)'
+./app</code></pre></div>
+<p>В карте должна быть строка <code>libsample.a(sample.o)</code>, а <code>libunused.a</code> – только в строке <code>LOAD</code>. Программа выведет версию zlib и число 5.</p>
+<h2 id="продолжение">Продолжение</h2>
+<p><a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a> · <a href="doc-e77c8a828d52.html">П31. Пилот CodeScoring: сборка с Make, CMake и qmake</a> · <a href="doc-c440241de897.html">П32. CodeScoring в закрытом контуре</a> · <a href="doc-ea3b2e743d82.html">П33. AppSec и CodeScoring: сравнение по задаче</a></p>
+<p><a href="doc-a69d6f30f09c.html">Карта модуля</a> · <a href="doc-a41c57d062ad.html">Контрольные вопросы</a> · <a href="doc-1937718e2fd8.html">Карта курса</a></p></div></article>
+<div class="done" data-done-box="М12" data-done-name="Модуль М12" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-ba8777c826f8.html" rel="prev"><small>Назад</small><span>М12. План занятия</span></a><a class="next" href="doc-a41c57d062ad.html" rel="next"><small>Дальше</small><span>М12. Контрольные вопросы</span></a></nav></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5">Задание</a></li><li class="h2"><a href="#%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%82">Учебный комплект</a></li><li class="h2"><a href="#%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%BD%D0%B0%D1%8F-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Повторная проверка</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D0%B8%D1%82%D1%8C-%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D1%83">Как повторить сборку</a></li><li class="h2"><a href="#%D0%BF%D1%80%D0%BE%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5">Продолжение</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,43 +1,75 @@
 ---
 title: "SPDX ISO IEC 5962"
 type: normative
-standard: "ISO/IEC 5962:2021 (SPDX Specification v2.2.1)"
+standard: "ISO/IEC 5962:2026. Information technology. SPDX Specification V3.0"
 jurisdiction: межд.
 maps_to: ["[[П11. ScanCode для лицензий]]", "[[П12. ORT и license policy]]", "[[П26. Лицензионная классификация]]", "[[Чек-лист качества SPDX]]", "[[Политика лицензионной чистоты]]"]
 status: ready
-updated: 2026-06-17
-tags: [нормативка, стандарт]
+updated: 2026-12-26
+tags: [нормативка, международные]
 ---
 
-# SPDX ISO IEC 5962
+# SPDX и ISO/IEC 5962:2026
 
-## О документе
-> [!info] Что это
-> **ISO/IEC 5962:2021** — международный стандарт, придавший статус ISO формату **SPDX** (Software Package Data Exchange) версии 2.2.1. Формат развивает рабочая группа SPDX под эгидой Linux Foundation. Исторически SPDX вырос из задачи **лицензионного учёта** open source, поэтому его сильная сторона — точное и машиночитаемое описание лицензий, а не только перечень компонентов.
+[ISO](https://www.iso.org/standard/93810.html) и [IEC](https://webstore.iec.ch/en/publication/118344) указывают 1 декабря 2026 года как дату публикации второго издания ISO/IEC 5962. Оно относится к **SPDX Specification V3.0**. В тот же день [первое издание](https://www.iso.org/standard/81870.html) на основе SPDX V2.2.1 получило статус Withdrawn. Если в договоре названа ранняя версия формата, переход на другую согласуют с получателем.
 
-Ключевой вклад SPDX в индустрию — список **SPDX License Identifiers** (`Apache-2.0`, `GPL-2.0-only`, `MIT`…) и грамматика **SPDX License Expressions** (`MIT OR Apache-2.0`, `GPL-2.0-or-later WITH Classpath-exception-2.0`). Профиль SPDX 3.x расширяет модель на безопасность и происхождение, но ISO-редакция фиксирует именно 2.2.1.
+В названии SPDX слово Software сменилось на System. В новой модели можно описать не только файлы и пакеты, но и сборки, наборы данных и модели ИИ. Состав сведений зависит от выбранных профилей.
 
-## Ключевые требования
-- **Обязательная секция документа.** `SPDXVersion`, `DataLicense: CC0-1.0`, `SPDXID: SPDXRef-DOCUMENT`, `DocumentName` и уникальный `DocumentNamespace` (URI) — паспорт самого SBOM.
-- **Описание пакетов.** Каждый `PackageName` несёт `SPDXID`, `PackageVersion`, `PackageDownloadLocation`; для целостности — `PackageVerificationCode` или `PackageChecksum`.
-- **Двойной учёт лицензий.** Различаются `PackageLicenseConcluded` (вывод аналитика) и `PackageLicenseDeclared` (что заявил автор); расхождение между ними — сигнал для юридического разбора.
-- **Канонические идентификаторы лицензий.** Лицензии указываются через SPDX License List или License Expression; произвольный текст допускается только как `LicenseRef-` с приложенным текстом.
-- **Связи и происхождение.** `Relationship` (`CONTAINS`, `DEPENDS_ON`, `GENERATED_FROM`) выражают структуру поставки, а не плоский список.
+## Какую версию указать в акте проверки
 
-## Что считать evidence
-> [!example] Артефакты соответствия
-> - Валидный SPDX-документ (`.spdx` tag-value или `.spdx.json`) с заполненными `DocumentNamespace`, `Creator`, `Created`.
-> - Заполненная пара `LicenseConcluded`/`LicenseDeclared` по каждому пакету — основа реестра лицензий.
-> - Отчёт инструмента (например, license scanner) с привязкой найденной лицензии к SPDX-идентификатору.
-> - Журнал разбора `LicenseRef-` и нестандартных выражений — что и почему отнесено к нестандартному.
-> - Проверка `PackageVerificationCode`/checksum как доказательство целостности описанного пакета.
+Раздельно укажите издание ISO, редакцию открытой спецификации и версию в самом документе. Например, в [SPDX 2.2.1, п. 6.1](https://raw.githubusercontent.com/spdx/spdx-spec/v2.2.1/chapters/document-creation-information.md) показан маркер `SPDX-2.2`, а в [SPDX 2.3.1, п. 6.1](https://spdx.github.io/spdx-spec/v2.3.1/document-creation-information/) приведён `SPDX-2.3`. По одному маркеру нельзя определить номер исправления.
 
-## Маппинг на практики и шаблоны
-- Извлечение лицензий и их сопоставление с SPDX-идентификаторами: [[П11. ScanCode для лицензий]].
-- Политика на лицензионных выражениях: [[П12. ORT и license policy]]; классификация результата — [[П26. Лицензионная классификация]].
-- Контроль качества документа: [[Чек-лист качества SPDX]]; правила приемлемости — [[Политика лицензионной чистоты]].
-- Контекст модулей: [[01 Курс/М03 Форматы SBOM CycloneDX, SPDX, SWID/00 Карта модуля|М03. Форматы SBOM]] и [[01 Курс/М07 Лицензионная чистота и юридический workflow/00 Карта модуля|М07. Лицензионная чистота]].
+В [каталоге SPDX](https://spdx.dev/use/specifications/) у строки 3.0 есть ссылка на [полный PDF проекта версии 3.0.1](https://spdx.dev/wp-content/uploads/sites/31/2024/12/SPDX-3.0.1-1.pdf). В [ознакомительном фрагменте ISO/IEC 5962:2026](https://cdn.standards.iteh.ai/samples/iso/iso-iec-5962-2026/08fc0357ee774705ad3dd67551112ef9/iso-iec-5962-2026.pdf) на с. xiii–xv описаны принятие по процедуре JTC 1 PAS, изменения модели и выпуск 3.0.1. Этого недостаточно, чтобы подтвердить дословное совпадение полного стандарта с PDF проекта. Даже раздел Conformance в PDF проекта имеет номер 4, а в [HTML той же версии](https://spdx.github.io/spdx-spec/v3.0.1/conformance/) номер 5. При ссылке на пункт называйте источник и его редакцию.
 
-## Ограничение
-> [!warning] Это учебная карточка
-> Карточка описывает формат под задачи лицензионного учёта в курсе и не воспроизводит текст ISO/IEC 5962. Точные имена тегов, обязательность полей и состав License List для аудита сверять с официальной спецификацией SPDX соответствующей версии и регламентами Организации.
+## Что происходит с лицензией пакета
+
+В SPDX 2.x для двух рассматриваемых редакций `PackageLicenseDeclared` передаёт заявление авторов пакета. В `PackageLicenseConcluded` составитель указывает вывод по результатам анализа. Кратность в таблице относится к каждому из этих полей отдельно.
+
+| Открытый текст | Что проверить |
+|---|---|
+| [SPDX 2.2.1, пп. 7.13 и 7.15](https://raw.githubusercontent.com/spdx/spdx-spec/v2.2.1/chapters/package-information.md) | В таблицах 25 и 27 указано `1..1`. Каждое поле требуется ровно один раз. |
+| [SPDX 2.3.1, пп. 7.13 и 7.15](https://spdx.github.io/spdx-spec/v2.3.1/package-information/) | В тех же таблицах указано `0..1`. Отсутствие поля имеет смысл `NOASSERTION`. Из этого нельзя заключить, что лицензии нет. |
+| [SPDX 3.0.1, профиль Licensing](https://spdx.github.io/spdx-spec/v3.0.1/model/Licensing/Licensing/) | `hasDeclaredLicense` связывает объект с обнаруженными лицензионными сведениями, `hasConcludedLicense` с выводом составителя. Для соответствия коллекции этому профилю у каждого `SoftwareArtifact` нужна ровно одна исходящая связь `hasConcludedLicense` с объектом `AnyLicenseInfo`. |
+
+В [SPDX 3.0.1](https://spdx.github.io/spdx-spec/v3.0.1/conformance/) обязателен профиль Core. Проверьте `specVersion` в [CreationInfo](https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Classes/CreationInfo/) и уточните, какие дополнительные профили поддерживают обе стороны. Если связь `hasDeclaredLicense` пропущена, из этого нельзя делать выводы. Явная связь с `NoAssertionLicense` имеет собственное значение. При переносе из 2.3.1 разберите этот случай отдельно.
+
+## Проверка преобразования
+
+Возьмите учебную опись двух пакетов с отношением зависимости. В первом пакете заявлено `MIT OR Apache-2.0`. При экспорте выражение превратилось в `MIT AND Apache-2.0`. Получатель теперь видит совместное применение вместо выбора. Такой результат следует отклонить, даже если полученный файл читается. Зафиксируйте расхождение по [приложению D, пп. D.4.2 и D.4.3](https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/). Убедитесь, что сохранились направление зависимости и обе её стороны.
+
+См. также [[SRC-011. История ISO IEC 5962 издания 2021 года]].
+
+## Материалы курса
+
+**Курс**
+
+[[01 Курс/М03 Форматы SBOM CycloneDX, SPDX, SWID/00 Карта модуля|М03. Форматы SBOM: CycloneDX, SPDX, SWID]] · [[01 Курс/М07 Лицензионная чистота и юридический workflow/00 Карта модуля|М07. Лицензионная чистота и юридический workflow]]
+
+**Практикум**
+
+[[03 Практикум/П11. ScanCode для лицензий|П11. ScanCode для лицензий]] · [[03 Практикум/П12. ORT и license policy|П12. ORT и правила допуска лицензий]] · [[03 Практикум/П26. Лицензионная классификация|П26. Лицензионная классификация]]
+
+**Шаблоны**
+
+[[08 Шаблоны/Чек-лист качества SPDX|Чек-лист качества SPDX]] · [[08 Шаблоны/Политика лицензионной чистоты|Политика лицензионной чистоты]]
+
+**Для сравнения**
+
+[[05 Нормативка/CycloneDX ECMA-424|CycloneDX, ECMA-424]]
+
+## Источники
+
+- [ISO. Карточка ISO/IEC 5962:2026](https://www.iso.org/standard/93810.html)
+- [IEC. ISO/IEC 5962:2026, дата публикации](https://webstore.iec.ch/en/publication/118344)
+- [ISO. Карточка первого издания, ISO/IEC 5962:2021](https://www.iso.org/standard/81870.html)
+- [ISO/IEC 5962:2026. Ознакомительный фрагмент, с. xiii–xv](https://cdn.standards.iteh.ai/samples/iso/iso-iec-5962-2026/08fc0357ee774705ad3dd67551112ef9/iso-iec-5962-2026.pdf)
+- [SPDX. Каталог спецификаций](https://spdx.dev/use/specifications/)
+- [SPDX 3.0.1. Полный текст в PDF](https://spdx.dev/wp-content/uploads/sites/31/2024/12/SPDX-3.0.1-1.pdf)
+- [SPDX 3.0.1. Соответствие спецификации](https://spdx.github.io/spdx-spec/v3.0.1/conformance/)
+- [SPDX 3.0.1. Профиль Licensing](https://spdx.github.io/spdx-spec/v3.0.1/model/Licensing/Licensing/)
+- [SPDX 3.0.1. Класс CreationInfo](https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Classes/CreationInfo/)
+- [SPDX 2.3.1. Сведения о документе, п. 6.1](https://spdx.github.io/spdx-spec/v2.3.1/document-creation-information/)
+- [SPDX 2.3.1. Сведения о пакете, пп. 7.13 и 7.15](https://spdx.github.io/spdx-spec/v2.3.1/package-information/)
+- [SPDX 2.3.1. Лицензионные выражения, приложение D](https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/)
+- [SPDX 2.2.1. Сведения о документе, п. 6.1](https://raw.githubusercontent.com/spdx/spdx-spec/v2.2.1/chapters/document-creation-information.md)
+- [SPDX 2.2.1. Сведения о пакете, пп. 7.13 и 7.15](https://raw.githubusercontent.com/spdx/spdx-spec/v2.2.1/chapters/package-information.md)

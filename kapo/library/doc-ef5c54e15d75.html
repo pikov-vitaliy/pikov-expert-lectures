@@ -1,87 +1,158 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П16. GitLab CI security gate — КАПО · Пиков</title><meta name="description" content="П16. GitLab CI security gate. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-ef5c54e15d75.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п16-gitlab-ci-security-gate">П16. GitLab CI security gate</h1>
-<blockquote>
-<p>Контекст практики
-Цель CI security gate — не «прогнать сканер», а <strong>остановить pipeline</strong> на заранее оговорённом пороге: критичность уязвимостей и запрещённые лицензии. Здесь вы соберёте gate из трёх шагов: генерация SBOM (Syft) → сканирование (Grype с <code>--fail-on</code>) → отдельный fail по лицензиям. Ключевая идея — gate валит сборку <em>кодом возврата задачи</em>, а не текстом в логе, который никто не читает.</p>
-</blockquote>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П16. Три обязательные проверки в GitLab CI · Справочник КАПО</title>
+<meta name="description" content="Соберите учебный конвейер с тремя независимыми проверками. Он должен выявлять ошибку состава, несоблюдение локального правила лицензирования и совпадение с заданным порогом уязвимости."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-ef5c54e15d75.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П16. Три обязательные проверки в GitLab CI · Справочник КАПО"><meta property="og:description" content="Соберите учебный конвейер с тремя независимыми проверками. Он должен выявлять ошибку состава, несоблюдение локального правила лицензирования и совпадение с заданным порогом уязвимости.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-ef5c54e15d75.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html" aria-current="page"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>Лицензии, происхождение и получение пакетов</span></nav>
+<article data-page="ef5c54e15d75"><h1><span class="pos">П16</span> Три обязательные проверки в GitLab CI</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●○</span>Сложность средняя</span><span class="tag">Нужен Linux</span><span class="tag">60 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%B2%D1%85%D0%BE%D0%B4%D1%8B-%D0%B8-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B">Входы и границы</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D0%B1%D0%B5%D0%B7-gitlab">Без GitLab</a></li><li class="h2"><a href="#%D0%BD%D0%B0%D0%B1%D0%BE%D1%80-%D0%BE%D0%BF%D1%8B%D1%82%D0%BE%D0%B2">Набор опытов</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>Получить <code>.gitlab-ci.yml</code>, в котором:
-- стадия <code>sca</code> падает (job статус <code>failed</code>), если в зависимостях есть уязвимость уровня <strong>High</strong> или <strong>Critical</strong> с известным фиксом;
-- стадия <code>license</code> падает, если встречена лицензия из стоп-листа (например, <code>GPL-3.0-only</code>);
-- артефакты (SBOM, отчёт сканера) сохраняются и доступны на вкладке Job artifacts.</p>
-<p>Проверяемый результат: один намеренно уязвимый коммит → pipeline красный; после фикса версии → зелёный.</p>
+<p>Соберите учебный конвейер с тремя независимыми проверками. Он должен выявлять ошибку состава, несоблюдение локального правила лицензирования и совпадение с заданным порогом уязвимости. Задание после проверок имитирует выпуск без публикации файлов.</p>
+<h2 id="входы-и-границы">Входы и границы</h2>
+<p>Возьмите <code>bom.json</code> и <code>check.py</code> из <a href="doc-4dd67c415f11.html">Лаборатория проверки состава</a> и скопируйте их в отдельную папку <code>sca-lab/gate</code>: файлы придётся менять. Исходник для восстановления остаётся в <code>sca-lab/lab</code>. Работу можно выполнить без GitLab, на своём компьютере с Python 3 и Grype (<a href="doc-85ddbe5bccd7.html">П01</a>), для этого ниже есть отдельный раздел. С GitLab понадобятся учебный проект и уже подготовленный Linux Runner с теми же программами. Запишите версию сканера, состояние базы и действующие настройки фильтрации. Этот опыт не требует устанавливать перечисленные в SBOM пакеты.</p>
+<p>Сохраните следующий файл как <code>licenses.py</code> рядом с входами. Условие занятия допускает только одну явно указанную лицензию MIT или ISC на компонент. Это намеренно узкое правило для структуры учебного примера. Скрипт рассчитан на компоненты с заполненным полем <code>bom-ref</code>. Он сравнивает объекты целиком, поэтому даже дополнительное поле <code>url</code> приведёт к отказу. Правило не оценивает совместимость лицензий и не разбирает выражения SPDX.</p>
+<div class="code"><div class="code-head"><span>python</span></div><pre tabindex="0"><code>import json
+from pathlib import Path
+
+bom = json.loads(Path("bom.json").read_text(encoding="utf-8-sig"))
+allowed = ([{"license": {"id": "MIT"}}], [{"license": {"id": "ISC"}}])
+parts = bom["components"]
+if not isinstance(parts, list) or not parts:
+    raise SystemExit("Нет компонентов для проверки")
+blocked = [part["bom-ref"] for part in parts if part.get("licenses") not in allowed]
+if blocked:
+    raise SystemExit("Нужен разбор лицензий: " + ", ".join(blocked))
+print("Условия учебного правила выполнены")</code></pre></div>
 <h2 id="команда-или-действие">Команда или действие</h2>
-<p><code>.gitlab-ci.yml</code> (раннер с Docker executor):</p>
-<pre><code class="language-yaml">stages:
-  - sca
+<p>Сохраните конфигурацию в <code>.gitlab-ci.yml</code>. Проверьте её в CI Lint своего учебного проекта. Для варианта ниже команды должны быть доступны в среде задания. Не скачивайте установщики при запуске проверки.</p>
+<div class="code"><div class="code-head"><span>yaml</span></div><pre tabindex="0"><code>stages: [inventory, policy, release]
 
-variables:
-  SYFT_VERSION: "v1.18.1"
-  GRYPE_VERSION: "v0.85.0"
-
-sca_scan:
-  stage: sca
-  image: alpine:3.20
-  before_script:
-    - apk add --no-cache curl
-    - curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin "${SYFT_VERSION}"
-    - curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b /usr/local/bin "${GRYPE_VERSION}"
+check_inventory:
+  stage: inventory
   script:
-    # 1. SBOM из исходников проекта
-    - syft dir:. -o cyclonedx-json=sbom.cdx.json
-    # 2. Gate по критичности: задача падает на High/Critical
-    - grype sbom:sbom.cdx.json --fail-on high --only-fixed -o table | tee grype-report.txt
+    - python3 check.py
+  allow_failure: false
+
+check_licenses:
+  stage: policy
+  script:
+    - python3 licenses.py
+  allow_failure: false
+
+check_advisories:
+  stage: policy
+  script:
+    - grype sbom:./bom.json --only-fixed --fail-on high -o json &gt; findings.json
+  allow_failure: false
   artifacts:
     when: always
-    paths:
-      - sbom.cdx.json
-      - grype-report.txt
-    expire_in: 1 week
-</code></pre>
-<p>Стоп-лист лицензий — отдельный шаг (CycloneDX кладёт лицензии в <code>components[].licenses</code>):</p>
-<pre><code class="language-bash"># license gate: падаем, если в SBOM есть запрещённая лицензия
-FORBIDDEN='GPL-3.0-only|AGPL-3.0|GPL-2.0-only'
-if jq -r '.components[].licenses[]?.license.id // .components[].licenses[]?.expression' sbom.cdx.json \
-     | grep -E "$FORBIDDEN"; then
-  echo "FORBIDDEN LICENSE FOUND"; exit 1
-fi
-</code></pre>
-<h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>Лог <code>grype</code> при срабатывании gate (флаг <code>--only-fixed</code> оставляет только уязвимости с доступным исправлением):</p>
-<pre><code>NAME       INSTALLED  FIXED-IN  TYPE  VULNERABILITY   SEVERITY
-lodash     4.17.15    4.17.21   npm   GHSA-p6mc-m468  High
-minimist   1.2.0      1.2.6     npm   GHSA-xvch-5gv4  Critical
+    paths: [bom.json, findings.json]
+    expire_in: 1 day
 
-1 error occurred:
-    * discovered vulnerabilities at or above the severity threshold
-</code></pre>
-<p>Статус задачи в GitLab — <code>failed</code>, exit code 1. На вкладке <strong>Job artifacts</strong> лежат <code>sbom.cdx.json</code> и <code>grype-report.txt</code>. После обновления <code>lodash</code>/<code>minimist</code> до фикс-версий повторный pipeline — зелёный, <code>grype</code> выводит <code>No vulnerabilities found</code>, exit code 0.</p>
-<blockquote>
-<p>Сначала visibility, потом блокировка
-На первом проходе по репозиторию запустите gate в режиме <code>allow_failure: true</code> (или <code>grype</code> без <code>--fail-on</code>), соберите статистику и согласуйте порог. Жёсткий <code>--fail-on high</code> включают, когда команда уже разобрала текущий долг — иначе первый же pipeline встанет колом и gate отключат административно.</p>
-</blockquote>
-<h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong>Pipeline зелёный, хотя уязвимости есть.</strong> Скорее всего, <code>grype</code> нашёл их, но gate не сработал: проверьте, что <code>--fail-on</code> действительно стоит (<code>low|medium|high|critical</code>), а не забыт. Либо все находки — без фикса, и их отсёк <code>--only-fixed</code>; уберите флаг, чтобы увидеть полный список.</li>
-<li><strong><code>syft: not found</code> / <code>grype: not found</code>.</strong> Установочный скрипт не положил бинарь в PATH. На alpine нужен <code>curl</code> (в <code>before_script</code>), а путь установки <code>-b /usr/local/bin</code> должен быть в PATH раннера.</li>
-<li><strong>License gate всегда падает или всегда зелёный.</strong> <code>jq</code> молчит, если поля называются иначе: лицензия может лежать как <code>license.id</code> (SPDX-идентификатор), как <code>license.name</code> (текст) или как <code>expression</code> (SPDX-выражение). Проверьте структуру: <code>jq '.components[0].licenses' sbom.cdx.json</code>.</li>
-<li><strong>Job завис на скачивании баз Grype.</strong> На офлайн-раннере нет доступа к фидам. Используйте <code>grype db update</code> заранее и переменную <code>GRYPE_DB_CACHE_DIR</code> с примонтированным кэшем; см. <a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a> про офлайн-контур.</li>
-</ul>
+release_test:
+  stage: release
+  script:
+    - echo "Все обязательные задания пройдены"</code></pre></div>
+<p>В руководстве Anchore указано, что <code>--only-fixed</code> оставляет находки с доступным исправлением. Порог <code>--fail-on high</code> применяется после фильтрации. Документированный код для достигнутого порога равен 2. Проверьте его для своей версии. Ошибка загрузки базы или чтения файла тоже может остановить конвейер, но ей нужна другая реакция.</p>
+<h2 id="без-gitlab">Без GitLab</h2>
+<p>Сохраните сценарий как <code>gate.sh</code> рядом с файлами и запустите <code>bash gate.sh; echo "код $?"</code>. Он выполняет те же три проверки в том же порядке. Первой строкой сценарий удаляет <code>findings.json</code> прошлого запуска: если проверка состава остановит прогон раньше, рядом с новой ведомостью не останется чужой отчёт.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>rm -f findings.json || exit 1
+rc=0
+python3 check.py || { echo 'СТОП: состав. Лицензии и уязвимости не проверялись'; exit 1; }
+python3 licenses.py || rc=1
+grype sbom:./bom.json --only-fixed --fail-on high -o json &gt; findings.json; g=$?
+case $g in
+  0) echo 'Уязвимости: порог не превышен' ;;
+  2) echo 'СТОП: порог уязвимостей'; rc=1 ;;
+  *) echo "СБОЙ анализа, код $g. Уязвимости не проверены"; rm -f findings.json; rc=1 ;;
+esac
+[ "$rc" -eq 0 ] &amp;&amp; echo 'Все обязательные проверки пройдены'
+exit "$rc"</code></pre></div>
+<p>На исходном <code>bom.json</code> сценарий завершается с кодом 1 из-за уязвимостей: у semver 7.3.7 и lodash 4.17.19 есть записи высокого уровня с доступным исправлением. Настройку самого конвейера так проверить нельзя, запишите её как непроверенную.</p>
+<h2 id="набор-опытов">Набор опытов</h2>
+<p>Перед каждым запуском восстанавливайте исходный документ командой <code>cp ../lab/bom.json bom.json</code>. В GitLab используйте отдельную ветку для каждой правки. Если отчёт прогона понадобится при сдаче, сразу сохраните его под другим именем, например <code>cp findings.json findings-1.json</code>.</p>
+<div aria-label="Таблица: Набор опытов" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Изменение</th>
+<th>Какое условие проверяем</th>
+<th>Статус заданий и причина</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Без изменений</td>
+<td>Определить фактические совпадения на текущей базе</td>
+<td></td>
+</tr>
+<tr>
+<td>Удалить <code>purl</code> у <code>dep-b</code></td>
+<td>Остановка на проверке состава</td>
+<td></td>
+</tr>
+<tr>
+<td>Удалить <code>licenses</code> у <code>dep-a</code></td>
+<td>Отказ по локальному правилу лицензий</td>
+<td></td>
+</tr>
+<tr>
+<td>Обновить оба пакета: lodash до 4.17.21, semver до 7.5.2 (в <code>version</code> и в <code>purl</code>)</td>
+<td>Почему <code>check_advisories</code> всё ещё останавливает конвейер? Найдите в <code>findings.json</code> запись, которая достигла порога high, и проверьте по бюллетеню, когда её опубликовали</td>
+<td></td>
+</tr>
+<tr>
+<td>Обновить оба пакета: lodash до 4.18.1, semver до 7.8.6 (в <code>version</code> и в <code>purl</code>)</td>
+<td>Находок уровня high и critical с доступным исправлением нет, <code>release_test</code> выполняется</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Номера проверены по базе GitHub 26 декабря 2026 года. У lodash 4.17.21 остаётся запись высокого уровня <a class="ext" href="https://github.com/advisories/GHSA-r5fr-rjxr-66jc" rel="noopener noreferrer" target="_blank">CVE-2026-4800</a>, она опубликована 1 апреля 2026 года, исправление – в 4.18.0. Если первый набор прошёл без остановки, посмотрите дату базы Grype командой <code>grype db status</code>: в базе старше апреля 2026 года этой записи нет. Если остановился и второй набор, сначала установите, какое задание дало отказ и почему. Если <code>version</code> и <code>purl</code> расходятся, останавливается проверка состава. Одинаковую опечатку в обоих полях она не заметит: существует ли такая версия, смотрят в реестре npm. Код Grype, отличный от 0 и 2, означает сбой: база не загрузилась или файл не прочитан. В обоих случаях о версиях пакетов вывод делать рано, устраните причину и повторите прогон. Если Grype вернул 2, найдите в <code>findings.json</code> запись уровня high или critical с доступным исправлением. Она показывает, что выбранная версия устарела и её нужно пересмотреть.</p>
+<p>Код 0 после фильтрации не доказывает отсутствия уязвимостей без доступного исправления. Для анализа сохраните также отдельный результат без <code>--only-fixed</code>. Убедитесь, что Grype действительно распознал тестовые пакеты.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: (1) <code>.gitlab-ci.yml</code> с двумя gate-условиями (критичность + лицензии); (2) скриншот/лог <strong>красного</strong> pipeline на уязвимом коммите с видимым exit code 1 и строкой Grype; (3) скриншот <strong>зелёного</strong> pipeline после фикса; (4) сохранённые артефакты SBOM и отчёта. Устно — почему gate валит по коду возврата, а не по тексту лога, и зачем нужен этап <code>allow_failure</code> перед жёсткой блокировкой.</p>
-<h2 id="нормативная-связка">Нормативная связка</h2>
+<p>Покажите отдельные результаты проверок состава, лицензий и уязвимостей. Приложите причину хотя бы одного отказа и результат повторного прогона. Укажите, выполнялось ли <code>release_test</code>. Если работали без GitLab, разделите проверку учебных правил и ещё не проверенную интеграцию CI.</p>
+<h2 id="источники">Источники</h2>
 <ul>
-<li><a href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a> — родительский модуль.</li>
-<li><a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a> · <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a> · <a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a> · <a href="doc-1e5ce9414ca8.html">П12. ORT и license policy</a></li>
-<li><a href="doc-9d81f3d4e106.html">Требования к CI security gate</a> — поля регламента gate (область, ответственный, решение, evidence).</li>
-<li><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> — PW.4 (повторно используемые компоненты), RV.1 (выявление уязвимостей); <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> — управляемость работ и контроль сторонних компонентов.</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://docs.gitlab.com/ci/yaml/" rel="noopener noreferrer" target="_blank">GitLab. Справочник конфигурации CI/CD</a></li>
+<li><a class="ext" href="https://oss.anchore.com/docs/guides/vulnerability/filter-results/" rel="noopener noreferrer" target="_blank">Grype. Фильтры и порог завершения</a></li>
+<li><a class="ext" href="https://oss.anchore.com/docs/reference/grype/cli/" rel="noopener noreferrer" target="_blank">Grype. Консольные параметры</a></li>
+<li><a class="ext" href="https://cyclonedx.org/docs/1.6/json/" rel="noopener noreferrer" target="_blank">CycloneDX 1.6. Структура JSON</a></li>
+</ul>
+<h2 id="связь-с-курсом">Связь с курсом</h2>
+<ul>
+<li><a href="doc-0c23b1ba214a.html">М08. Защита цепочки поставки и OSA</a></li>
+<li><a href="doc-db1e407b9464.html">П06. Grype поверх готового SBOM</a></li>
+<li><a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a></li>
+<li><a href="doc-17732fcbbbda.html">П18. OSA Proxy режимы и ограничения</a></li>
+<li><a href="doc-1e5ce9414ca8.html">П12. ORT и правила допуска лицензий</a></li>
+<li><a href="doc-9d81f3d4e106.html">Требования к проверке безопасности в CI</a></li>
+<li><a href="doc-0e548f119316.html">NIST SP 800-218. SSDF 1.1</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П16" data-done-name="Работа П16" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-6b4e039ebebe.html" rel="prev"><small>Назад</small><span>П15. SLSA и in-toto provenance</span></a><a class="next" href="doc-418ea5a194a4.html" rel="next"><small>Дальше</small><span>П17. Правила получения пакетов из репозитория</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span><small>Практика</small></a></li><li><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span><small>Практика</small></a></li><li><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span><small>Практика</small></a></li><li><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span><small>Практика</small></a></li><li><a href="doc-65de256b44b5.html"><span>AppSec.Hub</span><small>Инструмент</small></a></li><li><a href="doc-d18b969b4915.html"><span>CISA KEV</span><small>Инструмент</small></a></li><li><a href="doc-a1fedd6d04cf.html"><span>GitLab CI</span><small>Инструмент</small></a></li><li><a href="doc-f4e02b87ce6c.html"><span>Sigstore Cosign</span><small>Инструмент</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%B2%D1%85%D0%BE%D0%B4%D1%8B-%D0%B8-%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B">Входы и границы</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D0%B1%D0%B5%D0%B7-gitlab">Без GitLab</a></li><li class="h2"><a href="#%D0%BD%D0%B0%D0%B1%D0%BE%D1%80-%D0%BE%D0%BF%D1%8B%D1%82%D0%BE%D0%B2">Набор опытов</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

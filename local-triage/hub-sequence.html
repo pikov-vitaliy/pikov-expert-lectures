@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ru" data-theme="light" data-preset="classic">
-<head><script>try{const c=localStorage.getItem('lt-course-color')||'light';localStorage.setItem('archify-theme',c)}catch(e){}</script>
+<head><script>
+// Тема по часам. Сценарий схемы читает её из localStorage, поэтому закрытое хранилище заменяет память страницы
+(()=>{const h=new Date().getHours();let t=(h>=20||h<7)?'dark':'light'
+try{const s=localStorage.getItem('lt-course-color'),u=+localStorage.getItem('lt-course-color-until')||0;if((s==='dark'||s==='light')&&Date.now()<u)t=s;localStorage.setItem('archify-theme',t)}
+catch(e){let o=null;try{o=localStorage}catch(_){}const m=new Map([['archify-theme',t]]);Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>{if(m.has(k))return m.get(k);try{return o?o.getItem(k):null}catch(_){return null}},setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.set(k,null)}}})}
+document.documentElement.dataset.theme=t})()
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
@@ -6100,7 +6106,7 @@ if(location.protocol==='https:'&&location.hostname==='local-triage.pikov.expert'
 ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,accurateTrackBounce:true});
 }
 </script>
-<link rel="icon" type="image/svg+xml" href="favicon.svg"></head>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><style>.to-program{position:fixed;bottom:8px;left:8px;z-index:50;padding:7px 13px;border-radius:20px;background:#49309e;color:white;font:14px Arial}@media(max-width:720px){.to-program{position:static;display:inline-block;margin:8px 8px 12px}.toolbar{flex-wrap:wrap;justify-content:flex-start!important}}</style></head>
 <body>
   <!-- Toolbar: theme, live visual style, trace motion, presentation stage, and export.
        Motion appears only for trace-enabled artifacts and has no shortcut;
@@ -16703,5 +16709,5 @@ ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,trackLinks:false,acc
       }
     });
   </script>
-<script>const link=document.createElement('a');link.textContent='К программе';link.href='index.html';link.className='brand-back';link.style.cssText='position:fixed;bottom:8px;left:8px;z-index:50;padding:7px 13px;border-radius:20px;background:#49309e;color:white;font:14px Arial';document.body.append(link);new MutationObserver(()=>{try{localStorage.setItem('lt-course-color',document.documentElement.dataset.theme)}catch(e){}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})</script></body>
+<script>const link=document.createElement('a');link.textContent='К программе';link.href='index.html';link.className='brand-back to-program';document.body.prepend(link);new MutationObserver(list=>{const now=document.documentElement.dataset.theme;if(list[0].oldValue===now)return;try{localStorage.setItem('lt-course-color',now);const d=new Date(),n=new Date(d),H=d.getHours();n.setMinutes(0,0,0);if(H<7)n.setHours(7);else if(H<20)n.setHours(20);else{n.setDate(n.getDate()+1);n.setHours(7)}localStorage.setItem('lt-course-color-until',String(+n))}catch(e){}}).observe(document.documentElement,{attributes:true,attributeOldValue:true,attributeFilter:['data-theme']})</script></body>
 </html>

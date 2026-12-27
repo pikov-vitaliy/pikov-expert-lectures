@@ -94,6 +94,15 @@ jobs:
           python .\isprasopen-2026-day-02\_build\build.py --check
           python .\isprasopen-2026-day-02\_build\build.py --zip
 
+      - name: Check composition analysis reference book
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary ':all:' -r .\kapo\_build\requirements.txt
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\kapo\_build\build-materials-zip.ps1
+          python -X utf8 .\kapo\_build\test_build.py
+
       - name: Build certification course archives
         shell: pwsh
         run: |
@@ -112,6 +121,7 @@ jobs:
           node --test .\_PROJECT\test-evergreen-course-dates.mjs
           node --test .\_PROJECT\test-main-rbpo-publication.mjs
           node --test .\_PROJECT\test-dast-publication.mjs
+          node --test .\dast\_build\test-practice-commands.mjs
           node --test .\_PROJECT\test-kapo-gost.mjs
           node --test .\_PROJECT\test-reverse-video.mjs
           node --test .\_PROJECT\test-fstec-sdlc.mjs
@@ -161,6 +171,8 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           npm ci --prefix .\_PROJECT\.browser-node --ignore-scripts --no-audit --no-fund
           & .\_PROJECT\.browser-node\node_modules\.bin\playwright.cmd install chromium
+          # The Python package is pinned to the same Playwright version, so the browser is not downloaded twice.
+          python -m playwright install chromium
 
       - name: Run focused browser regression tests
         shell: pwsh
@@ -168,6 +180,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           node --test .\_PROJECT\test-course-map.mjs
+          node --test .\dast\_build\test-render-pdfs.mjs
           node --test .\_PROJECT\test-5485-tables.mjs
           node --test .\_PROJECT\test-27-07-accessible-handout.mjs
           node --test .\_PROJECT\test-main-rbpo-layout.mjs
@@ -181,6 +194,8 @@ jobs:
           node .\_PROJECT\qa-pentest-ui.mjs
           node .\_PROJECT\qa-appsec-layout.mjs
           node .\_PROJECT\qa-threats-catalogue.mjs
+          python -X utf8 .\kapo\_build\test_ui.py
+          python -X utf8 .\kapo\_build\test_home.py
 
       - name: Build release archives
         shell: pwsh

@@ -1,25 +1,39 @@
 ---
-title: "not affected"
+title: "Не затронут (not_affected) – статус VEX"
 type: "glossary"
+aliases: ["Не затронут", "not affected", "not_affected", "known_not_affected"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# not affected
+# Не затронут (not_affected) – статус VEX
 
 ## Термин
-- English: not affected
-- Русский вариант: не затронуто
+
+not affected – продукт не затронут.
 
 ## Определение
-Not affected — VEX-статус, означающий, что конкретный продукт или компонент не подвержен указанной уязвимости в данном контексте. Такой статус должен сопровождаться justification или impact statement, иначе его нельзя использовать как достаточное основание для закрытия риска.
 
-## Источник
-- [CycloneDX, Security Use Case: Vulnerability Exploitability](https://cyclonedx.org/use-cases/vulnerability-exploitability/)
+Статус относится к определённой уязвимости и указанным версиям продукта. В OpenVEX он записывается как `not_affected`, в CSAF 2.0 используется `known_not_affected`, в CycloneDX 1.6 применяется `not_affected`.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+Соответствие статусов в трёх форматах собрано в [[02 Справочник/Глоссарий/VEX#Статусы в трёх форматах|таблице статьи о VEX]].
+
+## Проверьте себя
+
+Атак на уязвимость никто не видел. Можно ли поставить `not_affected`?
+
+> [!success]- Разбор
+> Нет. Статус говорит о продукте, а не об активности нападающих. В OpenVEX для него нужны `justification` или `impact_statement`. Пока вывода нет, ставят `under_investigation`.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[VEX]] · [[justification]] · [[resolved]] · [[Vulnerability triage]]
+
+[[02 Справочник/Глоссарий/VEX|VEX]] · [[02 Справочник/Глоссарий/justification|Обоснование статуса VEX]] · [[02 Справочник/Глоссарий/under investigation|Проверяется]]
+
+Где применяется: [[01 Курс/М06 Поиск уязвимостей и управление VDR VEX/00 Карта модуля|М06. Поиск уязвимостей и управление VDR/VEX]] · [[03 Практикум/П09. VDR и VEX различие факта и решения|П09. VDR и VEX: различие факта и решения]] · [[03 Практикум/П35. VEX triage|П35. VEX: пересмотр статуса]].
+
+## Источники
+
+- [Спецификация OpenVEX](https://github.com/openvex/spec/blob/main/OPENVEX-SPEC.md)
+- [Схема CycloneDX 1.6](https://cyclonedx.org/schema/bom-1.6.schema.json)
+- [OASIS, Common Security Advisory Framework Version 2.0](https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html)

@@ -1,81 +1,139 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Чек-лист честного SBOM контейнерного образа — КАПО · Пиков</title><meta name="description" content="Чек-лист честного SBOM контейнерного образа. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-c07a2034e54b.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>08 Шаблоны</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#назначение">Назначение</a></li>
-<li><a href="#когда-применяется">Когда применяется</a></li>
-<li><a href="#слои">Слои</a></li>
-<li><a href="#ос">ОС</a></li>
-<li><a href="#пакеты">Пакеты</a></li>
-<li><a href="#языковые-зависимости">Языковые зависимости</a></li>
-<li><a href="#бинарные-metadata">Бинарные metadata</a></li>
-<li><a href="#обфускация-и-слепые-зоны">Обфускация и слепые зоны</a></li>
-<li><a href="#секреты">Секреты</a></li>
-<li><a href="#provenance">Provenance</a></li>
-<li><a href="#связь-с-курсом">Связь с курсом</a></li>
-</ul>
-</div>
-<h1 id="чек-лист-честного-sbom-контейнерного-образа">Чек-лист честного SBOM контейнерного образа</h1>
-<h2 id="назначение">Назначение</h2>
-<p>Рабочая форма проверки, что SBOM контейнерного образа отражает реальное содержимое образа, а не только то, что удобно нашёл сканер. Цель — поймать слепые зоны: удалённые в верхних слоях файлы, бинарники без метаданных, секреты, мульти-стейдж-сборки и внешние загрузки в рантайме.</p>
-<h2 id="когда-применяется">Когда применяется</h2>
-<ul>
-<li>Приёмка готового образа от соисполнителя или из внешнего реестра.</li>
-<li>Подготовка релизного evidence для контейнеризированного продукта.</li>
-<li>Расследование подозрительно «чистого» отчёта (нулевой VDR при сложном образе).</li>
-</ul>
-<h2 id="слои">Слои</h2>
-<ul>
-<li>[ ] Образ распакован (<code>docker save</code>), просмотрен <code>manifest.json</code> и история слоёв.</li>
-<li>[ ] Сделан diff слоёв: найдены файлы, удалённые в верхних слоях, но оставшиеся в нижних.</li>
-<li>[ ] Проверены файлы, добавленные и затем «скрытые» (whiteout).</li>
-</ul>
-<h2 id="ос">ОС</h2>
-<ul>
-<li>[ ] Определён базовый дистрибутив: <code>/etc/os-release</code>, <code>/usr/lib/os-release</code>, <code>/etc/alpine-release</code>, <code>/etc/issue</code>.</li>
-<li>[ ] Зафиксирована версия базового образа в SBOM.</li>
-</ul>
-<h2 id="пакеты">Пакеты</h2>
-<ul>
-<li>[ ] Считаны базы пакетных менеджеров: <code>dpkg</code> / <code>apk</code> / <code>rpm</code>.</li>
-<li>[ ] Проверены кэш пакетного менеджера и логи установки (следы доустановки).</li>
-</ul>
-<h2 id="языковые-зависимости">Языковые зависимости</h2>
-<ul>
-<li>[ ] Найдены lockfiles и manifests для JS / Python / Ruby / Java / PHP / Rust / Go.</li>
-<li>[ ] Сопоставлены объявленные зависимости с реально присутствующими файлами.</li>
-</ul>
-<h2 id="бинарные-metadata">Бинарные metadata</h2>
-<ul>
-<li>[ ] Извлечён Go build info из бинарей.</li>
-<li>[ ] Проверены Rust bin-метаданные, ELF imports, встроенные версии.</li>
-<li>[ ] Помечены packed/stripped бинарники как зоны пониженного доверия.</li>
-</ul>
-<h2 id="обфускация-и-слепые-зоны">Обфускация и слепые зоны</h2>
-<ul>
-<li>[ ] Отмечены компоненты без package metadata.</li>
-<li>[ ] Проверены следы multi-stage build (артефакты без манифеста сборки).</li>
-<li>[ ] Найдены внешние загрузки в рантайме (<code>curl</code>/<code>wget</code> в entrypoint, скачивание зависимостей при старте).</li>
-</ul>
-<h2 id="секреты">Секреты</h2>
-<ul>
-<li>[ ] Просканированы все слои, архивы, конфиги и история сборки на секреты и ключи.</li>
-<li>[ ] Проверено, что удалённый в верхнем слое секрет не остался в нижнем.</li>
-</ul>
-<h2 id="provenance">Provenance</h2>
-<ul>
-<li>[ ] Есть attestation: cosign / Witness / in-toto / SLSA.</li>
-<li>[ ] Зафиксированы build command и хэши material/product.</li>
-<li>[ ] Подпись/attestation проверены, а не только присутствуют.</li>
-</ul>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Чек-лист полноты SBOM контейнерного образа – шаблон · Справочник КАПО</title>
+<meta name="description" content="Для проверки полноты опишите три разные области наблюдений. Это файлы итогового образа, история слоёв и среда сборки. Области могут пересекаться. Укажите целевую платформу и дайджест манифеста."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-c07a2034e54b.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Чек-лист полноты SBOM контейнерного образа – шаблон · Справочник КАПО"><meta property="og:description" content="Для проверки полноты опишите три разные области наблюдений. Это файлы итогового образа, история слоёв и среда сборки. Области могут пересекаться. Укажите целевую платформу и дайджест манифеста.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-c07a2034e54b.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li class="open"><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a><ul class="tree"><li><span class="grp">Правила и порядки</span><ul><li><a href="doc-e8c524b20a2a.html"><span>Регламент композиционного анализа ПО</span></a></li><li><a href="doc-1c549d7c25fb.html"><span>Матрица ответственности RACI</span></a></li><li><a href="doc-f128f5e5f309.html"><span>Роли при проверке состава и допуске выпуска</span></a></li><li><a href="doc-7001d4a35f2f.html"><span>Политика приёмки сторонних компонентов</span></a></li><li><a href="doc-597170ba5049.html"><span>Политика управления уязвимостями компонентов</span></a></li><li><a href="doc-ab31bcfd34fb.html"><span>Политика лицензионной чистоты</span></a></li><li><a href="doc-c74101c1bf88.html"><span>Порядок обновления сведений БДУ ФСТЭК России</span></a></li><li><a href="doc-620bbc0766f4.html"><span>Порядок выгрузки VDR из Dependency-Track</span></a></li><li><a href="doc-3449932010c8.html"><span>Порядок принятия риска</span></a></li><li><a href="doc-0f961e723919.html"><span>Порядок исключения из лицензионной политики</span></a></li><li><a href="doc-6ac4279797cf.html"><span>Порядок работы с неизвестной лицензией</span></a></li><li><a href="doc-e452b14f0cd3.html"><span>Порядок работы с неопознанной библиотекой</span></a></li><li><a href="doc-b26fb417c703.html"><span>Регламент ретеста после исправления</span></a></li><li><a href="doc-fcb53dbf39b6.html"><span>Регламент приёмки контейнерного образа</span></a></li><li><a href="doc-e65a39cb2dfa.html"><span>Журнал событий и след решений</span></a></li><li><a href="doc-cbf5cec693a9.html"><span>Схема хранения исходных артефактов</span></a></li></ul></li><li><span class="grp">Условия для поставщика и среды</span><ul><li><a href="doc-c0bb41adb645.html"><span>Контракт поставки SBOM от соисполнителя</span></a></li><li><a href="doc-6975e3770695.html"><span>Соглашение о качестве данных SBOM</span></a></li><li><a href="doc-0cc54b9609f7.html"><span>Минимальный набор полей ППК</span></a></li><li><a href="doc-20d025140594.html"><span>Какие документы запросить у поставщика SCA-инструмента</span></a></li><li><a href="doc-9d81f3d4e106.html"><span>Требования к проверке безопасности в CI</span></a></li><li><a href="doc-956aadabef7b.html"><span>Требования к контролируемому репозиторию</span></a></li><li><a href="doc-3a36fbac7518.html"><span>Требования к обновлениям без доступа к сети</span></a></li></ul></li><li><span class="grp">Паспорта и реестры</span><ul><li><a href="doc-7b38c1b6c34b.html"><span>Паспорт open source библиотеки</span></a></li><li><a href="doc-51fdcb300d4b.html"><span>Паспорт риска компонента</span></a></li><li><a href="doc-bf3827cc407c.html"><span>Реестр неопознанных библиотек</span></a></li><li><a href="doc-f0ded133ff51.html"><span>Реестр исключений</span></a></li><li><a href="doc-e6347f4cd6c7.html"><span>Матрица соответствия требованиям</span></a></li><li><a href="doc-91e9697aff8e.html"><span>Матрица свидетельств для аудита</span></a></li></ul></li><li><span class="grp">Чек-листы</span><ul><li><a href="doc-93a5f31bcb72.html"><span>Чек-лист качества CycloneDX</span></a></li><li><a href="doc-407c56d0fd20.html"><span>Чек-лист качества SPDX</span></a></li><li><a href="doc-d964f98ca155.html"><span>Чек-лист ZIP поставки</span></a></li><li><a href="doc-c07a2034e54b.html" aria-current="page"><span>Чек-лист полноты SBOM контейнерного образа</span></a></li><li><a href="doc-e6205d386762.html"><span>Чек-лист SBOM для системы ИИ</span></a></li><li><a href="doc-5dd89f8de514.html"><span>Проверка устойчивости процесса SCA</span></a></li></ul></li><li><span class="grp">Протоколы, отчёты и заключения</span><ul><li><a href="doc-36dd0b0a43fe.html"><span>Протокол проверки AppSec.Track и AppSec.Hub</span></a></li><li><a href="doc-f09f288cf2a1.html"><span>Шаблон протокола пилота SCA инструмента</span></a></li><li><a href="doc-05b61c497caa.html"><span>Шаблон отчёта по компоненту</span></a></li><li><a href="doc-8e9fc48d965c.html"><span>Шаблон отчёта по соисполнителю</span></a></li><li><a href="doc-be65de548d56.html"><span>Шаблон управленческой сводки готовности</span></a></li><li><a href="doc-70e65566b066.html"><span>Шаблон юридического заключения по лицензии</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=08#s08">Шаблоны</a><span>Чек-листы</span></nav>
+<article data-page="c07a2034e54b"><h1>Чек-лист полноты SBOM контейнерного образа</h1><div class="facts"><a class="tag" href="index.html?section=08#s08">Шаблоны</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-sbom-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%B0">Границы SBOM контейнерного образа</a></li><li class="h2"><a href="#%D1%84%D0%BE%D1%80%D0%BC%D0%B0-%D0%B4%D0%BB%D1%8F-%D0%B7%D0%B0%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F">Форма для заполнения</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
 <blockquote>
-<p>Правило принятия
-SBOM образа приемлем только при явном списке источников фактов и ограничений (что сканер не покрыл). Нулевой отчёт по уязвимостям без проверки coverage, metadata и слоёв — это не evidence, а отсутствие проверки.</p>
-<p>Удалённое ≠ отсутствующее
-Файл, удалённый командой в Dockerfile, физически остаётся в нижнем слое и доступен. Сканер по финальной ФС его не покажет, но он есть в образе — поэтому обязателен diff слоёв.</p>
+<p>Учебная форма. Роли, сроки и номера в примерах условные. Перед применением впишите роли своей организации, а сроки возьмите из своей политики или договора. Кто обычно ведёт форму: аналитик SCA по контейнерам (учебная роль).</p>
 </blockquote>
+<h2 id="границы-sbom-контейнерного-образа">Границы SBOM контейнерного образа</h2>
+<p>Для проверки полноты опишите три разные области наблюдений. Это файлы итогового образа, история слоёв и среда сборки. Области могут пересекаться. Укажите целевую платформу и дайджест манифеста.</p>
+<ul>
+<li class="check"><label><input data-check="60aac145" disabled="" type="checkbox"/><span>Сверьте состав манифеста и порядок слоёв. Исследуйте эффекты удаления и скрытия файлов, в том числе маркеры whiteout. Файл, которого нет в итоговом представлении, может сохраняться в прежнем слое.</span></label></li>
+<li class="check"><label><input data-check="1e59e24f" disabled="" type="checkbox"/><span>Проверьте сведения о дистрибутиве, доступные базы пакетов и языковые зависимости. Если отсутствуют метаданные или использован минимальный образ, ищите независимые данные сборки.</span></label></li>
+<li class="check"><label><input data-check="14eef247" disabled="" type="checkbox"/><span>Выберите несколько исполняемых файлов. Разберите динамические зависимости и доступные признаки статического включения. По неизвестным версиям откройте отдельные вопросы.</span></label></li>
+<li class="check"><label><input data-check="6c8a2818" disabled="" type="checkbox"/><span>Согласуйте проверку на секреты в слоях. В отчёте оставляйте только категорию и условный идентификатор, без самого значения. Сверьте происхождение и привязку документа к образу.</span></label></li>
+<li class="check"><label><input data-check="35c1ab78" disabled="" type="checkbox"/><span>При применении Методики ФСТЭК России для перечня образов используйте приложение 2, таблицы П.9–П.15. Поля образа и вложенного ПО различаются.</span></label></li>
+</ul>
+<h2 id="форма-для-заполнения">Форма для заполнения</h2>
+<div aria-label="Таблица: Форма для заполнения" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Область</th>
+<th>Метод проверки</th>
+<th>Найдено</th>
+<th>Не проверено</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Финальная файловая система</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>История слоёв</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Пакеты ОС</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Зависимости приложения</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Локальные двоичные файлы</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Сборочные зависимости</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Метаданные и закрытые сведения</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Учебный пример.</strong> Данные условные, в свою форму строку не переносите.</p>
+<div aria-label="Таблица: Форма для заполнения" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Область</th>
+<th>Метод проверки</th>
+<th>Найдено</th>
+<th>Не проверено</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>История слоёв</td>
+<td>Список файлов каждого слоя</td>
+<td><code>opt/demo/tool</code> добавлен в слое 1 и скрыт маркером в слое 2</td>
+<td>Стадия сборки: её SBOM не передан</td>
+</tr>
+</tbody>
+</table></div>
+<p>У BuildKit по умолчанию SBOM относится к финальной стадии. Не приписывайте ей компилятор из сборочной стадии. Для найденного в старом слое файла отдельно оцените доступность содержимого получателю образа.</p>
 <h2 id="связь-с-курсом">Связь с курсом</h2>
 <ul>
-<li>Модуль: <a href="doc-ef214c81e577.html">М16. SBOM for AI и честный SBOM контейнерных образов</a></li>
-<li>Практики: <a href="doc-43129979e613.html">П37. Контейнерный образ слои секреты и удаленные файлы</a> · <a href="doc-49d0efc0865d.html">П38. Честный SBOM контейнерного образа</a> · <a href="doc-33711e2633c5.html">П05. Trivy как генератор и сканер</a></li>
-<li>Нормативка/инструменты: <a href="doc-8be3c2d9de59.html">CISA Minimum Elements for SBOM</a> · <a href="doc-49ecd9f148fa.html">SLSA</a> · <a href="doc-094e43a07d21.html">in-toto</a> · <a href="doc-cddc58f61e6f.html">Docker BuildKit</a></li>
-<li>Связанные шаблоны: <a href="doc-e6205d386762.html">Чек-лист SBOM for AI</a> · <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a> · <a href="doc-93a5f31bcb72.html">Чек-лист качества CycloneDX</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><strong>Модули:</strong> <a href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li>
+<li><strong>Практика:</strong> <a href="doc-43129979e613.html">П37. Контейнерный образ: слои, секреты, удалённые файлы</a> · <a href="doc-49d0efc0865d.html">П38. Проверка полноты SBOM контейнерного образа</a> · <a href="doc-33711e2633c5.html">П05. Trivy как генератор и сканер</a></li>
+<li><strong>Нормы:</strong> <a href="doc-8be3c2d9de59.html">CISA и партнёры. Минимальный состав SBOM в 2026 году</a> · <a href="doc-49ecd9f148fa.html">SLSA 1.2. Происхождение сборки</a> · <a href="doc-094e43a07d21.html">in-toto. Как прочитать свидетельство о сборке</a></li>
+<li><strong>Инструменты:</strong> <a href="doc-cddc58f61e6f.html">Docker BuildKit</a></li>
+<li><strong>Соседние формы:</strong> <a href="doc-e6205d386762.html">Чек-лист SBOM для системы ИИ</a> · <a href="doc-6975e3770695.html">Соглашение о качестве данных SBOM</a> · <a href="doc-93a5f31bcb72.html">Чек-лист качества CycloneDX</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext url" href="https://github.com/opencontainers/image-spec/blob/main/manifest.md" rel="noopener noreferrer" target="_blank">github.com/opencontainers/image-spec/blob/main/manifest.md</a></li>
+<li><a class="ext url" href="https://github.com/opencontainers/image-spec/blob/main/layer.md" rel="noopener noreferrer" target="_blank">github.com/opencontainers/image-spec/blob/main/layer.md</a></li>
+<li><a class="ext url" href="https://docs.docker.com/build/metadata/attestations/sbom/" rel="noopener noreferrer" target="_blank">docs.docker.com/build/metadata/attestations/sbom</a></li>
+<li><a class="ext url" href="https://oss.anchore.com/docs/capabilities/all-packages/" rel="noopener noreferrer" target="_blank">oss.anchore.com/docs/capabilities/all-packages</a></li>
+<li><a href="doc-ac75b53d6d54.html">Область применения методики и сообщение ФСТЭК России</a></li>
+<li>Открытая копия выписки. <a class="ext url" href="https://secure-software.ru/upload/iblock/f03/6pyq5nrvaqzb8vttfapggqk8pwnzgr7s/Методический_документ_от_12_мая_2026_г.pdf" rel="noopener noreferrer" target="_blank">secure-software.ru/upload/iblock/f03/6pyq5nrvaqzb8vttfapggqk8pwnzgr7s/Методический_документ_от_12_мая_2026_г.pdf</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-d964f98ca155.html" rel="prev"><small>Назад</small><span>Чек-лист ZIP поставки</span></a><a class="next" href="doc-e6205d386762.html" rel="next"><small>Дальше</small><span>Чек-лист SBOM для системы ИИ</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span><small>Практика</small></a></li><li><a href="doc-fcb53dbf39b6.html"><span>Регламент приёмки контейнерного образа</span><small>Шаблон</small></a></li><li><a href="doc-e6205d386762.html"><span>Чек-лист SBOM для системы ИИ</span><small>Шаблон</small></a></li><li><a href="doc-0e6dbcbecc2b.html"><span class="no">20</span><span>Состав контейнерного образа и история слоёв</span><small>Билет</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%B3%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%8B-sbom-%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D0%BD%D0%BE%D0%B3%D0%BE-%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%B0">Границы SBOM контейнерного образа</a></li><li class="h2"><a href="#%D1%84%D0%BE%D1%80%D0%BC%D0%B0-%D0%B4%D0%BB%D1%8F-%D0%B7%D0%B0%D0%BF%D0%BE%D0%BB%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F">Форма для заполнения</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D1%8C-%D1%81-%D0%BA%D1%83%D1%80%D1%81%D0%BE%D0%BC">Связь с курсом</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

@@ -1,5 +1,20 @@
 const $=q=>document.querySelector(q),all=q=>Array.from(document.querySelectorAll(q))
-$('#font').onclick=()=>document.body.classList.toggle('large')
+// Память браузера может быть закрыта или переполнена: тогда страница работает, но выбор не запоминается
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},drop(k){try{localStorage.removeItem(k);return localStorage.getItem(k)===null}catch(e){return false}}}
+if(store.get('lt-large'))document.body.classList.add('large')
+$('#font').onclick=()=>store.set('lt-large',document.body.classList.toggle('large')?'1':'')
+for(const p of all('main pre')){
+ const b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Копировать'
+ b.onclick=async()=>{
+ try{await navigator.clipboard.writeText(p.textContent.replace(/\n$/,''));b.textContent='Скопировано'}
+ catch(e){getSelection().selectAllChildren(p);b.textContent='Текст выделен, скопируйте его'}
+ setTimeout(()=>b.textContent='Копировать',2500)}
+ p.after(b)
+}
+// На печать закрытые пояснения и ответы раскрываются, после печати закрываются снова
+let opened=[]
+addEventListener('beforeprint',()=>{for(const d of all('details:not([open])')){opened.push(d);d.open=true}})
+addEventListener('afterprint',()=>{for(const d of opened)d.open=false;opened=[]})
 if($('#find')){
  $('#find').oninput=e=>{let q=e.target.value.toLowerCase().trim(),n=0;for(let el of all('details')){el.hidden=!el.textContent.toLowerCase().includes(q);if(!el.hidden)n++}$('#count').textContent='Найдено статей: '+n}
 }
@@ -8,13 +23,24 @@ if($('#version')){
  for(let b of all('[data-match]'))b.onclick=()=>{let v=$('#version').value,k=+v.split('.')[1],a=k>=3&&k<5;$('#verdict').textContent=(a===Boolean(+b.dataset.match)?'Верно. ':'Проверьте границы. ')+v+(a?' входит в диапазон. ':' вне диапазона. ')+ 'Нижняя граница включена, верхняя исключена.'}
 }
 if($('#grade')){
+ // Ответы хранятся по названию поля и номеру вопроса, поэтому перестановка заданий их не перепутает
+ const KEY='lt-labs-answers',fields=all('textarea'),radios=all('fieldset input')
+ let saved={};try{saved=JSON.parse(store.get(KEY))||{}}catch(e){} // причина: испорченная запись не должна мешать работе, новая её заменит
+ const text=saved.text||{},picked=saved.picked||{}
+ for(const x of fields)if(typeof text[x.dataset.label]==='string')x.value=text[x.dataset.label]
+ for(const x of radios)x.checked=picked[x.name]===x.value
+ const save=()=>{const ok=store.set(KEY,JSON.stringify({text:Object.fromEntries(fields.map(x=>[x.dataset.label,x.value])),picked:Object.fromEntries(radios.filter(x=>x.checked).map(x=>[x.name,x.value]))}));$('#saved').hidden=ok;if(ok)$('#clear-note').hidden=true}
+ for(const x of [...fields,...radios])x.addEventListener('input',save)
+ $('#clear').onclick=()=>{if(!confirm('Удалить все ответы в этом браузере?'))return;$('#clear-note').hidden=store.drop(KEY);for(const x of fields)x.value='';for(const x of radios)x.checked=false;for(const x of all('.result'))x.hidden=true;$('#score').textContent=''}
  function grade(){
  let score=0,done=0
  for(let f of all('fieldset')){
  const q=f.querySelector(':checked'),ok=q&&q.value===f.dataset.answer,p=f.querySelector('.result')
  if(!p.dataset.orig)p.dataset.orig=p.textContent
- if(q)done++;if(ok)score++
- p.textContent=(!q?'Нет ответа. ':ok?'Верно. ':'Стоит пересмотреть. ')+p.dataset.orig;p.hidden=false
+ p.hidden=false
+ if(!q){p.textContent='Выберите вариант.';continue}
+ done++;if(ok)score++
+ p.textContent=(ok?'Верно. ':'Стоит пересмотреть. ')+p.dataset.orig
  }
  $('#score').textContent='Верно '+score+' из 8. Без ответа: '+(8-done)+'.'
  }

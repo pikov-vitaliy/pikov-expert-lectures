@@ -1,25 +1,36 @@
 ---
-title: "dependencies"
+title: "Зависимости (dependencies)"
 type: "glossary"
+aliases: ["Зависимости", "dependencies", "зависимость", "dependsOn"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# dependencies
+# Зависимости (dependencies)
 
 ## Термин
-- English: dependencies
-- Русский вариант: зависимости
+
+dependencies – зависимости.
 
 ## Определение
-Dependencies — компоненты, от которых зависит сборка, выполнение или поставка продукта. В SBOM они должны описываться как прямые и транзитивные связи, потому что уязвимость или лицензия транзитивной зависимости может влиять на весь продукт.
 
-## Источник
-- [CycloneDX Specification Overview](https://cyclonedx.org/specification/overview/)
+Зависимость задаёт отношение между объектами. Например, приложению для работы нужна библиотека. В CycloneDX элементы `dependencies` описывают граф через ссылки `ref` и `dependsOn`.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+## Проверьте себя
+
+Компоненты A и B есть в массиве `components`. Следует ли из этого, что A использует B?
+
+> [!success]- Разбор
+> Нет, массив только перечисляет компоненты. Найдите в `dependencies` запись, где `ref` указывает на A, и проверьте, есть ли B в её `dependsOn`.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[components]] · [[direct dependency]] · [[transitive dependency]]
+
+[[02 Справочник/Глоссарий/direct dependency|Прямая зависимость]] · [[02 Справочник/Глоссарий/transitive dependency|Транзитивная зависимость]] · [[02 Справочник/Глоссарий/bom-ref|bom-ref]]
+
+Где применяется: [[01 Курс/М02 SBOM и ППК как машинный источник фактов/00 Карта модуля|М02. SBOM и ППК как машинный источник фактов]] · [[03 Практикум/П02. Чтение CycloneDX JSON руками|П02. Чтение CycloneDX JSON руками]].
+
+## Источники
+
+- [Схема CycloneDX 1.6](https://cyclonedx.org/schema/bom-1.6.schema.json)
+- [Apache Maven, механизм зависимостей](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html)

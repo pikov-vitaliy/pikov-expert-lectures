@@ -1,57 +1,125 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>П23. Статическая линковка как слепая зона — КАПО · Пиков</title><meta name="description" content="П23. Статическая линковка как слепая зона. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-deff60ff9043.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>03 Практикум</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#цель">Цель</a></li>
-<li><a href="#команда-или-действие">Команда или действие</a></li>
-<li><a href="#что-вы-должны-увидеть">Что вы должны увидеть</a></li>
-<li><a href="#если-не-получилось">Если не получилось</a></li>
-<li><a href="#критерий-зачёта">Критерий зачёта</a></li>
-<li><a href="#нормативная-связка">Нормативная связка</a></li>
-</ul>
-</div>
-<h1 id="п23-статическая-линковка-как-слепая-зона">П23. Статическая линковка как слепая зона</h1>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>П23. Как доказать включение кода из статического архива · Справочник КАПО</title>
+<meta name="description" content="Соберите две программы из одного main.o. В первой функция demo приходит из разделяемой библиотеки, во второй её объектный файл включён в программу."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-deff60ff9043.html">
+<meta property="og:type" content="article"><meta property="og:title" content="П23. Как доказать включение кода из статического архива · Справочник КАПО"><meta property="og:description" content="Соберите две программы из одного main.o. В первой функция demo приходит из разделяемой библиотеки, во второй её объектный файл включён в программу.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-deff60ff9043.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li class="open"><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a><ul class="tree"><li><span class="grp">Первая работа</span><ul><li data-done="lab"><a href="doc-4dd67c415f11.html"><span>Лаборатория проверки состава</span></a></li></ul></li><li><span class="grp">От подготовки среды к ведомости</span><ul><li data-done="П01"><a href="doc-85ddbe5bccd7.html"><span class="no">П01</span><span>Стенд: WSL2, Docker и базовая гигиена</span></a></li><li data-done="П02"><a href="doc-1796537889fe.html"><span class="no">П02</span><span>Чтение CycloneDX JSON руками</span></a></li><li data-done="П03"><a href="doc-4a0d55cda965.html"><span class="no">П03</span><span>Генерация SBOM через Syft</span></a></li><li data-done="П04"><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span></a></li><li data-done="П05"><a href="doc-33711e2633c5.html"><span class="no">П05</span><span>Trivy как генератор и сканер</span></a></li></ul></li><li><span class="grp">Уязвимости и статус продукта</span><ul><li data-done="П06"><a href="doc-db1e407b9464.html"><span class="no">П06</span><span>Grype поверх готового SBOM</span></a></li><li data-done="П07"><a href="doc-4ce78beb1257.html"><span class="no">П07</span><span>OSV-Scanner и lockfiles</span></a></li><li data-done="П08"><a href="doc-ebb5b655a8d2.html"><span class="no">П08</span><span>Dependency-Track как портфель SBOM</span></a></li><li data-done="П09"><a href="doc-8e64f240b13c.html"><span class="no">П09</span><span>VDR и VEX: различие факта и решения</span></a></li><li data-done="П10"><a href="doc-c0ac54528525.html"><span class="no">П10</span><span>Как сверить ведомость с БДУ ФСТЭК России</span></a></li></ul></li><li><span class="grp">Лицензии, происхождение и получение пакетов</span><ul><li data-done="П11"><a href="doc-7bd470f91d5a.html"><span class="no">П11</span><span>ScanCode для лицензий</span></a></li><li data-done="П12"><a href="doc-1e5ce9414ca8.html"><span class="no">П12</span><span>ORT и правила допуска лицензий</span></a></li><li data-done="П13"><a href="doc-7995e3acdb2a.html"><span class="no">П13</span><span>FOSSology: от находки до решения по лицензии</span></a></li><li data-done="П14"><a href="doc-dceb19980250.html"><span class="no">П14</span><span>Подпись SBOM через Sigstore</span></a></li><li data-done="П15"><a href="doc-6b4e039ebebe.html"><span class="no">П15</span><span>SLSA и in-toto provenance</span></a></li><li data-done="П16"><a href="doc-ef5c54e15d75.html"><span class="no">П16</span><span>Три обязательные проверки в GitLab CI</span></a></li><li data-done="П17"><a href="doc-418ea5a194a4.html"><span class="no">П17</span><span>Правила получения пакетов из репозитория</span></a></li><li data-done="П18"><a href="doc-17732fcbbbda.html"><span class="no">П18</span><span>OSA Proxy режимы и ограничения</span></a></li></ul></li><li><span class="grp">C/C++ и идентификация</span><ul><li data-done="П19"><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span></a></li><li data-done="П20"><a href="doc-a47c43e70b05.html"><span class="no">П20</span><span>Что показывает граф CMake</span></a></li><li data-done="П21"><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span></a></li><li data-done="П22"><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span></a></li><li data-done="П23"><a href="doc-deff60ff9043.html" aria-current="page"><span class="no">П23</span><span>Как доказать включение кода из статического архива</span></a></li><li data-done="П24"><a href="doc-a505ea20ce92.html"><span class="no">П24</span><span>Какие поля PURL нельзя потерять при нормализации</span></a></li><li data-done="П25"><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span></a></li></ul></li><li><span class="grp">Согласование поставки</span><ul><li data-done="П26"><a href="doc-3fec9c1dc597.html"><span class="no">П26</span><span>Лицензионная классификация</span></a></li><li data-done="П27"><a href="doc-98d59fd69bab.html"><span class="no">П27</span><span>Юридическое заключение и реестр лицензий</span></a></li><li data-done="П28"><a href="doc-fd2abd912efa.html"><span class="no">П28</span><span>Поставка от нескольких исполнителей</span></a></li><li data-done="П29"><a href="doc-faa8e4b65ca3.html"><span class="no">П29</span><span>Сводка готовности и честный знаменатель</span></a></li><li data-done="П30"><a href="doc-adce46441199.html"><span class="no">П30</span><span>Исключения и принятие риска</span></a></li></ul></li><li><span class="grp">Практики по вендорам</span><ul><li data-done="П41"><a href="doc-d6f01217a17f.html"><span class="no">П41</span><span>AppSec.Track и две версии SBOM</span></a></li><li data-done="П42"><a href="doc-82cd788c6376.html"><span class="no">П42</span><span>AppSec.Hub от импорта до решения</span></a></li><li data-done="П31"><a href="doc-e77c8a828d52.html"><span class="no">П31</span><span>Пилот CodeScoring: сборка с Make, CMake и qmake</span></a></li><li data-done="П32"><a href="doc-c440241de897.html"><span class="no">П32</span><span>CodeScoring в закрытом контуре</span></a></li></ul></li><li><span class="grp">Сравнение и защита проекта</span><ul><li data-done="П33"><a href="doc-ea3b2e743d82.html"><span class="no">П33</span><span>AppSec и CodeScoring: сравнение по задаче</span></a></li><li data-done="П34"><a href="doc-1aa79ca94146.html"><span class="no">П34</span><span>Приёмка SBOM: схема и правила</span></a></li><li data-done="П35"><a href="doc-c01924770ece.html"><span class="no">П35</span><span>VEX: пересмотр статуса</span></a></li><li data-done="П36"><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span></a></li></ul></li><li><span class="grp">Контейнеры, системы ИИ и устойчивость процесса</span><ul><li data-done="П37"><a href="doc-43129979e613.html"><span class="no">П37</span><span>Контейнерный образ: слои, секреты, удалённые файлы</span></a></li><li data-done="П38"><a href="doc-49d0efc0865d.html"><span class="no">П38</span><span>Проверка полноты SBOM контейнерного образа</span></a></li><li data-done="П39"><a href="doc-b028f5647dce.html"><span class="no">П39</span><span>Состав системы ИИ: семь групп сведений</span></a></li><li data-done="П40"><a href="doc-00d2962ed78f.html"><span class="no">П40</span><span>Устойчивость процессов РБПО и SCA при сбое</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=03#s03">Практикум</a><span>C/C++ и идентификация</span></nav>
+<article data-page="deff60ff9043"><h1><span class="pos">П23</span> Как доказать включение кода из статического архива</h1><div class="facts"><a class="tag" href="index.html?section=03#s03">Практикум</a><span class="tag"><span class="dots" aria-hidden="true">●●●</span>Сложность продвинутая</span><span class="tag">Нужен Linux</span><span class="tag">60 минут</span><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80">Контрпример</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details><p class="hint">Занимаетесь сами? Работа выполнена, если результат отвечает разделу «Критерий зачёта». Вывод команд сверьте с разделом «Что вы должны увидеть».</p>
+<div class="text">
 <h2 id="цель">Цель</h2>
-<p>На одном и том же коде показать разницу между динамической и статической сборкой: для динамической библиотека видна в <code>DT_NEEDED</code>, для статической — исчезает из секции <code>.dynamic</code>, и её присутствие приходится доказывать косвенно (по символам и строкам). Проверяемый результат: два бинаря из одного исходника и доказательство, что поздний скан статического бинаря НЕ даёт версию вшитой библиотеки.</p>
+<p>Соберите две программы из одного <code>main.o</code>. В первой функция <code>demo</code> приходит из разделяемой библиотеки, во второй её объектный файл включён в программу. Затем проверьте случай, когда архив указан в команде, но объект из него не потребовался.</p>
 <h2 id="команда-или-действие">Команда или действие</h2>
-<pre><code class="language-bash"># 1. собрать один и тот же код дважды: динамика и статика
-g++ main.cpp -o app_dyn -lssl -lcrypto -lz
-g++ main.cpp -o app_static -l:libssl.a -l:libcrypto.a -l:libz.a -static-libstdc++
-
-# 2. сравнить динамические зависимости
-readelf -d ./app_dyn    | grep NEEDED      # OpenSSL виден
-readelf -d ./app_static | grep NEEDED      # OpenSSL НЕ виден
-
-# 3. косвенный поиск вшитого кода: символы и строки версий
-nm -C ./app_static 2&gt;/dev/null | grep -i -E 'SSL_|OPENSSL' | head
-strings ./app_static | grep -iE 'OpenSSL [0-9]+\.[0-9]+'
-</code></pre>
-<blockquote>
-<p>Главный тезис практики
-Поздний скан <strong>готового</strong> бинаря не равен build-scan. У статически слинкованной библиотеки нет ни <code>DT_NEEDED</code>, ни DEB-пакета, ни (в stripped-бинаре) символов. Версию приходится угадывать по строке вида <code>OpenSSL 3.0.11</code> — если она вообще осталась. Это и есть слепая зона C/C++ SCA.</p>
-</blockquote>
+<p>Используйте Bash в новом пустом каталоге Linux с GCC, GNU ld и GNU Binutils. Нужна обычная динамическая сборка с glibc, без оптимизации при компоновке (LTO). Запускайте только созданные в этом опыте файлы. Путь поиска разделяемых библиотек задаётся для одного запуска.</p>
+<p>Сохраните блок в файл <code>run.sh</code> и выполните <code>bash run.sh</code>. Строка <code>set -euo pipefail</code> останавливает сценарий на первой ошибке. Если вставить блок прямо в терминал, при ошибке закроется окно вместе с сообщением.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>set -euo pipefail
+printf '%s\n' 'int demo(void) { return 7; }' &gt; demo.c
+printf '%s\n' 'int demo(void);' 'int main(void) { return demo() != 7; }' &gt; main.c
+gcc -fPIC -c demo.c -o demo.o
+gcc -c main.c -o main.o
+gcc -shared -Wl,-soname,libdemo.so.1 -o libdemo.so.1 demo.o
+ar rcs libdemo.a demo.o
+gcc main.o ./libdemo.so.1 -Wl,-Map=shared.map -o app_shared
+gcc main.o ./libdemo.a -Wl,-Map=archive.map -o app_archive
+readelf -dW app_shared &gt; shared.txt
+readelf -dW app_archive &gt; archive.txt
+grep -F '(NEEDED)' shared.txt
+grep -F '(NEEDED)' archive.txt
+grep -F '[libdemo.so.1]' shared.txt
+if grep -F '[libdemo.so.1]' archive.txt; then exit 1; else test "$?" -eq 1; fi
+grep -F 'libdemo.a(demo.o)' archive.map | sed -n '1p'
+nm --defined-only app_archive | grep -E ' T demo$'
+LD_LIBRARY_PATH="$PWD" ./app_shared
+./app_archive</code></pre></div>
 <h2 id="что-вы-должны-увидеть">Что вы должны увидеть</h2>
-<p>Динамический бинарь — OpenSSL в <code>NEEDED</code>:</p>
-<pre><code class="language-text">$ readelf -d ./app_dyn | grep NEEDED
- 0x0000000000000001 (NEEDED) Shared library: [libssl.so.3]
- 0x0000000000000001 (NEEDED) Shared library: [libcrypto.so.3]
-</code></pre>
-<p>Статический бинарь — тех же записей нет (остаётся только <code>libc</code>/<code>libstdc++</code> или вообще пусто при <code>-static</code>):</p>
-<pre><code class="language-text">$ readelf -d ./app_static | grep NEEDED
- 0x0000000000000001 (NEEDED) Shared library: [libc.so.6]
-</code></pre>
-<p>Косвенное доказательство присутствия (не всегда есть!): строка версии в <code>strings</code>:</p>
-<pre><code class="language-text">$ strings ./app_static | grep -iE 'OpenSSL [0-9]'
-OpenSSL 3.0.11 19 Sep 2023
-</code></pre>
-<p>Ориентир: разница между <code>app_dyn</code> и <code>app_static</code> — минус 2+ записи <code>NEEDED</code>. Если в stripped-сборке <code>nm</code> пуст и <code>strings</code> не нашёл версию, итог практики — «компонент присутствует, версия из бинаря недоступна», и это правильный, честный результат.</p>
+<div aria-label="Таблица: Что вы должны увидеть" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Проверка</th>
+<th><code>app_shared</code></th>
+<th><code>app_archive</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Запись <code>NEEDED</code> с именем <code>libdemo.so.1</code></td>
+<td>Есть, имя взято из <code>SONAME</code> библиотеки</td>
+<td>Отсутствует</td>
+</tr>
+<tr>
+<td>Источник функции</td>
+<td>При запуске требуется <code>libdemo.so.1</code></td>
+<td>В <code>archive.map</code> указан <code>libdemo.a(demo.o)</code></td>
+</tr>
+<tr>
+<td>Код возврата при успешной проверке <code>demo() == 7</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Обе программы могут зависеть от <code>libc.so.6</code>. Во втором случае статически включена только учебная библиотека. Флаг <code>-static</code> ко всей программе не применялся. Имена в таблице относятся к этому опыту, универсального количества записей <code>NEEDED</code> нет.</p>
+<h2 id="контрпример">Контрпример</h2>
+<p>Второй блок сохраните как <code>run2.sh</code> в той же папке и выполните <code>bash run2.sh</code>. У новой программы нет ссылки на <code>demo</code>. В конце блока создаётся отдельная копия <code>app_archive</code> без обычной таблицы символов.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>set -euo pipefail
+printf '%s\n' 'int main(void) { return 0; }' &gt; unused.c
+gcc unused.c ./libdemo.a -Wl,-Map=unused.map -o unused
+grep -F 'libdemo.a' unused.map
+if grep -F 'libdemo.a(demo.o)' unused.map; then exit 1; else test "$?" -eq 1; fi
+strip --strip-all -o app_small app_archive
+nm --defined-only app_small
+strings -a app_small &gt; strings.txt
+awk '/libdemo/ {print; n++} END {print "matches:", n+0}' strings.txt</code></pre></div>
+<p>В <code>unused.map</code> найдите упоминание самого архива и убедитесь, что строки с <code>libdemo.a(demo.o)</code> нет. Теперь сравните результаты <code>nm</code> для <code>app_archive</code> и <code>app_small</code>. Отсутствие символа или строки <code>libdemo</code> после <code>strip</code> не опровергает данные исходной карты. Даже найденная строка сама по себе не подтверждает версию библиотеки.</p>
 <h2 id="если-не-получилось">Если не получилось</h2>
-<ul>
-<li><strong>Нет <code>.a</code> библиотек, статика не собирается (<code>cannot find -l:libssl.a</code>).</strong> Установите dev-пакеты со статическими архивами (<code>apt-get install libssl-dev zlib1g-dev</code>) или соберите учебный пример с любой доступной <code>.a</code>. Цель практики — увидеть исчезновение из <code>DT_NEEDED</code>, конкретная библиотека вторична.</li>
-<li><strong><code>nm</code> выдаёт <code>no symbols</code>.</strong> Бинарь stripped (<code>strip</code> или сборка с <code>-s</code>). Это не сбой — это ровно демонстрация слепой зоны: символов нет, остаётся только <code>strings</code> (и тот может быть пуст). Зафиксируйте это как результат.</li>
-<li><strong><code>strings</code> не находит версию.</strong> Многие библиотеки не вшивают строку версии. Вывод: из бинаря версию не восстановить — нужен build-log (<a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>) или Conan-граф (<a href="doc-cf04954d5997.html">П21. Conan graph и package identity</a>). Это и есть ключевой урок.</li>
-<li><strong><code>readelf -d ./app_static</code> совсем пуст.</strong> При полном <code>-static</code> динамической секции нет вообще. Тогда сравнивайте не <code>NEEDED</code>, а факт: у <code>app_dyn</code> секция <code>.dynamic</code> есть, у <code>app_static</code> — нет.</li>
-</ul>
+<p>Проверьте, что <code>main.o</code> расположен в команде раньше архива и вызывает <code>demo</code>. При ошибке загрузки проверьте имя <code>libdemo.so.1</code> и путь до каталога. Если для <code>app_small</code> утилита <code>nm</code> сообщает об отсутствии символов, сохраните это наблюдение отдельно от результата проверки карты.</p>
 <h2 id="критерий-зачёта">Критерий зачёта</h2>
-<p>Показать преподавателю: два бинаря из одного исходника, side-by-side вывод <code>readelf -d ... | grep NEEDED</code> для обоих (видно исчезновение библиотеки) и письменный вывод одной фразой — почему поздний скан статического бинаря не заменяет build-scan и где здесь риск false negative при поиске уязвимостей.</p>
+<p>Сдайте две выборки <code>NEEDED</code>, фрагменты <code>archive.map</code> и <code>unused.map</code> и вывод о том, где есть основание включить <code>demo</code> в состав поставки. Объясните разницу между упоминанием архива, извлечением его объекта и наличием версии компонента.</p>
 <h2 id="нормативная-связка">Нормативная связка</h2>
-<p>Статическая линковка — каноничный пример, почему полнота SBOM достигается на этапе сборки (PS.3.2, PW.4 <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a>), а не поздним сканом; управляемость этого этапа требует <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a>. Невидимая вшитая библиотека = пропуск компонента = false negative при матчинге, что напрямую снижает качество SBOM по <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> и связано с alias/identity-проблемой модуля <a href="doc-4a0b7bceee7b.html">М04</a>.
-Смежные практики модуля <a href="doc-fa808e147d8e.html">М09</a>: <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a>, <a href="doc-68e23af83949.html">П22. ELF dynamic dependencies</a>, <a href="doc-2c6bb1831ead.html">П25. CPE alias worklist</a>. Шаблон: <a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a>.</p></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<p>Для задачи PS.3.2 SSDF 1.1 полезно связать карту с конкретной сборкой и сведениями о происхождении архива. В примере версию <code>demo</code> никто не задавал. Цифра в <code>SONAME</code> не даёт оснований приписывать архиву версию 1.0.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
+<ul>
+<li><a href="doc-4a0b7bceee7b.html">М04</a> · <a href="doc-fa808e147d8e.html">М09</a></li>
+<li><a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> · <a href="doc-cf04954d5997.html">П21. Как Conan различает сборки одного пакета</a> · <a href="doc-68e23af83949.html">П22. Как найти пакет по динамической зависимости ELF</a> · <a href="doc-2c6bb1831ead.html">П25. Как проверить соответствие компонента записи CPE</a></li>
+<li><a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a> · <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a></li>
+<li><a href="doc-ae9d449dcb2c.html">Как проверить включение кода из статического архива</a> · <a href="doc-16ebed4577b9.html">Как установить версию динамической библиотеки</a> · <a href="doc-44ca67214176.html">Как исследовать ELF после удаления символов</a></li>
+<li><a href="doc-e452b14f0cd3.html">Порядок работы с неопознанной библиотекой</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html" rel="noopener noreferrer" target="_blank">GCC, Link Options</a></li>
+<li><a class="ext" href="https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html" rel="noopener noreferrer" target="_blank">GCC, Code Generation Options</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/ld/Options.html" rel="noopener noreferrer" target="_blank">GNU ld, Options</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/readelf.html" rel="noopener noreferrer" target="_blank">GNU Binutils, readelf</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/ar-cmdline.html" rel="noopener noreferrer" target="_blank">GNU Binutils, ar</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/nm.html" rel="noopener noreferrer" target="_blank">GNU Binutils, nm</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/strip.html" rel="noopener noreferrer" target="_blank">GNU Binutils, strip</a></li>
+<li><a class="ext" href="https://sourceware.org/binutils/docs/binutils/strings.html" rel="noopener noreferrer" target="_blank">GNU Binutils, strings</a></li>
+<li><a class="ext" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf" rel="noopener noreferrer" target="_blank">NIST SP 800-218, SSDF 1.1</a></li>
+</ul></div></article>
+<div class="done" data-done-box="П23" data-done-name="Работа П23" hidden></div><nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-68e23af83949.html" rel="prev"><small>Назад</small><span>П22. Как найти пакет по динамической зависимости ELF</span></a><a class="next" href="doc-a505ea20ce92.html" rel="next"><small>Дальше</small><span>П24. Какие поля PURL нельзя потерять при нормализации</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-9176592b9170.html"><span class="no">П04</span><span>Генерация SBOM через cdxgen для C/C++</span><small>Практика</small></a></li><li><a href="doc-4378a07f26a0.html"><span class="no">П19</span><span>От заголовка до библиотеки в GNU make</span><small>Практика</small></a></li><li><a href="doc-cf04954d5997.html"><span class="no">П21</span><span>Как Conan различает сборки одного пакета</span><small>Практика</small></a></li><li><a href="doc-68e23af83949.html"><span class="no">П22</span><span>Как найти пакет по динамической зависимости ELF</span><small>Практика</small></a></li><li><a href="doc-2c6bb1831ead.html"><span class="no">П25</span><span>Как проверить соответствие компонента записи CPE</span><small>Практика</small></a></li><li><a href="doc-220e6273310a.html"><span class="no">П36</span><span>Итоговый мини-проект</span><small>Практика</small></a></li><li><a href="doc-fa808e147d8e.html"><span class="no">М09</span><span>Как восстановить состав приложения C и C++ · карта модуля</span><small>Курс</small></a></li><li><a href="doc-7e18abef7929.html"><span class="no">М09</span><span>План занятия. Как восстановить состав приложения C и C++</span><small>Курс</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D1%86%D0%B5%D0%BB%D1%8C">Цель</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D0%B0-%D0%B8%D0%BB%D0%B8-%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5">Команда или действие</a></li><li class="h2"><a href="#%D1%87%D1%82%D0%BE-%D0%B2%D1%8B-%D0%B4%D0%BE%D0%BB%D0%B6%D0%BD%D1%8B-%D1%83%D0%B2%D0%B8%D0%B4%D0%B5%D1%82%D1%8C">Что вы должны увидеть</a></li><li class="h2"><a href="#%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80">Контрпример</a></li><li class="h2"><a href="#%D0%B5%D1%81%D0%BB%D0%B8-%D0%BD%D0%B5-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B8%D0%BB%D0%BE%D1%81%D1%8C">Если не получилось</a></li><li class="h2"><a href="#%D0%BA%D1%80%D0%B8%D1%82%D0%B5%D1%80%D0%B8%D0%B9-%D0%B7%D0%B0%D1%87%D1%91%D1%82%D0%B0">Критерий зачёта</a></li><li class="h2"><a href="#%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D1%8F%D0%B7%D0%BA%D0%B0">Нормативная связка</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

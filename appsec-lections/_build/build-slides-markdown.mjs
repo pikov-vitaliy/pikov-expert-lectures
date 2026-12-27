@@ -6,9 +6,10 @@
  * assets/day-01-reconstructed-slides.js: файл собирается из него целиком,
  * включая заметки слушателю и преподавателю.
  *
- * Запуск:  node _build/build-slides-markdown.mjs
+ * Запуск:    node _build/build-slides-markdown.mjs
+ * Проверка:  node _build/build-slides-markdown.mjs --check
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,10 +48,6 @@ const lines = [
   '> приведены пояснение слушателю и заметка преподавателю — те же, что показаны',
   '> под слайдом на сайте.',
   '>',
-  '> Файл собирается автоматически из `assets/day-01-reconstructed-slides.js`',
-  '> командой `node _build/build-slides-markdown.mjs`. Править его руками не нужно:',
-  '> изменения вносятся в колоду.',
-  '>',
   '> Лицензия: CC BY 4.0. Источник:',
   '> <https://appsec-lections.pikov.expert/slides-day-01.html>',
   '',
@@ -59,7 +56,6 @@ const lines = [
 let n = 0;
 for (const block of deck.blocks) {
   lines.push('---', '', `## ${block.label} — ${block.title}`, '');
-  if (block.source) lines.push(`Основание: вычищенная стенограмма, ${block.source}.`, '');
 
   for (const slide of block.slides) {
     n += 1;
@@ -84,10 +80,18 @@ for (const block of deck.blocks) {
     if (note?.student) lines.push(`> **Слушателю.** ${note.student}`, '>');
     if (note?.teacher) lines.push(`> **Преподавателю.** ${note.teacher}`);
     if (note?.student || note?.teacher) lines.push('');
-
-    lines.push(`<sub>Основание: вычищенная стенограмма, ${slide.source}.</sub>`, '');
   }
 }
 
-writeFileSync(outPath, `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`, 'utf8');
-console.log(`BUILT ${outPath} — ${n} слайдов, ${deck.blocks.length} блоков`);
+const text = `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+if (process.argv.includes('--check')) {
+  if (readFileSync(outPath, 'utf8').replace(/\r\n/g, '\n') !== text) {
+    console.error(`${outPath} устарел. Соберите заново: node _build/build-slides-markdown.mjs`);
+    process.exit(1);
+  }
+  console.log(`Совпадает с колодой: ${n} слайдов`);
+} else {
+  writeFileSync(`${outPath}.tmp`, text, 'utf8');
+  renameSync(`${outPath}.tmp`, outPath);
+  console.log(`BUILT ${outPath} — ${n} слайдов, ${deck.blocks.length} блоков`);
+}

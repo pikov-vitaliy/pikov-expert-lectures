@@ -1,4 +1,17 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Практика динамического анализа: AFL++ и libFuzzer — Виталий Пиков</title><meta name="description" content="Методички, исходники и критерии отчёта для студенческих практикумов AFL++ и libFuzzer."><meta name="author" content="Пиков Виталий Александрович">
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Тема до отрисовки: 20:00–07:00 тёмная, днём светлая; ручной выбор действует до ближайшей смены дня и ночи.
+  (function () {
+    var n = new Date(), b = new Date(n), h = n.getHours(), theme = (h >= 20 || h < 7) ? 'dark' : 'light';
+    if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0);
+    try {
+      var s = JSON.parse(localStorage.getItem('theme') || 'null');
+      if (s && s.until > Date.now() && s.until <= b.getTime() && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<title>Практика динамического анализа: AFL++ и libFuzzer — Виталий Пиков</title><meta name="description" content="Методички, исходники и критерии отчёта для студенческих практикумов AFL++ и libFuzzer."><meta name="author" content="Пиков Виталий Александрович">
 <link rel="canonical" href="https://dast.pikov.expert/practice.html">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="Практика динамического анализа: AFL++ и libFuzzer">
@@ -8,12 +21,29 @@
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Практика динамического анализа: AFL++ и libFuzzer", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/practice.html", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><style>
 :root{
-  --bg:#f5f7fb; --card:#ffffff; --ink:#0f1e2e; --ink2:#4a5c70; --ink3:#7286a0;
+  --bg:#f5f7fb; --card:#ffffff; --ink:#0f1e2e; --ink2:#4a5c70; --ink3:#5b6b80;
   --line:#dde6f0; --line2:#eaf0f7;
   --brand:#0f2f52; --brand2:#1b4f86; --accent:#2f80ed; --accent-soft:#eaf2fe;
   --warn:#b45309; --warn-soft:#fff7ed; --ok:#15803d; --ok-soft:#f0fdf4;
   --bad:#b42318; --bad-soft:#fef3f2; --radius:14px;
   --shadow:0 1px 2px rgba(15,47,82,.06), 0 8px 24px rgba(15,47,82,.06);
+  --topbar:rgba(255,255,255,.92); --code-bg:#eef3f9; --pre-bg:#0f2f52; --pre-ink:#e8f1fb;
+  --head-bg:#eef4fb; --row-alt:#fafcfe; --panel:#fdfefe; --accent-line:#bcd6f5;
+  --num-bg:#1b4f86; --num-ink:#ffffff; --tag-bg:#f4f8fd; --tag-lvl-line:#cfe0f3; --tag-proc-line:#cdecd9;
+}
+/* Тёмная палитра – та же, что на sast.pikov.expert. Только для экрана: печать всегда светлая. */
+@media screen{
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0b1120; --card:#111827; --ink:#f9fafb; --ink2:#cbd5e1; --ink3:#94a3b8;
+    --line:#374151; --line2:#1f2937;
+    --brand:#dbeafe; --brand2:#93c5fd; --accent:#60a5fa; --accent-soft:#1a2940;
+    --warn:#fbbf24; --warn-soft:#2d2c27; --ok:#34d399; --ok-soft:#152e35;
+    --bad:#f87171; --bad-soft:#2d2330; --shadow:0 1px 2px rgba(0,0,0,.4);
+    --topbar:rgba(11,17,32,.94); --code-bg:#1f2937; --pre-bg:#0f172a; --pre-ink:#e2e8f0;
+    --head-bg:#1f2937; --row-alt:#0f172a; --panel:#0f172a; --accent-line:#3b5b85;
+    --num-bg:#1d4ed8; --num-ink:#ffffff; --tag-bg:#1f2937; --tag-lvl-line:#3b5b85; --tag-proc-line:#1f5a50;
+  }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth; scroll-padding-top:76px}
@@ -28,7 +58,7 @@ a:hover{color:var(--accent)}
 
 /* ---------- верхняя панель ---------- */
 .topbar{
-  position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92);
+  position:sticky; top:0; z-index:50; background:var(--topbar);
   backdrop-filter:saturate(180%) blur(10px); border-bottom:1px solid var(--line);
 }
 .topbar .wrap{display:flex; align-items:center; gap:14px; height:60px}
@@ -84,7 +114,7 @@ section{padding:44px 0 8px; border-top:1px solid var(--line)}
 section:first-of-type{border-top:0}
 h2{font-size:27px; line-height:1.25; margin:0 0 6px; color:var(--brand); letter-spacing:-.3px; display:flex; align-items:baseline; gap:12px}
 h2 .num{
-  flex:0 0 auto; font-size:14px; font-weight:700; color:#fff; background:var(--brand2);
+  flex:0 0 auto; font-size:14px; font-weight:700; color:var(--num-ink); background:var(--num-bg);
   border-radius:8px; padding:3px 9px; letter-spacing:.02em;
 }
 h3{font-size:19px; margin:26px 0 8px; color:var(--brand)}
@@ -95,11 +125,11 @@ ul,ol{margin:9px 0 9px 22px; padding:0}
 li{margin:5px 0}
 code, .mono{
   font-family:"Cascadia Mono",Consolas,"Liberation Mono",monospace; font-size:.92em;
-  background:#eef3f9; border:1px solid var(--line); border-radius:6px; padding:1px 5px;
+  background:var(--code-bg); border:1px solid var(--line); border-radius:6px; padding:1px 5px;
 }
 pre{
   font-family:"Cascadia Mono",Consolas,"Liberation Mono",monospace; font-size:13.5px;
-  background:#0f2f52; color:#e8f1fb; border-radius:12px; padding:14px 16px; overflow:auto;
+  background:var(--pre-bg); color:var(--pre-ink); border-radius:12px; padding:14px 16px; overflow:auto;
   line-height:1.5;
 }
 pre code{background:none;border:0;padding:0;color:inherit}
@@ -118,8 +148,8 @@ pre code{background:none;border:0;padding:0;color:inherit}
 
 table{width:100%; border-collapse:collapse; margin:12px 0; background:var(--card); font-size:14.8px}
 th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
-th{background:#eef4fb; color:var(--brand); font-weight:600}
-tbody tr:nth-child(even) td{background:#fafcfe}
+th{background:var(--head-bg); color:var(--brand); font-weight:600}
+tbody tr:nth-child(even) td{background:var(--row-alt)}
 .tbl-wrap{overflow-x:auto; border-radius:12px}
 
 .callout{border-radius:12px; padding:13px 16px; margin:14px 0; border:1px solid var(--line); border-left-width:5px; background:var(--card)}
@@ -137,12 +167,14 @@ tbody tr:nth-child(even) td{background:#fafcfe}
 .tech .h b{font-size:17px; color:var(--brand)}
 .tech .cl{font-size:12.5px; color:var(--ink3); font-family:"Cascadia Mono",Consolas,monospace}
 .tech p{margin:2px 0; font-size:14.8px; color:var(--ink2)}
-.tag{display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:#f4f8fd; color:var(--ink2)}
-.tag.lvl{background:#eef4fb; color:var(--brand2); border-color:#cfe0f3}
-.tag.proc{background:#f2fbf5; color:var(--ok); border-color:#cdecd9}
+.tag{display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:var(--tag-bg); color:var(--ink2)}
+.tag.lvl{background:var(--head-bg); color:var(--brand2); border-color:var(--tag-lvl-line)}
+.tag.proc{background:var(--ok-soft); color:var(--ok); border-color:var(--tag-proc-line)}
 
 figure{margin:18px 0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:12px; box-shadow:var(--shadow)}
 figure img{width:100%; height:auto; display:block; border-radius:8px}
+figure img[hidden]{display:none}
+[data-theme="dark"] figure img{background:#fff}
 figcaption{color:var(--ink2); font-size:14px; margin-top:9px; padding:0 4px}
 
 details{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:9px 0}
@@ -156,14 +188,14 @@ details p, details ul{margin-top:8px}
 .dl{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 .dl a{display:flex; gap:12px; align-items:flex-start; background:var(--card); border:1px solid var(--line);
   border-radius:12px; padding:14px 16px; text-decoration:none; box-shadow:var(--shadow)}
-.dl a:hover{border-color:#bcd6f5; background:#fbfdff}
+.dl a:hover{border-color:var(--accent-line); background:var(--panel)}
 .dl .ico{flex:0 0 auto; width:38px; height:38px; border-radius:10px; background:var(--accent-soft); color:var(--brand2);
   display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px}
 .dl b{display:block; color:var(--brand); font-size:15px}
 .dl span{display:block; color:var(--ink2); font-size:13.5px}
 
 .note{color:var(--ink2); font-size:14.5px}
-footer{border-top:1px solid var(--line); background:#fff; padding:26px 0 34px; color:var(--ink2); font-size:14.5px}
+footer{border-top:1px solid var(--line); background:var(--card); padding:26px 0 34px; color:var(--ink2); font-size:14.5px}
 footer .wrap{display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between}
 .kv{display:grid; grid-template-columns:180px 1fr; gap:2px 14px; font-size:15px}
 .kv dt{color:var(--ink3)} .kv dd{margin:0}
@@ -184,52 +216,52 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 .gl-count{font-size:13px;font-weight:600;color:var(--ink3)}
 
 /* интерактив */
-.imap{border:1px solid var(--line);border-radius:16px;background:#fdfefe;padding:14px 16px 4px;box-shadow:var(--shadow)}
+.imap{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px 16px 4px;box-shadow:var(--shadow)}
 .imap-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
 .imap-stats .stat{box-shadow:none;border:0;background:transparent;padding:4px 0}
 .imap-stats .stat b{font-size:24px}
 .imap-canvas svg{width:100%;height:auto;display:block}
 .link{fill:none;stroke-width:1.4;opacity:.55}
-.link-proc{stroke:#15803d}
-.link-lvl{stroke:#b45309;stroke-dasharray:5 5}
+.link-proc{stroke:var(--ok)}
+.link-lvl{stroke:var(--warn);stroke-dasharray:5 5}
 .link.hl{opacity:1;stroke-width:2.4;filter:drop-shadow(0 0 3px rgba(47,128,237,.55))}
 .node{cursor:pointer}
-.node circle{fill:#fff;stroke-width:1.8;transition:stroke-width .15s,filter .15s}
+.node circle{fill:var(--card);stroke-width:1.8;transition:stroke-width .15s,filter .15s}
 .node-tech circle{stroke:var(--brand2)}
-.node-proc circle{stroke:#15803d;fill:#f0fdf4}
-.node-lvl circle{stroke:#b45309;fill:#fff7ed}
+.node-proc circle{stroke:var(--ok);fill:var(--ok-soft)}
+.node-lvl circle{stroke:var(--warn);fill:var(--warn-soft)}
 .node .node-num{font:600 14px "Cascadia Mono",Consolas,monospace;text-anchor:middle;fill:var(--brand)}
 .node .node-title{font:600 12.5px var(--body);fill:var(--ink)}
 .node:hover circle,.node.hl circle{stroke-width:3;filter:drop-shadow(0 0 4px rgba(47,128,237,.5))}
 .node.dim{opacity:.35}
 .imap-dialog{position:fixed;inset:0;z-index:90;background:rgba(15,47,82,.45);display:flex;align-items:center;justify-content:center;padding:20px}
-.imap-dialog .dlg{background:#fff;border-radius:16px;max-width:640px;width:100%;padding:22px 24px;box-shadow:0 24px 60px rgba(15,47,82,.35)}
+.imap-dialog .dlg{background:var(--card);border-radius:16px;max-width:640px;width:100%;padding:22px 24px;box-shadow:0 24px 60px rgba(15,47,82,.35)}
 .imap-dialog .dlg h4{margin:0 0 4px;font-size:20px;color:var(--brand)}
 .imap-dialog .dlg .dlg-meta{color:var(--ink3);font-size:13px;margin-bottom:10px}
 .imap-dialog .dlg p{margin:6px 0;font-size:15px}
-.imap-dialog .dlg button{margin-top:12px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;font-size:14px}
+.imap-dialog .dlg button{margin-top:12px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
 .imap-dialog .dlg button:hover{background:var(--accent-soft)}
-.board{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fdfefe;box-shadow:var(--shadow)}
+.board{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--panel);box-shadow:var(--shadow)}
 .board-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .board-head h3{margin:0;font-size:18px}
 .board-controls{display:flex;gap:8px}
-.board-controls button{padding:8px 14px;border:1px solid #a8c0b4;border-radius:8px;background:#fff;color:var(--brand);font-size:13.5px;cursor:pointer}
+.board-controls button{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--brand);font-size:13.5px;cursor:pointer}
 .board-controls button:hover{background:var(--accent-soft)}
 .board-controls button:disabled{opacity:.45;cursor:default}
 .board-progress{height:6px;border-radius:4px;background:var(--line2);margin:14px 0;overflow:hidden}
 .board-bar{height:100%;width:14%;background:linear-gradient(90deg,#2f80ed,#57c2ff);border-radius:4px;transition:width .45s ease}
-.board-steps .step{border-left:4px solid var(--accent);background:#fff;border-radius:10px;padding:12px 16px;margin:10px 0}
+.board-steps .step{border-left:4px solid var(--accent);background:var(--card);border-radius:10px;padding:12px 16px;margin:10px 0}
 .board-steps .step h4{margin:2px 0 4px;font-size:17px;color:var(--brand)}
 .board-steps .step p{margin:5px 0;font-size:14.6px}
-.board .step-num{font:600 11px "Cascadia Mono",Consolas,monospace;color:var(--accent);letter-spacing:.08em}
+.board .step-num{font:600 11px "Cascadia Mono",Consolas,monospace;color:var(--brand2);letter-spacing:.08em}
 .board-std b,.board-practice b{color:var(--brand)}
 .board-std{color:var(--ink2)} .board-practice{color:var(--ink2)}
-.board-branch{margin-top:8px;border:1px dashed #b45309;border-radius:10px;padding:10px 12px;background:#fffaf3}
-.board-branch button{border:0;background:none;color:#b45309;font-size:14px;cursor:pointer;padding:0;border-bottom:1px dashed #b45309}
+.board-branch{margin-top:8px;border:1px dashed var(--warn);border-radius:10px;padding:10px 12px;background:var(--warn-soft)}
+.board-branch button{border:0;background:none;color:var(--warn);font-size:14px;cursor:pointer;padding:0;border-bottom:1px dashed var(--warn)}
 .board-branch p{margin:8px 0 0}
 .board-announce{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fig-interactive .fig-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.fig-tools button,.fig-tools a.btn-mini{font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--brand2);cursor:pointer;text-decoration:none}
+.fig-tools button,.fig-tools a.btn-mini{font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--brand2);cursor:pointer;text-decoration:none}
 .fig-tools button:hover,.fig-tools a.btn-mini:hover{background:var(--accent-soft)}
 .fig-frame{margin-top:10px}
 .fig-frame iframe{width:100%;height:72vh;min-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -262,4 +294,111 @@ table.glossary td.gl-num{color:var(--ink3);font-size:13px;white-space:nowrap;fon
 @media(max-width:700px){.resource-grid{grid-template-columns:1fr}.topbar .wrap{gap:8px}.topbar nav{min-width:0}.hero h1{font-size:30px}.wrap{padding:0 16px}.publication-nav{font-size:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.publication-nav,.skip-link,.resource-links,.cta{display:none!important}.resource-grid{display:block}.resource-card{break-inside:avoid;margin:12px 0}.download-strip{break-inside:avoid}.fig-interactive img[hidden]{display:block!important}.fig-frame{display:none!important}}
-</style></head><body><a class="skip-link" href="#main-content">Перейти к содержанию</a><div class="publication-nav"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">← pikov.expert · каталог материалов</a><span>Авторские материалы · Виталий Пиков</span><a href="index.html">Лекция по динамическому анализу →</a></div></div><header class="hero"><div class="wrap"><div class="eyebrow">Учебная практика · C++ · фаззинг</div><h1>Найти. Объяснить. Исправить. Проверить.</h1><p class="lead">Практикумы по динамическому анализу с AFL++, libFuzzer и AddressSanitizer. Материалы для самостоятельной работы и занятий со студентами.</p><div class="cta"><a class="btn primary" href="downloads/my-first-python-project-v02.zip" download>Скачать учебный архив</a><a class="btn ghost" href="index.html#practice">Связь с проектом стандарта</a></div></div></header><main class="wrap" id="main-content"><section><h2>Маршрут работы</h2><p>Для студентов, начинающих разработчиков C/C++ и специалистов по безопасной разработке. Нужны базовые знания C++, терминала Linux, сборки и работы с файлами.</p><ol><li>Подготовьте локальный стенд и запустите AFL++ по первой методичке.</li><li>Повторите цикл с libFuzzer: harness, корпус, crash и минимизация.</li><li>Разберите первопричину, исправьте проверку границ и подтвердите результат повторным прогоном.</li></ol><p>Темп самостоятельный: подготовка → два практикума → отчёт. Продолжительность зависит от подготовки стенда и не измерялась при публикации.</p><div class="download-strip"><b>Учебная среда.</b> Работайте только с приложенными примерами в собственной WSL2/Ubuntu или Linux VM. Используйте отдельную рабочую папку и синтетические входные данные. При неожиданном изменении файлов за её пределами остановите работу. Внешние сервисы и рабочие данные не являются целями этих заданий.</div><p>В исходных методичках зафиксирована проверка на WSL2, Ubuntu 24.04.4 LTS, Clang 18.1.3, AFL++ 4.09c и g++ 13.3.0. Это сведения из подготовленного комплекта; на странице не заявляется новый прогон всех лабораторных команд.</p></section><section id="materials"><h2>Методички и примеры</h2><div class="resource-grid"><article class="resource-card"><h3>AFL++: от первого запуска до исправления</h3><p>Подготовка WSL2 и Ubuntu, сборка C++ цели, запуск фаззинга, диагностика ASan и повторная проверка.</p><div class="resource-links"><a href="practice/aflpp_fuzzing_windows10_student.html">Открыть методичку</a><a href="downloads/aflpp_fuzzing_windows10_student.pdf" download>PDF</a><a href="downloads/aflpp_fuzzing_windows10_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>libFuzzer: исследование C++ приложения</h3><p>Harness, корпус, инструментированная сборка, воспроизведение и минимизация crash, исправление и регрессия.</p><div class="resource-links"><a href="practice/libfuzzer_main_cpp_student.html">Открыть методичку</a><a href="downloads/libfuzzer_main_cpp_student.pdf" download>PDF</a><a href="downloads/libfuzzer_main_cpp_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>Разбор ошибки и её исправления</h3><p>Почему проверки размера входа недостаточно, как возникает переполнение и что меняет проверка границ.</p><div class="resource-links"><a href="practice/fuzzing_bug_fix_demo.html">Открыть методичку</a><a href="downloads/fuzzing_bug_fix_demo.pdf" download>PDF</a><a href="downloads/fuzzing_bug_fix_demo.md" download>Markdown</a></div></article></div><div class="download-strip"><h3 style="margin-top:0">Общий архив для практикумов</h3><p>Исходники C++, seed-данные, образцы результатов и все три методички. Распакуйте архив в своей учебной среде; программы собираются из исходников по шагам методичек.</p><div class="resource-links"><a href="downloads/my-first-python-project-v02.zip" download>Скачать примеры и методички · ZIP</a><a href="downloads/SHA256SUMS.txt">Контрольные суммы SHA-256</a></div></div></section><section id="assessment"><h2>Что должно остаться после практикума</h2><ul><li>Версии ОС, компилятора и фаззера, параметры сборки и запуска.</li><li>Минимальный вход, воспроизводящий сбой до исправления, и диагностический отчёт.</li><li>Объяснение первопричины и изменение исходного кода.</li><li>Результат повторного запуска старого crash и регрессионного прогона корпуса.</li></ul><p><b>Критерий завершения:</b> ошибка воспроизводится до исправления, причина объяснена, старый вход больше не вызывает прежний сбой после исправления; ограничения и параметры прогона явно записаны. Отсутствие находок за ограниченное время не доказывает отсутствие ошибок.</p><p>Учебный цикл соотнесён с <a href="index.html#practice">пунктами 8.3.11–8.3.23 первой редакции проекта</a>. Подробные задания и контрольные вопросы находятся в методичках.</p></section><section><h2>Текст проекта и конспект лекции</h2><div class="download-strip" id="standard-download"><h3 style="margin-top:0">Проект национального стандарта — полный текст</h3><p>ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа. Общие требования». Первая редакция, использованная в этом разборе. Не подлежит применению до утверждения.</p><div class="resource-links"><a href="downloads/dynamic-analysis-national-standard-draft.pdf" download>Скачать проект стандарта · PDF</a><a href="downloads/dynamic-analysis-explanatory-note.pdf" download>Пояснительная записка · PDF</a></div><p class="note">Нормативный первоисточник и пояснительная записка; авторский конспект лекции скачивается отдельно.</p></div><div class="resource-links"><a href="index.html">Читать полную лекцию</a><a href="downloads/pns-dynamic-analysis.pdf" download>Конспект лекции · PDF</a><a href="downloads/pns-dynamic-analysis.md" download>Конспект лекции · Markdown</a></div></section></main><footer><div class="wrap"><span>Автор: Пиков Виталий Александрович</span><a href="mailto:vitaly@pikov.expert">vitaly@pikov.expert</a><a href="https://pikov.expert/">Каталог материалов</a></div></footer><script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body></html>
+/* Кнопка темы, блок для самостоятельной работы, словарь, меню */
+.theme-toggle{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.publication-nav .wrap{align-items:center}
+.solo{margin:26px 0 0;padding:22px 24px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow)}
+.solo h2{font-size:23px;margin:0 0 12px}
+.solo dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 18px;margin:0}
+.solo dt{font-weight:600;color:var(--brand)}.solo dd{margin:0}
+.solo-route{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--ink2);font-size:15px}
+.solo-route [aria-current]{font-weight:700;color:var(--ink);background:var(--accent-soft);border-radius:6px;padding:1px 7px}
+h3.h-sub{font-size:16px;margin:18px 0 6px;color:var(--brand2)}
+.words{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px 18px;margin:14px 0}
+.words dt{font-weight:600;color:var(--brand)}.words dd{margin:0}
+.topbar nav{min-width:0}
+.topbar nav a[aria-current]{background:var(--accent-soft);color:var(--brand2);font-weight:600}
+.to-top{position:fixed;right:16px;bottom:16px;z-index:60;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;font-size:14px}
+.to-top[hidden]{display:none}
+@media(max-width:640px){
+  .solo{padding:18px}.solo dl,.words{grid-template-columns:minmax(0,1fr);gap:2px}
+  .solo dd,.words dd{margin-bottom:10px}
+}
+@media screen and (max-width:640px){
+  #glossary thead{display:none}
+  #glossary table,#glossary tbody,#glossary tr,#glossary td{display:block;width:100%}
+  #glossary details{padding:12px}
+  #glossary .gl-num::before{content:"Пункт "}
+  .tbl-wrap.wide::before{content:"Таблица прокручивается вбок";display:block;position:sticky;left:0;font-size:12px;color:var(--ink3);padding:6px 12px}
+  .imap-canvas{overflow-x:auto}.imap-canvas svg{min-width:760px;max-width:none}
+}
+@media print{.theme-toggle,.to-top{display:none!important}details>summary{list-style:none}h2,h3,h4,summary{break-after:avoid}}
+</style></head><body><a class="skip-link" href="#main-content">Перейти к содержанию</a><div class="publication-nav"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">← pikov.expert · каталог материалов</a><span>Авторские материалы · Виталий Пиков</span><a href="index.html">Лекция по динамическому анализу →</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button></div></div><header class="hero"><div class="wrap"><div class="eyebrow">Учебная практика · C++ · фаззинг</div><h1>Найти. Объяснить. Исправить. Проверить.</h1><p class="lead">Практикумы по динамическому анализу с AFL++, libFuzzer и AddressSanitizer. Материалы для самостоятельной работы и занятий со студентами.</p><div class="cta"><a class="btn primary" href="downloads/my-first-python-project-v02.zip" download>Скачать учебный архив</a><a class="btn ghost" href="index.html#practice">Связь с проектом стандарта</a></div></div></header><main class="wrap" id="main-content"><section><h2>Маршрут работы</h2><p>Для студентов, начинающих разработчиков C/C++ и специалистов по безопасной разработке. Нужны базовые знания C++, терминала Linux, сборки и работы с файлами.</p><ol><li>Подготовьте локальный стенд и запустите AFL++ по первой методичке.</li><li>Повторите цикл с libFuzzer: harness, корпус, crash и минимизация. Эти слова объяснены <a href="#words">ниже</a>.</li><li>Разберите первопричину, исправьте проверку границ и подтвердите результат повторным прогоном.</li></ol><p>Идите в своём темпе: сначала стенд, затем две практики и отчёт. После каждой методички можно остановиться. На методичку AFL++ вместе с подготовкой стенда закладывайте примерно 2 часа.</p><div class="download-strip"><b>Учебная среда.</b> Работайте только с приложенными примерами в собственной WSL2/Ubuntu или Linux VM. Используйте отдельную рабочую папку и синтетические входные данные. При неожиданном изменении файлов за её пределами остановите работу. Внешние сервисы и рабочие данные не являются целями этих заданий.</div><p>Методички рассчитаны на Ubuntu 24.04 LTS, Clang 18.1.3, AFL++ 4.09c и g++ 13.3.0. На других версиях вывод программ может отличаться.</p></section><section id="words"><h2>Слова, которые встретятся</h2><dl class="words">
+<dt>Seed</dt><dd>Начальный входной файл для фаззера.</dd>
+<dt>Корпус (corpus)</dt><dd>Набор входных файлов, с которых фаззер начинает и который он пополняет.</dd>
+<dt>Queue</dt><dd>Очередь AFL++: начальные файлы и найденные входы, которые дали новое покрытие.</dd>
+<dt>Crash</dt><dd>Вход, на котором программа упала.</dd>
+<dt>Минимизация</dt><dd>Сокращение такого входа: файл становится короче, а ошибка остаётся той же.</dd>
+<dt>Harness (обёртка)</dt><dd>Функция, которая передаёт данные фаззера в проверяемый код.</dd>
+<dt>Инструментирование</dt><dd>Вставка счётчиков при сборке; по ним фаззер видит, какие участки кода выполнились.</dd>
+<dt>ASan (AddressSanitizer)</dt><dd>Проверка обращений к памяти во время работы программы.</dd>
+</dl></section><section id="materials"><h2>Методички и примеры</h2><div class="resource-grid"><article class="resource-card"><h3>AFL++: от первого запуска до исправления</h3><p>Подготовка WSL2 и Ubuntu, сборка C++ цели, запуск фаззинга, диагностика ASan и повторная проверка.</p><div class="resource-links"><a href="practice/aflpp_fuzzing_windows10_student.html">Открыть методичку</a><a href="downloads/aflpp_fuzzing_windows10_student.pdf" download>PDF</a><a href="downloads/aflpp_fuzzing_windows10_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>libFuzzer: исследование C++ приложения</h3><p>Harness, корпус, инструментированная сборка, воспроизведение и минимизация crash, исправление и регрессия.</p><div class="resource-links"><a href="practice/libfuzzer_main_cpp_student.html">Открыть методичку</a><a href="downloads/libfuzzer_main_cpp_student.pdf" download>PDF</a><a href="downloads/libfuzzer_main_cpp_student.md" download>Markdown</a></div></article><article class="resource-card"><h3>Разбор ошибки и её исправления</h3><p>Почему проверки размера входа недостаточно, как возникает переполнение и что меняет проверка границ.</p><div class="resource-links"><a href="practice/fuzzing_bug_fix_demo.html">Открыть методичку</a><a href="downloads/fuzzing_bug_fix_demo.pdf" download>PDF</a><a href="downloads/fuzzing_bug_fix_demo.md" download>Markdown</a></div></article></div><div class="download-strip"><h3 style="margin-top:0">Общий архив для практикумов</h3><p>Исходники C++, seed-данные, образцы результатов и все три методички. Распакуйте архив в своей учебной среде; программы собираются из исходников по шагам методичек.</p><p>Архив называется <code>my-first-python-project-v02.zip</code>, хотя внутри примеры на C++ для AFL++ и libFuzzer: имя осталось прежним, потому что оно стоит в командах методичек. Для практикума по libFuzzer распакуйте архив и перейдите в папку: <code>cd my-first-python-project</code>. Если архив уже распакован для AFL++, работайте в той же папке, второй раз распаковывать не нужно. В практикуме по AFL++ архив не обязателен: папку и код можно создать самому по шагам.</p><div class="resource-links"><a href="downloads/my-first-python-project-v02.zip" download>Скачать примеры и методички · ZIP</a><a href="downloads/SHA256SUMS.txt">Контрольные суммы SHA-256</a></div></div></section><section id="assessment"><h2>Что должно остаться после практикума</h2><ul><li>Версии ОС, компилятора и фаззера, параметры сборки и запуска.</li><li>Вход, воспроизводящий сбой до исправления (по возможности сокращённый), и диагностический отчёт.</li><li>Объяснение первопричины и изменение исходного кода.</li><li>Результат повторного запуска старого crash и регрессионного прогона корпуса.</li></ul><p><b>Критерий завершения:</b> ошибка воспроизводится до исправления, причина объяснена, старый вход больше не вызывает прежний сбой после исправления; ограничения и параметры прогона явно записаны. Отсутствие находок за ограниченное время не доказывает отсутствие ошибок.</p><p>Учебный цикл соотнесён с <a href="index.html#practice">пунктами 8.3.11–8.3.23 первой редакции проекта</a>. Подробные задания и контрольные вопросы находятся в методичках.</p></section><section><h2>Текст проекта и конспект лекции</h2><div class="download-strip" id="standard-download"><h3 style="margin-top:0">Проект национального стандарта — полный текст</h3><p>ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа программного обеспечения. Общие требования». Первая редакция, использованная в этом разборе. Не подлежит применению до утверждения.</p><div class="resource-links"><a href="downloads/dynamic-analysis-national-standard-draft.pdf" download>Скачать проект стандарта · PDF</a><a href="downloads/dynamic-analysis-explanatory-note.pdf" download>Пояснительная записка · PDF</a></div><p class="note">Нормативный первоисточник и пояснительная записка; авторский конспект лекции скачивается отдельно.</p></div><div class="resource-links"><a href="index.html">Читать полную лекцию</a><a href="downloads/pns-dynamic-analysis.pdf" download>Конспект лекции · PDF</a><a href="downloads/pns-dynamic-analysis.md" download>Конспект лекции · Markdown</a></div></section></main><footer><div class="wrap"><span>Автор: Пиков Виталий Александрович</span><a href="mailto:vitaly@pikov.expert">vitaly@pikov.expert</a><a href="https://pikov.expert/">Каталог материалов</a></div></footer><script>
+(function() {
+  // Тема: 20:00–07:00 тёмная, днём светлая; ручной выбор ☾/☀ действует до ближайшей смены дня и ночи
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const themeNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+  const themeUntil = () => { const n = new Date(), b = new Date(n), h = n.getHours(); if (h >= 20) { b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); } else if (h < 7) b.setHours(7, 0, 0, 0); else b.setHours(20, 0, 0, 0); return b.getTime(); };
+  // Выбор, который не удалось записать в хранилище, держится в памяти страницы до того же срока
+  let themeMemo = null;
+  const themeValid = (s) => s && s.until > Date.now() && s.until <= themeUntil() && (s.theme === 'dark' || s.theme === 'light') ? s.theme : null;
+  function themeChoice() {
+    if (themeValid(themeMemo)) return themeMemo.theme;
+    themeMemo = null;
+    let raw = null;
+    try { raw = localStorage.getItem('theme'); } catch (e) { return null; }
+    if (raw === null) return null;
+    let s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    const theme = themeValid(s);
+    // Истёкшая или повреждённая запись удаляется: если часы переведут назад, старый выбор не вернётся
+    if (!theme) { try { localStorage.removeItem('theme'); } catch (e) {} }
+    return theme;
+  }
+  function applyTheme() {
+    root.setAttribute('data-theme', themeChoice() || (themeNight() ? 'dark' : 'light'));
+    labelTheme();
+  }
+  function labelTheme() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeToggle.textContent = dark ? '☀' : '☾';
+    themeToggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    themeToggle.setAttribute('aria-label', themeToggle.title);
+  }
+  applyTheme();
+  themeToggle.addEventListener('click', function() {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const choice = { theme: next, until: themeUntil() };
+    root.setAttribute('data-theme', next);
+    labelTheme();
+    try { localStorage.setItem('theme', JSON.stringify(choice)); themeMemo = null; } catch (e) { themeMemo = choice; }
+  });
+  // Смена темы точно в 07:00 и 20:00: таймер до ближайшей границы, после срабатывания – до следующей.
+  // На скрытой вкладке и в кэше страниц браузер может задержать таймер, поэтому при возврате тема и таймер пересчитываются.
+  let themeTimer = 0;
+  function scheduleTheme() {
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function() { applyTheme(); scheduleTheme(); }, Math.max(0, themeUntil() - Date.now()));
+  }
+  scheduleTheme();
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) { applyTheme(); scheduleTheme(); } });
+  window.addEventListener('pageshow', function() { applyTheme(); scheduleTheme(); });
+  // Таймер отсчитывает прошедшее время, а не показания часов: если часы компьютера перевели, он сработает не на той границе.
+  // Поэтому раз в минуту тема сверяется с часами, а таймер ставится заново.
+  setInterval(function() { applyTheme(); scheduleTheme(); }, 60 * 1000);
+
+  // Печать: светлая тема и раскрытые блоки; после печати блоки закрываются, тема снова по времени суток или по выбору.
+  // Событие может прийти дважды подряд, поэтому открытые для печати блоки накапливаются, а не запоминаются заново.
+  let printOpened = [];
+  window.addEventListener('beforeprint', function() {
+    root.setAttribute('data-theme', 'light');
+    document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; printOpened.push(d); });
+  });
+  window.addEventListener('afterprint', function() {
+    printOpened.forEach(d => { d.open = false; });
+    printOpened = [];
+    applyTheme();
+  });
+})();
+</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(109116119,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false});</script></body></html>

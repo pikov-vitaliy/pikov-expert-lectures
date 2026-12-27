@@ -1,56 +1,63 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>vcpkg manifests — КАПО · Пиков</title><meta name="description" content="vcpkg manifests. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-ca5f6bcbec0e.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>06 C C++ legacy</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
-<ul>
-<li><a href="#почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</a></li>
-<li><a href="#как-это-проявляется">Как это проявляется</a></li>
-<li><a href="#слепая-зона-или-приём">Слепая зона или приём</a></li>
-<li><a href="#что-делать-на-проекте">Что делать на проекте</a></li>
-<li><a href="#связь">Связь</a></li>
-</ul>
-</div>
-<h1 id="vcpkg-manifests">vcpkg manifests</h1>
-<h2 id="почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</h2>
-<p>vcpkg в режиме манифеста (<code>vcpkg.json</code>) — это попытка дать C/C++ воспроизводимость уровня lock-файла. Но ключевой нюанс для SCA в том, что версии в <code>vcpkg.json</code> сами по себе ничего не фиксируют: реальные версии определяет <code>builtin-baseline</code> — это git-commit реестра портов. Манифест без baseline означает плавающие версии: на разных машинах и в разное время один и тот же <code>vcpkg.json</code> соберёт разный состав. Поэтому для композиционного анализа <code>vcpkg.json</code> надо читать в паре с baseline и с <code>vcpkg.json</code> блоком <code>overrides</code>, который пинит конкретные версии.</p>
-<p>Вторая хорошая новость: современный vcpkg при установке порта генерирует per-package SPDX SBOM (<code>vcpkg.spdx.json</code>) внутри дерева установки. Это готовое evidence с именами, версиями и лицензиями, которое не нужно реконструировать бинарным анализом.</p>
-<h2 id="как-это-проявляется">Как это проявляется</h2>
-<p>Версия компонента определяется не строкой <code>"version&gt;="</code>, а триадой «baseline + overrides + версионные ограничения»:</p>
-<pre><code class="language-json">{
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Что фиксируют манифест и версии vcpkg – C и C++ · Справочник КАПО</title>
+<meta name="description" content="В режиме манифеста vcpkg.json задаёт зависимости проекта. Базовая ревизия реестра определяет исходные версии для выбора, а требования к минимальным версиям и overrides могут изменить результат."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-ca5f6bcbec0e.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Что фиксируют манифест и версии vcpkg – C и C++ · Справочник КАПО"><meta property="og:description" content="В режиме манифеста vcpkg.json задаёт зависимости проекта. Базовая ревизия реестра определяет исходные версии для выбора, а требования к минимальным версиям и overrides могут изменить результат.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-ca5f6bcbec0e.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li class="open"><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a><ul class="tree"><li><span class="grp">Сборка и её следы</span><ul><li><a href="doc-e70b62e31bd7.html"><span>Что фиксировать при компиляции и компоновке</span></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span></a></li><li><a href="doc-189e151e1830.html"><span>Какие зависимости задаёт target_link_libraries</span></a></li><li><a href="doc-78db9de19a81.html"><span>Сборка старого проекта Qt с qmake</span></a></li><li><a href="doc-66a01da76fb0.html"><span>Как читать сведения pkg-config</span></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span></a></li><li><a href="doc-56d82ed22bd5.html"><span>Кросс-компиляция и целевая среда</span></a></li><li><a href="doc-2108962f12f7.html"><span>Как проверить параметры защитной сборки ELF</span></a></li></ul></li><li><span class="grp">Пакетные менеджеры и дистрибутивы</span><ul><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span></a></li><li><a href="doc-59d2d8170564.html"><span>Как сопоставить пакет Conan с открытым проектом</span></a></li><li><a href="doc-ca5f6bcbec0e.html" aria-current="page"><span>Что фиксируют манифест и версии vcpkg</span></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span></a></li></ul></li><li><span class="grp">Готовые файлы и линковка</span><ul><li><a href="doc-16ebed4577b9.html"><span>Как установить версию динамической библиотеки</span></a></li><li><a href="doc-ae9d449dcb2c.html"><span>Как проверить включение кода из статического архива</span></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span></a></li><li><a href="doc-7770d940686f.html"><span>Как извлечь динамические записи ELF с помощью LIEF</span></a></li><li><a href="doc-c74d93ffd65c.html"><span>Как интерпретировать символы и отладочные данные</span></a></li><li><a href="doc-44ca67214176.html"><span>Как исследовать ELF после удаления символов</span></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span></a></li></ul></li><li><span class="grp">Сторонний код внутри проекта</span><ul><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span></a></li><li><a href="doc-0ea1c075e2df.html"><span>Как проверить содержимое third_party</span></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span></a></li><li><a href="doc-fd56cb075f09.html"><span>Как учитывать ответвление открытой библиотеки</span></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span></a></li></ul></li><li><span class="grp">Идентификаторы и доказательства</span><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span></a></li><li><a href="doc-9fa864f09c7c.html"><span>Как измерить точность и полноту инвентаризации</span></a></li></ul></li><li><span class="grp">Контейнеры</span><ul><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span></a></li><li><a href="doc-23ddb7fbc5e2.html"><span>Состав сборочной стадии и итогового образа</span></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span></a></li><li><a href="doc-a2c530fc1bbc.html"><span>Как сопоставить SBOM поставщика с образом</span></a></li></ul></li><li><span class="grp">Приёмка и учёт</span><ul><li><a href="doc-8333283e22d3.html"><span>Как принять подсистему от соисполнителя</span></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span></a></li></ul></li><li><span class="grp">Смежные темы</span><ul><li><a href="doc-afe63a32f59f.html"><span>Как сопоставить результаты CERT, MISRA и SCA</span></a></li><li><a href="doc-3cefc67b2b95.html"><span>Санитайзеры в проверках C и C++</span></a></li><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span></a></li><li><a href="doc-0c004a15c812.html"><span>Лицензии кода, весов модели и данных</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=06#s06">C и C++</a><span>Пакетные менеджеры и дистрибутивы</span></nav>
+<article data-page="ca5f6bcbec0e"><h1>Что фиксируют манифест и версии vcpkg</h1><div class="facts"><a class="tag" href="index.html?section=06#s06">C и C++</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BC%D0%B8%D0%BD%D0%B8%D0%BC%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BC%D0%B0%D0%BD%D0%B8%D1%84%D0%B5%D1%81%D1%82">Минимальный учебный манифест</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C-%D1%83%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9-%D0%BF%D0%B0%D0%BA%D0%B5%D1%82">Как проверить установленный пакет</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>В режиме манифеста <code>vcpkg.json</code> задаёт зависимости проекта. Базовая ревизия реестра определяет исходные версии для выбора, а требования к минимальным версиям и <code>overrides</code> могут изменить результат. Это не готовый перечень всех реально использованных компонентов.</p>
+<h2 id="минимальный-учебный-манифест">Минимальный учебный манифест</h2>
+<div class="code"><div class="code-head"><span>json</span></div><pre tabindex="0"><code>{
   "name": "demo-app",
   "version-string": "0.1.0",
-  "dependencies": [ "openssl", "fmt", { "name": "zlib", "version&gt;=": "1.3" } ],
-  "builtin-baseline": "a1b2c3d4...",
-  "overrides": [ { "name": "openssl", "version": "3.2.1" } ]
-}
-</code></pre>
-<p><code>builtin-baseline</code> — это git commit реестра портов, который задаёт версии по умолчанию; <code>overrides</code> — жёсткий пин конкретной зависимости.</p>
-<blockquote>
-<p>Где брать фактические версии и SBOM</p>
-</blockquote>
-<pre><code class="language-bash">vcpkg install        # в каталоге с vcpkg.json: ставит зависимости по baseline в vcpkg_installed/
-# после установки:
-find . -name vcpkg.spdx.json        # per-package SPDX SBOM каждого порта
-cat vcpkg_installed/&lt;triplet&gt;/share/openssl/vcpkg.spdx.json | jq '.packages[].versionInfo'</code></pre>
-<blockquote>
-<p><code>vcpkg.spdx.json</code> отдаёт имя, версию и лицензию порта — это первичный источник состава, точнее, чем разбор <code>vcpkg.json</code>.</p>
-</blockquote>
-<h2 id="слепая-зона-или-приём">Слепая зона или приём</h2>
-<p>Слепая зона — манифест без <code>builtin-baseline</code>. Версии в нём плавают, и зафиксированный однажды SBOM перестаёт соответствовать тому, что соберётся завтра. Вторая ловушка — читать только <code>vcpkg.json</code> и игнорировать <code>vcpkg-configuration.json</code>, где могут быть подключены приватные registries: оттуда приходят порты, которых нет в публичном реестре, и их версии/лицензии нужно проверять отдельно.</p>
-<blockquote>
-<p>Берите SBOM из дерева установки, а не из манифеста
-Источник истины — <code>vcpkg.spdx.json</code> после установки плюс зафиксированный baseline. Разбор <code>vcpkg.json</code> руками — только дополнение: он не знает, во что baseline развернул диапазоны.</p>
-</blockquote>
-<h2 id="что-делать-на-проекте">Что делать на проекте</h2>
-<ol>
-<li>Проверьте наличие <code>builtin-baseline</code> в <code>vcpkg.json</code>; его отсутствие — повод понизить confidence (версии плавают).</li>
-<li>Соберите все <code>vcpkg.spdx.json</code> из <code>vcpkg_installed/</code> как первичное evidence: имя, версия, лицензия каждого порта.</li>
-<li>Сверьте <code>overrides</code> — это жёсткие пины, они переопределяют baseline.</li>
-<li>Откройте <code>vcpkg-configuration.json</code>: при наличии приватных registries отметьте их порты для отдельной проверки версий и лицензий.</li>
-<li>Сопоставьте состав из SPDX с <code>ldd</code> готового артефакта — статически слинкованные порты в <code>ldd</code> не появятся, их даёт только SBOM установки.</li>
-<li>Зафиксируйте baseline-commit в provenance сборки, чтобы SBOM был воспроизводим.</li>
-</ol>
-<h2 id="связь">Связь</h2>
+  "dependencies": ["openssl", "fmt", "zlib"]
+}</code></pre></div>
+<p>Здесь намеренно не закреплена ревизия встроенного реестра. Для конкретного выпуска проверьте фактический <code>builtin-baseline</code>, источники в <code>vcpkg-configuration.json</code>, переопределения и наложения портов. Сохраните целевой и сборочный триплеты, выбранные функции и ревизии реестров.</p>
+<h2 id="как-проверить-установленный-пакет">Как проверить установленный пакет</h2>
+<p>По документации vcpkg файл <code>vcpkg.spdx.json</code> формируется для установленного пакета в каталоге <code>share</code> соответствующего триплета. Для стандартного дерева установки режима манифеста поиск показан ниже.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>find vcpkg_installed -type f -name vcpkg.spdx.json -print</code></pre></div>
+<p>В найденных документах различайте данные самого порта и двоичного пакета. Сравните их с картой компоновки и файлами поставки. Установка библиотеки в рабочую среду не означает, что она вошла в каждый продукт.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
 <ul>
-<li>Модуль: <a href="doc-fa808e147d8e.html">М09. C/C++ legacy</a></li>
-<li>Практики: <a href="doc-4378a07f26a0.html">П19. C C++ make build inventory</a> · <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C C++</a> · <a href="doc-cf04954d5997.html">П21. Conan graph и package identity</a></li>
-<li>Нормативка: <a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-cf001a40d806.html">SPDX ISO IEC 5962</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a></li>
-<li>Смежные заметки: <a href="doc-f5b27d7d4408.html">Conan package id graph</a> · <a href="doc-189e151e1830.html">CMake target_link_libraries</a> · <a href="doc-ae9d449dcb2c.html">статическая линковка</a> · <a href="doc-6a7bdaaab195.html">version normalization</a></li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li>Установка и короткая проверка: <a href="doc-fd94147229e0.html">vcpkg</a></li>
+<li><a href="doc-fa808e147d8e.html">М09. Как восстановить состав приложения C и C++</a></li>
+<li><a href="doc-4378a07f26a0.html">П19. От заголовка до библиотеки в GNU make</a> · <a href="doc-9176592b9170.html">П04. Генерация SBOM через cdxgen для C/C++</a> · <a href="doc-cf04954d5997.html">П21. Как Conan различает сборки одного пакета</a></li>
+<li><a href="doc-9caaddd39675.html">ГОСТ Р 56939-2024</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2 v2.1.0</a> · <a href="doc-cf001a40d806.html">SPDX, ISO/IEC 5962</a> · <a href="doc-0e548f119316.html">NIST SP 800-218 SSDF</a></li>
+<li><a href="doc-f5b27d7d4408.html">Как читать граф Conan 2</a> · <a href="doc-189e151e1830.html">Какие зависимости задаёт target_link_libraries</a> · <a href="doc-ae9d449dcb2c.html">Как проверить включение кода из статического архива</a> · <a href="doc-6a7bdaaab195.html">Как сравнивать версии Debian и RPM</a></li>
+</ul>
+<h2 id="источники">Источники</h2>
+<ul>
+<li><a class="ext" href="https://learn.microsoft.com/en-us/vcpkg/concepts/manifest-mode" rel="noopener noreferrer" target="_blank">vcpkg, режим манифеста</a></li>
+<li><a class="ext" href="https://learn.microsoft.com/en-us/vcpkg/users/versioning" rel="noopener noreferrer" target="_blank">vcpkg, управление версиями</a></li>
+<li><a class="ext" href="https://learn.microsoft.com/en-us/vcpkg/reference/vcpkg-json" rel="noopener noreferrer" target="_blank">vcpkg, поля манифеста</a></li>
+<li><a class="ext" href="https://learn.microsoft.com/en-us/vcpkg/concepts/triplets" rel="noopener noreferrer" target="_blank">vcpkg, триплеты</a></li>
+<li><a class="ext" href="https://learn.microsoft.com/en-us/vcpkg/reference/software-bill-of-materials" rel="noopener noreferrer" target="_blank">vcpkg, Software Bill of Materials</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-59d2d8170564.html" rel="prev"><small>Назад</small><span>Как сопоставить пакет Conan с открытым проектом</span></a><a class="next" href="doc-b86d4fbfc040.html" rel="next"><small>Дальше</small><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-fd94147229e0.html"><span>vcpkg</span><small>Инструмент</small></a></li><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span><small>C и C++</small></a></li><li><a href="doc-c9e865c304e2.html"><span class="no">13</span><span>Идентификация пакетов Conan и vcpkg в проектах C/C++</span><small>Билет</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BC%D0%B8%D0%BD%D0%B8%D0%BC%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D0%BC%D0%B0%D0%BD%D0%B8%D1%84%D0%B5%D1%81%D1%82">Минимальный учебный манифест</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D0%BF%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D0%B8%D1%82%D1%8C-%D1%83%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9-%D0%BF%D0%B0%D0%BA%D0%B5%D1%82">Как проверить установленный пакет</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

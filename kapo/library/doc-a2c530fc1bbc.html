@@ -1,49 +1,76 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>honest SBOM — КАПО · Пиков</title><meta name="description" content="honest SBOM. Авторский курс по композиционному анализу, SBOM, ППК и безопасности цепочки поставки."><link rel="canonical" href="https://kapo.pikov.expert/library/doc-a2c530fc1bbc.html"><link rel="stylesheet" href="../assets/site.css"><script defer src="../assets/site.js"></script></head><body><a class="skip" href="#content">К содержимому</a><header class="topbar"><a class="wordmark" href="../index.html">Пиков / КАПО</a><div class="toplinks"><a href="index.html">Библиотека</a><button type="button" data-theme-toggle>Тёмная тема</button></div></header><main class="reader" id="content"><nav class="breadcrumbs"><a href="../index.html">КАПО</a> / <a href="index.html">Библиотека</a> / <span>06 C C++ legacy</span></nav><details class="note small"><summary>Как читать авторский курс и нормативные материалы</summary><p>Это учебные материалы, а не заключение о соответствии конкретного продукта. Организационные модели курса отделяйте от терминов стандарта: ППК в опубликованном проекте — машиночитаемый перечень, а живой реестр его версий является практикой сопровождения. Термин OSA в разных материалах имеет разный охват. Статус и обязательность нормативного документа проверяются отдельно; проект КАПО опубликован как проект первой редакции.</p></details><div class="toc">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../assets/theme.js"></script>
+<title>Как сопоставить SBOM поставщика с образом – C и C++ · Справочник КАПО</title>
+<meta name="description" content="Сравнивайте один и тот же образ для одной платформы. Сначала установите, описал ли поставщик итоговую файловую систему, все переданные слои или процесс сборки. Различие этих границ может объяснить расхождение."><meta name="author" content="Виталий Пиков">
+<link rel="canonical" href="https://kapo.pikov.expert/library/doc-a2c530fc1bbc.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Как сопоставить SBOM поставщика с образом – C и C++ · Справочник КАПО"><meta property="og:description" content="Сравнивайте один и тот же образ для одной платформы. Сначала установите, описал ли поставщик итоговую файловую систему, все переданные слои или процесс сборки. Различие этих границ может объяснить расхождение.">
+<meta property="og:url" content="https://kapo.pikov.expert/library/doc-a2c530fc1bbc.html"><meta property="og:image" content="https://kapo.pikov.expert/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%230a5f73%22/><circle cx=%2250%22 cy=%2250%22 r=%2230%22 fill=%22none%22 stroke=%22white%22 stroke-width=%227%22/><path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<script defer src="../assets/library.js"></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119', 'ym');
+
+    ym(109116119, 'init', {ssr:true, webvisor:false, clickmap:false, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/109116119" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head><body><a class="skip" href="#content">К содержимому</a>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта"><a href="index.html" aria-current="true">Справочник</a><a href="../index.html#course">Курс</a><a href="../index.html#practice">Практика</a><a href="../index.html#norms">Нормативка</a><a href="../index.html#downloads">Скачать</a></nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<div class="desk">
+<nav class="menu" id="menu" aria-label="Разделы справочника"><a class="menu-close btn" href="#content" data-menu-close>Закрыть</a><ul><li><a class="sec" href="index.html?section=00#s00"><span class="no">00</span><span>Карты</span></a></li><li><a class="sec" href="index.html?section=01#s01"><span class="no">01</span><span>Курс</span></a></li><li><a class="sec" href="index.html?section=02#s02"><span class="no">02</span><span>Термины и разборы</span></a></li><li><a class="sec" href="index.html?section=03#s03"><span class="no">03</span><span>Практикум</span></a></li><li><a class="sec" href="index.html?section=04#s04"><span class="no">04</span><span>Инструменты</span></a></li><li><a class="sec" href="index.html?section=05#s05"><span class="no">05</span><span>Нормативка</span></a></li><li class="open"><a class="sec" href="index.html?section=06#s06"><span class="no">06</span><span>C и C++</span></a><ul class="tree"><li><span class="grp">Сборка и её следы</span><ul><li><a href="doc-e70b62e31bd7.html"><span>Что фиксировать при компиляции и компоновке</span></a></li><li><a href="doc-9902fd4ce26c.html"><span>Что подтверждает журнал сборки</span></a></li><li><a href="doc-189e151e1830.html"><span>Какие зависимости задаёт target_link_libraries</span></a></li><li><a href="doc-78db9de19a81.html"><span>Сборка старого проекта Qt с qmake</span></a></li><li><a href="doc-66a01da76fb0.html"><span>Как читать сведения pkg-config</span></a></li><li><a href="doc-e0d7e2832f34.html"><span>Что можно установить по #include</span></a></li><li><a href="doc-56d82ed22bd5.html"><span>Кросс-компиляция и целевая среда</span></a></li><li><a href="doc-2108962f12f7.html"><span>Как проверить параметры защитной сборки ELF</span></a></li></ul></li><li><span class="grp">Пакетные менеджеры и дистрибутивы</span><ul><li><a href="doc-f5b27d7d4408.html"><span>Как читать граф Conan 2</span></a></li><li><a href="doc-59d2d8170564.html"><span>Как сопоставить пакет Conan с открытым проектом</span></a></li><li><a href="doc-ca5f6bcbec0e.html"><span>Что фиксируют манифест и версии vcpkg</span></a></li><li><a href="doc-b86d4fbfc040.html"><span>Как найти пакет по пути библиотеки в DEB- и RPM-средах</span></a></li><li><a href="doc-4bd8e3178892.html"><span>Как проверить пакет Debian и его лицензионные сведения</span></a></li><li><a href="doc-6a7bdaaab195.html"><span>Как сравнивать версии Debian и RPM</span></a></li></ul></li><li><span class="grp">Готовые файлы и линковка</span><ul><li><a href="doc-16ebed4577b9.html"><span>Как установить версию динамической библиотеки</span></a></li><li><a href="doc-ae9d449dcb2c.html"><span>Как проверить включение кода из статического архива</span></a></li><li><a href="doc-28706d741e92.html"><span>Динамические записи ELF и поиск библиотек</span></a></li><li><a href="doc-19fd6dae6997.html"><span>Когда применять readelf, objdump и ldd</span></a></li><li><a href="doc-7770d940686f.html"><span>Как извлечь динамические записи ELF с помощью LIEF</span></a></li><li><a href="doc-c74d93ffd65c.html"><span>Как интерпретировать символы и отладочные данные</span></a></li><li><a href="doc-44ca67214176.html"><span>Как исследовать ELF после удаления символов</span></a></li><li><a href="doc-dc314b2d790a.html"><span>Что подтверждает хеш файла</span></a></li></ul></li><li><span class="grp">Сторонний код внутри проекта</span><ul><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span></a></li><li><a href="doc-0ea1c075e2df.html"><span>Как проверить содержимое third_party</span></a></li><li><a href="doc-7cac09e1dec1.html"><span>Как проверить заимствование фрагмента кода</span></a></li><li><a href="doc-fd56cb075f09.html"><span>Как учитывать ответвление открытой библиотеки</span></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span></a></li></ul></li><li><span class="grp">Идентификаторы и доказательства</span><ul><li><a href="doc-18ad3858fbbc.html"><span>Как связать libssl.so.3 с пакетом и записью об уязвимости</span></a></li><li><a href="doc-53c0c842e715.html"><span>Когда уместен pkg:generic</span></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span></a></li><li><a href="doc-9fa864f09c7c.html"><span>Как измерить точность и полноту инвентаризации</span></a></li></ul></li><li><span class="grp">Контейнеры</span><ul><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span></a></li><li><a href="doc-23ddb7fbc5e2.html"><span>Состав сборочной стадии и итогового образа</span></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span></a></li><li><a href="doc-a2c530fc1bbc.html" aria-current="page"><span>Как сопоставить SBOM поставщика с образом</span></a></li></ul></li><li><span class="grp">Приёмка и учёт</span><ul><li><a href="doc-8333283e22d3.html"><span>Как принять подсистему от соисполнителя</span></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span></a></li></ul></li><li><span class="grp">Смежные темы</span><ul><li><a href="doc-afe63a32f59f.html"><span>Как сопоставить результаты CERT, MISRA и SCA</span></a></li><li><a href="doc-3cefc67b2b95.html"><span>Санитайзеры в проверках C и C++</span></a></li><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span></a></li><li><a href="doc-0c004a15c812.html"><span>Лицензии кода, весов модели и данных</span></a></li></ul></li></ul></li><li><a class="sec" href="index.html?section=07#s07"><span class="no">07</span><span>AppSec Solutions и CodeScoring</span></a></li><li><a class="sec" href="index.html?section=08#s08"><span class="no">08</span><span>Шаблоны</span></a></li><li><a class="sec" href="index.html?section=09#s09"><span class="no">09</span><span>Источники</span></a></li><li><a class="sec" href="index.html?section=10#s10"><span class="no">10</span><span>Оценивание</span></a></li></ul></nav>
+<main id="content" tabindex="-1"><nav class="crumbs" aria-label="Путь"><a class="menu-open btn" href="#menu" data-menu-open>Разделы</a><a href="index.html">Справочник</a><a href="index.html?section=06#s06">C и C++</a><span>Контейнеры</span></nav>
+<article data-page="a2c530fc1bbc"><h1>Как сопоставить SBOM поставщика с образом</h1><div class="facts"><a class="tag" href="index.html?section=06#s06">C и C++</a><span class="upd">Обновлено 26 декабря 2026 года</span></div><details class="toc-inline"><summary>На этой странице</summary><ul><li class="h2"><a href="#%D0%BD%D0%B0%D1%87%D0%B0%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Начальная сверка</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D1%80%D0%B0%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%85%D0%BE%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5">Как разобрать расхождение</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></details>
+<div class="text">
+<p>Сравнивайте один и тот же образ для одной платформы. Сначала установите, описал ли поставщик итоговую файловую систему, все переданные слои или процесс сборки. Различие этих границ может объяснить расхождение.</p>
+<h2 id="начальная-сверка">Начальная сверка</h2>
+<p>Ниже перечень поставщика относится к объединённой файловой системе. Файл <code>app.tar</code> подготовлен локально в формате Docker archive. Используйте отдельный рабочий каталог. Сначала проверьте успешность анализа и схему каждого документа.</p>
+<p>Скобки запускают команды в отдельной оболочке. Без них <code>set -e</code> закроет ваш терминал при первом ненулевом коде.</p>
+<div class="code"><div class="code-head"><span>bash</span></div><pre tabindex="0"><code>(
+set -euo pipefail
+syft scan docker-archive:app.tar --scope squashed -o cyclonedx-json@1.6 &gt; observed.json
+for file in supplier.json observed.json; do
+  jq -r '.components[]? |
+    select(.type != "file" and .type != "operating-system") |
+    [((.purl // "") | split("?")[0]), .name, .version] | @tsv' "$file" |
+    LC_ALL=C sort &gt; "$file.tsv"
+done
+rc=0
+diff -u supplier.json.tsv observed.json.tsv || rc=$?
+test "$rc" -le 1   # 0 – совпало, 1 – есть различия, 2 – ошибка чтения
+)</code></pre></div>
+<p>Весь блок завершается с кодом 0, если сравнение состоялось, в том числе при найденных различиях. Ненулевой код означает сбой: нет файла, испорчен JSON или не сработал Syft.</p>
+<p>Суффикс <code>@1.6</code> задаёт версию CycloneDX. Без него Syft 1.58.0 создаст 1.7. Возьмите версию, в которой прислал перечень поставщик, если она поддерживается.</p>
+<p>Файлы и запись об операционной системе исключены, параметры PURL после знака вопроса отброшены. Это грубое первое сравнение. Для каждой строки с различием вернитесь к полному PURL: архитектура и дистрибутив в нём значимы.</p>
+<p>Выборка охватывает верхний массив. Дополнительно проверьте вложенные компоненты, основной объект и граф зависимостей.</p>
+<h2 id="как-разобрать-расхождение">Как разобрать расхождение</h2>
+<p>Если библиотека есть только в описи поставщика, запросите сведения о статической компоновке. Если её нашёл только сканер, проверьте путь, пакет и версию перед выводом о пропуске. Сходное имя без координат недостаточно для объединения.</p>
+<p>В BSI TR-03183-2 v2.1.0 (пп. 5.1 и 5.2) уточните глубину описания и обязательные поля. Для рекомендаций CISA и партнёров 2026 года используйте их собственный перечень элементов. Совпадение двух отчётов само по себе не подтверждает полноту обоих.</p>
+<h2 id="связанные-материалы">Связанные материалы</h2>
 <ul>
-<li><a href="#почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</a></li>
-<li><a href="#как-это-проявляется">Как это проявляется</a></li>
-<li><a href="#слепая-зона-или-приём">Слепая зона или приём</a></li>
-<li><a href="#что-делать-на-проекте">Что делать на проекте</a></li>
-<li><a href="#связь">Связь</a></li>
+<li><a href="doc-ef214c81e577.html">М16. Состав образа и происхождение модели</a></li>
+<li><a href="doc-49d0efc0865d.html">П38. Проверка полноты SBOM контейнерного образа</a> · <a href="doc-1aa79ca94146.html">П34. Приёмка SBOM: схема и правила</a> · <a href="doc-43129979e613.html">П37. Контейнерный образ: слои, секреты, удалённые файлы</a></li>
+<li><a href="doc-8be3c2d9de59.html">CISA Minimum Elements</a> · <a href="doc-f8e87801f278.html">NTIA Minimum Elements</a> · <a href="doc-3c212b09f984.html">BSI TR-03183-2</a></li>
+<li><a href="doc-659dc2ec481f.html">Слои образа и итоговая файловая система</a> · <a href="doc-e4a620b9b139.html">Как проверить образ с неполными метаданными</a> · <a href="doc-91fc18825af4.html">Где обнаружен компонент и как установлена его версия</a> · <a href="doc-9fa864f09c7c.html">Как измерить точность и полноту инвентаризации</a></li>
 </ul>
-</div>
-<h1 id="honest-sbom">honest SBOM</h1>
-<h2 id="почему-это-важно-для-scaosa">Почему это важно для SCA/OSA</h2>
-<p>«Честный SBOM» — это про разрыв между тем, что <strong>декларируется</strong> в поставляемом <code>bom.json</code>, и тем, что <strong>реально лежит</strong> в артефакте. Поставщик может приложить аккуратный CycloneDX, сгенерированный на чистой dev-машине, тогда как образ, который реально едет заказчику, собран иначе: с другими версиями <code>.so</code>, с забытым vendored-кодом, с лишними слоями. SBOM в этом случае формально валиден, но не соответствует поставке. Задача composition analysis — не доверять декларации, а проверять её сходимость с независимо извлечёнными фактами.</p>
-<h2 id="как-это-проявляется">Как это проявляется</h2>
-<p>Честность проверяется дифом: сгенерировать SBOM независимо из самого артефакта (с полным охватом слоёв) и сравнить множества компонентов с тем, что прислал поставщик.</p>
-<pre><code class="language-bash"># что прислал поставщик
-jq -r '.components[] | "\(.name)@\(.version)"' supplier-bom.json | sort &gt; declared.txt
-
-# что реально в образе (все слои, не верхняя проекция)
-syft myapp:1.4 --scope all-layers -o cyclonedx-json &gt; actual-bom.json
-jq -r '.components[] | "\(.name)@\(.version)"' actual-bom.json | sort &gt; actual.txt
-
-diff declared.txt actual.txt
-# &lt; openssl@3.0.2        &lt;-- объявлено, но в образе 3.0.13 (расхождение версии)
-# &gt; zlib@1.2.11          &lt;-- реально присутствует, но в декларации нет
-# &gt; libcurl@7.68.0       &lt;-- vendored, не попал в декларацию
-</code></pre>
-<p>Любая строка <code>&gt;</code> (есть в образе, нет в декларации) — недекларированный компонент; любая <code>&lt;</code> — призрак, заявленный, но отсутствующий. Расхождение версий по одному имени — отдельный класс дефектов.</p>
-<h2 id="слепая-зона-или-приём">Слепая зона или приём</h2>
-<blockquote>
-<p>Честность = сходимость двух независимых источников
-SBOM считается честным, когда декларация воспроизводится из артефакта при независимой генерации. Один источник (только поставщикский файл или только верхняя ФС) доказательством не является — нужны оба и их совпадение в пределах объявленного допуска.</p>
-</blockquote>
-<p>Слепая зона: генерация SBOM по dev-окружению вместо релизного артефакта. Тогда декларация описывает «как собирали у себя», а не «что отгрузили».</p>
-<h2 id="что-делать-на-проекте">Что делать на проекте</h2>
-<ol>
-<li>Принимать SBOM только вместе с артефактом, к которому он относится, и сверять хеш артефакта.</li>
-<li>Независимо генерировать SBOM из самого артефакта с <code>--scope all-layers</code> и делать diff множеств компонентов.</li>
-<li>Расхождения раскладывать на классы: недекларированный компонент, призрак, расхождение версии — и для каждого требовать объяснение.</li>
-<li>Проверять покрытие минимальных элементов (имя, версия, поставщик, идентификатор, отношения, автор SBOM, timestamp) по CISA/BSI.</li>
-<li>Недоказанные записи помечать пониженным confidence и отправлять в worklist доразметки, а не молча принимать.</li>
-<li>Закрепить «критерий честности» в quality gate: поставка проходит, только если diff в пределах объявленных исключений.</li>
-</ol>
-<h2 id="связь">Связь</h2>
+<h2 id="источники">Источники</h2>
 <ul>
-<li>Модуль: <a href="doc-ef214c81e577.html">М16. SBOM for AI и честный SBOM контейнерных образов</a>.</li>
-<li>Практики: <a href="doc-49d0efc0865d.html">П38. Честный SBOM контейнерного образа</a>, <a href="doc-1aa79ca94146.html">П34. SBOM quality gate</a>, <a href="doc-43129979e613.html">П37. Контейнерный образ слои секреты и удаленные файлы</a>.</li>
-<li>Нормативка: <a href="doc-8be3c2d9de59.html">CISA Minimum Elements</a>, <a href="doc-f8e87801f278.html">NTIA Minimum Elements</a>, <a href="doc-3c212b09f984.html">BSI TR-03183-2</a>.</li>
-<li>Смежные заметки: <a href="doc-659dc2ec481f.html">container image layers</a>, <a href="doc-e4a620b9b139.html">container image obfuscation</a>, <a href="doc-91fc18825af4.html">SBOM evidence occurrences</a>, <a href="doc-9fa864f09c7c.html">detection accuracy</a>.</li>
-</ul></main><footer>Пиков Виталий Александрович · Авторские учебные материалы.<br><a href="../index.html#standard">Проект стандарта и границы применимости</a> · <a href="https://pikov.expert/">Все лекции</a></footer></body></html>
+<li><a class="ext" href="https://oss.anchore.com/docs/guides/sbom/scan-targets/" rel="noopener noreferrer" target="_blank">Syft, объекты анализа</a></li>
+<li><a class="ext" href="https://oss.anchore.com/docs/reference/syft/cli/" rel="noopener noreferrer" target="_blank">Syft, интерфейс командной строки</a></li>
+<li><a class="ext" href="https://www.cisa.gov/sites/default/files/2026-07/2026_cisa_sbom_minimum_elements_508c.pdf" rel="noopener noreferrer" target="_blank">CISA и партнёры, 2026 Minimum Elements for a Software Bill of Materials</a></li>
+<li><a class="ext" href="https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TR03183/BSI-TR-03183-2_v2_1_0.pdf?__blob=publicationFile&amp;v=6" rel="noopener noreferrer" target="_blank">BSI TR-03183-2 v2.1.0</a></li>
+<li><a class="ext" href="https://jqlang.org/manual/" rel="noopener noreferrer" target="_blank">jq, руководство</a></li>
+<li><a class="ext" href="https://www.gnu.org/software/diffutils/manual/html_node/Invoking-diff.html" rel="noopener noreferrer" target="_blank">GNU Diffutils, diff</a></li>
+<li><a class="ext" href="https://www.gnu.org/software/bash/manual/html_node/Pipelines.html" rel="noopener noreferrer" target="_blank">GNU Bash, конвейеры и pipefail</a></li>
+</ul></div></article>
+<nav class="pager" aria-label="Соседние страницы"><a class="prev" href="doc-e4a620b9b139.html" rel="prev"><small>Назад</small><span>Как проверить образ с неполными метаданными</span></a><a class="next" href="doc-8333283e22d3.html" rel="next"><small>Дальше</small><span>Как принять подсистему от соисполнителя</span></a></nav><section class="used" aria-labelledby="used-title"><h2 id="used-title">Где это используется</h2><ul><li><a href="doc-5199c2a646ed.html"><span>Модель ИИ и нативные зависимости</span><small>C и C++</small></a></li><li><a href="doc-91fc18825af4.html"><span>Где обнаружен компонент и как установлена его версия</span><small>C и C++</small></a></li><li><a href="doc-659dc2ec481f.html"><span>Слои образа и итоговая файловая система</span><small>C и C++</small></a></li><li><a href="doc-e4a620b9b139.html"><span>Как проверить образ с неполными метаданными</span><small>C и C++</small></a></li><li><a href="doc-23ddb7fbc5e2.html"><span>Состав сборочной стадии и итогового образа</span><small>C и C++</small></a></li><li><a href="doc-06c6cc985f59.html"><span>Что делать с неопознанной библиотекой</span><small>C и C++</small></a></li><li><a href="doc-0655587ecc4d.html"><span>Сторонние исходники в дереве проекта</span><small>C и C++</small></a></li><li><a href="doc-bfd66e72955c.html"><span>Где хранить факты о сборке и решения о выпуске</span><small>C и C++</small></a></li></ul></section></main>
+<nav class="toc" aria-label="На этой странице"><p>На этой странице</p><ul><li class="h2"><a href="#%D0%BD%D0%B0%D1%87%D0%B0%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-%D1%81%D0%B2%D0%B5%D1%80%D0%BA%D0%B0">Начальная сверка</a></li><li class="h2"><a href="#%D0%BA%D0%B0%D0%BA-%D1%80%D0%B0%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%85%D0%BE%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5">Как разобрать расхождение</a></li><li class="h2"><a href="#%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8B">Связанные материалы</a></li><li class="h2"><a href="#%D0%B8%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8">Источники</a></li></ul></nav></div>
+<footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от 26 декабря 2026 года</span></div></footer>
+</body></html>

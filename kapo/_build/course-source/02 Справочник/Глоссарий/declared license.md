@@ -1,25 +1,35 @@
 ---
-title: "declared license"
+title: "Заявленная лицензия (declared license)"
 type: "glossary"
+aliases: ["Заявленная лицензия", "declared license", "PackageLicenseDeclared"]
 tags: [глоссарий]
 status: ready
-updated: 2026-06-18
+updated: 2026-12-26
 ---
 
-# declared license
+# Заявленная лицензия (declared license)
 
 ## Термин
-- English: declared license
-- Русский вариант: заявленная лицензия
+
+declared license – заявленная лицензия.
 
 ## Определение
-Declared license — лицензия, которую поставщик или исходный пакет заявляет как применимую к проекту. Она не равна автоматически concluded/effective license: SCA должен проверять реальные файлы, notices, exceptions, dual licensing и способ поставки.
 
-## Источник
-- [SPDX Specification 2.3, Package Information](https://spdx.github.io/spdx-spec/v2.3/package-information/)
+В SPDX 2.3.1, п. 7.15, поле `PackageLicenseDeclared` отражает лицензии, заявленные авторами пакета. Сторонняя оценка из реестра без подтверждения авторов сюда не относится.
 
-## Как проверять понимание
-Слушатель должен уметь объяснить термин на примере реального компонента или артефакта: где он появляется в SBOM/ППК или SCA/OSA-процессе, какой риск возникает при ошибке, какие данные подтверждают вывод и какой контроль нужен в CI/CD, регламенте или отчете.
+## Проверьте себя
+
+Реестр показывает MIT, а в самом пакете нет ни файла лицензии, ни упоминания о ней. Что записать в `PackageLicenseDeclared`?
+
+> [!success]- Разбор
+> Авторы в пакете ничего не заявили. По п. 7.15 при полном отсутствии сведений о лицензии ставят `NONE`, а если пакет не изучали – `NOASSERTION`. Выясните, откуда значение взял реестр, и свой вывод запишите в поле `PackageLicenseConcluded`.
 
 ## Связанные темы
-[[SCA]] · [[SBOM]] · [[ППК]] · [[policy gate]] · [[evidence]] · [[concluded license]] · [[Эффективная лицензия]] · [[SPDX expression]]
+
+[[02 Справочник/Глоссарий/concluded license|Лицензия по выводу составителя]] · [[02 Справочник/Глоссарий/NOASSERTION|NOASSERTION]] · [[02 Справочник/Глоссарий/SPDX expression|Лицензионное выражение SPDX]]
+
+Где применяется: [[01 Курс/М03 Форматы SBOM CycloneDX, SPDX, SWID/00 Карта модуля|М03. Форматы SBOM: CycloneDX, SPDX, SWID]] · [[01 Курс/М07 Лицензионная чистота и юридический workflow/00 Карта модуля|М07. Лицензионная чистота и юридический workflow]] · [[03 Практикум/П26. Лицензионная классификация|П26. Лицензионная классификация]].
+
+## Источник
+
+- [SPDX 2.3.1, §7](https://spdx.github.io/spdx-spec/v2.3.1/package-information/)
