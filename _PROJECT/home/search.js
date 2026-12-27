@@ -284,7 +284,9 @@ function createHomeSearch(materials, words, lang, lists = []) {
        словаря среди близких нет ничего, первым встаёт её главный материал: тот, что назван в
        указателе или в собственных запросах материала. «Студентам» – это не тема. */
     const missing = conditions.filter((condition, k) => condition.group && !condition.typed && rarity[k] && !close.some(row => row.met[k]));
-    return [...missing.map(condition => exact(parse(condition.raw, true), pool)[0]).filter(row => row && row.covers.size), ...close];
+    const main = missing.map(condition => exact(parse(condition.raw, true), pool)[0]).filter(row => row && row.covers.size);
+    /* Две темы запроса бывают у одного материала: он стоит один раз, на первом месте. */
+    return [...new Map([...main, ...close].map(row => [row.entry, row])).values()];
   }
 
   /* ---------- Опечатки ---------- */
@@ -362,7 +364,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
     const answer = (mode, list, more) => ({ mode: list.length || mode !== 'exact' ? mode : 'none', list, word: '', task: '', course: false, ...more });
     if (split(text).join('').length < 2) return kind ? answer('kind', [...pool].sort((a, b) => late(a) - late(b)).map(entry => entry.item)) : answer('empty', []);
     const address = byAddress(text);
-    if (address) return answer('exact', address.filter(entry => suits(entry, kind)).map(entry => entry.item));
+    if (address) return answer('exact', address.filter(entry => pool.includes(entry)).map(entry => entry.item));
     const list = named.get(plainWords(text));
     if (list) return answer('exact', list.urls.map(url => byUrl.get(url)).filter(entry => suits(entry, kind)).map(entry => entry.item), { task: list.id });
     const plain = plainAddress(text), query = parse(plain), more = { task: taskOf(plain), course: isCourse(query) };

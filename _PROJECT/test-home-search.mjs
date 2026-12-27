@@ -24,6 +24,7 @@ const finders = Object.fromEntries(LANGS.map(lang => [lang, createHomeSearch(mat
 /* Ответ одной страницы: адреса без общего окончания и всё, что говорится человеку. */
 const ask = (query, lang = 'ru', kind = '') => {
   const { list, ...said } = finders[lang].search(query, kind);
+  assert.equal(new Set(list).size, list.length, `${lang}: «${query}» показывает материал дважды`);
   return { ...said, list: list.map(item => short(item.url)) };
 };
 /* Набор проверяется на обеих страницах; счёт не даёт пройти на пустом наборе. */
@@ -331,6 +332,13 @@ test('when not every word matches, the answer says so and shows only close mater
   assert.equal(ask('ИИ ОС').mode, 'partial');
 });
 
+test('two topics of one material give one card, and it stands first', () => {
+  for (const lang of LANGS) for (const kind of ['', 'course']) {
+    const answer = ask('сертификация фстэк цепочка поставок', lang, kind);
+    assert.deepEqual([answer.mode, answer.list[0], answer.list.length > 1], ['partial', 'fstec-sdlc', true], `${lang} ${kind}`);
+  }
+});
+
 test('an empty query, a question without a topic and a bare kind', () => {
   for (const query of ['', '  ', 'р', '!!!', '???']) assert.deepEqual([ask(query).mode, ask(query).list], ['empty', []], JSON.stringify(query));
   for (const query of ['с чего начать', 'что такое', 'что это', 'как', 'what is', 'for the', 'where to start']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['start', []], query);
@@ -403,6 +411,10 @@ test('a pasted address opens its material and a foreign one does not', () => {
     'https://appsec-lections.pikov.expert/practice.html': ['appsec-lections/practice.html']
   };
   for (const [query, list] of Object.entries(address)) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], query);
+  for (const lang of LANGS) {
+    for (const query of ['бесплатно https://new-courses.pikov.expert/', 'free https://new-courses.pikov.expert/#pvsstat']) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], query);
+    assert.deepEqual(ask('бесплатно https://sast.pikov.expert/', lang).list, ['sast']);
+  }
   for (const query of ['https://tests.pikov.expert.example.org/', 'https://example.org/tests.pikov.expert/', 'https://tests.pikov.expert@example.org/', 'https://tests.pikov.expert%40example.org/', 'https://tests.pikov.expert_x.example.org/', 'https://tests.pikov.expert\\@example.org/']) {
     const answer = ask(query);
     // причина: раньше чужой адрес мог дать либо не один материал, либо не тот; теперь есть частичная

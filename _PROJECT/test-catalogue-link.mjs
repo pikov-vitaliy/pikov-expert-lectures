@@ -64,6 +64,9 @@ test('Ссылка с названием «Все материалы» ведё�
     const html = readFileSync(resolve(root, name), 'utf8');
     assert.match(html, /<a href="#lectures">(?:Все материалы|All materials)<\/a>/, name);
     assert.match(html, / id="lectures"/, name);
+    assert.equal(catalogueNameProblem(html, '#lectures'), '', name);
+    // Вторая ссылка с тем же названием и другим адресом рядом с верной не пройдёт.
+    assert.match(catalogueNameProblem(html.replace('</footer>', `${link('#top', name === 'index.html' ? 'All materials' : 'Все материалы')}</footer>`), '#lectures'), /ведёт на #top/, name);
   }
   let named = 0;
   for (const name of sitePages()) {
