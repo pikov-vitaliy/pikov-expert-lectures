@@ -1,0 +1,896 @@
+"""Проверки сборщика занятия на копии сайта с пробным занятием из fixture: каждая лазейка закрыта отказом с понятным текстом.
+
+    python -X utf8 test_lesson.py [Lesson.test_words …] [папка образца fstec-sdlc]
+
+Содержание настоящих занятий здесь не проверяется: его сверяют build-lesson.py --check и _PROJECT/test-kapo-lesson.mjs.
+"""
+import functools
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SITE = HERE.parents[1]
+ENGINE = next((Path(a) for a in sys.argv[1:] if Path(a).is_dir()), SITE.parent / 'fstec-sdlc')
+USED = ('П01', 'П02', 'Лаборатория проверки состава', 'ГОСТ Р 56939-2024', 'Методика ФСТЭК России 2026', 'М01 ', 'М05 ')      # заметки, на которые ссылаются пробное занятие и тесты
+PRACTICE = ('calc/calc.py gate/bom.json gate/check.py gate/gate.sh gate/licenses.py gate/pravka-license.json gate/pravka-purl.json lab/bom.json lab/check.py lab/pravka-1.json lab/pravka-2.json '
+            'lab/pravka-3.json lab/pravka-4.json lab/schema_check.py p23/run.sh p23/run2.sh p30/expiry.py p35/openvex.json p41/catalog-a.json p41/catalog-b.json syft/demo/node_modules/semver/package.json syft/package-lock.json').split()
+
+
+def read(path):
+    return path.read_text(encoding='utf-8')
+
+
+@functools.cache                                                          # сборщик подменяет классы движка, второй раз поверх себя его загружать нельзя
+def builder(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), HERE / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def crlf(data):
+    """Файл с переводами строк Windows. Рабочая копия уже могла прийти с CRLF, второй CR был бы порчей."""
+    return data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+
+
+def tool(path, *keys, cwd=None):
+    r = subprocess.run([sys.executable, '-X', 'utf8', '-B', str(path), *keys], capture_output=True, encoding='utf-8', cwd=cwd)
+    return r.returncode, r.stdout + r.stderr
+
+
+def sample(root):
+    """Копия сайта без лишних страниц справочника, занятие – пробное."""
+    skip = shutil.ignore_patterns('__pycache__', 'files', 'library', 'downloads', 'release', 'search-index.json', 'og.png', 'obsidian', 'course-source', 'course-diagrams', 'test_*.py')
+    shutil.copytree(SITE, root, ignore=skip)
+    (root / 'library').mkdir()
+    index = [x for x in json.loads(read(SITE / '_build/library-index.json')) if any(u in x['path'] for u in USED)]
+    for x in index:
+        shutil.copy(SITE / 'library' / x['href'], root / 'library')
+    notes = {x['path'] for x in index} | {x['note'] for x in json.loads(read(SITE / '_build/lab-files.json'))} | {'00 Карты/Файлы практикума.md'}
+    for name in (x for x in notes if (SITE / '_build/course-source' / x).is_file()):                    # остальные заметки пробному занятию не нужны, а копия на каждый тест
+        (root / '_build/course-source' / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(SITE / '_build/course-source' / name, root / '_build/course-source' / name)
+    src, own = root / 'lesson/_src', root / 'lesson/_build/fixture'
+    for name in ('lessons', 'kit'):
+        shutil.rmtree(src / name)
+        shutil.copytree(own / name, src / name)
+    shutil.copy(own / 'day.json', src / 'day.json')
+    for file in (own / 'schemes').iterdir():
+        shutil.copy(file, src / 'schemes')
+    (root / 'lesson/_build/files.json').unlink(missing_ok=True)
+    code, said = tool(root / 'lesson/_build/build-lesson.py', '--accept')
+    if code:
+        raise AssertionError(said)
+
+
+class Lesson(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        box = tempfile.TemporaryDirectory(prefix='kapo-lesson-', ignore_cleanup_errors=True)
+        cls.addClassCleanup(box.cleanup)
+        cls.model = Path(box.name) / 'model'
+        sample(cls.model)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix='kapo-lesson-', ignore_cleanup_errors=True)
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / 'kapo'
+        shutil.copytree(self.model, self.root)
+        self.src = self.root / 'lesson/_src'
+        self.file = self.src / 'lessons/lesson-1.json'
+
+    def run_it(self, *keys):
+        return tool(self.root / 'lesson/_build/build-lesson.py', *keys)
+
+    def edit(self, path, a, b):
+        text = read(path)
+        self.assertIn(a, text)
+        path.write_text(text.replace(a, b, 1), encoding='utf-8', newline='\n')
+
+    def change(self, make):
+        data = json.loads(self.file.read_text(encoding='utf-8'))
+        make(data)
+        self.file.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+
+    def refuse(self, make, code, text):
+        self.change(make)
+        self.stop(code, text)
+
+    def stop(self, code, text):
+        before = (self.root / 'lesson/slides-1.html').read_bytes()
+        got, said = self.run_it()
+        self.assertEqual(got, code, said)
+        self.assertIn(text, said)
+        self.assertNotIn('Traceback', said)                                   # Python после исключения тоже выходит с кодом 1
+        self.assertEqual((self.root / 'lesson/slides-1.html').read_bytes(), before, 'при отказе готовая страница не меняется')
+
+    def test_good(self):
+        code, said = self.run_it('--check')
+        self.assertEqual(code, 0, said)
+        self.assertIn('слайдов 3, страниц 6, раздаток 3, заметок справочника 4; нарушений 0', said)
+
+    def test_five_minutes(self):
+        def longer(d):
+            d['slides'][0]['min'], d['slides'][1]['min'] = 5, 1                  # ровно пять минут – можно
+            self.day(lambda day: (day['lessons']['1']['late'].update(min=1), day['lessons']['1']['short'].update(min=5)))
+        self.change(longer)
+        self.assertEqual(self.run_it()[0], 0)
+
+        def too_long(d):
+            d['slides'][0]['min'], d['slides'][1]['min'] = 5.5, .5
+        self.refuse(too_long, 1, 'слайд put: 5.5 мин на экране, а нужно не больше 5')
+
+    def test_plan_sum(self):
+        self.refuse(lambda d: d['slides'][2].update(min=3, time=3), 1, 'часть b: слайды занимают 3 мин, а по плану 4')
+
+    def test_lesson_length(self):
+        self.refuse(lambda d: d.update(min=90), 1, 'в плане 10 мин, а длится оно 90')
+
+    def test_every_slide_is_told(self):
+        """Рассказ есть у каждого слайда: пустой список, пустые строки и одни ремарки слушателю ничего не дают."""
+        good = json.loads(read(self.file))['slides'][1]['say']
+        for say in ([], [''], ['  ', '[Показать схему.]'], ['[Показать\nсхему.] ']):
+            with self.subTest(say):
+                self.refuse(lambda d: d['slides'][1].update(say=say), 1, 'занятие 1, слайд kod: нет рассказа для слушателя')
+        self.change(lambda d: d['slides'][1].update(say=['[Показать схему.]', good[0]]))
+        self.assertEqual(self.run_it()[0], 0)
+
+    def test_blocks_go_in_a_row(self):
+        """Слайд другой части посреди своей сдвинул бы номера слайдов в плане преподавателя, хотя минуты и число слайдов сходятся."""
+        good = json.loads(read(self.file))
+        self.refuse(lambda d: d['slides'].insert(0, d['slides'].pop()), 1, 'занятие 1: части слайдов идут в порядке b, a, а по плану a, b')
+        self.change(lambda d: d.update(good))
+        self.refuse(lambda d: d['slides'].insert(1, d['slides'].pop()), 1, 'части слайдов идут в порядке a, b, a, а по плану a, b')
+        self.change(lambda d: d.update(good))
+        self.change(lambda d: d['slides'].insert(0, d['slides'].pop(1)))          # внутри части переставлять можно
+        self.assertNotIn('части слайдов', self.run_it()[1])
+
+    def test_part_code_is_text(self):
+        """Код части числом, списком или без кавычек – отказ с названным местом, а не трассировка."""
+        good = json.loads(read(self.file))
+        for make, why in ((lambda d: d['slides'][1].update(b=1), 'занятие 1, слайд kod, поле b: нужен код части строкой, а записано 1'), (lambda d: d['slides'][1].update(b=None), 'слайд kod, поле b: нужен код части строкой, а записано null'),
+                          (lambda d: d['slides'][1].update(b=['a']), 'слайд kod, поле b: нужен код части строкой, а записано ["a"]'), (lambda d: d['slides'][1].update(b=''), 'слайд kod, поле b: нужен код части строкой, а записано ""'),
+                          (lambda d: d['plan'][1].update(id=2), 'занятие 1, часть 2 плана, поле id: нужен код части строкой, а записано 2'), (lambda d: d['plan'][0].pop('id'), 'часть 1 плана, поле id: нужен код части строкой, а записано null')):
+            with self.subTest(why):
+                self.refuse(make, 1, why)
+                self.change(lambda d: (d.clear(), d.update(good)))
+        self.change(lambda d: [x.update({k: '1'}) for k, group in (('id', d['plan']), ('b', d['slides'])) for x in group if x[k] == 'a'])      # цифра строкой – верный код
+        self.assertEqual(self.run_it()[0], 0)
+
+    def test_words(self):
+        for text, why in (('Состав — это', 'длинное тире'), ('пакет → сборка', 'стрелка'), ('приказ ФСТЭК № 240', '«ФСТЭК» без «России»'), ('Как в прошлой части', 'отсылка к другой паре'),
+                          ('На следующем занятии разберём', 'отсылка к другой паре'), ('После обеда разберём', 'отсылка к другой паре'), ('Откройте C:\\\\work', 'путь к файлу'), ('файл /home/ivan/bom.json', 'путь к файлу'), ('Проверил Codex', 'след подготовки')):
+            with self.subTest(why):
+                self.refuse(lambda d: d['slides'][0]['say'].__setitem__(0, text), 1, why)
+
+    def test_source_is_named(self):
+        self.refuse(lambda d: d['slides'][0].pop('src'), 1, 'слайд put: не назван источник')
+
+    def test_page_and_heading(self):
+        self.refuse(lambda d: d['slides'][2].update(src=['П99']), 3, 'страницы «П99» нет в справочнике')
+        self.refuse(lambda d: d['slides'][2].update(src=['П02:Нет такого']), 3, 'нет раздела «Нет такого»')
+
+    def test_code_is_verbatim(self):
+        self.refuse(lambda d: d['slides'][1].update(code=d['slides'][1]['code'].replace('"dep-b"', '"dep-c"')), 3, 'этого фрагмента нет в заметке')
+
+    def test_note_changed(self):
+        path = self.root / '_build/course-sources.json'
+        data = json.loads(path.read_text(encoding='utf-8'))
+        next(x for x in data if x['path'].startswith('03 Практикум/П02.'))['sha256'] = '0' * 64
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        code, said = self.run_it()
+        self.assertEqual(code, 1)
+        self.assertIn('заметка справочника изменилась – перечитать: занятие 1, вопрос 2, занятие 1, слайд kod, занятие 1, слайд rabota, раздатка teacher-plan.html, раздатка workbook.html', said)
+        self.assertEqual(self.run_it('--accept')[0], 0)
+        self.assertEqual(self.run_it('--check')[0], 0)
+
+    def test_disk(self):
+        page = self.root / 'lesson/index.html'
+        page.write_text(page.read_text(encoding='utf-8').replace('Расписание', 'расписание', 1), encoding='utf-8')
+        code, said = self.run_it('--check')
+        self.assertEqual(code, 1)
+        self.assertIn('lesson/index.html: расходится со сборкой', said)
+
+    def test_scheme_label(self):
+        path = self.root / 'lesson/_src/schemes/decision.json'
+        path.write_text(path.read_text(encoding='utf-8').replace('"cols": 2, "row": 1', '"cols": 3, "row": 1'), encoding='utf-8')
+        code, said = self.run_it()
+        self.assertEqual(code, 3)
+        self.assertIn('подпись «Учесть» шире просвета', said)
+
+    def test_drawn_by_hand(self):
+        def drawn(d):
+            d['slides'][0]['scheme'] = 'accuracy'
+        self.change(drawn)
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('C: пропущен', (self.root / 'lesson/slides-1.html').read_text(encoding='utf-8'))
+        path = self.root / 'lesson/_src/schemes/accuracy.svg'
+        good = path.read_text(encoding='utf-8')
+        for bad, why in ((good.replace('class="c-cloud"', 'fill="#f00"'), 'чужие стили'), (good.replace('1152 360', '1152 449'), 'высотой не больше 448'), (good.replace('<g><circle', '<g class="node"><circle', 1), 'в группе node с надписью «Эталон')):
+            path.write_text(bad, encoding='utf-8', newline='\n')
+            code, said = self.run_it()
+            self.assertEqual(code, 3, said)
+            self.assertIn(why, said)
+
+    def test_names_from_plan(self):
+        def named(d):
+            d['slides'][2].update(src=['М01 конспект', 'Методика', 'ГОСТ 56939', 'Главная', 'Схема приёмки'])
+        self.change(named)
+        self.assertEqual(self.run_it('--accept')[0], 0)
+        page = (self.root / 'lesson/lesson-1.html').read_text(encoding='utf-8')
+        self.assertIn('href="../index.html"', page)
+        self.assertIn('href="../diagrams/supply-acceptance.html"', page)
+        path = self.root / '_build/home-data.json'
+        path.write_text(path.read_text(encoding='utf-8') + ' ', encoding='utf-8')
+        code, said = self.run_it()
+        self.assertEqual(code, 1, said)
+        self.assertIn('home-data.json: заметка справочника изменилась', said)
+
+    def test_outside_has_no_heading(self):
+        self.refuse(lambda d: d['slides'][2].update(src=['Главная:Раздел']), 3, 'у «Главная» разделов нет')
+
+    def test_words_in_drawing(self):
+        def drawn(d):
+            d['slides'][0]['scheme'] = 'accuracy'
+        self.change(drawn)
+        path = self.root / 'lesson/_src/schemes/accuracy.svg'
+        good = path.read_text(encoding='utf-8')
+        for word, why in (('ФСТЭК', '«ФСТЭК» без «России»'), ('C — нет', 'длинное тире')):
+            path.write_text(good.replace('C: пропущен', word), encoding='utf-8', newline='\n')
+            code, said = self.run_it()
+            self.assertEqual(code, 3, said)
+            self.assertIn(why, said)
+
+    def test_parts_table(self):
+        def parts(d):
+            d['slides'][0]['scheme'] = 'g1-parts'
+        self.change(parts)
+        self.assertEqual(self.run_it()[0], 0)
+        page = (self.root / 'lesson/slides-1.html').read_text(encoding='utf-8')
+        for count in ('2 из 10', '4 из 10', '8 из 10'):
+            self.assertIn(count, page)
+        self.assertEqual(page.count('1 из 10'), 2)
+        self.assertEqual(page.count('r="13"'), 16)                       # 2 + 4 + 8 + 1 + 1 увиденных частей
+
+    def day(self, make):
+        path = self.src / 'day.json'
+        data = json.loads(read(path))
+        make(data)
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+
+    def test_fields(self):
+        """Поле с опечаткой движок пропустил бы молча, а без обязательного поля упал бы с трассировкой."""
+        for make, why in ((lambda d: d['slides'][2].update(hints=['раз']), 'вид «task» не показывает поля hints'), (lambda d: d['slides'][2].pop('out'), 'нет полей out'),
+                          (lambda d: d['slides'][0].update(kind='shema'), 'вид «shema» неизвестен'), (lambda d: d['slides'][1].update(id='put'), 'такой id уже есть'),
+                          (lambda d: d.pop('goal'), 'lesson-1.json: нет полей goal'), (lambda d: d.update(n=2), 'файл должен называться lesson-2.json'),
+                          (lambda d: d['questions'][0].update(a=''), 'вопрос 1: нужны вопрос q, ответ a и источник src'), (lambda d: d.update(questions=[]), 'нет вопросов для самопроверки'),
+                          (lambda d: d['slides'].pop(2), 'нет ни одного задания'), (lambda d: d.pop('slides'), 'lesson-1.json: нет полей slides')):
+            with self.subTest(why):
+                keep = read(self.file)
+                self.refuse(make, 1, why)
+                self.file.write_text(keep, encoding='utf-8')
+
+    def test_task_clock(self):
+        self.refuse(lambda d: d['slides'][2].update(time=5), 1, 'на слайде написано 5 мин, а отведено 4')
+
+    def test_refused_accept_keeps_the_record(self):
+        lock = self.root / 'lesson/_build/read-notes.json'
+        before = lock.read_bytes()
+        self.change(lambda d: (d['slides'][0].update(src=['П02']), d['slides'][1]['say'].__setitem__(0, 'Состав — это')))
+        code, said = self.run_it('--accept')
+        self.assertEqual(code, 1, said)
+        self.assertEqual(lock.read_bytes(), before)
+
+    def test_lesson_page(self):
+        page = read(self.root / 'lesson/lesson-1.html').replace('\u00a0', ' ')
+        tasks, asked = page.split('<section id="tasks">')[1].split('</section>')[0], page.split('<section id="questions">')[1].split('</section>')[0]
+        self.assertEqual(tasks.count('<article'), 1)
+        for text in ('Составьте таблицу связей', '4 мин, <a href="#slide-3">слайд 3</a>', 'Выпишите обе библиотеки: bom-ref, имя, версию.', '<b>Что получится.</b> Таблица связей', '<summary>Подсказка</summary><p>Ищите поле'):
+            self.assertIn(text, tasks)
+        self.assertNotIn('Не называйте ответ до проверки', page)                  # поле warn видит только преподаватель
+        self.assertNotIn('Через четыре минуты попросить', page)
+        self.assertEqual(asked.count('<details class="qa">'), 2)
+        self.assertNotIn('<details class="qa" open', asked)
+        self.assertIn('<summary>Проверка файла прошла. Полон ли перечень?</summary><p>Неизвестно: эталона сборки в файле нет.</p>', asked)
+        self.assertRegex(asked, r'href="\.\./library/doc-\w+\.html#[^"]+">П?.*«Что сдать»</a>')
+        for file in ('slides-1.pdf', 'workbook.docx', 'workbook.pdf', 'blanks.docx', 'student.zip'):
+            self.assertIn(f'href="files/{file}" download', page)
+        self.assertNotIn('.pptx', page)
+
+    def test_menu_leads_to_the_library(self):
+        """Меню общее со справочником: на странице занятия «Справочник» и «Поиск» ведут в library, а не в папку занятия."""
+        for name in ('index', 'lesson-1', 'teacher'):
+            page = read(self.root / f'lesson/{name}.html')
+            self.assertIn('<a href="../library/index.html">Справочник</a>', page)
+            self.assertIn('<a class="find" href="../library/index.html" data-find>', page)
+
+    def test_second_window_only_from_the_lesson(self):
+        lesson, solo = read(self.root / 'lesson/lesson-1.html'), read(self.root / 'lesson/slides-1.html')
+        self.assertIn('data-act="window"', lesson)
+        self.assertNotIn('data-act="window"', solo)
+        self.assertIn('<a class="btn" href="lesson-1.html">К занятию</a>', solo)
+        self.assertNotIn('К занятию</a>', lesson)
+
+    def test_question_source(self):
+        self.refuse(lambda d: d['questions'][1].update(src='П02:Нет такого'), 3, 'занятие 1, вопрос 2: на странице')
+
+    def test_day_and_teacher_pages(self):
+        day, teacher = (read(self.root / f'lesson/{x}.html').replace('\u00a0', ' ') for x in ('index', 'teacher'))
+        self.assertIn('<li>Распакуйте <code>student.zip</code> заранее.</li>', day)
+        self.assertIn('href="teacher.html"', day)
+        self.assertNotIn('content="noindex"', day)
+        self.assertIn('<meta name="robots" content="noindex">', teacher)
+        for text in ('href="files/lesson-1.pptx" download', 'href="files/prompter-1.html" download', 'href="files/teacher.zip" download', 'href="files/teacher-plan.pdf" download', '<td>1 на 4 мин</td>', '09:30–11:00',
+                     '<td><a href="lesson-1.html#slide-2">2</a>. Строки графа связывают приложение с библиотеками</td><td>3 мин</td>', 'Слайды <a href="lesson-1.html#slide-1">1</a>. Всего 3 мин.', '<code>python check.py</code>'):
+            self.assertIn(text, teacher)
+
+    def test_commands_can_be_copied(self):
+        self.day(lambda d: d['check'].append('Выполнить `cp a в b` и `x < 1`'))
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('<code>cp a в b</code> и <code>x &lt; 1</code>', read(self.root / 'lesson/teacher.html'))
+
+    def test_day_data(self):
+        for make, why in ((lambda d: d['lessons']['1']['late'].update(min=4), 'написано 4 мин, а слайды занимают 3'), (lambda d: d['lessons']['1']['short'].update(slides=[1, 2], min=6), '6 мин – больше половины занятия'),
+                          (lambda d: d['lessons']['1']['late'].update(slides=[4]), 'нужны номера по порядку от 1 до 3'), (lambda d: d['lessons']['1']['late'].update(slides=[]), 'нужны номера по порядку'),
+                          (lambda d: d['lessons']['1']['late'].update(slides=[2, 1], min=6), 'нужны номера по порядку'), (lambda d: d['lessons'].update({'2': d['lessons']['1']}), 'описаны занятия 1, 2, а собираются 1'),
+                          (lambda d: d['lessons'].clear(), 'описаны занятия , а собираются 1'), (lambda d: d.pop('fallback'), 'нет списка fallback'), (lambda d: d['programs'][0].pop('who'), 'programs, запись 1: нет полей who'),
+                          (lambda d: d['lessons']['1']['short'].pop('t'), 'короткий вариант: нет полей t'), (lambda d: d['notes'].append('Приказ ФСТЭК № 240'), '«ФСТЭК» без «России»')):
+            with self.subTest(why):
+                keep = read(self.src / 'day.json')
+                self.day(make)
+                self.stop(1, why)
+                (self.src / 'day.json').write_text(keep, encoding='utf-8')
+
+    def test_kit_words(self):
+        """Слова раздатки проверяются так же, как слайды; план преподавателя может говорить о других парах, тетрадь – нет."""
+        good = 'Здесь исходные данные и место для ответа.'
+        for text, why in (('Состав — это', 'длинное тире'), ('методика ФСТЭК от мая', '«ФСТЭК» без «России»'), ('методика <strong>ФСТЭК</strong> от мая', '«ФСТЭК» без «России»'), ('Как в прошлой паре', 'отсылка к другой паре'), ('Откройте D:\\bom.json', 'путь к файлу')):
+            with self.subTest(text):
+                self.edit(self.src / 'kit/workbook.html', good, text)
+                self.stop(1, f'workbook.html: {why}')
+                self.edit(self.src / 'kit/workbook.html', text, good)
+        self.edit(self.src / 'kit/workbook.html', good, 'Методика <strong>ФСТЭК</strong> России.')
+        self.assertEqual(self.run_it()[0], 0)
+        for name, a in (('blanks', 'Чистые формы для своей работы.'), ('teacher-plan', 'Минуты, ответы и критерии.')):
+            self.edit(self.src / f'kit/{name}.html', a, 'Раз → два')
+            self.stop(1, f'{name}.html: стрелка')
+            self.edit(self.src / f'kit/{name}.html', 'Раз → два', a)
+
+    def test_kit_sources(self):
+        self.edit(self.src / 'kit/workbook.html', 'p="Прочитайте ведомость без сканера"', 'p="Нет такого"')
+        self.stop(3, 'раздатка workbook.html: на странице')
+
+    def test_kit_listings(self):
+        """Листинг раздатки – файл «Практики» или дословный фрагмент заметки, а не похожий пересказ."""
+        page = self.src / 'kit/workbook.html'
+        good = '<pre p="lab/check.py"></pre>'
+        for bad, code, why in (('<pre p="lab/net.py"></pre>', 3, 'net.py'), ('<pre>print(1)</pre>', 3, 'у <pre> укажите одно'), ('<pre p="lab/check.py">своё</pre>', 3, 'уберите текст внутри'),
+                               ('<pre s="Лаборатория">print("нет такого")</pre>', 3, 'этого фрагмента нет в заметке «Лаборатория»'), ('<pre class="own"> </pre>', 3, 'пустой блок'),
+                               ('<pre class="own">Состав — это</pre>', 1, 'workbook.html: длинное тире'), ('<figure data-scheme="net"></figure>', 3, 'net.svg')):
+            with self.subTest(bad):
+                self.edit(page, good, bad)
+                self.stop(code, why)
+                self.edit(page, bad, good)
+        self.edit(self.src / 'kit/graf.svg', '>dep-a<', '>dep-a →<')
+        self.stop(1, 'workbook.html: стрелка')
+
+    def test_practice(self):
+        folder, found = self.src / 'practice', sorted(p.relative_to(SITE / 'lesson/_src/practice').as_posix() for p in (SITE / 'lesson/_src/practice').rglob('*') if p.is_file())
+        self.assertEqual(found, sorted(PRACTICE))
+        for name, why in (('lab/check.py', 'расходится с кодом в заметке «03 Практикум/Лаборатория'), ('p30/expiry.py', 'расходится с кодом в заметке «03 Практикум/П30'), ('calc/calc.py', 'расходится с кодом в заметке «М05 практика»')):
+            keep = (folder / name).read_bytes()
+            (folder / name).write_bytes(keep.replace(b'if ', b'if  ', 1))
+            self.stop(1, f'практика, {name}: {why}')
+            (folder / name).write_bytes(crlf(keep))              # git в Windows может записать CRLF, это тот же файл
+            self.assertEqual(self.run_it()[0], 0)
+            (folder / name).write_bytes(keep)
+        (folder / 'lab/extra.py').write_text('print(1)', encoding='utf-8')
+        self.stop(1, 'практика, lab/extra.py: такого файла нет')
+        self.edit(self.src / 'kit/workbook.html', '<pre p="lab/check.py"></pre>', '')      # иначе первым откажет листинг
+        shutil.rmtree(folder)
+        self.stop(3, 'папка «Практика» пуста или её нет')
+
+    def test_ready_edits_give_the_planned_answers(self):
+        """Готовые правки bom.json: ответ скрипта на каждую записан в плане преподавателя."""
+        box = Path(self.tmp.name)
+        want = {'lab/bom.json': ('check.py', 0, 'OK'), 'lab/pravka-1.json': ('check.py', 1, 'нет координат dep-b'), 'lab/pravka-2.json': ('check.py', 1, 'ссылка на неизвестный компонент'),
+                'lab/pravka-3.json': ('check.py', 0, 'OK'), 'lab/pravka-4.json': ('check.py', 0, 'OK'), 'gate/pravka-purl.json': ('check.py', 1, 'нет координат dep-b'), 'gate/pravka-license.json': ('licenses.py', 1, 'Нужен разбор лицензий: dep-a')}
+        self.assertEqual({x for x in PRACTICE if 'pravka' in x} - set(want), set())
+        for name, (script, code, text) in want.items():
+            with self.subTest(name):
+                folder = self.src / 'practice' / name.split('/')[0]
+                shutil.copy(self.src / 'practice' / name, box / 'bom.json')
+                shutil.copy(folder / script, box)
+                got, said = tool(box / script, cwd=box)
+                self.assertEqual(got, code, said)
+                self.assertIn(text, said)
+
+    def test_archives(self):
+        """В архивах всё, что обещано; у слушателя нет презентаций с речью и плана с ответами."""
+        files = self.root / 'lesson/files'
+        for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
+            (files / name).write_bytes(name.encode())
+        sh = self.src / 'practice/p23/run.sh'
+        sh.write_bytes(crlf(sh.read_bytes()))
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 0, said)
+        inside = {}
+        for kind in ('student', 'teacher'):
+            with zipfile.ZipFile(io.BytesIO((files / f'{kind}.zip').read_bytes())) as z:
+                inside[kind] = {i.filename: z.read(i) for i in z.infolist()}
+        own = {'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Бланки.docx', 'После занятия/Слайды занятия 1.pdf', *(f'Практика/{x}' for x in PRACTICE)}
+        self.assertEqual(set(inside['student']), own)
+        self.assertEqual(set(inside['teacher']), {'Прочитайте.txt', 'План преподавателя.docx', 'План преподавателя.pdf', 'Презентации/Занятие 1.pptx', 'Суфлёр/Занятие 1.html', *(f'Слушателям/{x}' for x in own - {'Прочитайте.txt'})})
+        self.assertNotIn(b'\r', inside['student']['Практика/p23/run.sh'])
+        self.assertEqual(inside['student']['Практика/lab/check.py'].decode().replace('\r', ''), read(self.src / 'practice/lab/check.py'))
+        self.assertIn('Практика – файлы для заданий', inside['student']['Прочитайте.txt'].decode())
+        self.assertIn('После занятия – слайды с разборами заданий.', inside['student']['Прочитайте.txt'].decode())
+        (files / 'blanks.docx').unlink()
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 3)
+        self.assertIn('blanks.docx', said)
+
+    def ready(self):
+        """Готовые файлы, которые делают Word и PowerPoint, подменены заглушками: проверяется порядок сборки, а не они."""
+        files = self.root / 'lesson/files'
+        for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
+            (files / name).write_bytes(name.encode())
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 0, said)
+        return files
+
+    def drive(self, text):
+        """Выполнить строки в загруженном lesson-all.py копии: own – он сам, engine – движок, root – папка занятия."""
+        path = self.root / 'drive.py'
+        path.write_text('import importlib.util, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nsys.path.insert(0, str(root / "_build"))\n'
+                        'spec = importlib.util.spec_from_file_location("own", root / "_build/lesson-all.py")\nown = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(own)\nengine = own.engine\n' + text, encoding='utf-8')
+        return tool(path, str(self.root / 'lesson'))
+
+    def test_lost_prompter_comes_back(self):
+        """Суфлёр для архива пропал, остальное свежее: шаг «архивы» сначала собирает страницы."""
+        files = self.ready()
+        with zipfile.ZipFile(files / 'teacher.zip') as z:
+            want = z.read('Суфлёр/Занятие 1.html')
+        (files / 'prompter-1.html').unlink()
+        (files / 'teacher.zip').unlink()
+        code, said = self.drive("engine.STEPS = {'архивы': engine.STEPS['архивы']}\nsys.exit(engine.main([]))")
+        self.assertEqual(code, 0, said)
+        self.assertIn('Окно слушателей', read(files / 'prompter-1.html'))
+        with zipfile.ZipFile(files / 'teacher.zip') as z:
+            self.assertEqual(z.read('Суфлёр/Занятие 1.html'), want)
+
+    def test_shared_drawing_code_is_watched(self):
+        """Обложку и схемы рисуют модули справочника: после их правки готовые слайды устарели."""
+        self.ready()
+        code, said = self.drive('engine.write_record(root, {step: (engine.sums(root, s[2]), {f: engine.digest(root / f) for f in s[3]}) for step, s in engine.STEPS.items()})')
+        self.assertEqual(code, 0, said)
+        check = lambda: tool(self.root / 'lesson/_build/lesson-all.py', '--check')
+        code, said = check()
+        self.assertEqual((code, 'замечаний 0' in said), (0, True), said)
+        for name in ('hero_svg.py', 'scheme_svg.py', 'shared.py'):
+            with self.subTest(name):
+                path = self.root / '_build' / name
+                keep = path.read_bytes()
+                path.write_bytes(keep + b'# new\n')
+                code, said = check()
+                self.assertEqual(code, 1, said)
+                changed = {m[1] for m in re.finditer(rf'УСТАРЕЛО: ([^:]+): после сборки изменился \S*{name}', said)}
+                self.assertEqual(changed, {'слайды PDF', 'презентации', 'раздатки', 'страницы'})
+                path.write_bytes(keep)
+                self.assertEqual(check()[0], 0)
+
+    def test_incomplete_set_is_refused(self):
+        """Потерян файл «Практики» или целое занятие, появился файл не из описи: архивы не собираются и прежние целы."""
+        files = self.ready()
+        pack = lambda: tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        before = [(files / f'{kind}.zip').read_bytes() for kind in ('student', 'teacher')]
+        lost, extra = self.src / 'practice/p23/run2.sh', self.src / 'practice/lab/notes.txt'
+        keep = lost.read_bytes()
+        for spoil, repair, text in ((lost.unlink, lambda: lost.write_bytes(keep), 'в «Практике» нет файлов: p23/run2.sh. Верните'),
+                                    (lambda: extra.write_text('a', encoding='utf-8'), extra.unlink, 'в «Практике» лишние файлы: lab/notes.txt. Уберите'),
+                                    (lambda: self.day(lambda d: d['lessons'].update({'2': d['lessons']['1']})), lambda: self.day(lambda d: d['lessons'].pop('2')), 'описаны занятия [1, 2], а файлы lesson-N.json есть для [1]'),
+                                    (lambda: self.day(lambda d: d.update(lessons=None)), lambda: None, 'комплект не прочитать: TypeError')):
+            with self.subTest(text):
+                spoil()
+                code, said = pack()
+                self.assertEqual(code, 3, said)
+                self.assertRegex(said, r'^ОШИБКА: [^\n]+\n$')
+                self.assertIn(text, said)
+                self.assertEqual([(files / f'{kind}.zip').read_bytes() for kind in ('student', 'teacher')], before)
+                repair()
+
+    def test_unreadable_folder_is_not_empty(self):
+        """Отказ в доступе к папке «Практики» – это ошибка с её именем, а не «файлов нет»."""
+        code, said = self.drive("""
+import os
+real = os.scandir
+def scandir(path):
+    if str(path).endswith('p23'):
+        raise PermissionError(13, 'Отказано в доступе', str(path))
+    return real(path)
+os.scandir = scandir
+try:
+    print(own.gaps())
+except PermissionError as x:
+    print('ОТКАЗ', x.filename)
+""")
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'ОТКАЗ .*p23\n$')
+
+    def test_one_edition(self):
+        """Дата редакции в архивах и внизу страниц одна: последняя правка справочника."""
+        files, index = self.root / 'lesson/files', self.root / '_build/library-index.json'
+        for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
+            (files / name).write_bytes(name.encode())
+        pages = json.loads(read(index))
+        pages[len(pages) // 2]['updated'] = '2027-02-03'
+        pages[0].pop('updated', None)                                         # у служебных страниц даты правки нет
+        index.write_text(json.dumps(pages, ensure_ascii=False), encoding='utf-8')
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('Редакция от 3 февраля 2027 года', read(self.root / 'lesson/index.html').replace('\u00a0', ' '))
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 0, said)
+        for kind in ('student', 'teacher'):
+            with zipfile.ZipFile(io.BytesIO((files / f'{kind}.zip').read_bytes())) as z:
+                self.assertIn('Редакция от 03.02.2027.', z.read('Прочитайте.txt').decode())
+                self.assertEqual({i.date_time for i in z.infolist()}, {(2027, 2, 3, 0, 0, 0)})
+
+    def test_command_is_not_torn(self):
+        """Длинная команда на слайде переносится по пробелам: ключ не рвётся после дефиса, а лишняя строка учтена в высоте."""
+        own = builder('build-lesson')
+        self.assertEqual(own.code_row('syft -o spdx-json=a.json', 24), 'syft -o spdx-json=a.json')              # помещается, обёртка не нужна
+        self.assertEqual(own.code_row('syft  -o spdx-json=a.json', 24), 'syft  <span class="nw">-o</span> <span class="nw">spdx-json=a.json</span>')
+        self.assertEqual(own.code_row('a<b ' + 'x-' * 13, 24), 'a&lt;b ' + 'x-' * 13)                             # слово длиннее строки рвать приходится
+        self.assertEqual(own.code_row('a<b x-y ' + 'z' * 20, 24), 'a&lt;b <span class="nw">x-y</span> ' + 'z' * 20)
+        self.assertEqual(own.code_row('a<b ' + 'x-' * 12, 24), 'a&lt;b <span class="nw">' + 'x-' * 12 + '</span>')          # ровно строка
+        self.assertEqual([own.code_row('"b-c"', w) for w in (5, 4)], ['"b-c"', '"b-c"'])                          # кавычки остаются кавычками
+        self.assertEqual(own.code_row('a "b-c"', 5), 'a <span class="nw">"b-c"</span>')
+        for row, width, want in (('', 10, 1), ('aaaa bbbbb', 10, 1), ('aaaaa bbbbb', 10, 2), ('aaaaaa bbbbbb ccc', 10, 2), ('aaaaaa bbbbbb cccc', 10, 3), ('a' * 20, 10, 2), ('a' * 21, 10, 3), ('a ' + 'b' * 11, 10, 3)):
+            with self.subTest(row):
+                self.assertEqual(own.lines_of(row, width), want)
+        self.assertRegex(read(self.root / 'lesson/assets/lesson.css'), r'\.slide \.nw\{white-space:nowrap\}')
+        self.assertIn('--fs-code:18px', read(self.root / 'lesson/slides-1.html'))                                 # 12 строк и вывод под ними: крупнее не войдёт
+        self.assertEqual(own.whole_keys('<li data-i="1">syft -o spdx-json=a.json\u00a0-o x-y=b, a-b и a=b</li>'),
+                         '<li data-i="1">syft -o <span class="nw">spdx-json=a.json</span>\u00a0-o <span class="nw">x-y=b</span>, a-b и a=b</li>')
+        self.change(lambda d: d['slides'][2]['do'].__setitem__(0, 'Выполните syft -o spdx-json=a.json'))
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('-o <span class="nw">spdx-json=a.json</span>', read(self.root / 'lesson/slides-1.html'))
+
+    def test_code_size_counts_title_and_sources(self):
+        """Кегль кода учитывает длинный заголовок, длинный вывод и вторую строку источников: ничего не наезжает на низ слайда."""
+        from playwright.sync_api import sync_playwright
+        long = 'Строки графа связывают приложение с библиотеками, а пустой список значит больше'
+        bold = 'Строки графа связывают приложение и обе библиотеки'                  # вторая строка нужна только жирному начертанию
+        note = 'Пустой dependsOn: составитель указал, что зависимостей нет. Пропущенная строка такого свидетельства не даёт.'
+        many = ['Лаборатория', 'Методика', 'Неопознанная библиотека', 'Почему различаются']
+        size = lambda: re.search(r'--fs-code:([\d.]+)px', read(self.root / 'lesson/slides-1.html'))[1]
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(viewport={'width': 1280, 'height': 720})
+            for change, want in ((dict(note=note), '18'), (dict(title=bold), '16.5'), (dict(title=long), '16.5'), (dict(src=many), None)):
+                self.change(lambda d: d['slides'][1].update(change))
+                code, said = self.run_it('--accept')
+                if want is None:                                               # места нет даже мелкому кеглю: отказ, а не обрезанный слайд
+                    self.assertEqual(code, 3, said)
+                    self.assertIn('строк кода не помещаются на слайд', said)
+                    break
+                self.assertEqual((code, size()), (0, want), said)
+                page.goto((self.root / 'lesson/slides-1.html').as_uri() + '#slide-2')
+                gap = page.evaluate("""() => { const s = document.querySelectorAll('.slide')[1], b = s.querySelector('.s-body');
+                    return s.querySelector('.s-foot').getBoundingClientRect().top - b.lastElementChild.getBoundingClientRect().bottom }""")
+                self.assertGreaterEqual(gap, 0, change)
+            browser.close()
+
+    def test_nothing_to_build(self):
+        shutil.rmtree(self.src / 'practice')
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 3)
+        self.assertRegex(said, r'^ОШИБКА: [^\n]*файлов «Практики» 0, собирать нечего[^\n]*\n$', 'после отказа сборка не продолжается')
+
+    def test_messages_in_any_console(self):
+        """Консоль Windows не в UTF-8: сообщения сборщиков всё равно читаются, а не роняют сборку."""
+        shutil.rmtree(self.src / 'practice')
+        for name, keys, text in (('build-lesson.py', (), 'папка «Практика»'), ('lesson-all.py', ('--zip',), 'собирать нечего'), ('lesson-docs.py', ('--no-office',), 'НЕ СОБРАНО')):
+            with self.subTest(name):
+                r = subprocess.run([sys.executable, '-B', str(self.root / 'lesson/_build' / name), *keys], capture_output=True, env={**os.environ, 'PYTHONUTF8': '0', 'PYTHONIOENCODING': 'ascii'})
+                self.assertEqual(r.returncode, 3)
+                self.assertRegex((r.stdout + r.stderr).decode('utf-8'), text if name != 'build-lesson.py' else 'практика|practice|Практика')
+
+    def test_scheme_notes_for_the_speaker(self):
+        self.change(lambda d: (d['slides'][0].update(notes=['Начните с приложения.', 'Затем библиотеки']), d['slides'][2].update(src=['П02'])))
+        self.assertEqual(self.run_it('--accept')[0], 0)
+        page = read(self.root / 'lesson/prompter-1.html').replace('\u00a0', ' ')
+        self.assertEqual(page.count('[На схеме показать. Начните с приложения. Затем библиотеки.]'), 1)
+        self.assertEqual(page.count('На схеме показать'), 1)
+        self.assertNotIn('На схеме показать', read(self.root / 'lesson/lesson-1.html').replace('\u00a0', ' '))
+
+    def test_prompter(self):
+        """Суфлёр: PageDown и пробел не пролистывают недочитанную речь, стрелки листают сразу, слайды для пропуска названы. Обе версии: с сайта и из архива."""
+        from playwright.sync_api import sync_playwright
+        words = ['Слово ' * 60] * 12 + ['Конец речи.']
+        self.change(lambda d: d['slides'][0].update(say=words))
+        self.assertEqual(self.run_it()[0], 0)
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            for name in ('prompter-1.html', 'files/prompter-1.html'):
+                with self.subTest(name):
+                    page = browser.new_page(viewport={'width': 1280, 'height': 720})
+                    faults = []
+                    page.on('pageerror', lambda e: faults.append(str(e)))
+                    page.goto((self.root / 'lesson' / name).as_uri())
+                    at, top = lambda: page.inner_text('.p-pos').strip(), lambda: page.evaluate('scrollY')
+                    more = page.locator('.p-more')
+                    self.assertEqual(page.evaluate('getComputedStyle(document.documentElement).scrollBehavior'), 'auto')      # иначе быстрый PageDown пропускает речь
+                    seen = lambda: page.evaluate("document.querySelector('.p-say p:last-child').getBoundingClientRect().bottom <= document.querySelector('.p-next').getBoundingClientRect().top")
+                    self.assertEqual((at(), more.is_visible(), seen()), ('1 / 3', True, False))
+                    self.assertEqual(page.inner_text('.p-skip').replace('\u00a0', ' ') if page.locator('.p-skip').is_visible() else '', '')      # слайд 1 входит в короткий вариант, пропускать его нельзя
+                    for key in ('PageDown', ' '):
+                        was = top()
+                        page.keyboard.press(key)
+                        self.assertEqual(at(), '1 / 3')
+                        step = top() - was
+                        self.assertGreater(step, 200)
+                        self.assertLess(step, page.evaluate("document.querySelector('.p-next').getBoundingClientRect().top - document.querySelector('.p-bar').getBoundingClientRect().bottom") - 30, 'последние строки остаются на виду')
+                    page.keyboard.press('Shift+ ')
+                    self.assertEqual((at(), top() < was + step), ('1 / 3', True))
+                    more.click()
+                    presses = 0
+                    while not seen():
+                        page.keyboard.press('PageDown')
+                        presses += 1
+                        self.assertEqual(at(), '1 / 3')
+                        self.assertLess(presses, 40)
+                    page.wait_for_function("document.querySelector('.p-more').hidden")
+                    page.keyboard.press('PageDown')                               # речь прочитана: теперь следующий слайд
+                    self.assertEqual((at(), top()), ('2 / 3', 0))
+                    page.wait_for_function("!document.querySelector('.p-skip').hidden")
+                    self.assertEqual(page.inner_text('.p-skip').replace('\u00a0', ' '), 'можно пропустить, если отстаёте · нет в варианте на 45 минут')
+                    page.keyboard.press('PageUp')
+                    self.assertEqual(at(), '1 / 3')
+                    page.keyboard.press('PageDown')
+                    self.assertEqual(at(), '1 / 3')
+                    page.keyboard.press('PageUp')                                  # сначала речь к началу
+                    self.assertEqual((at(), top()), ('1 / 3', 0))
+                    page.keyboard.press('ArrowRight')                              # стрелка не ждёт конца речи
+                    self.assertEqual(at(), '2 / 3')
+                    page.add_style_tag(content='.p-left{min-height:3000px}')       # речь короткая, длинный только левый столбец: ждать нечего
+                    self.assertFalse(more.is_visible())
+                    page.keyboard.press('PageDown')
+                    self.assertEqual(at(), '3 / 3')
+                    page.keyboard.press('ArrowLeft')
+                    page.keyboard.press('Shift+ ')
+                    self.assertEqual(at(), '1 / 3')
+                    for key in ('Control+PageDown', 'Alt+PageDown', 'Meta+PageDown'):      # сочетания принадлежат браузеру
+                        page.evaluate("k => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'PageDown', bubbles: true, cancelable: true, [k]: true}))", key.split('+')[0].lower().replace('control', 'ctrl') + 'Key')
+                        self.assertEqual((at(), top()), ('1 / 3', 0), key)
+                    page.focus('[data-act=only]')                                 # пробел на кнопке нажимает кнопку
+                    page.keyboard.press(' ')
+                    self.assertEqual((page.get_attribute('[data-act=only]', 'aria-pressed'), top()), ('true', 0))
+                    page.keyboard.press(' ')
+                    page.evaluate('document.activeElement.blur()')
+                    marks = [x.replace('\u00a0', ' ') for x in page.locator('.p-list li[data-i]').evaluate_all("x => x.map(li => (li.className.includes('late') ? '!' : '') + (li.querySelector('small')?.textContent ?? ''))")]
+                    self.assertEqual(marks, ['', '!можно пропустить · нет в варианте на 45 минут', 'нет в варианте на 45 минут'])
+                    page.click('[data-act=list]')
+                    page.fill('#p-find', 'конец')
+                    page.keyboard.press(' ')                                       # в поле поиска пробел – это пробел
+                    self.assertEqual((page.input_value('#p-find'), at(), top()), ('конец ', '1 / 3', 0))
+                    page.keyboard.press('Escape')
+                    self.assertFalse(page.locator('.clock small').is_visible())
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 0, t: 5}))")      # прошло пять минут, а на экране первый слайд
+                    page.reload()
+                    page.wait_for_function("!document.querySelector('.clock small').hidden")
+                    self.assertEqual(page.inner_text('.clock small'), 'можно пропустить: 2')
+                    page.set_viewport_size({'width': 390, 'height': 844})          # на узком экране подсказка делает панель выше, заголовок остаётся на виду
+                    page.reload()
+                    page.wait_for_function("!document.querySelector('.clock small').hidden")
+                    page.wait_for_timeout(200)
+                    self.assertEqual(top(), 0)
+                    page.set_viewport_size({'width': 1280, 'height': 720})
+                    page.keyboard.press('ArrowRight')                              # слайд 2 на экране: его ещё можно пропустить
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 1, t: 30}))")
+                    page.reload()
+                    page.wait_for_function("!document.querySelector('.clock small').hidden")
+                    self.assertEqual((at(), page.inner_text('.clock small')), ('2 / 3', 'можно пропустить: 2'))
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 0, t: 0}))")      # нижняя полоса закрыла конец речи, а страница уже прокручена до конца: клавиша не застревает
+                    page.reload()
+                    page.add_style_tag(content='.p-next{padding-bottom:300px!important}')
+                    for presses in range(1, 41):
+                        page.keyboard.press('PageDown')
+                        if at() != '1 / 3':
+                            break
+                    self.assertEqual(at(), '2 / 3')
+                    self.assertGreater(presses, 3)
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 2, t: 30}))")     # слайд 2 уже позади, пропускать нечего
+                    page.reload()
+                    self.assertTrue(page.locator('.clock.late').is_visible())
+                    self.assertFalse(page.locator('.clock small').is_visible())
+                    page.evaluate('localStorage.clear()')
+                    page.goto('about:blank')
+                    page.goto((self.root / 'lesson' / name).as_uri() + '#show-0')  # окно слушателей: ни речи, ни пометок
+                    self.assertFalse(more.is_visible())
+                    self.assertEqual(faults, [])
+                    page.close()
+            browser.close()
+
+    def test_slides_pdf(self):
+        """PDF слайдов: лист на слайд, свои свойства, фон ровный – линейка фона в PDF ложится полосами поверх строк."""
+        import pymupdf
+        code, said = tool(self.root / 'lesson/_build/lesson-media.py')
+        self.assertEqual(code, 0, said)
+        with pymupdf.open(self.root / 'lesson/files/slides-1.pdf') as doc:
+            self.assertEqual((len(doc), doc.metadata['subject']), (3, 'Композиционный анализ программного обеспечения'))
+            for page in doc:
+                shot = page.get_pixmap(dpi=96)
+                self.assertEqual(len({shot.pixel(6, y) for y in range(8, shot.height - 8)}), 1, f'лист {page.number + 1}: поле слева не одного цвета')
+
+    def test_docs(self):
+        """DOCX из раздатки: три файла, раздел занятия с новой страницы, ссылки на справочник, автор вместо имени учётной записи."""
+        from docx import Document
+        code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
+        self.assertEqual(code, 0, said)
+        files = self.root / 'lesson/files'
+        self.assertEqual(sorted(p.name for p in files.glob('*.docx')), ['blanks.docx', 'teacher-plan.docx', 'workbook.docx'])
+        doc = Document(str(files / 'workbook.docx'))
+        head = next(p for p in doc.paragraphs if p.text.startswith('Занятие 1.'))
+        self.assertTrue(head.paragraph_format.page_break_before)
+        self.assertEqual((doc.core_properties.author, doc.core_properties.last_modified_by), ('Виталий Пиков', 'Виталий Пиков'))
+        code = [p.text for p in doc.paragraphs if p.style.name == 'Код']
+        self.assertEqual(code[0], read(self.src / 'practice/lab/check.py').strip('\n'))
+        lead = {p.text: p.paragraph_format.keep_with_next for p in doc.paragraphs}
+        self.assertTrue(lead['Скрипт check.py целиком:'])                         # подводка остаётся на одном листе с листингом и с рисунком
+        self.assertTrue(lead['Связи из\u00a0этого файла на\u00a0рисунке:'])
+        self.assertFalse(any(p.paragraph_format.keep_with_next for p in doc.paragraphs if p.style.name == 'Код'))
+        self.assertEqual([[c.text.replace('\u00a0', ' ') for c in t.rows[0].cells] for t in doc.tables], [['Кто', 'От кого зависит', 'Поле']])
+        self.assertEqual([p.text.replace('\u00a0', ' ') for p in doc.paragraphs if p.style.name == 'Heading 1'], ['Как пользоваться тетрадью', 'Занятие 1. Таблица связей', 'Источники'])
+        low = Document(str(files / 'blanks.docx')).tables[0].rows[-1]
+        self.assertEqual((round(low.height.mm), round(doc.tables[0].rows[-1].height.mm)), (9, 16))
+        self.assertEqual(len(doc.inline_shapes), 1)
+        self.assertEqual(doc.inline_shapes[0]._inline.docPr.get('descr'), 'Приложение зависит от двух библиотек')
+        self.assertTrue(any(r.style.name == 'Код в строке' and r.text == 'check.py' for p in doc.paragraphs for r in p.runs))
+        self.assertEqual(str(doc.styles['Heading 1'].font.color.rgb), '0A5F73')
+        links = {r.target_ref for r in doc.part.rels.values() if r.is_external}
+        page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'].startswith('03 Практикум/П02.'))
+        self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
+        self.assertTrue(any(re.search(r'Проверено.\d\d\.\d\d\.20\d\d$', p.text) for p in doc.paragraphs))
+        (self.src / 'kit/blanks.html').unlink()
+        keep = (files / 'workbook.docx').read_bytes()
+        code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
+        self.assertEqual(code, 3, said)
+        self.assertIn('blanks.html', said)
+        self.assertEqual((files / 'workbook.docx').read_bytes(), keep, 'при отказе готовые файлы не меняются')
+
+    def test_docs_tables(self):
+        """Таблицы раздатки: справочная до 13 строк остаётся на одном листе, слова в узких столбцах не рвутся, ширину отдают поля для ответа."""
+        from docx import Document
+        from docx.shared import Mm
+        path = self.src / 'kit/teacher-plan.html'
+        table = lambda head, rows: '<table class="t"><thead><tr>' + ''.join(f'<th>{x}</th>' for x in head) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td>{x}</td>' for x in r) + '</tr>' for r in rows) + '</tbody></table>'
+        long = 'слово ' * 40
+        tables = [table(('Что', 'Как'), [('Раз', 'Два')] * n) for n in (13, 14)] + [
+            table(('Минуты', 'Слайды', 'Что делать'), [('0–15', '1–7', long)]),
+            table(('Средство', 'Ключ сравнения', 'Верно', 'Лишнее', 'Пропущено', 'Точность', 'Полнота'), [('Средство 1', 'Имя и версия', '', '', '', '', '')]),
+            table(('Описание', 'Идентификаторы', 'Ответ'), [(long, 'а', '')]),
+            table(('Идентификатор',) * 8, [('а',) * 8])]
+        path.write_text(read(path).replace('</section>', '<p>Таблицы.</p>'.join(['', *tables]) + '<pre class="own">код</pre><pre class="own">' + 'а' * 100 + '</pre></section>'), encoding='utf-8')
+        code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
+        self.assertEqual(code, 0, said)
+        doc = Document(str(self.root / 'lesson/files/teacher-plan.docx'))
+        whole, long_one, plan, count, some, tight = doc.tables[-6:]
+        held = lambda t: [all(p.paragraph_format.keep_with_next for c in r.cells for p in c.paragraphs) for r in t.rows]
+        self.assertEqual(held(whole), [True] * 13 + [False])
+        self.assertFalse(all(held(long_one)[:-1]))
+        self.assertEqual(count.rows[1].cells[0].paragraphs[0].paragraph_format.keep_with_next, None)      # таблица для ответов переходит на следующий лист
+        wide = lambda t: [c.width / Mm(1) for c in t.rows[0].cells]
+        self.assertGreaterEqual(wide(plan)[1], 16.5)                          # «Слайды» целиком
+        self.assertGreaterEqual(wide(count)[1], 22.5)                         # «сравнения» целиком
+        self.assertGreaterEqual(min(wide(count)[2:]), 18)
+        self.assertGreaterEqual(wide(some)[1], 32.5)                          # «Идентификаторы» целиком
+        self.assertLess(max(wide(tight)) - min(wide(tight)), 0.5)             # свободного места нет, столбцы остаются как у движка
+        for t in (plan, count, some, tight):
+            self.assertAlmostEqual(sum(wide(t)), sum(wide(whole)), delta=1)
+        size = next(p.runs[0].font.size.pt for p in doc.paragraphs if p.text == 'а' * 100)
+        self.assertLessEqual(100 * size * .55, 160 * 72 / 25.4)               # строка кода входит между рамкой и отступами по 4 мм
+        self.assertGreater(size, 7)
+        self.assertEqual(len(doc.styles['Код'].element.pPr.find('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pBdr')), 4)
+
+    def test_answer_fields_give_width(self):
+        """Недостающую ширину отдают поля для ответа. Столбец с условием не сужается, даже если в нём есть запас, а поле остаётся не уже 18 мм."""
+        own = builder('lesson-docs')
+        heads, blank = ('Описание', 'Идентификаторы', 'Ответ', 'Да'), (False, False, True, True)
+        texts = [('слово ' * 60, 'а', '', '')]
+        was, now = own.engine_widths(heads, texts, blank), own.Reader.widths(heads, texts, blank)
+        self.assertLess(was[1], 32.5)
+        self.assertGreaterEqual(now[1], 32.5)
+        self.assertAlmostEqual(now[0], was[0], delta=.01)
+        self.assertGreaterEqual(min(now[2:]), min(18, *was[2:]) - .01)
+        self.assertAlmostEqual(sum(now), sum(was), delta=.01)
+        now = own.Reader.widths(('Идентификатор',) * 3 + ('Да',) * 4, [('Идентификаторы',) * 3 + ('',) * 4], (False,) * 3 + (True,) * 4)      # запаса на всех не хватает
+        self.assertEqual([round(x, 2) for x in now], [32.0] * 3 + [18.0] * 4)
+
+    def test_code_stays_in_its_frame(self):
+        """Строка кода на слайде презентации не переносится: кегль подобран по самой длинной, слишком длинная – отказ."""
+        own = builder('lesson-pptx')
+        e = own.engine
+
+        class Fake(e.Slide):
+            def __init__(self, code):
+                self.s, self.where, self.boxes = {'code': code, 'note': 'Вывод'}, 'слайд', []
+
+            title = strip = lambda self, *a: None
+            add = lambda self, make, name, x, y, w, h, body, **k: self.boxes.append((w, h, body))
+        for length, size in ((20, 18), (83, 18), (84, 17), (90, 16), (107, 14)):
+            slide = Fake('а' * length + '\n' + 'b')
+            slide.code()
+            (w, h, body), = slide.boxes
+            self.assertEqual({int(x) / 100 for x in re.findall(r'sz="(\d+)"', body)}, {size}, length)
+            self.assertLessEqual(length * size * .55, w - 36)
+            self.assertGreaterEqual(h, 2 * size * e.LINE + 28)
+        with self.assertRaisesRegex(own.BuildError, 'строка кода из 108 знаков не помещается'):
+            Fake('а' * 108).code()
+        rows = int((e.BOTTOM - e.TOP - 28) // (14 * e.LINE)) + 1           # на строку больше, чем входит даже кеглем 14
+        with self.assertRaisesRegex(own.BuildError, 'код не помещается'):
+            slide = Fake('\n'.join('а' * rows))
+            slide.s['note'] = None
+            slide.code()
+
+    def test_code_is_copied_as_is(self):
+        """Код из рамки презентации копируется в редактор: пробелы обычные, строки и отступы те же, что в справочнике, и сами не переносятся."""
+        from pptx import Presentation
+        code, said = tool(self.root / 'lesson/_build/lesson-pptx.py', '1', '--no-office')
+        self.assertEqual(code, 0, said)
+        source = next(s['code'] for s in json.loads(read(self.file))['slides'] if s['kind'] == 'code')
+        slide = Presentation(self.root / 'lesson/files/lesson-1.pptx').slides[1]
+        frame = next(x for x in slide.shapes if x.name == 'Фрагмент файла').text_frame
+        self.assertEqual(frame.text.split('\n'), source.rstrip('\n').split('\n'))
+        self.assertIn('      "ref": "app",', frame.text)
+        self.assertIs(frame.word_wrap, False)
+        text = read(self.src / 'practice/calc/calc.py')
+        at = text.index('\n\n')
+        piece = text[text.rfind('\n', 0, at) + 1:].split('\n')[:3]          # пустая строка внутри фрагмента
+        self.assertEqual(piece[1], '')
+        self.change(lambda d: d['slides'][1].update({'from': 'М05 практика', 'code': '\n'.join(piece), 'mark': []}))
+        code, said = tool(self.root / 'lesson/_build/lesson-pptx.py', '1', '--no-office')
+        self.assertEqual(code, 0, said)
+        frame = next(x for x in Presentation(self.root / 'lesson/files/lesson-1.pptx').slides[1].shapes if x.name == 'Фрагмент файла').text_frame
+        self.assertEqual([p.text for p in frame.paragraphs], piece)
+
+    def test_circles_are_not_cut(self):
+        """Окружность у края рисунка целиком попадает на картинку презентации."""
+        from PIL import Image
+        own = builder('lesson-pptx')
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 400" data-cut="400"><circle class="c-database" cx="190" cy="200" r="178" stroke-width="2"/>'
+               '<text class="t-primary" x="190" y="200" font-size="40" font-weight="700" text-anchor="middle">C</text><g class="node"><rect class="c-external" x="640" y="100" width="500" height="160" rx="5" stroke-width="2"/></g></svg>')
+        keep, own.context = own.context, lambda: type('Ctx', (), {'art': lambda self, name, where: ({'alt': 'Круг'}, svg)})()
+        try:
+            with own.Pictures() as pictures:
+                png, (w, h), _ = pictures.get('circle', (864, 370), 'слайд')
+        finally:
+            own.context = keep
+        self.assertAlmostEqual(w / h, 1128 / 356, delta=.12)              # от левого края круга до правого края рамки, по высоте круг целиком
+        shot = Image.open(io.BytesIO(png)).convert('RGB')
+        self.assertEqual(len({shot.getpixel((x, 0)) for x in range(shot.width)}), 1, 'верх круга срезан')
+
+    def test_letters_are_not_merged(self):
+        """Шрифты сайта сливают «--» и «<=» в один знак: в командах это другой текст."""
+        page = read(self.root / 'lesson/assets/lesson.css')
+        self.assertRegex(page, r'\.slide \*,[^{]*\bpre,code\{font-variant-ligatures:none!important\}')
+
+    def test_engine_is_untouched(self):
+        pairs = [(SITE / 'lesson/_build' / n, ENGINE / '_build' / n) for n in ('core.py', 'slides.py', 'schemes.py', 'make_pptx.py', 'make_docs.py', 'make_media.py', 'make_all.py', 'office.py', 'office.ps1')]
+        pairs += [(SITE / 'lesson/assets' / n, ENGINE / 'assets' / n) for n in ('deck.js', 'deck.css', 'prompter.js', 'prompter.css')]
+        for ours, theirs in pairs:
+            self.assertEqual(ours.read_bytes().replace(b'\r\n', b'\n'), theirs.read_bytes().replace(b'\r\n', b'\n'), f'{ours.name}: копия движка разошлась с образцом')
+
+
+if __name__ == '__main__':
+    unittest.main(argv=[sys.argv[0], *(a for a in sys.argv[1:] if not Path(a).is_dir())], verbosity=1)

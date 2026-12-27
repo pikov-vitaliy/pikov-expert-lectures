@@ -337,7 +337,7 @@ class Interface(unittest.TestCase):
         self.assertEqual(page.locator('details.callout[open]').count(), 0)
 
     def test_fits_every_width(self):
-        for width in (1440, 1100, 1000, 768, 390, 320):
+        for width in (1440, 1100, 1000, 820, 768, 390, 320):
             for path in ('index.html', PRACTICE, '05 Нормативка/ГОСТ Р.md', M11 + '00 Карта модуля.md'):
                 with self.subTest(width=width, path=path):
                     self.assertEqual(self.open(path, width).evaluate('document.documentElement.scrollWidth - innerWidth'), 0)

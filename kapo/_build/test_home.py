@@ -82,7 +82,7 @@ def skeleton(html, canonical):
     skip = soup.select_one('a.skip')
     need('skip', skip and soup.find(id=skip['href'][1:]))
     need('тема', soup.select_one('header button.theme[data-theme-toggle]'))
-    need('меню', [a.get_text() for a in soup.select('header nav a')] == ['Справочник', 'Курс', 'Практика', 'Нормативка', 'Скачать'])
+    need('меню', [a.get_text() for a in soup.select('header nav a')] == ['Справочник', 'Курс', 'Занятия', 'Практика', 'Нормативка', 'Скачать'])
     need('без onclick', not [i for i in soup.find_all(True) if any(a.startswith('on') for a in i.attrs)])
     outside = [i.get('src') or i.get('href') for i in soup.find_all(['script', 'link', 'img', 'iframe'])]
     need('без сторонних файлов', not [u for u in outside if u and re.match(r'(https?:)?//', u) and not u.startswith(('https://mc.yandex.ru/', SITE))])
@@ -704,7 +704,7 @@ class Browser(unittest.TestCase):
             self.assertEqual(set(got[key]), numbers, f'{source}: {key}')
 
     def test_layout(self):
-        for width in (1440, 768, 390):
+        for width in (1440, 820, 768, 390):
             for theme in ('light', 'dark'):
                 for address in ('index.html', '404.html'):
                     with self.subTest(f'{address} {width} {theme}'):

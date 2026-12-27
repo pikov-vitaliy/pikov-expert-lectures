@@ -156,7 +156,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   'ab1c7622ffdaaae2d9f5f6b08e3705fd2ab2647d775a7eff3b56a02236ecf723', # isprasopen-2026-day-02: files/kaspersky-2026.pdf speaker deck as distributed to participants
   'ddd10d15e54d07916315fe311b35ad80f8ed109c2ce7777e248ae4da7fdd8523', # isprasopen-2026-day-02: files/ksb-2026.pdf speaker deck as distributed to participants
   '4baab9a84b7c3d7c193d5e421759a7fedb4f86ebe7c92f6d4d3ec23010a3e7ca', # seclab: materials/security-functions.pdf reviewed student reference on security functions
-  'e3c61b947a49935d015f7caad90f5d2bfd916fd8d026ad115689b6d080d7ab5e', # reverse: materials/handout.pdf reviewed student handout
+  '8af389f4005fbd83e9308875de2f3f891bc6217dea5ab4e406610364c28bf21c', # reverse: materials/handout.pdf reviewed student handout
   '4f7d3b1d57d0ef6144ebee4a022c147f50b9731a556c4505b4d0d10a805398dd', # reverse: materials/slides.pdf reviewed lecture slides, two lectures
   'd8d2246ac949c0cc384f1bfebf51c5e02d5452862ac0adb32242c4a2ba2685b5', # fstec-sdlc: files/selfcheck.pdf reviewed self-check questions
   'd50d2820716d70847df84750d0f87805bb3e79875bcf89a88123e10016946403', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
@@ -165,6 +165,12 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '05bcceb9703a2dbfe37f1d220a97dc348632348dee12945cdf45c5ec10f82e2f', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
   '2ab8fa40a242ba3f59215904eda420063c004467077669a2bf08476138466c54', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
   '1c16bf54bc27b24297dda93e37fdf1be5024d7d1ee2ea2171ac3dd4b8a1834be', # fstec-sdlc: files/workbook.pdf reviewed student workbook
+  'c0b938ef0e20c26bbabbfb810ac62a0404eb7d4b61c16fe9ce5b77489d60be8c', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
+  '6216c28c14fa4f12c717d0d18c55432797fbdd7a8f3f7e2ae3f00f930199c190', # kapo: lesson/files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
+  'c6d429ab5598d79442f5d55872672ccc10f1d0cbdde74c628e275f03527a3db5', # kapo: lesson/files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
+  '2fe39fa9af0cd9741a7ad2d61caf202f572574e75439cd9cf650bc652d37ff15', # kapo: lesson/files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
+  '619a8a58c6df813d583c6e44d18b71f1f727178f2578b0fa1a44fb7cb0bb6746', # kapo: lesson/files/teacher-plan.pdf reviewed teacher plan with answers
+  '24d949e8838112e142c65cbc85e84212b61cc77050fc232be68f63662259a0c7', # kapo: lesson/files/workbook.pdf reviewed student workbook
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
 
