@@ -617,6 +617,21 @@ async function search() {
     await page.press("#q", "Enter");
     s = await now();
     check(`${n}: an empty field and Enter – the old results are gone`, !s.query && !s.open, s);
+    await find(page, "sbom");
+    await page.fill("#q", "s");
+    await page.press("#q", "Enter");
+    s = await now();
+    check(`${n}: one letter and Enter at once – the same as one letter`, s.field === "s" && !s.query && !s.open, s);
+    await go(page, lang);
+    await page.click('a[data-only="course"]');
+    await page.fill("#q", "SBOM");
+    await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "SBOM", null, { timeout: 5000 }).catch(error => check(`${n}: the query gets into the address after a kind`, false, error.message));
+    s = await now();
+    check(`${n}: typing keeps the chosen kind`, s.kind === "course" && s.rows.length > 0 && s.rows.every(kind => kind === "course" || kind === "programme") && s.note.length > 30, s);
+    await page.fill("#q", "");
+    await page.waitForFunction(() => !new URLSearchParams(location.search).get("q"), null, { timeout: 5000 }).catch(error => check(`${n}: the query leaves the address`, false, error.message));
+    s = await now();
+    check(`${n}: an emptied field returns the whole chosen kind`, s.kind === "course" && s.open && s.rows.length === ofKind("course").length, s);
     await go(page, lang, "?q=SBOM&kind=course");
     s = await now();
     check(`${n}: a query with a kind says that not everything is shown`, s.rows.length > 0 && s.rows.length < 8 && s.rows.every(kind => kind === "course" || kind === "programme") && s.note.length > 30, s);
@@ -721,6 +736,18 @@ async function addresses() {
     await settle(page);
     const forward = await unfolded();
     check(`${n}: Back and Forward return what was unfolded`, back === "cat-os" && forward === "faq-reuse", { back, forward });
+
+    // Нетронутая страница – тоже место в истории: «Назад» из поиска возвращает её свёрнутой.
+    await go(page, lang);
+    const clean = await unfolded();
+    await find(page, "sbom");
+    await fold("cat-os", true);
+    await page.goBack();
+    await settle(page);
+    const untouched = await unfolded();
+    await page.goForward();
+    await settle(page);
+    check(`${n}: Back returns the untouched page, Forward the unfolded section`, clean === "" && untouched === "" && await unfolded() === "cat-os", { clean, untouched });
 
     // Чужие параметры: метки рекламы живут при вводе, выборе вида, выборе дела и смене языка.
     await go(page, lang, "?utm_source=mail&utm_campaign=a%20b#about");
@@ -1057,6 +1084,9 @@ const PLANTS = [
   ["an empty Back step", "tasks", /empty Back step/, early(`const replace = history.replaceState.bind(history); history.replaceState = (...a) => (a[2] ? history.pushState(...a) : replace(...a));`), DESKTOP],
   ["no scrolling to the list", "tasks", /first material are in the window/, early(`window.scrollBy = () => {};`), HAND],
   ["the browser forgets what was open", "tasks", /Back keeps a catalogue section/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(null, ...rest);`), DESKTOP],
+  ["the untouched page is not remembered", "addresses", /Back returns the untouched page/, swap("JSON.stringify(v) !== JSON.stringify(kept())", "JSON.stringify(v) !== JSON.stringify(kept() || { open: [], all: false })"), DESKTOP],
+  ["typing drops the chosen kind", "search", /typing keeps the chosen kind/, swap("go({ q: q, kind: state.kind, task: \"\" }, started)", "go({ q: q, kind: \"\", task: \"\" }, started)"), DESKTOP],
+  ["one letter is a query after all", "search", /one letter and Enter/, swap("return q.length === 1 ? \"\" : q;", "return q;"), DESKTOP],
   ["the place on the page is lost", "tasks", /Back keeps/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(state && { ...state, y: 0 }, ...rest);`), HAND],
   ["focus stays on the button", "tasks", /focus moves/, early(`const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (this.tagName !== "H3") focus.call(this, o); };`), DESKTOP],
   ["no word “Selected”", "tasks", /first material are in the window/, css(`.t-sel { display: none !important; }`), DESKTOP],

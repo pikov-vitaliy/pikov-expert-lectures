@@ -837,7 +837,9 @@ function createHomeSearch(materials, words, lang, lists = []) {
        словаря среди близких нет ничего, первым встаёт её главный материал: тот, что назван в
        указателе или в собственных запросах материала. «Студентам» – это не тема. */
     const missing = conditions.filter((condition, k) => condition.group && !condition.typed && rarity[k] && !close.some(row => row.met[k]));
-    return [...missing.map(condition => exact(parse(condition.raw, true), pool)[0]).filter(row => row && row.covers.size), ...close];
+    const main = missing.map(condition => exact(parse(condition.raw, true), pool)[0]).filter(row => row && row.covers.size);
+    /* Две темы запроса бывают у одного материала: он стоит один раз, на первом месте. */
+    return [...new Map([...main, ...close].map(row => [row.entry, row])).values()];
   }
 
   /* ---------- Опечатки ---------- */
@@ -915,7 +917,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
     const answer = (mode, list, more) => ({ mode: list.length || mode !== 'exact' ? mode : 'none', list, word: '', task: '', course: false, ...more });
     if (split(text).join('').length < 2) return kind ? answer('kind', [...pool].sort((a, b) => late(a) - late(b)).map(entry => entry.item)) : answer('empty', []);
     const address = byAddress(text);
-    if (address) return answer('exact', address.filter(entry => suits(entry, kind)).map(entry => entry.item));
+    if (address) return answer('exact', address.filter(entry => pool.includes(entry)).map(entry => entry.item));
     const list = named.get(plainWords(text));
     if (list) return answer('exact', list.urls.map(url => byUrl.get(url)).filter(entry => suits(entry, kind)).map(entry => entry.item), { task: list.id });
     const plain = plainAddress(text), query = parse(plain), more = { task: taskOf(plain), course: isCourse(query) };
@@ -992,12 +994,12 @@ function query(s){
   return (all ? "?" + all : "") + (s.task ? "#" + s.task : "");
 }
 function go(s, replace){ state = s; try{ history[replace ? "replaceState" : "pushState"](view(false), "", url(s)); }catch(e){ console.warn("Адрес не изменён, «Назад» не сработает:", e.message); } render(); }
-/* Что раскрыто, тоже хранится в истории: после материала «Назад» показывает страницу такой, какой её оставили,
+/* Что раскрыто, тоже хранится в истории, и у нетронутой страницы тоже: «Назад» показывает страницу такой, какой её оставили,
    и на том же месте. all – показаны все найденные материалы, y – прокрутка в миг ухода по ссылке. */
 function nameOf(x){ return x.id || x.closest(".task").dataset.task; }
 function view(all){ return { open: $$(".fold, .more").filter(function(x){ return x.open; }).map(nameOf), all: all }; }
 function kept(){ var v = history.state; return v && Array.isArray(v.open) ? v : null; }
-function remember(all, y){ var v = view(all); if(y >= 0){ v.y = y; } if(JSON.stringify(v) !== JSON.stringify(kept() || { open: [], all: false })){ try{ history.replaceState(v, ""); }catch(e){ console.warn("Раскрытое не сохранено, после материала список будет свёрнут:", e.message); } } }
+function remember(all, y){ var v = view(all); if(y >= 0){ v.y = y; } if(JSON.stringify(v) !== JSON.stringify(kept())){ try{ history.replaceState(v, ""); }catch(e){ console.warn("Раскрытое не сохранено, после материала список будет свёрнут:", e.message); } } }
 function fill(t, o){ return t.replace(/\{(\w+)\}/g, function(_, n){ return o[n]; }); }
 
 function render(){
@@ -1070,11 +1072,13 @@ function openFold(id){ var x = id && document.getElementById(id); if(x && x.matc
 function foldLabel(){ var b = $("#allBtn"); b.textContent = $$("#lectures .fold").every(function(x){ return x.open; }) ? T.closeAll : T.openAll; }
 $$(".fold, .more").forEach(function(x){ x.addEventListener("toggle", function(){ foldLabel(); remember(!!kept() && kept().all); }); });
 
-function submit(){ var q = input.value.trim(); if(!q){ if(state.q){ go({ q: "", kind: "", task: "" }, true); } input.focus(); return; } if(q !== state.q || state.kind || state.task){ go({ q: q, kind: "", task: "" }, !!state.q); } else { render(); } toResults(true); }
+/* Одна буква – ещё не запрос: и при вводе, и по кнопке «Найти». */
+function typed(){ var q = input.value.trim(); return q.length === 1 ? "" : q; }
+function submit(){ var q = typed(); if(!q){ if(state.q){ go({ q: "", kind: "", task: "" }, true); } input.focus(); return; } if(q !== state.q || state.kind || state.task){ go({ q: q, kind: "", task: "" }, !!state.q); } else { render(); } toResults(true); }
 function toResults(focusHead){ if(focusHead){ (box.hidden ? $("#ask") : head).focus({ preventScroll: true }); } reveal(focusHead ? box : form, $("li", listBox) || box); }
 form.addEventListener("submit", function(e){ e.preventDefault(); clearTimeout(timer); submit(); });
 var timer = 0;
-input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = input.value.trim(); if(q.length === 1){ q = ""; } if(q === state.q){ return; } var started = !!state.q; go({ q: q, kind: "", task: "" }, started);
+input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = typed(); if(q === state.q){ return; } var started = !!state.q; go({ q: q, kind: state.kind, task: "" }, started); /* вид остаётся, во всех ищет «Найти» */
   if(q && innerWidth <= 700){ var y = form.getBoundingClientRect().top; if(y > 12){ scrollBy_(y - 8, false); } } }, 140); });
 input.addEventListener("keydown", function(e){ if(e.key === "Escape" && input.value){ e.preventDefault(); clearTimeout(timer); input.value = ""; if(state.q){ go({ q: "", kind: "", task: "" }); } } });
 document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } var nav = $(".site-nav"); if(nav.classList.contains("open")){ nav.classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
