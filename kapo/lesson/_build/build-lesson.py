@@ -123,6 +123,24 @@ class Library:
 
 
 # --- дополнение к движку: слайд с кодом -----------------------------------------------------------------
+def lines_of(row, width):
+    """Сколько строк займёт строка кода, если её переносить только по пробелам. Слово длиннее строки рвётся."""
+    count, at = 1, 0
+    for word in re.findall(r'\s*\S+', row):
+        if at and at + len(word) > width:
+            count, at, word = count + 1, 0, word.lstrip()
+        at += len(word)
+        count, at = count + (at - 1) // width, (at - 1) % width + 1
+    return count
+
+
+def code_row(row, width):
+    """Длинная строка переносится по пробелам: браузер иначе рвёт её после дефиса, и ключ команды читается как два."""
+    if len(row) <= width:
+        return escape(row, quote=False)
+    return ''.join(f'<span class="nw">{escape(x, quote=False)}</span>' if '-' in x and len(x) <= width else escape(x, quote=False) for x in re.split(r'(\s+)', row))
+
+
 def code_body(s, ctx, lesson):
     """Фрагмент из заметки – дословно: каждый кусок между строками «…» ищется в исходнике."""
     where = f'занятие {lesson["n"]}, слайд {s["id"]}'
@@ -132,16 +150,22 @@ def code_body(s, ctx, lesson):
             raise BuildError(f'{where}: этого фрагмента нет в заметке «{s["from"]}»: {piece.strip()[:70]!r}. Скопируйте его из справочника')
     rows = s['code'].rstrip('\n').split('\n')
     room = 470 - (110 if s.get('note') else 0)
-    size = next((z for z in (25, 22, 20, 18, 16.5) if sum(max(1, -(-len(r) * z * slides.MONO // 1096)) for r in rows) * z * 1.42 + 44 <= room), None)
+    size = next((z for z in (25, 22, 20, 18, 16.5) if sum(lines_of(r, int(1096 / z / slides.MONO)) for r in rows) * z * 1.42 + 44 <= room), None)
     if size is None:
         raise BuildError(f'{where}: {len(rows)} строк кода не помещаются на слайд. Сократите фрагмент или разделите слайд')
-    lines = '\n'.join(f'<span class="hot-l">{escape(r, quote=False)}</span>' if i in s.get('mark', []) else escape(r, quote=False) for i, r in enumerate(rows, 1))
+    text = [code_row(r, int(1096 / size / slides.MONO)) for r in rows]
+    lines = '\n'.join(f'<span class="hot-l">{t}</span>' if i in s.get('mark', []) else t for i, t in enumerate(text, 1))
     note = f'<p class="end">{e(s["note"])}</p>' if s.get('note') else ''
     return f'<h2>{e(s["title"])}</h2><pre class="cd" style="--fs-code:{size}px">{lines}</pre>{note}'
 
 
 plain_body = slides.body
-slides.body = lambda s, ctx, lesson, less=0: code_body(s, ctx, lesson) if s['kind'] == 'code' else plain_body(s, ctx, lesson, less)
+def whole_keys(html):
+    """Ключ команды в тексте слайда («spdx-json=файл») переносится целиком, а не по дефису."""
+    return re.sub(r'(?<=[\s>])([\w./]+-[\w./-]*=[\w./-]+)(?=[\s<,;])', r'<span class="nw">\1</span>', html)
+
+
+slides.body = lambda s, ctx, lesson, less=0: code_body(s, ctx, lesson) if s['kind'] == 'code' else whole_keys(plain_body(s, ctx, lesson, less))
 
 
 def fonts():
@@ -226,7 +250,7 @@ def downloads(*rows):
     return '<ul class="filelist">' + ''.join(f'<li><div><b>{e(name)}</b><span>{e(note)}</span></div><div class="links">' + ''.join(f'<a class="btn small" href="files/{f}" download>{e(label)}</a>' for f, label in links) + '</div></li>' for name, note, links in rows) + '</ul>'
 
 
-STUDENT_ZIP = ('Всё для слушателя', 'Слайды, тетрадь, бланки и папка «Практика» с файлами для заданий', [('student.zip', 'ZIP')])
+STUDENT_ZIP = ('Всё для слушателя', 'Тетрадь, бланки, папка «Практика» с файлами для заданий и слайды с разборами в папке «После занятия»', [('student.zip', 'ZIP')])
 HANDOUT = [('Рабочая тетрадь', 'Исходные данные заданий и место для ответа', [('workbook.docx', 'DOCX'), ('workbook.pdf', 'PDF')]),
            ('Бланки', 'Чистые формы для своей работы', [('blanks.docx', 'DOCX')])]
 
@@ -328,7 +352,7 @@ def teacher_page(site, ctx, edition):
                       ('Презентации', 'Речь лежит в заметках к слайдам', [(f'lesson-{x["n"]}.pptx', f'Занятие {x["n"]}') for x in ctx.lessons]),
                       ('Суфлёр', 'Один файл на занятие, открывается без сети', [(f'prompter-{x["n"]}.html', f'Занятие {x["n"]}') for x in ctx.lessons]), *HANDOUT)
     body = f'''<section id="lead"><h2>Четыре занятия</h2>{table(("Занятие", "Время, МСК", "Слайдов", "Заданий", "Слайды для зала", "Суфлёр"), rows)}
-<p>Слайды откройте на экране для зала, суфлёр – на своём. Кнопка «Окно слушателей» в суфлёре открывает слайды сама, дальше оба окна листаются вместе.</p></section>
+<p>Слайды откройте на экране для зала, суфлёр – на своём. Кнопка «Окно слушателей» в суфлёре открывает слайды сама, дальше оба окна листаются вместе. PageDown и пробел сначала прокручивают речь, а в её конце открывают следующий слайд, стрелки листают сразу. Слайды, которые можно пропустить, помечены в списке и под заголовком, а при отставании названы под часами.</p></section>
 <section id="files"><h2>Файлы</h2>{files}<p>Слушателям отдавайте PDF или <a href="files/student.zip" download>student.zip</a>: в презентациях лежит речь с ответами.</p></section>
 <section id="prepare"><h2>Подготовка компьютеров</h2>{table(("Программа", "Кому", "Для чего", "Версия в справочнике"), [[rich(x[k]) for k in ("name", "who", "why", "version")] for x in day["programs"]])}{"".join(f"<p>{rich(t)}</p>" for t in day["notes"])}<h3>Проверка накануне</h3>{bullets(day["check"], "ol")}<p class="from-lib">В справочнике: {ctx.sources.links(day["src"], "страница преподавателя, подготовка")}</p></section>
 <section id="fallback"><h2>Запасной ход</h2>{table(("Что случилось", "Что делать"), [[rich(x["when"]), rich(x["do"])] for x in day["fallback"]])}</section>
@@ -343,10 +367,10 @@ def bare(site, title, desc, name, css, body, js, offline=False):
     if offline:
         style = read(ROOT / 'assets/tokens.css') + ''.join(read(HERE.parent / 'assets' / f) for f in css)
         style = re.sub(r"url\('fonts/([\w-]+\.woff2)'\)", lambda m: 'url(data:font/woff2;base64,' + base64.b64encode((ROOT / 'assets/fonts' / m[1]).read_bytes()).decode() + ')', style)
-        top, js = f'<script>{read(ROOT / "assets/theme.js")}</script><style>{style}</style>', f'<script>{read(HERE.parent / "assets" / js)}</script>'
+        top, js = f'<script>{read(ROOT / "assets/theme.js")}</script><style>{style}</style>', ''.join(f'<script>{read(HERE.parent / "assets" / f)}</script>' for f in js)
     else:
         top = '<script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/tokens.css">' + ''.join(f'<link rel="stylesheet" href="assets/{f}">' for f in css) + f'<link rel="canonical" href="{SITE}{OUT}/{name}">{site.METRIKA}'
-        js = f'<script src="assets/{js}" defer></script>'
+        js = ''.join(f'<script src="assets/{f}" defer></script>' for f in js)
     return (f'<!doctype html>\n<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">\n<title>{escape(title, quote=False)}</title>'
             f'<meta name="description" content="{escape(desc)}"><meta name="author" content="Виталий Пиков"><link rel="icon" href="{site.ICON}">{top}</head>\n{body}\n{js}</body></html>\n')
 
@@ -354,28 +378,31 @@ def bare(site, title, desc, name, css, body, js, offline=False):
 def slides_page(site, lesson, ctx):
     n, title = lesson['n'], f'Слайды занятия {lesson["n"]}. {lesson["title"]}'
     return bare(site, title, f'Слайды занятия {n} для показа на экране.', f'slides-{n}.html', ('lesson.css', 'deck.css'),
-                f'<body class="solo-page"><h1 class="unseen">{escape(title, quote=False)}</h1>{viewer(lesson, ctx, solo=True)}', 'deck.js')
+                f'<body class="solo-page"><h1 class="unseen">{escape(title, quote=False)}</h1>{viewer(lesson, ctx, solo=True)}', ('deck.js',))
 
 
 def prompter(site, lesson, ctx, offline=False):
     n, blocks, items, last = lesson['n'], {b['id']: b['t'] for b in lesson['plan']}, '', None
+    late, short = (ctx.day['lessons'][str(n)][k]['slides'] for k in ('late', 'short'))
     said = lambda s: s['say'] + (['[На схеме показать. ' + ' '.join(t.rstrip('.') + '.' for t in s['notes']) + ']'] if s['kind'] == 'scheme' and s.get('notes') else [])
-    talk = dict(n=n, title=lesson['title'], slides=[dict(title=nbsp(s['title']), min=s['min'], block=blocks[s['b']], say=[nbsp(t) for t in said(s)], qa=[dict(q=nbsp(x['q']), a=nbsp(x['a'])) for x in s.get('qa', [])], warn=nbsp(s.get('warn') or '')) for s in lesson['slides']])
+    talk = dict(n=n, title=lesson['title'], late=late, short=short, slides=[dict(title=nbsp(s['title']), min=s['min'], block=blocks[s['b']], say=[nbsp(t) for t in said(s)], qa=[dict(q=nbsp(x['q']), a=nbsp(x['a'])) for x in s.get('qa', [])], warn=nbsp(s.get('warn') or '')) for s in lesson['slides']])
     data = json.dumps(talk, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     for i, s in enumerate(lesson['slides']):
         if s['b'] != last:
             items, last = items + f'<li class="b">{escape(blocks[s["b"]], quote=False)}</li>', s['b']
-        items += f'<li data-i="{i}"><button type="button"><i>{i + 1}</i><span>{e(s["title"])}</span><i>{str(s["min"]).replace(".", ",")}</i></button></li>'
+        mark = ' · '.join(t for t, on in (('можно пропустить', i + 1 in late), ('нет в варианте на 45 минут', i + 1 not in short)) if on)
+        kind = ' class="late"' if i + 1 in late else ''
+        items += f'<li data-i="{i}"{kind}><button type="button"><i>{i + 1}</i><span>{e(s["title"])}{f"<small>{mark}</small>" if mark else ""}</span><i>{str(s["min"]).replace(".", ",")}</i></button></li>'
     b = lambda a, t, label, extra='': f'<button type="button" data-act="{a}" aria-label="{label}" title="{label}"{extra}>{t}</button>'
     home = f'{SITE}{OUT}/index.html' if offline else 'index.html'
     bar = (b('list', '☰', 'Список слайдов', ' aria-expanded="false"') + b('prev', '‹', 'Предыдущий слайд') + '<span class="p-pos"></span>' + b('next', 'Дальше', 'Следующий слайд', ' class="go"')
-           + '<div class="clock"><b>0:00</b><span></span></div>' + b('time', 'Старт', 'Пустить или остановить часы') + b('zero', '0:00', 'Обнулить часы') + '<span class="sp"></span>' + b('screen', 'Окно слушателей', 'Открыть слайды для слушателей во втором окне')
+           + '<div class="clock"><b>0:00</b><span></span><small hidden></small></div>' + b('time', 'Старт', 'Пустить или остановить часы') + b('zero', '0:00', 'Обнулить часы') + '<span class="sp"></span>' + b('screen', 'Окно слушателей', 'Открыть слайды для слушателей во втором окне')
            + b('only', 'Только речь', 'Скрыть слайд, оставить речь', ' aria-pressed="false"') + b('less', 'А-', 'Мельче') + b('more', 'А+', 'Крупнее') + b('theme', '◐', 'Сменить тему') + f'<a href="{home}" aria-label="К занятию" title="К занятию">⌂</a>')
     body = f'''<body class="prompt"><div class="p-bar" role="toolbar" aria-label="Управление суфлёром">{bar}</div>
 <div class="p-list" hidden><label class="unseen" for="p-find">Поиск по слайдам и речи</label><input type="search" id="p-find" placeholder="Поиск по слайдам и речи"><ol>{items}</ol></div>
-<main class="p-main"><div class="p-head"><h1></h1><p></p></div><div class="p-left"><div class="thumb">{slides.deck(lesson, ctx)}</div><p class="p-help" hidden>Браузер не открыл второе окно. Разрешите всплывающие окна для этой страницы и нажмите ещё раз.</p><details class="p-qa" open><summary>Если спросят</summary><div></div></details><details class="p-no no" open><summary>Чего не говорить</summary><div></div></details></div><div class="p-say" aria-live="polite"></div></main>
-<div class="p-next"></div><div class="screen"><div class="mat"></div></div><script type="application/json" id="talk">{data}</script>'''
-    return bare(site, f'Суфлёр занятия {n}. {lesson["title"]}', f'Речь к слайдам занятия {n} и окно слайдов для слушателей.', f'prompter-{n}.html', ('lesson.css', 'deck.css', 'prompter.css'), body, 'prompter.js', offline)
+<main class="p-main"><div class="p-head"><h1></h1><p></p><div class="p-skip" hidden></div></div><div class="p-left"><div class="thumb">{slides.deck(lesson, ctx)}</div><p class="p-help" hidden>Браузер не открыл второе окно. Разрешите всплывающие окна для этой страницы и нажмите ещё раз.</p><details class="p-qa" open><summary>Если спросят</summary><div></div></details><details class="p-no no" open><summary>Чего не говорить</summary><div></div></details></div><div class="p-say" aria-live="polite"></div></main>
+<button type="button" class="p-more" hidden>Ниже есть ещё текст</button><div class="p-next"></div><div class="screen"><div class="mat"></div></div><script type="application/json" id="talk">{data}</script>'''
+    return bare(site, f'Суфлёр занятия {n}. {lesson["title"]}', f'Речь к слайдам занятия {n} и окно слайдов для слушателей.', f'prompter-{n}.html', ('lesson.css', 'deck.css', 'prompter.css'), body, ('prompter.js', 'prompter-own.js'), offline)
 
 
 def assemble(ctx):

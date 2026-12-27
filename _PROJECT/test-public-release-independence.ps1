@@ -150,12 +150,12 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '05bcceb9703a2dbfe37f1d220a97dc348632348dee12945cdf45c5ec10f82e2f', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
   '2ab8fa40a242ba3f59215904eda420063c004467077669a2bf08476138466c54', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
   '1c16bf54bc27b24297dda93e37fdf1be5024d7d1ee2ea2171ac3dd4b8a1834be', # fstec-sdlc: files/workbook.pdf reviewed student workbook
-  'c1fa32fcd395044d8c54bb43c5311f5fddd8a09856effcde07d2ebc931418dbb', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
-  'af480e7295888a31992a9fede768e331d0553160e8089d0bb2d933216ddbb9af', # kapo: lesson/files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
-  '60324fa61745e293baa3e711d82bfba826c83488e3ec68fe378259a123fa30af', # kapo: lesson/files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
-  '291ed1ec9dc9c02e8da3afb504ba159135a9effd3a73afe738ef905c19531a32', # kapo: lesson/files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
-  '21e263fb21a5029cdf1e1d9f7235799185d6e4abd9410ea6994386b0b4fc9b4e', # kapo: lesson/files/teacher-plan.pdf reviewed teacher plan with answers
-  'bea2ea8985a1c53d60a990f9caece4cca05711fd1528d3ef6b0f521db495927c', # kapo: lesson/files/workbook.pdf reviewed student workbook
+  '10cc2c77b4210c106bbeae318a156132e66b393d17e932f15b13c1dd0f38e2bb', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
+  'd6e4cacf6f70118a4e13f24f26623bc69a44b2f142e5556b8f493c620d41fc4b', # kapo: lesson/files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
+  '21300134171df180e2c20aa079fc8b825ee05d3e5425ee7bccf619e35aac1d0f', # kapo: lesson/files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
+  'd8785a3f3c3d0a868c552c9c34663459e85c7cfeb1a62148c3f84b4902f060c4', # kapo: lesson/files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
+  '68f2c66d6f9a61d2cef850514b2c699be2c1da1ff664d88cca64c8fac58f7434', # kapo: lesson/files/teacher-plan.pdf reviewed teacher plan with answers
+  '6b938d00322f685c5c681481bddee3a4a43d9287eb10859fd8acf84075d0917d', # kapo: lesson/files/workbook.pdf reviewed student workbook
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
 ) | ForEach-Object { [void]$reviewedPdfHashes.Add($_) }
 

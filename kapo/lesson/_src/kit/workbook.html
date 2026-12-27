@@ -16,8 +16,9 @@
 </tbody>
 </table>
 <ul>
-<li>Ответов в тетради нет. Запишите своё решение, потом смотрите разбор на слайде. Если занимаетесь сами, поступайте так же.</li>
-<li>В конце раздела для занятия 2 есть распечатка с результатами запусков. Откройте её, когда прогноз уже записан.</li>
+<li>Ответов к заданиям в тетради нет. Запишите своё решение, потом смотрите разбор на слайде. Если занимаетесь сами, поступайте так же.</li>
+<li>В конце раздела для занятия 2 лежат три листа с результатами запусков: «Шаг 1», «Шаг 2» и «Задание 4». На занятии преподаватель раздаёт их по одному. Если работаете с файлом тетради, открывайте лист, когда прогноз уже записан.</li>
+<li>Лист, который сдаёте, сначала сфотографируйте: он ещё пригодится вам самим.</li>
 <li>Программы на компьютере нет или запуск запрещён – работайте по распечатке и пишите рядом «разобрано по распечатке».</li>
 <li>Команды <code>cp</code> рассчитаны на Bash и PowerShell, в <code>cmd.exe</code> вместо <code>cp</code> пишут <code>copy</code>. Python в Windows вызывают как <code>python</code>, в Linux – <code>python3</code>.</li>
 <li>Код завершения показывает <code>echo $?</code> в Bash и <code>$LASTEXITCODE</code> в PowerShell.</li>
@@ -38,6 +39,7 @@
 <tr><td>SBOM, ведомость, опись</td><td>Структурированный перечень компонентов и связей между ними</td></tr>
 <tr><td>PURL</td><td>Строка, которая называет пакет: тип, имя, версия</td></tr>
 <tr><td>Контрольная сумма, хеш</td><td>Значение, вычисленное по конкретной последовательности байтов</td></tr>
+<tr><td>Бюллетень и CVE</td><td>Публикация об уязвимости и номер уязвимости в общем каталоге</td></tr>
 </tbody>
 </table>
 <h3>Задание 1. Две сборки под одной версией</h3>
@@ -163,7 +165,7 @@ python check.py</pre>
 <tbody><tr><td></td></tr><tr><td></td></tr></tbody>
 </table>
 <h3 class="page">Задание 6. Запрос поставщику</h3>
-<p>4 минуты. Поставщик прислал файл, из которого взят этот фрагмент. Напишите ему запрос из трёх предложений <ref s="М01 конспект"></ref>. Этот лист вы сдаёте.</p>
+<p>4 минуты. Поставщик прислал файл, из которого взят этот фрагмент, а в письме написал: «Уязвимость нас не затрагивает». Напишите ему запрос из трёх предложений <ref s="М01 конспект"></ref>. Этот лист вы сдаёте, сначала сфотографируйте его.</p>
 <pre s="М01 конспект">  "components": [
     {
       "type": "library",
@@ -180,10 +182,11 @@ python check.py</pre>
       "analysis": {"state": "in_triage"}
     }
   ]</pre>
+<p>Состояние <code>in_triage</code> означает, что проверка продолжается. Выписка из бюллетеня GHSA-35jh-r3h4-6jhm о CVE-2021-23337: в пакете <code>lodash</code> версий до 4.17.21 через функцию <code>template</code> можно внедрить команду. Граница 4.17.21 относится только к этому бюллетеню <ref s="М01 конспект"></ref>.</p>
 <table class="t">
 <thead><tr><th>О чём предложение</th><th>Ваш текст</th></tr></thead>
 <tbody>
-<tr><td>Что видно в файле</td><td></td></tr>
+<tr><td>Что видно в файле и в чём он расходится с письмом</td><td></td></tr>
 <tr><td>Чего не хватает</td><td></td></tr>
 <tr><td>Что прислать и к какому сроку вернуться</td><td></td></tr>
 </tbody>
@@ -216,12 +219,14 @@ python check.py</pre>
 <h3>Задание 1. Каталог до и после файла фиксации</h3>
 <p>10 минут, два шага по 5. Работайте в папке <code>syft</code>. В каталоге <code>demo</code> лежит один файл с описанием пакета, кода библиотеки в нём нет <ref s="П03"></ref>:</p>
 <pre p="syft/demo/node_modules/semver/package.json"></pre>
-<p>Шаг 1. Запишите прогноз в таблицу, затем выполните команды, откройте отчёт CycloneDX в редакторе и посчитайте записи в разделе <code>components</code>.</p>
-<pre s="П03">syft version
-syft dir:./demo -o cyclonedx-json=inventory.cdx.json -o spdx-json=inventory.spdx.json</pre>
-<p>Шаг 2. Снова запишите прогноз, скопируйте в каталог файл фиксации версий и повторите запуск с другими именами отчётов.</p>
+<p>Шаг 1. Запишите прогноз в таблицу, затем выполните команды. Последняя печатает отчёт CycloneDX столбиком. Посчитайте записи в разделе <code>components</code> на верхнем уровне. Такой же список внутри <code>metadata.tools</code> описывает сам Syft, его не считайте.</p>
+<pre class="own">syft version
+syft dir:./demo -o cyclonedx-json=inventory.cdx.json -o spdx-json=inventory.spdx.json
+python -m json.tool inventory.cdx.json</pre>
+<p>Шаг 2. Снова запишите прогноз, скопируйте в каталог файл фиксации версий и повторите запуск с другими именами отчётов. Нет Syft? После каждого прогноза возьмите лист «Шаг 1» или «Шаг 2».</p>
 <pre class="own">cp package-lock.json demo/
-syft dir:./demo -o cyclonedx-json=with-lock.cdx.json -o spdx-json=with-lock.spdx.json</pre>
+syft dir:./demo -o cyclonedx-json=with-lock.cdx.json -o spdx-json=with-lock.spdx.json
+python -m json.tool with-lock.cdx.json</pre>
 <table class="t">
 <thead><tr><th>Запуск</th><th>Прогноз: сколько компонентов в CycloneDX</th><th>Что в CycloneDX</th><th>Что в SPDX</th></tr></thead>
 <tbody>
@@ -308,13 +313,14 @@ LOAD third_party/libimg.a
 <p>4 минуты. В архиве <code>libdemo.a</code> лежит один объект <code>demo.o</code> с функцией <code>demo</code>. Архив передали компоновщику вместе с такой программой <ref s="П23"></ref>:</p>
 <pre class="own">int main(void) { return 0; }</pre>
 <pre s="П23">gcc unused.c ./libdemo.a -Wl,-Map=unused.map -o unused</pre>
-<p>Запишите прогноз. Потом в Linux с GCC и binutils выполните в папке <code>p23</code> сначала <code>bash run.sh</code>, затем <code>bash run2.sh</code>. Если Linux нет, сверьтесь с распечаткой в конце раздела.</p>
+<p>Запишите прогноз. Потом в Linux с GCC и binutils выполните в папке <code>p23</code> сначала <code>bash run.sh</code>, затем <code>bash run2.sh</code>. Если Linux нет, после прогноза возьмите лист «Задание 4».</p>
 <table class="t">
 <thead><tr><th>Вопрос о файле <code>unused.map</code></th><th>Прогноз и почему</th><th>Что оказалось</th></tr></thead>
 <tbody>
 <tr><td>Есть ли строка <code>LOAD ./libdemo.a</code>?</td><td></td><td></td></tr>
 <tr><td>Есть ли строка <code>libdemo.a(demo.o)</code>?</td><td></td><td></td></tr>
 <tr><td>Вошла ли библиотека в программу?</td><td></td><td></td></tr>
+<tr><td>Что изменить в <code>unused.c</code>, чтобы строка <code>libdemo.a(demo.o)</code> появилась?</td><td></td><td></td></tr>
 </tbody>
 </table>
 <h3>Задание 5. Одинаковые ли это пакеты</h3>
@@ -347,19 +353,30 @@ LOAD third_party/libimg.a
 <tr><td>5. Веса обновлены под тем же тегом, дайджест образа прежний. Годится ли старый протокол качества?</td><td></td></tr>
 </tbody>
 </table>
-<h3 class="page">Распечатка к заданиям 1 и 4. Откройте после прогноза</h3>
-<p>Задание 1. Что оказалось в отчётах Syft на том же каталоге <code>demo</code> <ref s="П03"></ref>. Найдите различия между столбцами и отметьте их.</p>
+<h3 class="page">Лист «Шаг 1». Откройте после прогноза</h3>
+<p>Задание 1, шаг 1. Что оказалось в отчётах Syft на каталоге <code>demo</code> без <code>package-lock.json</code> <ref s="П03"></ref>.</p>
 <table class="t">
-<thead><tr><th>Отчёт</th><th>Шаг 1, без package-lock.json</th><th>Шаг 2, с package-lock.json</th></tr></thead>
+<thead><tr><th>Отчёт</th><th>Записи</th></tr></thead>
 <tbody>
-<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.43.0</td><td>Ни одной записи, самого раздела в файле нет</td><td><p>demo 1.0.0, <code>pkg:npm/demo@1.0.0</code></p><p>semver 7.3.7, <code>pkg:npm/semver@7.3.7</code></p></td></tr>
-<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.58.0</td><td>Ни одной записи</td><td><p>demo 1.0.0</p><p>semver 7.3.7</p><p><code>/package-lock.json</code>, без версии и PURL</p></td></tr>
-<tr><td>SPDX, раздел <code>packages</code>, обе версии</td><td><code>./demo</code></td><td><p>demo 1.0.0</p><p>semver 7.3.7</p><p><code>./demo</code></p></td></tr>
+<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.43.0</td><td>Ни одной, самого раздела на верхнем уровне нет</td></tr>
+<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.58.0</td><td>Ни одной</td></tr>
+<tr><td>SPDX, раздел <code>packages</code>, обе версии</td><td><code>./demo</code></td></tr>
 </tbody>
 </table>
-<p>Файл, который добавили на шаге 2:</p>
+<h3 class="page">Лист «Шаг 2». Откройте после прогноза</h3>
+<p>Задание 1, шаг 2. Тот же каталог, в который положили <code>package-lock.json</code> <ref s="П03"></ref>. Сравните с листом «Шаг 1» и отметьте различия.</p>
+<table class="t">
+<thead><tr><th>Отчёт</th><th>Записи</th></tr></thead>
+<tbody>
+<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.43.0</td><td><p>demo 1.0.0, <code>pkg:npm/demo@1.0.0</code></p><p>semver 7.3.7, <code>pkg:npm/semver@7.3.7</code></p></td></tr>
+<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.58.0</td><td><p>demo 1.0.0</p><p>semver 7.3.7</p><p><code>/package-lock.json</code>, без версии и PURL</p></td></tr>
+<tr><td>SPDX, раздел <code>packages</code>, обе версии</td><td><p>demo 1.0.0</p><p>semver 7.3.7</p><p><code>./demo</code></p></td></tr>
+</tbody>
+</table>
+<p>Файл, который добавили:</p>
 <pre p="syft/package-lock.json"></pre>
-<p>Задание 4. Вывод двух сценариев в Ubuntu 24.04. Оба завершились с кодом 0. Адрес в последней строке первого вывода у вас может быть другим.</p>
+<h3 class="page">Лист «Задание 4». Откройте после прогноза</h3>
+<p>Вывод двух сценариев в Ubuntu 24.04. Оба завершились с кодом 0. Адрес в последней строке первого вывода у вас может быть другим.</p>
 <pre class="own">$ bash run.sh
  0x0000000000000001 (NEEDED)             Shared library: [libdemo.so.1]
  0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
@@ -485,6 +502,7 @@ matches: 0</pre>
 </table>
 <h3 class="page">Задание 5. Где не сработало правило</h3>
 <p>4 минуты. По правилам команды пакеты берут только через прокси <code>packages.training.example</code>. Версия course-kit 2.0.0 разрешена, версия 1.9.0 запрещена. Случай учебный <ref s="М08 практика"></ref>.</p>
+<p>Команда <code>npm ci</code> ставит то, что записано в файле фиксации версий. Поле <code>integrity</code> в нём – контрольная сумма архива, npm сверяет с ней полученный файл. Ключ <code>--no-package-lock</code> велит npm файл фиксации не использовать <ref s="М08 конспект"></ref>.</p>
 <table class="t">
 <thead><tr><th>Сведения</th><th>Локальная сборка</th><th>CI</th></tr></thead>
 <tbody>
@@ -525,7 +543,7 @@ cp ../lab/bom.json bom.json</pre>
 </tbody>
 </table>
 <table class="t">
-<thead><tr><th>Grype не установлен, оболочка вернула код 127. Что напечатает gate.sh и можно ли выпускать?</th></tr></thead>
+<thead><tr><th>Если успели. Grype не установлен, оболочка вернула код 127. Что напечатает gate.sh и можно ли выпускать?</th></tr></thead>
 <tbody><tr><td></td></tr><tr><td></td></tr></tbody>
 </table>
 <h3 class="page">Задание 7. Три момента</h3>
@@ -545,7 +563,7 @@ cp ../lab/bom.json bom.json</pre>
 <tr><td>30 сентября, 12:00:00</td><td>B</td><td></td><td></td></tr>
 </tbody>
 </table>
-<p>Теперь граница срока в программе. Откройте <code>p30/expiry.py</code>, там свои условные даты и сборки. Запустите <code>python expiry.py</code>, потом в копии замените <code>&lt;</code> на <code>&lt;=</code> перед <code>item["end"]</code> и запустите копию <ref s="П30"></ref>.</p>
+<p>Если успели, проверьте границу срока в программе. Откройте <code>p30/expiry.py</code>, там свои условные даты и сборки. Запустите <code>python expiry.py</code>, потом в копии замените <code>&lt;</code> на <code>&lt;=</code> перед <code>item["end"]</code> и запустите копию <ref s="П30"></ref>.</p>
 <table class="t">
 <thead><tr><th>Запуск</th><th>Прогноз</th><th>Что напечатано</th></tr></thead>
 <tbody>
@@ -576,9 +594,15 @@ cp ../lab/bom.json bom.json</pre>
 <tr><td>OSA и SCA</td><td>Проверка стороннего компонента при получении и анализ состава продукта</td></tr>
 <tr><td>AppSec.Track и AppSec.Hub</td><td>Первый проверяет компоненты, во втором прослеживают происхождение и обработку результата</td></tr>
 <tr><td>Quality Gate</td><td>Проверка в AppSec.Hub, пройден ли профиль условий для выпуска</td></tr>
+<tr><td>Эталон</td><td>Перечень, который получили другим путём, например из журнала сборки. С ним сравнивают ответ средства</td></tr>
+<tr><td>CI</td><td>Сервер, на котором продукт собирают и проверяют автоматически</td></tr>
+<tr><td>Компоновщик</td><td>Программа, которая собирает исполняемый файл из объектных, то есть из кусков готового кода</td></tr>
+<tr><td>Архив <code>.a</code></td><td>Статическая библиотека: набор объектных файлов. При статической компоновке нужные из них копируют в программу</td></tr>
+<tr><td>Карта компоновки</td><td>Отчёт компоновщика о том, какие объекты взяты и из-за какой функции</td></tr>
+<tr><td><code>NEEDED</code></td><td>Запись в программе с именем динамической библиотеки, которую находят при запуске</td></tr>
 </tbody>
 </table>
-<h3>Задание 1. Две ведомости в одном графе</h3>
+<h3 class="page">Задание 1. Две ведомости в одном графе</h3>
 <p>9 минут: 5 на граф и 4 на второй шаг. Две команды прислали ведомости для одного продукта. Поставщики и хеши учебные <ref s="М10 практика"></ref>.</p>
 <table class="t">
 <thead><tr><th>Документ</th><th>Ссылка</th><th>Компонент</th><th>Хеш файла</th><th>Зависит от</th></tr></thead>
@@ -754,12 +778,13 @@ LOAD libunused.a</pre>
 <table class="t">
 <thead><tr><th>Графа матрицы</th><th>Запись</th></tr></thead>
 <tbody>
-<tr><td>Основание: документ, редакция, пункт</td><td></td></tr>
+<tr><td>Основание: документ, редакция, пункт, выпуск</td><td></td></tr>
 <tr><td>Наблюдение по D7</td><td></td></tr>
 <tr><td>Вывод по D7</td><td></td></tr>
 <tr><td>Исправление в D7.1 и на что оно опирается</td><td></td></tr>
 <tr><td>Повторная проверка</td><td></td></tr>
 <tr><td>Что осталось проверить отдельно</td><td></td></tr>
+<tr><td>Если бы D7 не показали: какой вывод</td><td></td></tr>
 </tbody>
 </table>
 <h3 class="page">Проверьте себя: занятие 4</h3>

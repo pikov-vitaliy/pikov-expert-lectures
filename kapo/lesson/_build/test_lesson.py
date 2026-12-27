@@ -391,16 +391,56 @@ class Lesson(unittest.TestCase):
         for kind in ('student', 'teacher'):
             with zipfile.ZipFile(io.BytesIO((files / f'{kind}.zip').read_bytes())) as z:
                 inside[kind] = {i.filename: z.read(i) for i in z.infolist()}
-        own = {'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Бланки.docx', 'Слайды/Занятие 1.pdf', *(f'Практика/{x}' for x in PRACTICE)}
+        own = {'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Бланки.docx', 'После занятия/Слайды занятия 1.pdf', *(f'Практика/{x}' for x in PRACTICE)}
         self.assertEqual(set(inside['student']), own)
         self.assertEqual(set(inside['teacher']), {'Прочитайте.txt', 'План преподавателя.docx', 'План преподавателя.pdf', 'Презентации/Занятие 1.pptx', 'Суфлёр/Занятие 1.html', *(f'Слушателям/{x}' for x in own - {'Прочитайте.txt'})})
         self.assertNotIn(b'\r', inside['student']['Практика/p23/run.sh'])
         self.assertEqual(inside['student']['Практика/lab/check.py'].decode().replace('\r', ''), read(self.src / 'practice/lab/check.py'))
         self.assertIn('Практика – файлы для заданий', inside['student']['Прочитайте.txt'].decode())
+        self.assertIn('После занятия – слайды с разборами заданий.', inside['student']['Прочитайте.txt'].decode())
         (files / 'blanks.docx').unlink()
         code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
         self.assertEqual(code, 3)
         self.assertIn('blanks.docx', said)
+
+    def test_one_edition(self):
+        """Дата редакции в архивах и внизу страниц одна: последняя правка справочника."""
+        files, index = self.root / 'lesson/files', self.root / '_build/library-index.json'
+        for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
+            (files / name).write_bytes(name.encode())
+        pages = json.loads(read(index))
+        pages[len(pages) // 2]['updated'] = '2027-02-03'
+        pages[0].pop('updated', None)                                         # у служебных страниц даты правки нет
+        index.write_text(json.dumps(pages, ensure_ascii=False), encoding='utf-8')
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('Редакция от 3 февраля 2027 года', read(self.root / 'lesson/index.html').replace('\u00a0', ' '))
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 0, said)
+        for kind in ('student', 'teacher'):
+            with zipfile.ZipFile(io.BytesIO((files / f'{kind}.zip').read_bytes())) as z:
+                self.assertIn('Редакция от 03.02.2027.', z.read('Прочитайте.txt').decode())
+                self.assertEqual({i.date_time for i in z.infolist()}, {(2027, 2, 3, 0, 0, 0)})
+
+    def test_command_is_not_torn(self):
+        """Длинная команда на слайде переносится по пробелам: ключ не рвётся после дефиса, а лишняя строка учтена в высоте."""
+        own = builder('build-lesson')
+        self.assertEqual(own.code_row('syft -o spdx-json=a.json', 24), 'syft -o spdx-json=a.json')              # помещается, обёртка не нужна
+        self.assertEqual(own.code_row('syft  -o spdx-json=a.json', 24), 'syft  <span class="nw">-o</span> <span class="nw">spdx-json=a.json</span>')
+        self.assertEqual(own.code_row('a<b ' + 'x-' * 13, 24), 'a&lt;b ' + 'x-' * 13)                             # слово длиннее строки рвать приходится
+        self.assertEqual(own.code_row('a<b x-y ' + 'z' * 20, 24), 'a&lt;b <span class="nw">x-y</span> ' + 'z' * 20)
+        self.assertEqual(own.code_row('a<b ' + 'x-' * 12, 24), 'a&lt;b <span class="nw">' + 'x-' * 12 + '</span>')          # ровно строка
+        self.assertEqual([own.code_row('"b-c"', w) for w in (5, 4)], ['"b-c"', '"b-c"'])                          # кавычки остаются кавычками
+        self.assertEqual(own.code_row('a "b-c"', 5), 'a <span class="nw">"b-c"</span>')
+        for row, width, want in (('', 10, 1), ('aaaa bbbbb', 10, 1), ('aaaaa bbbbb', 10, 2), ('aaaaaa bbbbbb ccc', 10, 2), ('aaaaaa bbbbbb cccc', 10, 3), ('a' * 20, 10, 2), ('a' * 21, 10, 3), ('a ' + 'b' * 11, 10, 3)):
+            with self.subTest(row):
+                self.assertEqual(own.lines_of(row, width), want)
+        self.assertRegex(read(self.root / 'lesson/assets/lesson.css'), r'\.slide \.nw\{white-space:nowrap\}')
+        self.assertIn('--fs-code:18px', read(self.root / 'lesson/slides-1.html'))                                 # 12 строк и вывод под ними: крупнее не войдёт
+        self.assertEqual(own.whole_keys('<li data-i="1">syft -o spdx-json=a.json\u00a0-o x-y=b, a-b и a=b</li>'),
+                         '<li data-i="1">syft -o <span class="nw">spdx-json=a.json</span>\u00a0-o <span class="nw">x-y=b</span>, a-b и a=b</li>')
+        self.change(lambda d: d['slides'][2]['do'].__setitem__(0, 'Выполните syft -o spdx-json=a.json'))
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('-o <span class="nw">spdx-json=a.json</span>', read(self.root / 'lesson/slides-1.html'))
 
     def test_nothing_to_build(self):
         shutil.rmtree(self.src / 'practice')
@@ -424,6 +464,114 @@ class Lesson(unittest.TestCase):
         self.assertEqual(page.count('[На схеме показать. Начните с приложения. Затем библиотеки.]'), 1)
         self.assertEqual(page.count('На схеме показать'), 1)
         self.assertNotIn('На схеме показать', read(self.root / 'lesson/lesson-1.html').replace('\u00a0', ' '))
+
+    def test_prompter(self):
+        """Суфлёр: PageDown и пробел не пролистывают недочитанную речь, стрелки листают сразу, слайды для пропуска названы. Обе версии: с сайта и из архива."""
+        from playwright.sync_api import sync_playwright
+        words = ['Слово ' * 60] * 12 + ['Конец речи.']
+        self.change(lambda d: d['slides'][0].update(say=words))
+        self.assertEqual(self.run_it()[0], 0)
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            for name in ('prompter-1.html', 'files/prompter-1.html'):
+                with self.subTest(name):
+                    page = browser.new_page(viewport={'width': 1280, 'height': 720})
+                    faults = []
+                    page.on('pageerror', lambda e: faults.append(str(e)))
+                    page.goto((self.root / 'lesson' / name).as_uri())
+                    at, top = lambda: page.inner_text('.p-pos').strip(), lambda: page.evaluate('scrollY')
+                    more = page.locator('.p-more')
+                    self.assertEqual(page.evaluate('getComputedStyle(document.documentElement).scrollBehavior'), 'auto')      # иначе быстрый PageDown пропускает речь
+                    seen = lambda: page.evaluate("document.querySelector('.p-say p:last-child').getBoundingClientRect().bottom <= document.querySelector('.p-next').getBoundingClientRect().top")
+                    self.assertEqual((at(), more.is_visible(), seen()), ('1 / 3', True, False))
+                    self.assertEqual(page.inner_text('.p-skip').replace('\u00a0', ' ') if page.locator('.p-skip').is_visible() else '', '')      # слайд 1 входит в короткий вариант, пропускать его нельзя
+                    for key in ('PageDown', ' '):
+                        was = top()
+                        page.keyboard.press(key)
+                        self.assertEqual(at(), '1 / 3')
+                        step = top() - was
+                        self.assertGreater(step, 200)
+                        self.assertLess(step, page.evaluate("document.querySelector('.p-next').getBoundingClientRect().top - document.querySelector('.p-bar').getBoundingClientRect().bottom") - 30, 'последние строки остаются на виду')
+                    page.keyboard.press('Shift+ ')
+                    self.assertEqual((at(), top() < was + step), ('1 / 3', True))
+                    more.click()
+                    presses = 0
+                    while not seen():
+                        page.keyboard.press('PageDown')
+                        presses += 1
+                        self.assertEqual(at(), '1 / 3')
+                        self.assertLess(presses, 40)
+                    page.wait_for_function("document.querySelector('.p-more').hidden")
+                    page.keyboard.press('PageDown')                               # речь прочитана: теперь следующий слайд
+                    self.assertEqual((at(), top()), ('2 / 3', 0))
+                    page.wait_for_function("!document.querySelector('.p-skip').hidden")
+                    self.assertEqual(page.inner_text('.p-skip').replace('\u00a0', ' '), 'можно пропустить, если отстаёте · нет в варианте на 45 минут')
+                    page.keyboard.press('PageUp')
+                    self.assertEqual(at(), '1 / 3')
+                    page.keyboard.press('PageDown')
+                    self.assertEqual(at(), '1 / 3')
+                    page.keyboard.press('PageUp')                                  # сначала речь к началу
+                    self.assertEqual((at(), top()), ('1 / 3', 0))
+                    page.keyboard.press('ArrowRight')                              # стрелка не ждёт конца речи
+                    self.assertEqual(at(), '2 / 3')
+                    page.add_style_tag(content='.p-left{min-height:3000px}')       # речь короткая, длинный только левый столбец: ждать нечего
+                    self.assertFalse(more.is_visible())
+                    page.keyboard.press('PageDown')
+                    self.assertEqual(at(), '3 / 3')
+                    page.keyboard.press('ArrowLeft')
+                    page.keyboard.press('Shift+ ')
+                    self.assertEqual(at(), '1 / 3')
+                    for key in ('Control+PageDown', 'Alt+PageDown', 'Meta+PageDown'):      # сочетания принадлежат браузеру
+                        page.evaluate("k => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'PageDown', bubbles: true, cancelable: true, [k]: true}))", key.split('+')[0].lower().replace('control', 'ctrl') + 'Key')
+                        self.assertEqual((at(), top()), ('1 / 3', 0), key)
+                    page.focus('[data-act=only]')                                 # пробел на кнопке нажимает кнопку
+                    page.keyboard.press(' ')
+                    self.assertEqual((page.get_attribute('[data-act=only]', 'aria-pressed'), top()), ('true', 0))
+                    page.keyboard.press(' ')
+                    page.evaluate('document.activeElement.blur()')
+                    marks = [x.replace('\u00a0', ' ') for x in page.locator('.p-list li[data-i]').evaluate_all("x => x.map(li => (li.className.includes('late') ? '!' : '') + (li.querySelector('small')?.textContent ?? ''))")]
+                    self.assertEqual(marks, ['', '!можно пропустить · нет в варианте на 45 минут', 'нет в варианте на 45 минут'])
+                    page.click('[data-act=list]')
+                    page.fill('#p-find', 'конец')
+                    page.keyboard.press(' ')                                       # в поле поиска пробел – это пробел
+                    self.assertEqual((page.input_value('#p-find'), at(), top()), ('конец ', '1 / 3', 0))
+                    page.keyboard.press('Escape')
+                    self.assertFalse(page.locator('.clock small').is_visible())
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 0, t: 5}))")      # прошло пять минут, а на экране первый слайд
+                    page.reload()
+                    page.wait_for_function("!document.querySelector('.clock small').hidden")
+                    self.assertEqual(page.inner_text('.clock small'), 'можно пропустить: 2')
+                    page.set_viewport_size({'width': 390, 'height': 844})          # на узком экране подсказка делает панель выше, заголовок остаётся на виду
+                    page.reload()
+                    page.wait_for_function("!document.querySelector('.clock small').hidden")
+                    page.wait_for_timeout(200)
+                    self.assertEqual(top(), 0)
+                    page.set_viewport_size({'width': 1280, 'height': 720})
+                    page.keyboard.press('ArrowRight')                              # слайд 2 на экране: его ещё можно пропустить
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 1, t: 30}))")
+                    page.reload()
+                    page.wait_for_function("!document.querySelector('.clock small').hidden")
+                    self.assertEqual((at(), page.inner_text('.clock small')), ('2 / 3', 'можно пропустить: 2'))
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 0, t: 0}))")      # нижняя полоса закрыла конец речи, а страница уже прокручена до конца: клавиша не застревает
+                    page.reload()
+                    page.add_style_tag(content='.p-next{padding-bottom:300px!important}')
+                    for presses in range(1, 41):
+                        page.keyboard.press('PageDown')
+                        if at() != '1 / 3':
+                            break
+                    self.assertEqual(at(), '2 / 3')
+                    self.assertGreater(presses, 3)
+                    page.evaluate("localStorage.setItem('fstec-sdlc-prompter-1', JSON.stringify({i: 2, t: 30}))")     # слайд 2 уже позади, пропускать нечего
+                    page.reload()
+                    self.assertTrue(page.locator('.clock.late').is_visible())
+                    self.assertFalse(page.locator('.clock small').is_visible())
+                    page.evaluate('localStorage.clear()')
+                    page.goto('about:blank')
+                    page.goto((self.root / 'lesson' / name).as_uri() + '#show-0')  # окно слушателей: ни речи, ни пометок
+                    self.assertFalse(more.is_visible())
+                    self.assertEqual(faults, [])
+                    page.close()
+            browser.close()
 
     def test_slides_pdf(self):
         """PDF слайдов: лист на слайд, свои свойства, фон ровный – линейка фона в PDF ложится полосами поверх строк."""

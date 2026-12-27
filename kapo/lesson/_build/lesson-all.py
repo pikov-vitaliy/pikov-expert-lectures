@@ -5,6 +5,7 @@
     python -X utf8 lesson-all.py --check    ничего не менять, назвать устаревшее; хватает стандартной библиотеки
     python -X utf8 lesson-all.py --zip      собрать только архивы: их нет в git
 """
+import json
 import sys
 
 import make_all as engine
@@ -20,8 +21,16 @@ TEXT = ['_src/lessons/*', '_src/schemes/*', '_src/day.json', 'assets/*']
 
 engine.TEXT.add('.sh')                                                   # сценарии в архиве – всегда с LF, иначе Bash их не выполнит
 engine.SITE, engine.PROMPTER = 'https://kapo.pikov.expert/lesson/', PROMPTER
-engine.edition = lambda root: (2026, 12, 27)                             # дата файлов в архивах; менять вместе с содержанием занятий
-engine.STUDENT = {'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Бланки.docx': 'blanks.docx', **{f'Слайды/Занятие {n}.pdf': f'slides-{n}.pdf' for n in FOUR},
+
+
+def edition(root):
+    """Редакция архивов – та же, что внизу страниц: дата последней правки справочника. Ею помечены и файлы в архиве."""
+    pages = json.loads((root.parent / '_build/library-index.json').read_text(encoding='utf-8'))
+    return tuple(map(int, max(x['updated'] for x in pages if x.get('updated')).split('-')))
+
+
+engine.edition = edition
+engine.STUDENT = {'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Бланки.docx': 'blanks.docx', **{f'После занятия/Слайды занятия {n}.pdf': f'slides-{n}.pdf' for n in FOUR},
                   **{f'Практика/{name}': f'../_src/practice/{name}' for name in PRACTICE}}
 engine.TEACHER = {'План преподавателя.docx': 'teacher-plan.docx', 'План преподавателя.pdf': 'teacher-plan.pdf',
                   **{f'Презентации/Занятие {n}.pptx': f'lesson-{n}.pptx' for n in FOUR}, **{f'Суфлёр/Занятие {n}.html': f'prompter-{n}.html' for n in FOUR},
@@ -30,9 +39,9 @@ engine.README = {'student': '''Композиционный анализ. Мат
 Редакция от {date}. Новая редакция: {site}
 
 Рабочая тетрадь – задания занятий, DOCX для заполнения и PDF для печати
-Слайды – по файлу на каждое занятие
 Бланки – чистые формы для своей работы
 Практика – файлы для заданий, папка называется так же, как в задании
+После занятия – слайды с разборами заданий. Откройте их, когда свои ответы уже записаны
 ''', 'teacher': '''Композиционный анализ. Материалы преподавателя
 Редакция от {date}. Новая редакция: {site}teacher.html
 
@@ -48,7 +57,7 @@ engine.STEPS = {
     'слайды PDF': (['build-lesson.py'], ['lesson-media.py'], [*TEXT, *CODE], PDF),
     'презентации': (None, ['lesson-pptx.py'], [*TEXT, *CODE], PPTX),
     'раздатки': (None, ['lesson-docs.py'], ['_src/kit/*', '_src/practice/**/*', *CODE, '_build/office.ps1', '../_build/library-index.json'], DOCS),
-    'архивы': (None, engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, '_src/practice/**/*', '_build/lesson-all.py', '_build/make_all.py'], ZIPS),
+    'архивы': (None, engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, '_src/practice/**/*', '_build/lesson-all.py', '_build/make_all.py', '../_build/library-index.json'], ZIPS),
     'страницы': (None, ['build-lesson.py'], [*TEXT, '_src/kit/*', *CODE, '../_build/library-index.json', '../_build/build-library.py', *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
 }
 
