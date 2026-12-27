@@ -1,50 +1,73 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { readCatalogue } from "./new-site-catalogue.mjs";
+import { attribute, elementsBy, openAddress, readPages, siteRoot, textOf } from "./root-page.mjs";
 
-const projectDir = dirname(fileURLToPath(import.meta.url));
-const root = readFileSync(resolve(projectDir, "..", "index.html"), "utf8");
+// причина: каталог больше не лежит в скрипте index.html, его источник – реестр. Обе страницы
+// собраны заранее, каждая на своём языке, поэтому словари подписей и функции переключения
+// проверять негде: вместо них проверяются готовые страницы.
+const [english, russian] = readPages();
+const pages = [english, russian];
+const { categories: CATEGORIES, lectures: LECTURES } = readCatalogue(siteRoot);
+const cyrillic = /[Ѐ-ӿ]/;
 
-// Последний <script> корневой страницы — данные каталога и вся его логика.
-const scripts = [...root.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)]
-  .map(match => match[1]);
-const catalogScript = scripts.find(source => source.includes("const LECTURES = ["));
-assert.ok(catalogScript, "root index no longer contains the LECTURES catalogue script");
-
-function evaluateLiteral(name) {
-  const start = catalogScript.indexOf(`const ${name} = [`);
-  assert.ok(start >= 0, `${name} array is missing`);
-  const open = catalogScript.indexOf("[", start);
-  const end = catalogScript.indexOf("\n];", open);
-  assert.ok(end > open, `${name} array is not terminated by a line-leading "];"`);
-  return vm.runInNewContext(catalogScript.slice(open, end + 2));
-}
-
-const CATEGORIES = evaluateLiteral("CATEGORIES");
-const LECTURES = evaluateLiteral("LECTURES");
-
-test("the catalogue script parses as valid JavaScript", () => {
-  assert.doesNotThrow(() => new vm.Script(catalogScript));
+test("every page script parses as valid JavaScript", t => {
+  let scripts = 0;
+  for (const page of pages) {
+    const sources = page.scripts();
+    assert.ok(sources.length >= 2, `${page.file}: ожидались скрипт до отрисовки и скрипт страницы, найдено ${sources.length}`);
+    for (const source of sources) {
+      assert.doesNotThrow(() => new vm.Script(source), `${page.file}: скрипт не разбирается`);
+      scripts++;
+    }
+  }
+  t.diagnostic(`скриптов ${scripts}`);
 });
 
 test("the requested route is the durable language source of truth", () => {
-  const boot = scripts.find(source => source.includes("document.documentElement.dataset.lang"));
-  assert.ok(boot, "missing the early language bootstrap script");
-  assert.match(boot, /pathLang[^\n]+\? "ru" : "en"/, "the root path must default to English and /ru/ to Russian");
-  assert.doesNotMatch(root, /localStorage\.(?:getItem|setItem)\("lang"\)/, "language storage must not override a durable route");
-  assert.match(boot, /lang=\(ru\|en\)/, "?lang= must be able to force a language");
-  // Бутстрап обязан стоять в <head>: иначе русский текст успеет отрисоваться.
-  assert.ok(root.indexOf(boot) < root.indexOf("</head>"), "language bootstrap must run before <body>");
+  for (const [page, path] of [[english, "/"], [russian, "/ru/"]]) {
+    assert.equal(attribute(page.html.match(/<html\b[^>]*>/)[0], "lang"), page.lang, `${page.file}: язык документа`);
+    // Слово владельца 27.12.2026: / – английская страница, /ru/ – русская; язык браузера её не меняет.
+    for (const language of ["ru-RU", "ru", "en-US", "de-DE"]) {
+      for (const address of [path, `${path}?q=sbom&utm_source=mail#about`]) {
+        assert.deepEqual(openAddress(page, address, language), { address, moves: [], lang: page.lang }, `${page.file}: ${address}, браузер ${language}`);
+      }
+    }
+    assert.doesNotMatch(page.html, /localStorage\.(?:getItem|setItem)\(["']lang["']/, "language storage must not override a durable route");
+    // Обычный скрипт страницы никуда не уводит: переход по ?lang= делает только скрипт в head.
+    const body = page.scripts(page.html.slice(page.html.indexOf("</head>"))).join("\n");
+    assert.ok(body.length > 5000, `${page.file}: скрипт страницы не найден`);
+    assert.doesNotMatch(body, /location\s*=[^=]|location\.(?:href\s*=[^=]|(?:replace|assign)\s*\()/, `${page.file}: скрипт страницы не должен менять страницу`);
+  }
+  // ?lang= must be able to force a language, and it must happen before <body>.
+  assert.deepEqual(openAddress(english, "/?lang=ru").moves, ["/ru/"], "index.html: ?lang=ru не открывает русскую страницу");
+  assert.deepEqual(openAddress(russian, "/ru/?lang=en").moves, ["/"], "ru/index.html: ?lang=en не открывает английскую страницу");
+});
+
+test("a visitor with a Russian browser gets one hidden line, not another page", () => {
+  const line = english.byId("ruLine");
+  assert.match(line, /^<div[^>]*\slang="ru"[^>]*\shidden>/, "строка должна быть скрыта, пока её не покажет скрипт");
+  assert.equal(textOf(line), "Русская версия");
+  assert.deepEqual([...line.matchAll(/<a\b[^>]*>/g)].map(match => attribute(match[0], "href")), ["/ru/"]);
+  assert.match(english.scripts().join("\n"), /navigator\.language/, "строку показывает язык браузера");
+  assert.ok(!russian.ids().includes("ruLine"), "на русской странице строки нет");
 });
 
 test("every catalogue section carries an English name", () => {
+  assert.ok(CATEGORIES.length === 5);
   for (const category of CATEGORIES) {
     assert.ok(category.nameEn, `category ${category.id} has no nameEn`);
     assert.notEqual(category.nameEn, category.name, `category ${category.id} nameEn is untranslated`);
   }
+  const headings = page => ["rbpo", "os", "reg", "offense", "edu"].map(id => textOf(page.byId(`cat-${id}`).match(/<h[34][^>]*>[\s\S]*?<\/h[34]>/)[0]));
+  const en = headings(english), ru = headings(russian);
+  en.forEach((name, i) => {
+    assert.ok(name && !cyrillic.test(name), `English section heading: ${name}`);
+    assert.match(ru[i], cyrillic, `Russian section heading: ${ru[i]}`);
+  });
 });
 
 test("every lecture carries an English title, label and description", () => {
@@ -60,16 +83,24 @@ test("every lecture carries an English title, label and description", () => {
   }
 });
 
-test("English catalogue copy carries no untranslated Cyrillic", () => {
-  const cyrillic = /[Ѐ-ӿ]/;
+test("English catalogue copy carries no untranslated Cyrillic", t => {
+  let fields = 0;
   for (const category of CATEGORIES) {
     assert.doesNotMatch(category.nameEn, cyrillic, `category ${category.id} nameEn still has Cyrillic`);
   }
+  // Все английские поля карточки, сколько бы их ни стало: списки и вложенные подписи тоже.
+  const check = (value, label) => {
+    if (typeof value === "string") { assert.doesNotMatch(value, cyrillic, `${label} still has Cyrillic: ${value}`); fields++; }
+    else for (const [key, item] of Object.entries(value ?? {})) check(item, `${label}.${key}`);
+  };
   for (const lecture of LECTURES) {
-    for (const field of ["titleEn", "formatEn", "descriptionEn"]) {
-      assert.doesNotMatch(lecture[field], cyrillic, `${lecture.url} ${field} still has Cyrillic: ${lecture[field]}`);
-    }
+    for (const field of ["titleEn", "formatEn", "descriptionEn"]) assert.equal(typeof lecture[field], "string", `${lecture.url} ${field}`);
+    for (const [field, value] of Object.entries(lecture)) if (field.endsWith("En")) check(value, `${lecture.url} ${field}`);
+    check(lecture.queries.en, `${lecture.url} queries.en`);
+    for (const place of lecture.tasks) if (place.step !== undefined) check(place.goalEn, `${lecture.url} ${place.id}.goalEn`);
   }
+  assert.ok(fields > LECTURES.length * 4, `проверено только ${fields} значений`);
+  t.diagnostic(`английских значений ${fields}`);
 });
 
 test("English copy uses the agreed rendering of Russian regulatory terms", () => {
@@ -77,66 +108,166 @@ test("English copy uses the agreed rendering of Russian regulatory terms", () =>
   // Номера стандартов не переводятся, но пишутся латиницей.
   assert.match(english, /GOST R 56939-2024/);
   assert.match(english, /FSTEC/);
-  assert.doesNotMatch(english, /\bГОСТ\b|\bФСТЭК\b/);
+  assert.doesNotMatch(english, /ГОСТ|ФСТЭК/);
   // Аббревиатуры, непонятные без расшифровки, должны быть раскрыты хотя бы раз.
   assert.match(english, /critical information infrastructure \(CII\)/);
   assert.match(english, /federal technical and export control service/i);
 });
 
-test("both UI dictionaries expose the same keys", () => {
-  const uiStart = catalogScript.indexOf("const UI = {");
-  const uiSource = catalogScript.slice(uiStart, catalogScript.indexOf("\n};", uiStart) + 3);
-  const pluralStart = catalogScript.indexOf("function plural(");
-  const pluralSource = catalogScript.slice(pluralStart, catalogScript.indexOf("\n}", pluralStart) + 2);
-  assert.ok(pluralStart > 0, "the shared plural() helper is missing");
-  const ui = vm.runInNewContext(`${pluralSource}\n${uiSource}\nUI;`);
-  const ruKeys = Object.keys(ui.ru).sort();
-  const enKeys = Object.keys(ui.en).sort();
-  assert.deepEqual(enKeys, ruKeys, "UI.ru and UI.en must define the same strings");
-  for (const key of ruKeys) {
-    assert.equal(typeof ui.en[key], typeof ui.ru[key], `UI.${key} differs in type between languages`);
+/** Всё, что человек увидит или услышит на странице, кроме частей с пометкой lang другого языка. */
+function spoken(page, otherLang) {
+  let html = page.html.slice(page.html.indexOf("<body"));
+  const foreign = new RegExp(`<([a-z][\\w-]*)\\b[^>]*\\slang="${otherLang}"[^>]*>[\\s\\S]*?</\\1>`, "g");
+  html = html.replace(foreign, " ");
+  const tags = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ").match(/<[a-z][^>]*>/g) ?? [];
+  const labels = tags.flatMap(tag => ["aria-label", "alt", "title", "placeholder", "data-name", "data-hint"].map(name => [name, attribute(tag, name), tag])).filter(([, value]) => value);
+  return { text: textOf(html), labels };
+}
+
+test("the English page speaks English", t => {
+  const { text, labels } = spoken(english, "ru");
+  assert.ok(text.length > 20000 && labels.length > 20, `прочитано знаков ${text.length}, подписей ${labels.length}`);
+  assert.equal(text.match(/[^.]{0,40}[Ѐ-ӿ]+[^.]{0,40}/)?.[0], undefined, "русский текст на английской странице");
+  // Ссылка на русскую версию называет язык сама собой, остальные подписи – английские.
+  const russianLabels = labels.filter(([, value, tag]) => cyrillic.test(value) && !tag.includes('id="langLink"'));
+  assert.deepEqual(russianLabels.map(([name, value]) => `${name}: ${value}`), []);
+  // Подписи скрипта лежат в данных страницы, их язык тоже проверяется; по разметке скрипта их не видно.
+  assert.doesNotMatch(JSON.stringify(english.json("texts")), cyrillic, "подписи скрипта на английской странице");
+  t.diagnostic(`знаков текста ${text.length}, подписей ${labels.length}`);
+});
+
+test("both pages expose the same structure and the same script labels", () => {
+  // Свои у каждой страницы только строка о русской версии, раздел «Available in English» и состав вопросов.
+  const own = new Set(["ruLine", "askRu", "english"]);
+  const shared = page => page.ids().filter(id => !own.has(id) && !id.startsWith("faq-")).sort();
+  assert.ok(shared(english).length > 40);
+  assert.deepEqual(shared(english), shared(russian), "разделы и элементы управления страниц различаются");
+  const shape = value => value === null || typeof value !== "object" ? typeof value : Array.isArray(value) ? "array" : Object.fromEntries(Object.keys(value).sort().map(key => [key, shape(value[key])]));
+  const en = shape(english.json("texts")), ru = shape(russian.json("texts"));
+  assert.ok(Object.keys(en).length > 10);
+  assert.deepEqual(en, ru, "both pages must define the same script labels");
+});
+
+test("numbers and nouns agree on both pages", t => {
+  const forms = { ru: { материал: n => n === 1, материала: n => n === 2, материалов: n => n === 5 }, en: { material: n => n === 1, materials: n => n !== 1 } };
+  const plural = n => n % 10 === 1 && n % 100 !== 11 ? 1 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 2 : 5;
+  assert.deepEqual([1, 3, 12, 21, 54, 111].map(plural), [1, 2, 5, 1, 2, 5]);
+  let checked = 0;
+  for (const page of pages) {
+    // По разметке, а не по тексту: в подписи раздела сразу за числом стоит слово кнопки.
+    const markup = page.html.slice(page.html.indexOf("<body")).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ");
+    for (const [phrase, number, noun] of markup.matchAll(/(\d+)(?:\s|&nbsp;)(материалов|материала|материал|materials|material)(?![\p{L}])/gu)) {
+      const n = Number(number);
+      assert.ok(forms[page.lang][noun]?.(page.lang === "ru" ? plural(n) : n), `${page.file}: «${phrase}»`);
+      checked++;
+    }
   }
-  assert.equal(ui.en.materials(1), "material");
-  assert.equal(ui.en.materials(5), "materials");
-  assert.equal(ui.ru.materials(1), "материал");
-  assert.equal(ui.ru.materials(3), "материала");
-  assert.equal(ui.ru.materials(12), "материалов");
+  assert.ok(checked >= 30, `проверено только ${checked} сочетаний`);
+  t.diagnostic(`сочетаний ${checked}`);
 });
 
 test("head declares both languages for search engines", () => {
-  assert.match(root, /<html lang="en" data-lang="en">/);
-  assert.match(root, /<link rel="alternate" hreflang="en" href="https:\/\/pikov\.expert\/">/);
-  assert.match(root, /<link rel="alternate" hreflang="ru" href="https:\/\/pikov\.expert\/ru\/">/);
-  assert.match(root, /<link rel="alternate" hreflang="x-default" href="https:\/\/pikov\.expert\/">/);
-  assert.match(root, /<link rel="canonical" href="https:\/\/pikov\.expert\/">/);
-  assert.match(root, /property="og:locale" content="en_US"/);
-  assert.match(root, /property="og:locale:alternate" content="ru_RU"/);
-  // Статический canonical описывает английскую версию. Русская имеет
-  // отдельный crawlable document /ru/, а legacy ?lang= нормализуется скриптом.
-  const catalogue = scripts.find(source => source.includes("applyChromeLanguage"));
-  assert.ok(catalogue, "missing the chrome-language routine");
-  assert.match(catalogue, /link\[rel="canonical"\]/);
-  assert.match(catalogue, /meta\[property="og:url"\]/);
-  assert.match(catalogue, /function syncLanguageUrl/);
-  assert.match(catalogue, /lang\(\) === "ru" \? "\/ru\/" : "\/"/);
-  assert.match(catalogue, /searchParams\.delete\("lang"\)/);
+  for (const [page, own, locale, other] of [[english, "https://pikov.expert/", "en_US", "ru_RU"], [russian, "https://pikov.expert/ru/", "ru_RU", "en_US"]]) {
+    const only = (pattern, expected) => assert.deepEqual([...page.head().matchAll(pattern)].map(match => match[1]), expected, `${page.file}: ${pattern}`);
+    assert.match(page.html, new RegExp(`<html lang="${page.lang}"[ >]`));
+    only(/<link rel="alternate" hreflang="en" href="([^"]*)">/g, ["https://pikov.expert/"]);
+    only(/<link rel="alternate" hreflang="ru" href="([^"]*)">/g, ["https://pikov.expert/ru/"]);
+    only(/<link rel="alternate" hreflang="x-default" href="([^"]*)">/g, ["https://pikov.expert/"]);
+    // Канонический адрес – только путь: рекламные метки в него не попадают, скрипт его не меняет.
+    only(/<link rel="canonical" href="([^"]*)">/g, [own]);
+    only(/property="og:url" content="([^"]*)"/g, [own]);
+    only(/property="og:locale" content="([^"]*)"/g, [locale]);
+    only(/property="og:locale:alternate" content="([^"]*)"/g, [other]);
+    assert.doesNotMatch(page.scripts().join("\n"), /rel=\\?"?canonical|og:url/, `${page.file}: скрипт не должен менять канонический адрес`);
+  }
 });
 
 test("the English page accurately distinguishes mostly Russian teaching and English EP01", () => {
-  const notice = root.match(/<p class="lang-notice"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
-  assert.match(notice, /Most courses are taught and published in Russian/i);
-  assert.match(notice, /English EP01/i);
-  assert.match(notice, /vitaly@pikov\.expert/);
+  assert.match(textOf(english.html.match(/<p class="what">[\s\S]*?<\/p>/)[0]), /Most are in Russian/, "первый экран должен называть язык материалов");
+  const available = english.byId("english");
+  assert.match(textOf(available), /EP01/);
+  // причина: общая страница курса на русском языке, поэтому кнопка раздела ведёт сразу на английскую презентацию.
+  assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/", "https://neural-network-digit-recognition.pikov.expert/"]);
+  const deck = readFileSync(resolve(siteRoot, "56939-lections/EP01/index.html"), "utf8");
+  assert.match(deck, /<html lang="en">/, "презентация по ссылке должна быть на английском");
+  assert.deepEqual([...english.html.matchAll(/<a href="([^"]+)">English deck<\/a>/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/"], "ссылка в ответе о стандарте");
+  assert.match(english.byId("contacts"), /href="mailto:vitaly@pikov\.expert"/);
+  // Язык каждого материала назван в его карточке и совпадает с реестром.
+  const languages = new Map(LECTURES.map(item => [item.url, item.languages ?? ["ru"]]));
+  let inEnglish = 0;
+  for (const card of english.cards()) {
+    assert.match(card.meta, /\bin (?:English and )?Russian\b/, `${card.url}: язык не назван`);
+    const both = languages.get(card.url).includes("en");
+    assert.equal(/\bin English and Russian\b/.test(card.meta), both, `${card.url}: язык в подписи «${card.meta}» не совпал с реестром`);
+    inEnglish += both;
+  }
+  assert.ok(inEnglish >= 2, "в реестре должны быть материалы на английском");
 });
 
-test("the language switch is defined in every theme state", () => {
-  const style = root.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
-  for (const token of ["--lang-bg", "--lang-bg-hover", "--lang-ink", "--lang-ring"]) {
-    // :root, :root[data-theme="dark"] и @media (prefers-color-scheme: dark) —
-    // пропуск любого из трёх делал бы кнопку невидимой в одном из состояний.
-    const definitions = style.match(new RegExp(`${token}\\s*:`, "g")) || [];
-    assert.equal(definitions.length, 3, `${token} must be defined in all three theme blocks, found ${definitions.length}`);
+test("the language switch is visible in every theme state", () => {
+  for (const page of pages) {
+    const link = elementsBy(page.html, '<a class="[^"]*" id="langLink"');
+    assert.equal(link.length, 1, `${page.file}: ссылка на другой язык`);
+    assert.equal(attribute(link[0], "href"), page.lang === "en" ? "/ru/" : "/");
+    assert.equal(attribute(link[0], "hreflang"), page.lang === "en" ? "ru" : "en");
+    const style = page.html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = style.match(/\.hbtn\s*\{([^}]*)\}/)?.[1] ?? "";
+    const tokens = [...new Set([...rule.matchAll(/(?:background|color|border)[^:;]*:[^;]*?var\((--[\w-]+)\)/g)].map(match => match[1]))];
+    assert.ok(tokens.length >= 3, `${page.file}: рамка, фон и текст переключателя заданы токенами, найдено ${tokens.join(", ")}`);
+    // Светлая палитра, тёмная по кнопке и тёмная по настройке системы: пропуск любой
+    // из трёх делал бы переключатель невидимым в одном из состояний.
+    const dark = style.indexOf('@media (prefers-color-scheme: dark)');
+    const blocks = [["светлая", ":root{"], ["тёмная по кнопке", ':root[data-theme="dark"]{'], ["тёмная системы", ':root:not([data-theme="light"]){']].map(([name, opening]) => {
+      const start = style.replace(/\s*\{/g, "{").indexOf(opening);
+      assert.ok(start >= 0, `${page.file}: нет палитры «${name}»`);
+      return [name, style.replace(/\s*\{/g, "{").slice(start).match(/\{([^}]*)\}/)[1]];
+    });
+    assert.ok(dark > 0, `${page.file}: нет палитры для тёмной темы системы`);
+    const values = tokens.map(token => blocks.map(([name, block]) => {
+      const found = [...block.matchAll(new RegExp(`(?:^|[;\\s])${token}\\s*:\\s*([^;]+)`, "g"))].map(match => match[1].trim());
+      assert.equal(found.length, 1, `${page.file}: ${token} не задан в палитре «${name}»`);
+      return found[0];
+    }));
+    for (const [i, [light, manual, system]] of values.entries()) {
+      assert.equal(manual, system, `${page.file}: ${tokens[i]} различается в двух тёмных палитрах`);
+      assert.notEqual(light, manual, `${page.file}: ${tokens[i]} одинаков в светлой и тёмной теме`);
+    }
   }
-  assert.match(style, /:root\[data-lang="en"\] \[data-l="ru"\]\{ display: none !important; \}/);
-  assert.match(style, /:root\[data-lang="ru"\] \[data-l="en"\]\{ display: none !important; \}/);
+});
+
+test("the page of one language carries no parts of the other", () => {
+  for (const page of pages) assert.doesNotMatch(page.html, /\sdata-(?:l|lang|i18n-aria)=/, `${page.file}: осталась разметка парами языков`);
+  assert.ok(readFileSync(resolve(siteRoot, "_PROJECT/home/about.html"), "utf8").includes('data-l="en"'), "источник хранит пары языков");
+});
+
+test("the search inside each page answers a question in either language with the same materials", t => {
+  // Равенства запросов на двух языках, которых нет в test-home-search.mjs. Движок и данные
+  // берутся из готовой страницы: проверяется то, что получит читатель.
+  const ai = ["isprasopen-2026-day-01", "isprasopen-2026-day-02", "kamaz-ai", "local-triage", "neural-network-digit-recognition", "rubin"];
+  const astra = ["astra-hardening", "astra-intro", "astralinux01", "astralinux02", "komrad"];
+  const pentest = ["new-courses/#pentest01", "new-courses/pentest-02.html", "pentest"];
+  const exact = [
+    [["ИИ", "ии", "AI", "ai", "нейросеть", "нейр", "нейросетей", "нейросетям", "LLM", "искусственный интеллект", "artificial intelligence"], ai],
+    [["Рубин", "rubin"], ["rubin"]], [["астра", "Astra Linux"], astra], [["пентест", "Pentesting", "тестирование на проникновение"], pentest],
+  ];
+  // Пары, у которых важен один и тот же ответ, а его длина может меняться с каталогом.
+  const equal = [["РБПО", "Secure development"], ["ГОСТ Р 56939", "GOST R 56939"], ["Astra Linux", "astra"], ["ФСТЭК России", "FSTEC of Russia"], ["SBOM и SCA", "SBOM and SCA"], ["КИИ", "CII"], ["МАИ", "MAI"]];
+  let queries = 0;
+  for (const page of pages) {
+    const source = page.scripts().find(code => code.includes("function createHomeSearch"));
+    assert.ok(source, `${page.file}: поиск не встроен в страницу`);
+    const context = vm.createContext({});
+    vm.runInContext(source, context, { timeout: 2000 });
+    const finder = context.createHomeSearch(page.json("materials"), page.json("searchWords"), page.lang);
+    const short = url => url.replace("https://", "").replace(".pikov.expert", "").replace(/\/$/, "");
+    const found = query => Array.from(finder.search(query, "").list, item => short(item.url)).sort();
+    for (const [asked, want] of exact) for (const query of asked) { assert.deepEqual(found(query), want, `${page.file}: «${query}»`); queries++; }
+    for (const [ru, en] of equal) { assert.ok(found(ru).length > 0, `${page.file}: «${ru}» ничего не находит`); assert.deepEqual(found(en), found(ru), `${page.file}: «${en}» и «${ru}»`); queries += 2; }
+    for (const query of ["reverse", "реверс"]) { assert.ok(found(query).includes("reverse"), `${page.file}: «${query}»`); queries++; }
+    assert.ok(found("courses").length > 0, `${page.file}: «courses» ничего не находит`);
+    // Каждая фраза указателя приводит все свои материалы, не только первый.
+    for (const key of page.json("searchWords").keys) for (const phrase of key.q) { const list = found(phrase); for (const slug of key.to) assert.ok(list.includes(slug), `${page.file}: «${phrase}» не находит ${slug}`); queries++; }
+  }
+  assert.ok(queries > 400, `проверено только ${queries} запросов`);
+  t.diagnostic(`запросов ${queries}`);
 });

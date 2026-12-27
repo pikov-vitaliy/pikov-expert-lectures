@@ -31,6 +31,7 @@ const page = read('course-map.html');
 const ruPage = read('ru/course-map.html');
 const localeBuilder = read('_PROJECT/build-root-locales.mjs');
 const rootIndex = read('index.html');
+const ruRootIndex = read('ru/index.html');
 const buildRelease = read('_PROJECT/build-release.ps1');
 const updateControls = read('_PROJECT/update-site-control-files.ps1');
 const smoke = read('_PROJECT/smoke-check.ps1');
@@ -75,6 +76,51 @@ test('every target has the complete measurable teaching contract', () => {
   }
 });
 
+test('the study time on the map repeats the course page and the homepage card', () => {
+  const values = [
+    { url: 'https://ppk.pikov.expert/', source: 'Чтение – примерно 40 минут, с шестью кейсами – примерно час. Практика в разделе 13 займёт ещё около часа.',
+      ru: 'Чтение – около 40 минут, с шестью кейсами – около часа, практика – ещё около часа;',
+      en: 'About 40 minutes of reading, or about an hour with the six cases, plus about an hour of practice;',
+      time: 'чтение до 1 ч и практика 1 ч', timeEn: 'reading up to 1 h and practice 1 h' },
+    { url: 'https://secure-sql.pikov.expert/', source: 'Теория и практикум Python/SQLite: 3 блока по 90 минут',
+      ru: '3 блока практикума по 90 минут;', en: '3 workshop blocks of 90 minutes;',
+      time: '3 блока по 90 мин', timeEn: '3 blocks of 90 min' },
+    { url: 'https://kapo.pikov.expert/', source: 'Десять занятий по 60–90 минут',
+      ru: '10 занятий по 60–90 минут;', en: '10 sessions of 60–90 minutes;',
+      time: '10 занятий по 60–90 мин', timeEn: '10 sessions of 60–90 min' },
+    { url: 'https://secure-lifecycle.pikov.expert/', source: '<div class="key-stat-value">5</div><div class="key-stat-label">пар, 10 академических часов</div>',
+      ru: '1 учебный день, 10 академических часов;', en: '1 teaching day, 10 academic hours;',
+      time: 'учебный день, 10 ак. ч', timeEn: 'one day, 10 academic hours' },
+    { url: 'https://astra-intro.pikov.expert/', source: '<span class="chip">≈ <b>9</b> ак. ч</span>',
+      ru: 'Около 9 академических часов;', en: 'About 9 academic hours;',
+      time: 'около 9 ак. ч', timeEn: 'about 9 academic hours' },
+    { url: 'https://sast.pikov.expert/', source: 'Примерно 8–9 часов, удобно за два дня. Короткий путь – примерно 3 часа',
+      ru: 'Около 8–9 часов, короткий путь – около 3 часов;', en: 'About 8–9 hours, or about 3 hours by the short route;',
+      time: '8–9 ч, коротко 3 ч', timeEn: '8–9 h, short version 3 h' },
+    { url: 'https://local-triage.pikov.expert/', source: 'Примерно 7–8 часов, удобно за два дня. Коротко – примерно 2 часа',
+      ru: 'Около 7–8 часов, короткий путь – около 2 часов;', en: 'About 7–8 hours, or about 2 hours by the short route;',
+      time: '7–8 ч, коротко 2 ч', timeEn: '7–8 h, short version 2 h' },
+    { url: 'https://p19.pikov.expert/', source: 'Примерно 6 часов: лекция – час с небольшим, практика – 4,5 часа',
+      ru: 'Около 6 часов;', en: 'About 6 hours;',
+      time: 'около 6 ч', timeEn: 'about 6 h' },
+    { url: 'https://threats-kii.pikov.expert/', source: '7,5 ак',
+      ru: 'Учебный день, 7,5 академических часов;', en: '1 teaching day, 7.5 academic hours;',
+      time: '7,5 ак. ч', timeEn: '7.5 academic hours' },
+  ];
+  const routes = [page, ruPage].map(document_ => new Map(cardsFrom(document_).map(card => [card.target, card.body])));
+  for (const { url, source, ru, en, time, timeEn } of values) {
+    const lecture = registry.lectures.find(item => item.url === url);
+    assert.ok(lecture, `${url}: not in the registry`);
+    assert.ok(read(`${lecture.folder}/index.html`).includes(source), `${url}: the page states another study time, update the map and card.time`);
+    for (const cards of routes) {
+      const field = `<dt><span data-l="ru">Маршрут и время</span><span data-l="en">Route and time</span></dt><dd><span data-l="ru">${ru} `;
+      assert.ok(cards.get(url)?.includes(field), `${url}: Russian study time on the map`);
+      assert.ok(cards.get(url).slice(cards.get(url).indexOf(field)).includes(`</span><span data-l="en">${en} `), `${url}: English study time on the map`);
+    }
+    assert.deepEqual([lecture.card?.time, lecture.card?.timeEn], [time, timeEn], `${url}: study time in the registry card`);
+  }
+});
+
 test('map is neutral, semantic, grouped into five directions and standards-backed', () => {
   assert.match(page, /^<!doctype html>/i);
   assert.match(page, /<html\s+lang="en"\s+data-lang="en">/i);
@@ -102,6 +148,7 @@ test('map is neutral, semantic, grouped into five directions and standards-backe
 
 test('root navigation, release whitelist, smoke gate and sitemap generator publish the map', () => {
   assert.match(rootIndex, /href="\/course-map\.html"/);
+  assert.match(ruRootIndex, /href="\/ru\/course-map\.html"/);
   assert.match(buildRelease, /'course-map\.html'/);
   assert.match(updateControls, /Add-UniqueUrl\s+-List\s+\$rootUrls\s+-Url\s+'https:\/\/pikov\.expert\/course-map\.html'/);
   assert.match(smoke, /course-map\.html/);

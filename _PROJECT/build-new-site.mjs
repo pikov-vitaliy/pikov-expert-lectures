@@ -8,7 +8,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const mode = process.argv[2] || '--write';
 if (!['--write', '--check'].includes(mode)) throw new Error('Usage: node _PROJECT/build-new-site.mjs --write|--check');
 const { categories, lectures } = readCatalogue(root);
-const original = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const homePart = name => fs.readFileSync(path.join(root, '_PROJECT', 'home', name), 'utf8');
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const home = lang => lang === 'en' ? '/new/' : '/new/ru/';
 const about = lang => `${home(lang)}about/`;
@@ -20,7 +20,10 @@ const asset = name => {
 const arrow = '<span aria-hidden="true">↗</span>';
 // Личный знак «Щит и крылья»: геометрия чистовика, цвета – токенами --logo-* в styles.css.
 // Знак декоративный: имя ссылке в шапке даёт её aria-label на языке страницы.
-const logoMark = size => `<svg class="logo-mark" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="logo-tile" x="1" y="1" width="22" height="22" rx="6" fill="#00664F"/><g class="logo-lines" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 7.5 L6.4 5.6 L12 3.5 L17.6 5.6 L17.6 7.5"/><path d="M6.8 14.6 C7.6 17.2 9.5 19.1 12 20.4 C14.5 19.1 16.4 17.2 17.2 14.6"/><path d="M2.9 10 C6.2 11.6 9.1 12.2 12 12.2 C14.9 12.2 17.8 11.6 21.1 10"/><path d="M12 12.2 L12 8.1"/><path d="M10.1 8.1 L13.9 8.1"/></g><circle class="logo-dot" cx="12" cy="13.2" r="2" fill="#FFFFFF"/></svg>`;
+const mark = homePart('mark.svg').trim();
+const markSize = 'width="34" height="34"';
+if (!mark.includes(markSize)) throw new Error(`_PROJECT/home/mark.svg: expected ${markSize}`);
+const logoMark = size => mark.replace(markSize, `width="${size}" height="${size}"`);
 const copy = {
   en: {
     name:'Vitaliy Pikov', title:'Secure development.\nEngineering practice.', role:'Information security architect', regalia:['Information security architect','• SSDLC • DevSecOps • AppSec','Lecturer and author of educational programmes in information security and SSDLC'], affiliation:['Moscow Aviation Institute (MAI)','Moscow Polytechnic University','Russian New University (RosNOU)'], lectureFilter:'Lectures and seminars',
@@ -145,8 +148,8 @@ ${categories.map(c => `<section class="catalogue-group topic-${c.id}" id="topic-
 </main>`;
 }
 function biography(lang) {
-  const source = original.match(/<section class="about" id="about">([\s\S]*?)<\/section>/)?.[1];
-  if (!source) throw new Error('Original professional profile section is missing');
+  const source = homePart('about.html').match(/<section class="about" id="about">([\s\S]*?)<\/section>/)?.[1];
+  if (!source) throw new Error('_PROJECT/home/about.html: professional profile section is missing');
   const aria = lang === 'en' ? {profileAreasLabel:'Core professional areas',standardsLabel:'Standards and methodologies',independentLabel:'Educational project status'} : {profileAreasLabel:'Основные профессиональные направления',standardsLabel:'Стандарты и методологии',independentLabel:'Статус образовательного проекта'};
   let html = source.replace(/<span data-l="(ru|en)">([\s\S]*?)<\/span>/g, (_,locale,text) => locale === lang ? text : '');
   html = html.replace(/data-i18n-aria="([^"]+)" aria-label="[^"]*"/g, (_,key) => `aria-label="${esc(aria[key])}"`);
