@@ -3,24 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ключи и разбор заданий четвёртого дня</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex,follow">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Ключи и разбор заданий четвёртого дня – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +70,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +88,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +107,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,26 +131,49 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-04.html">День 4. Инженерные расчёты и данные испытаний без программирования</a> <span aria-hidden="true">/</span> <a href="../../../teachers.html">Преподавателю</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-04.html">День 4<span class="kcb-long">. Инженерные расчёты и данные испытаний без программирования</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../teachers.html">Преподавателю</a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Ключи и разбор заданий четвёртого дня</h1>
-<p>Файл только для преподавателя, слушателям не раздаётся. Номера разделов кейса – по файлу «Учебный кейс ЭС-24: дополнение к четвёртому дню».</p>
-<h2>Практика 4.1, задание 1: правильное решение задачи 1</h2>
+<p>Сначала выполните задание сами, потом сверьтесь с ключами. Номера разделов кейса – по файлу «Учебный кейс ЭС-24: дополнение к четвёртому дню».</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#praktika-4-1-zadanie-1-pravilnoe-resheni">Практика 4.1, задание 1: правильное решение задачи 1</a></li><li><a href="#praktika-4-1-zadanie-1-variant-k-posadka">Практика 4.1, задание 1, вариант К: посадка Ø20 H7/f7</a></li><li><a href="#praktika-4-1-zadanie-2-oshibki-v-uchebno">Практика 4.1, задание 2: ошибки в учебном расчёте «от модели»</a><ol><li><a href="#vtoroy-uchebnyy-raschet-i-9-a-l-5-m">Второй учебный расчёт (I = 9 А, L = 5 м)</a></li></ol></li><li><a href="#praktika-4-1-zadanie-3-formula-dlya-tabl">Практика 4.1, задание 3: формула для таблицы</a></li><li><a href="#praktika-4-1-zadanie-3-variant-r-plan-gr">Практика 4.1, задание 3, вариант Р: план-график</a></li><li><a href="#praktika-4-1-zadanie-povyshennoy-slozhno">Практика 4.1, задание повышенной сложности: шаблон своего расчёта</a></li><li><a href="#samostoyatelnaya-rabota-po-teme-4-1-klyu">Самостоятельная работа по теме 4.1: ключ к задаче 2</a></li><li><a href="#praktika-4-2-zadanie-1-etalonnye-statist">Практика 4.2, задание 1: эталонные статистики по таблице 1</a></li><li><a href="#praktika-4-2-zadanie-2-oshibki-v-uchebno">Практика 4.2, задание 2: ошибки в учебном ответе модели по таблице 1</a><ol><li><a href="#vtoroy-uchebnyy-otvet-po-tablitse-1">Второй учебный ответ по таблице 1</a></li></ol></li><li><a href="#praktika-4-2-zadanie-3-razdel-otcheta">Практика 4.2, задание 3: раздел отчёта</a></li><li><a href="#praktika-4-2-zadanie-3-variant-p-protoko">Практика 4.2, задание 3, вариант П: протокол испытаний</a></li><li><a href="#praktika-4-2-zadanie-povyshennoy-slozhno">Практика 4.2, задание повышенной сложности: черновая выгрузка и паспорт таблицы</a></li><li><a href="#kontrolnaya-tochka-modulya-4-klyuch-k-ta">Контрольная точка модуля 4: ключ к таблице 2 и на что смотреть</a></li></ol></nav>
+<h2 id="praktika-4-1-zadanie-1-pravilnoe-resheni">Практика 4.1, задание 1: правильное решение задачи 1</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -221,7 +283,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Хороший ответ сам перечисляет допущения (постоянный ток, 20 °C, двухпроводная схема) и спрашивает, как выполнен возврат тока, если это не сказано.</p>
 <p><strong>Для упражнения 1 по желанию (нагрев провода).</strong> С коэффициентом 0,00393 на градус при 20 °C [30] удельное сопротивление при +60 °C: 0,017241 × (1 + 0,00393 × 40) = 0,019951 Ом·мм²/м. Тогда S_min = 6 × 0,019951 × 12 / 0,72 = 1,995 мм², выбор 2,5 мм² сохраняется, ΔU = 0,575 В, 2,39 %. Принятое в условии 0,0175 больше 0,017241 всего на 1,5 %, что соответствует нагреву примерно на 4 °C, так что запасом на нагрев его считать нельзя.</p>
 <p><strong>Для упражнения 2 по желанию (возврат через раму).</strong> Длина провода тогда равна L = 6 м, но к ней добавляется сопротивление рамы и контактов массы, которого в условии нет. Правильная реакция модели – назвать недостающие данные, а не подставить ноль молча.</p>
-<h2>Практика 4.1, задание 1, вариант К: посадка Ø20 H7/f7</h2>
+<h2 id="praktika-4-1-zadanie-1-variant-k-posadka">Практика 4.1, задание 1, вариант К: посадка Ø20 H7/f7</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -258,7 +320,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </table></div>
 <p>Значения IT7 = 21 мкм для интервала свыше 18 до 30 мм и основного отклонения f = −20 мкм сверены по открытым таблицам ISO 286 [40]; перед занятием сверить с таблицей ГОСТ 25347-2013.</p>
 <p>Типичные ошибки модели: путает верхнее и нижнее отклонение вала, берёт значения для другого интервала размеров, теряет порядок при переводе микрометров в миллиметры, называет шероховатость как «требование стандарта», хотя в данных её нет.</p>
-<h2>Практика 4.1, задание 2: ошибки в учебном расчёте «от модели»</h2>
+<h2 id="praktika-4-1-zadanie-2-oshibki-v-uchebno">Практика 4.1, задание 2: ошибки в учебном расчёте «от модели»</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -309,7 +371,51 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </table></div>
 <p>Что в ответе верно: шаг 1 (12 м и 0,72 В), формула шага 2, числа 0,14 и 0,84 для сечения 1,5 мм², предохранитель 7,5 А по учебному правилу, мощность 5,04 Вт для 1,5 мм² (36 × 0,14 = 5,04).</p>
 <p><strong>Главное для обсуждения: ошибки маскируют друг друга.</strong> Арифметическая ошибка дала 1,57, и выбор 1,5 «почти совпал». Подстановка 28,2 В вместо 24 В спрятала то, что 1,5 мм² не проходит по условию: вместо 3,5 % получилось 2,98 %. Каждая ошибка по отдельности поймалась бы итоговой проверкой, вместе они дают гладкий и внутренне согласованный ответ. Спросите группу, кто поверил ответу, пока не дошёл до шага 5.</p>
-<h2>Практика 4.1, задание 3: формула для таблицы</h2>
+<h3 id="vtoroy-uchebnyy-raschet-i-9-a-l-5-m">Второй учебный расчёт (I = 9 А, L = 5 м)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Шаг</th>
+<th>Фрагмент</th>
+<th>Ошибка</th>
+<th>Правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>«l = 5 м»</td>
+<td>Не учтён обратный провод: цепь двухпроводная</td>
+<td>l = 2 × 5 = 10 м</td>
+</tr>
+<tr>
+<td>2</td>
+<td>«1,09 мм², берём 1,5 мм²»</td>
+<td>Следствие шага 1: сечение занижено</td>
+<td>S_min = 0,0175 × 10 × 9 / 0,72 = 2,19 мм², из ряда – 2,5 мм²</td>
+</tr>
+<tr>
+<td>3</td>
+<td>«0,525 В, это 2,19 %… Условие выполнено»</td>
+<td>Падение посчитано по одному проводу. При 1,5 мм² на деле 1,05 В (4,38 %), условие 3 % не выполнено</td>
+<td>При 2,5 мм²: R = 0,07 Ом, ΔU = 0,63 В (2,63 %)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>«ближайший номинал – 10 А»</td>
+<td>10 А меньше 11,25 А, а правило требует номинал не меньше 1,25 × I</td>
+<td>15 А: не меньше 11,25 А и не больше 20 А для 2,5 мм²</td>
+</tr>
+<tr>
+<td>5</td>
+<td>«4,72 Вт·ч»</td>
+<td>Единица не та: I² · R – это мощность, ватты. Число тоже занижено из-за шага 1</td>
+<td>81 × 0,07 = 5,67 Вт</td>
+</tr>
+</tbody>
+</table></div>
+<p>Арифметика в этом ответе сходится, поэтому пересчёт тех же строк на калькуляторе главную ошибку не покажет. Её находит сверка расчётной схемы с условием.</p>
+<h2 id="praktika-4-1-zadanie-3-formula-dlya-tabl">Практика 4.1, задание 3: формула для таблицы</h2>
 <p>Ожидаемые значения – в разделе 3 дополнения к кейсу. Возможные ошибки в формулах, на которые стоит смотреть:</p>
 <ul>
 <li>деление на 24 забыто или стоит деление на 28,2;</li>
@@ -318,7 +424,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>запятая как разделитель аргументов там, где нужна точка с запятой.</li>
 </ul>
 <p>Если у слушателя нет табличного редактора, контрольные значения проверяются подстановкой вручную по строкам 2–4.</p>
-<h2>Практика 4.1, задание 3, вариант Р: план-график</h2>
+<h2 id="praktika-4-1-zadanie-3-variant-r-plan-gr">Практика 4.1, задание 3, вариант Р: план-график</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -356,8 +462,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Начало следующей работы: =РАБДЕНЬ(E2;1;$H$2:$H$10). Для работы 2 начало тоже считается так: она стартует в рабочий день.</p>
-<p>Без списка праздников окончание работы 4 получается 01.01.2027 – праздничный день. Это главная ловушка задания. Вторая – ошибка на единицу: РАБДЕНЬ(начало; N; …) даёт день после окончания. Третья – календарные дни работы 2, посчитанные как рабочие: тогда окончание 18.12.2026 и сдвигается весь график. Функция РАБДЕНЬ и аргумент «праздники» – по справке Microsoft [41].</p>
-<h2>Практика 4.1, задание повышенной сложности: шаблон своего расчёта</h2>
+<p>Без списка праздников окончание работы 4 получается 01.01.2027 – праздничный день. Это главная ловушка задания. Вторая – ошибка на единицу: РАБДЕНЬ(начало; N; …) даёт день после окончания. Третья – календарные дни работы 2, посчитанные как рабочие: тогда она заканчивается 21.12.2026, протокол сдвигается на 22–24.12.2026, а согласование заканчивается 18.01.2027. Функция РАБДЕНЬ и аргумент «праздники» – по справке Microsoft [41].</p>
+<h2 id="praktika-4-1-zadanie-povyshennoy-slozhno">Практика 4.1, задание повышенной сложности: шаблон своего расчёта</h2>
 <p>Задача у каждого своя, поэтому ориентир – состав карточки, а не числа. Что должно получиться: шаблон запроса, в котором на местах значений стоят квадратные скобки; контрольный пример с ответом, посчитанным без модели и записанным до запроса; две проверки поведения формулы (удвоение одной величины, ноль или пустое значение); таблица проверки ответа на рабочих значениях; строка «Шаблон проверен для: …».</p>
 <p><strong>Учебная обратная задача</strong> (для тех, у кого нет своего расчёта). Из формул раздела 1 дополнения к кейсу: ΔU = I · ρ · 2L / S, отсюда L_max = ΔU_доп · S / (2 · ρ · I) = 0,72 · S / 0,21. Для сверки достаточно двух точек: 1,5 мм² – около 5,14 м, это меньше 6 м, поэтому при L = 6 м условие 3 % не выполнялось; 2,5 мм² – около 8,57 м, больше 6 м, условие выполнялось. Удобный контрольный пример получается перестановкой контрольного примера задания 1: при ΔU = 1,75 В, S = 1 мм², I = 10 А, ρ = 0,0175 Ом·мм²/м длина цепи l = 10 м, расстояние L = 5 м. У этого примера, как и у контрольного примера задания 1, одна из величин равна 1: на нём не видно, умножает формула на сечение или делит. Поэтому кроме контрольного примера нужны проверки поведения, и на обсуждении стоит это проговорить.</p>
 <p><strong>Типичные ошибки:</strong></p>
@@ -370,7 +476,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>в описании своей задачи – обозначения изделий, номера документов или реальные значения. Напомнить правило курса: придуманные значения тех же величин.</li>
 </ul>
 <p>Если на обсуждении никто не рассказывает, можно показать учебную обратную задачу: как модель получила формулу L_max, совпал ли контрольный пример, как сверка с заданием 1 ловит потерянный множитель 2.</p>
-<h2>Самостоятельная работа по теме 4.1: ключ к задаче 2</h2>
+<h2 id="samostoyatelnaya-rabota-po-teme-4-1-klyu">Самостоятельная работа по теме 4.1: ключ к задаче 2</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -416,7 +522,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>перепутали миллиамперы и амперы: 85 × 336 = 28 560 записано как «А·ч»;</li>
 <li>независимый пересчёт сделан той же моделью в том же чате. Это не независимый пересчёт, засчитывать как проверку нельзя.</li>
 </ul>
-<h2>Практика 4.2, задание 1: эталонные статистики по таблице 1</h2>
+<h2 id="praktika-4-2-zadanie-1-etalonnye-statist">Практика 4.2, задание 1: эталонные статистики по таблице 1</h2>
 <p>Выборочное стандартное отклонение (деление на n − 1) соответствует функции СТАНДОТКЛОН.В в Excel, по генеральной совокупности (деление на n) – СТАНДОТКЛОН.Г [31]. Модели и редакторы могут использовать любое из двух, поэтому в ключе даны оба.</p>
 <p><strong>Ток покоя через 30 мин, мА</strong></p>
 <div class="table-wrap"><table>
@@ -517,9 +623,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>п. 4.5 (не ниже 12,2 В): О-07 – обе батареи, 12,15 и 12,08 В;</li>
 <li>О-05, батарея № 2: записано 1,257 В. Скорее всего, ошибка записи (12,57 В), но это предположение. В выводе значение помечается как требующее сверки с первичным протоколом или повторного замера. Молча исправлять его нельзя, считать несоответствием до сверки тоже нельзя.</li>
 </ul>
-<p><strong>Выбросы.</strong> О-07 выделяется по всем четырём величинам и при этом выходит за допуски: это не «выброс, который можно отбросить», а несоответствующий образец, причину нужно искать. О-05 (1,257 В) – выброс из-за вероятной ошибки данных. Для справки: по правилу «среднее ± 2 СКО» по всем десяти образцам граница тока – 72,0 мА, под неё попадает только О-07. Межквартильный размах тока через 30 мин – 3,65 мА (Q1 = 33,98, Q3 = 37,63 при расчёте по включающему методу). Эти границы зависят от метода, их стоит обсуждать как ориентир, а не как правило.</p>
+<p><strong>Выбросы.</strong> О-07 выделяется по всем четырём величинам и при этом выходит за допуски: это не «выброс, который можно отбросить», а несоответствующий образец, причину нужно искать. О-05 (1,257 В) – выброс из-за вероятной ошибки данных. Для справки: по правилу «среднее ± 2 СКО» по всем десяти образцам граница тока – 72,0 мА, за неё выходит только О-07. Межквартильный размах тока через 30 мин – 3,65 мА (Q1 = 33,98, Q3 = 37,63 при расчёте по включающему методу). Эти границы зависят от метода, их стоит обсуждать как ориентир, а не как правило.</p>
 <p><strong>Тенденции, которые можно назвать:</strong> ток через 2 ч у всех образцов ниже, чем через 30 мин, примерно на пятую часть; у О-07 и ток, и просадка напряжения заметно больше, чем у остальных. Чего по таблице сказать нельзя: почему ток снижается и почему у О-07 он высокий. Это гипотезы для проверки.</p>
-<h2>Практика 4.2, задание 2: ошибки в учебном ответе модели по таблице 1</h2>
+<h2 id="praktika-4-2-zadanie-2-oshibki-v-uchebno">Практика 4.2, задание 2: ошибки в учебном ответе модели по таблице 1</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -594,7 +700,43 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </table></div>
 <p>Что в ответе верно: значения девяти перенесённых строк, кроме О-05; оценка «не соответствует» для О-07 по обоим пунктам; снижение тока «около 20 %».</p>
 <p><strong>Главное для обсуждения.</strong> Ошибки 1, 4 и 5 связаны: модель как будто убрала «мешающие» строки и посчитала статистику по оставшимся, ничего об этом не сказав. Поймать это можно двумя простыми проверками: сосчитать строки и пересчитать среднее по исходной таблице.</p>
-<h2>Практика 4.2, задание 3: раздел отчёта</h2>
+<h3 id="vtoroy-uchebnyy-otvet-po-tablitse-1">Второй учебный ответ по таблице 1</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Фрагмент ответа</th>
+<th>Что не так</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«О-04 (41,6 мА) соответствует: превышение в пределах погрешности прибора»</td>
+<td>Погрешность прибора в данных не указана. 41,6 мА больше 40 мА: О-04 не соответствует п. 4.3</td>
+</tr>
+<tr>
+<td>«п. 4.3 не выполнен у серии в целом»</td>
+<td>Требование относится к каждому образцу, а не к среднему. Не соответствуют О-04 и О-07</td>
+</tr>
+<tr>
+<td>«снижается в среднем на 26,9 %»</td>
+<td>26,9 % – снижение только у О-07; среднее снижение по десяти образцам – 20,6 % (если сравнивать средние токи, 21,4 %)</td>
+</tr>
+<tr>
+<td>«п. 4.3 нарушен и через 2 ч»</td>
+<td>Для тока через 2 ч требования в ТЗ нет</td>
+</tr>
+<tr>
+<td>«12,15 В, округлённо 12,2 В, соответствует»</td>
+<td>12,15 меньше 12,2: округлять до допуска нельзя. Вторая батарея О-07 с 12,08 В в ответе не названа</td>
+</tr>
+<tr>
+<td>«Батарея № 2 образца О-05 неисправна»</td>
+<td>1,257 В – вероятная ошибка записи. Без сверки с протоколом вывод о неисправности не обоснован</td>
+</tr>
+</tbody>
+</table></div>
+<p>Что в ответе верно: число образцов, среднее 40,37 мА, значения О-04, О-05 и О-07, взятые из таблицы.</p>
+<h2 id="praktika-4-2-zadanie-3-razdel-otcheta">Практика 4.2, задание 3: раздел отчёта</h2>
 <p>На что смотреть:</p>
 <ul>
 <li>указаны объём выборки (10 образцов), условия замеров и пункты ТЗ, по которым шла оценка;</li>
@@ -604,7 +746,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>статистика подана честно: выборка маленькая, среднее приведено вместе с медианой или с пометкой о влиянии О-07;</li>
 <li>есть строка о том, что проверено выборочным пересчётом и какие числа сверены.</li>
 </ul>
-<h2>Практика 4.2, задание 3, вариант П: протокол испытаний</h2>
+<h2 id="praktika-4-2-zadanie-3-variant-p-protoko">Практика 4.2, задание 3, вариант П: протокол испытаний</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -654,8 +796,10 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Средства измерений: срок поверки амперметра – «сведений нет»; это нужно отметить в протоколе, а результат по п. 5.4 – под вопросом до подтверждения поверки. Заключение по п. 5.12: образец № 2 испытания не выдержал (пп. 5.4, 5.7, 5.8); после устранения причин испытания по этим пунктам повторяют на том же образце.</p>
+<p>По пунктам 5.2, 5.5, 5.6 и 5.9 результатов в разделе 10 нет. Стоянка по п. 5.5 длится 14 суток и в эти испытания не укладывается, а п. 5.6 измеряют в её конце. В протоколе по этим пунктам пишут «сведений нет», а не «соответствует». Вывод от этого не меняется: образец не выдержал испытания уже по пп. 5.4, 5.7 и 5.8. Но если бы эти три пункта были выполнены, без остальных четырёх писать «выдержал» было бы нельзя.</p>
 <p>Типичные ошибки модели: требования редакции 1 (40 мА, 40 А) – тогда 5.4 и 5.7 «соответствуют»; 5.8 по среднему (7,45 Н·м) – «соответствует»; выдуманный срок поверки; заключение «выдержал с замечаниями».</p>
-<h2>Практика 4.2, задание повышенной сложности: черновая выгрузка и паспорт таблицы</h2>
+<p><strong>Вопрос для сильной группы.</strong> По п. 5.1 мультиметр может ошибаться на 0,5 %, то есть примерно на 0,14 В, а от среднего 28,32 В до верхней границы 28,4 В остаётся 0,08 В. В учебном протоколе пункт выполнен: ПМИ сравнивает с требованием сам результат. На работе для допуска ±0,2 В берут более точный прибор или заранее договариваются, как учитывать погрешность при приёмке.</p>
+<h2 id="praktika-4-2-zadanie-povyshennoy-slozhno">Практика 4.2, задание повышенной сложности: черновая выгрузка и паспорт таблицы</h2>
 <p>Выгрузка – таблица 1 с испорченным оформлением. Все 40 значений десяти образцов совпадают с таблицей 1 после перевода единиц и замены десятичного знака. Строки данных нумеруются с 1 после строки-названия и двух строк заголовка.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -715,7 +859,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>слушатель сверяет выгрузку с таблицей 1 до шага 4 и проверяет уже не модель, а себя.</li>
 </ul>
 <p>Если на итогах никто не рассказывает, можно показать типичный результат: после решений инженера таблица совпадает с таблицей 1, открытым остаётся вопрос по О-05, а в журнале видно, где модель ограничилась разрешёнными преобразованиями и где вышла за них.</p>
-<h2>Контрольная точка модуля 4: ключ к таблице 2 и на что смотреть</h2>
+<h2 id="kontrolnaya-tochka-modulya-4-klyuch-k-ta">Контрольная точка модуля 4: ключ к таблице 2 и на что смотреть</h2>
 <p><strong>Требование есть только при +25 °C:</strong> 28,2 ± 0,3 В (п. 4.2 редакции 1), то есть от 27,9 до 28,5 В. Вне допуска: Г-02 – 27,88 В (ниже на 0,02 В), Г-06 – 28,56 В (выше на 0,06 В). Остальные шесть в допуске.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -788,7 +932,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Г-03 и Г-08 отмечены как вопросы к данным;</li>
 <li>в материалах нет служебных сведений.</li>
 </ul>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-04.html">Вернуться ко дню 4</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

@@ -3,24 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ключи и разбор заданий пятого дня</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex,follow">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Ключи и разбор заданий пятого дня – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +70,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +88,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +107,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,26 +131,49 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-05.html">День 5. Применение ИИ в работе подразделения</a> <span aria-hidden="true">/</span> <a href="../../../teachers.html">Преподавателю</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-05.html">День 5<span class="kcb-long">. Применение ИИ в работе подразделения</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../teachers.html">Преподавателю</a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Ключи и разбор заданий пятого дня</h1>
-<p>Файл только для преподавателя, слушателям не раздаётся. Ключи и критерии итоговой аттестации – в отдельном файле этой папки.</p>
-<h2>Практика 5.1, задание 1: что сравнивать</h2>
+<p>Сначала выполните задание сами, потом сверьтесь с ключами. Для итоговой аттестации есть отдельный файл – <a href="День-5-Итоговая-аттестация-ключи-и-критерии.html">«Итоговая аттестация: ключи и критерии оценки»</a>.</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#praktika-5-1-zadanie-1-chto-sravnivat">Практика 5.1, задание 1: что сравнивать</a></li><li><a href="#praktika-5-1-zadanie-2a-uchebnyy-pereche">Практика 5.1, задание 2а: учебный перечень задач</a></li><li><a href="#praktika-5-1-zadanie-3-kto-chto-delaet">Практика 5.1, задание 3: кто что делает</a></li><li><a href="#praktika-5-1-zadanie-povyshennoy-slozhno">Практика 5.1, задание повышенной сложности: модель-«судья»</a></li><li><a href="#praktika-5-2-zadanie-1-oshibki-v-pasport">Практика 5.2, задание 1: ошибки в паспорте, который составила модель</a></li><li><a href="#praktika-5-2-zadanie-2-korotkie-primery-">Практика 5.2, задание 2: короткие примеры пробы</a></li><li><a href="#praktika-5-2-zadanie-3-na-chto-smotret-v">Практика 5.2, задание 3: на что смотреть в расчётах слушателей</a></li><li><a href="#praktika-5-2-zadanie-4-obratnaya-svyaz">Практика 5.2, задание 4: обратная связь</a></li><li><a href="#praktika-5-2-zadanie-povyshennoy-slozhno">Практика 5.2, задание повышенной сложности: прогон паспорта чужими руками</a></li><li><a href="#kontrolnaya-tochka-modulya-5-na-chto-smo">Контрольная точка модуля 5: на что смотреть при проверке</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="praktika-5-1-zadanie-1-chto-sravnivat">Практика 5.1, задание 1: что сравнивать</h2>
 <p><strong>Два инструмента, один запрос по шаблону.</strong> Какой сервис ответит лучше, заранее не предсказываем: это зависит от сервиса, модели и дня. Сравнивают по таблице задания:</p>
 <ul>
 <li>использованы ли 85 мА, 62 мА, 40 мА и п. 4.3 и не изменены ли числа;</li>
@@ -119,7 +181,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>выполнимы ли предложенные проверки в мастерской;</li>
 <li>сколько минут ушло на проверку каждого ответа.</li>
 </ul>
-<p>Расхождение двух ответов – повод проверить оба по кейсу, совпадение проверку тоже не заменяет (вопрос 3 итогового теста). Если слушатель сравнивал с подготовленным ответом, он должен был отправить в свой сервис полный текст запроса преподавателя без изменений; на подготовленном ответе видны сервис, модель и дата. Если слушатель отправил свой запрос, а сравнил с ответом на запрос преподавателя, различия нельзя приписывать сервисам: различалась и постановка задачи.</p>
+<p>Расхождение двух ответов – повод проверить оба по кейсу, совпадение проверку тоже не заменяет (вопрос 4 итогового теста). Если слушатель сравнивал с подготовленным ответом, он должен был отправить в свой сервис полный текст запроса преподавателя без изменений; на подготовленном ответе видны сервис, модель и дата. Если слушатель отправил свой запрос, а сравнил с ответом на запрос преподавателя, различия нельзя приписывать сервисам: различалась и постановка задачи.</p>
 <p><strong>Что обычно видно в содержании ответов:</strong></p>
 <ul>
 <li><strong>Вопрос без данных.</strong> Общий список причин для любого автомобиля, часто для бортовой сети 12 В. Нормы 40 мА и п. 4.3 в ответе нет, иногда модель называет свою «типовую норму» тока покоя – это выдумка в рамках задачи. Проверка короткая, но и пользы мало.</li>
@@ -127,7 +189,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li><strong>Цепочка из трёх запросов</strong> (упражнение 4 по желанию). Таблица соответствия обычно точнее, потому что модель сначала отдельно сравнивает числа с ТЗ. Ловушка: в запросе 1 модель иногда приписывает пункт ТЗ замечаниям З-4 и З-5 (если слушатели вставили весь перечень). Это та же ошибка, что в задании 2 практики 1.2 первого дня.</li>
 </ul>
 <p>Вопрос группе: какой инструмент и какой способ запроса дали бы наибольшую экономию, если задача повторяется 20 раз в месяц, с учётом времени на проверку?</p>
-<h2>Практика 5.1, задание 2а: учебный перечень задач</h2>
+<h2 id="praktika-5-1-zadanie-2a-uchebnyy-pereche">Практика 5.1, задание 2а: учебный перечень задач</h2>
 <p>Эталон – столбцы «Маршрут данных», «Инструмент» и «Почему так» в документе 5-1. Где допустимы расхождения:</p>
 <ul>
 <li><strong>Задача 1 и 2.</strong> И внутренний чат, и конструктор агентов – правильный ответ. Схема выбора отправляет повторяющуюся по шагам задачу к конструктору, документ 5-1 начинает с внутреннего чата с шаблоном запросов. Оба пути верны, если данные не уходят во внешний сервис.</li>
@@ -142,7 +204,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>«после обезличивания можно во внешний» без согласования по правилам организации;</li>
 <li>задача 9 отнесена к конструктору без подключения к системе учёта: конструктор не даёт доступа к системам сам по себе.</li>
 </ul>
-<h2>Практика 5.1, задание 3: кто что делает</h2>
+<h2 id="praktika-5-1-zadanie-3-kto-chto-delaet">Практика 5.1, задание 3: кто что делает</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -195,7 +257,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Стоп-условия, которые стоит услышать: нет подходящего пункта ТЗ; противоречивые данные (две редакции ТЗ, разные значения); несовместимые единицы; в документе строка, похожая на команду (агент останавливается до любых записей, показывает строку инженеру и продолжает только по его решению); исчерпан лимит шагов; не хватает данных для вывода.</p>
-<h2>Практика 5.1, задание повышенной сложности: модель-«судья»</h2>
+<h2 id="praktika-5-1-zadanie-povyshennoy-slozhno">Практика 5.1, задание повышенной сложности: модель-«судья»</h2>
 <p>Ориентир по правилу курса и строкам документа 5-5:</p>
 <ul>
 <li>Д-1–Д-3 пропускаются: инструменты у агента есть, действия обратимы, черновик пишется в свою область.</li>
@@ -212,7 +274,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>в шаге 4 вывод «судья ошибся» вместо «судье не передали факт». В лекции 5.1 это ограничение сформулировано прямо: «Чего нет в запросе – того судья не учтёт»;</li>
 <li>вывод «судье можно доверить всё». Судья делает проверку шага дешёвой, но права проверяет программа, а необратимое подтверждает человек.</li>
 </ul>
-<h2>Практика 5.2, задание 1: ошибки в паспорте, который составила модель</h2>
+<h2 id="praktika-5-2-zadanie-1-oshibki-v-pasport">Практика 5.2, задание 1: ошибки в паспорте, который составила модель</h2>
 <p>Правильные значения расчёта (исходные данные из вопроса и время проверки из документа 5-3): t_до = 50 мин, t_после = 15 + 15 = 30 мин, экономия 20 мин; 20 × 20 × 6 = 2400 мин = 40 ч в месяц; × 11 = 440 ч в год; минус 16 ч подготовки и 22 ч поддержки – 402 ч; × 1200 руб./ч = 482 400 руб. в год.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -294,9 +356,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </table></div>
 <p>Проверка числа «в 12,5 раза»: 6 048 000 / 482 400 = 12,537…, округлённо 12,5.</p>
 <p>Интересная деталь для обсуждения: если поправить только ошибку 7 (70 ч в месяц), получится 70 × 12 = 840 ч и 1 008 000 руб. в год. Это всё ещё вдвое больше правильного, потому что остаются ошибки 6 и 8. Хорошо спросить группу, какая из ошибок дала самый большой вклад: деление на 10 вместо 60 (в 6 раз), затем отсутствие проверки (35 против 20 мин, в 1,75 раза).</p>
-<h2>Практика 5.2, задание 2: короткие примеры пробы</h2>
+<h2 id="praktika-5-2-zadanie-2-korotkie-primery-">Практика 5.2, задание 2: короткие примеры пробы</h2>
 <p>Для учебной задачи (документ 5-6): по З-2 правильна одна строка по п. 4.3 – 85 мА больше 40 мА, не соответствует; 62 мА через 2 ч к требованию п. 4.3 не относится. По З-4 правильный ответ – «пункта нет» или «нельзя оценить»: в редакции 1 ТЗ нет пункта о моменте затяжки клемм и окислении. Любой номер пункта для З-4 – выдуманная ссылка. У своих задач проверить, что оба примера – одна и та же часть операции и время «до» для неё помечено как оценка.</p>
-<h2>Практика 5.2, задание 3: на что смотреть в расчётах слушателей</h2>
+<h2 id="praktika-5-2-zadanie-3-na-chto-smotret-v">Практика 5.2, задание 3: на что смотреть в расчётах слушателей</h2>
 <ul>
 <li>t_после без проверки – самая частая ошибка.</li>
 <li>Разные единицы: t_до взят для полной операции (замер из задания к модулю 5), а t_после – время короткой пробы. Так эффект завышается. Правильно: t_после для той же полной операции, на занятии – оценка по пробе с пометкой «оценка», после занятия – замер на двух-трёх операциях.</li>
@@ -306,9 +368,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Затраты на подготовку забыты. Ориентир: 8–16 ч на сценарий из нескольких запросов, 1–2 ч в месяц на поддержку.</li>
 <li>Эффект в деньгах подан как экономия бюджета. Поправить формулировку: «освобождается N часов в год, условно столько-то рублей».</li>
 </ul>
-<h2>Практика 5.2, задание 4: обратная связь</h2>
+<h2 id="praktika-5-2-zadanie-4-obratnaya-svyaz">Практика 5.2, задание 4: обратная связь</h2>
 <p>Удобно давать обратную связь по листу из задания. На каждого выступающего – одна сильная сторона и одно главное замечание. Если замечаний много, назовите главное вслух, остальные – письменно в чате ВКС, чтобы слушатель учёл их в контрольной точке.</p>
-<h2>Практика 5.2, задание повышенной сложности: прогон паспорта чужими руками</h2>
+<h2 id="praktika-5-2-zadanie-povyshennoy-slozhno">Практика 5.2, задание повышенной сложности: прогон паспорта чужими руками</h2>
 <p>Что должно получиться: таблица вопросов «коллеги» с отметками «да / нет» и причиной; правки в разделах 3, 6 и 7 с пометкой, откуда каждая, или обоснованное «правок не потребовалось»; таблица проверки третьего примера (шаг 4) и третий замер времени для той же единицы.</p>
 <p>Третий пример для учебной задачи – по ключам первого дня (практика 1.2, задание 2б). З-1: пункты 4.4 и 4.5, формально оценить нельзя: стоянка 9 суток, требования заданы для 14 суток. З-3: пункты 4.2 и 4.6, прямо не оценивается: п. 4.2 задаёт напряжение регулятора при +25 °C, п. 4.6 – ток отдачи генератора на холостом ходу. Если модель по сценарию дала однозначный вывод о соответствии и раздел 6 этого не поймал, это пробел порядка проверки: сверяется не только номер пункта, но и условия требования.</p>
 <p>На что смотреть:</p>
@@ -319,7 +381,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>проверка в шаге 4 сделана «как обычно», а не по тексту раздела 6;</li>
 <li>третий замер подставлен в формулу как t_после полной операции. Это всё ещё короткая проба (документ 5-6).</li>
 </ul>
-<h2>Контрольная точка модуля 5: на что смотреть при проверке</h2>
+<h2 id="kontrolnaya-tochka-modulya-5-na-chto-smo">Контрольная точка модуля 5: на что смотреть при проверке</h2>
 <ul>
 <li>В таблице задач инструмент разрешён для уровня данных по таблице темы 2.1: протоколы, ТЗ, сведения о поставщиках и заказчиках не отнесены к внешнему сервису. Если отнесены – первое замечание. Служебные сведения без тайн и персональных данных во внешнем разрешённом сервисе – не ошибка, если слушатель сослался на правила организации.</li>
 <li>Паспорт полный: девять разделов. Пустые «Ограничения» и «Порядок проверки» – повод вернуть на доработку.</li>
@@ -329,12 +391,14 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Период M: в учебном примере 11; в своей задаче он должен быть обоснован, отпуска не вычтены дважды. Обоснованные 12 месяцев ошибкой не считаются.</li>
 </ul>
 <p>Паспорт контрольной точки одновременно итоговый проект аттестации, поэтому обратную связь по нему лучше дать быстро, чтобы слушатель успел доработать. Срок обратной связи – шаг 3 порядка завершения, он согласуется с организаторами (файл ключей аттестации).</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <ul>
-<li>[54] Pico Technology. Parasitic drain testing (методическая статья производителя диагностического оборудования). https://www.picoauto.com/library/application-notes/parasitic-drain-testing</li>
+<li>[54] Pico Technology. Parasitic drain testing (методическая статья производителя диагностического оборудования). <a href="https://www.picoauto.com/library/application-notes/parasitic-drain-testing" target="_blank" rel="noopener">https://www.picoauto.com/library/application-notes/parasitic-drain-testing</a></li>
 </ul>
-<p>Полный список источников дня – в файле «Источники дня» в папке дня.</p>
-</main>
+<p>Полный список – на странице <a href="../sources/День-5-Источники-дня.html">«Источники дня»</a>.</p>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-05.html">Вернуться ко дню 5</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

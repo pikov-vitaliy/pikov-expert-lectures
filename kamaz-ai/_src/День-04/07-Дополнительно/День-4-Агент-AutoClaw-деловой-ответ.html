@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -102,17 +109,18 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 моделей GLM. AutoClaw построен на открытой платформе агентов OpenClaw. Документация AutoClaw – на китайском языке,
 интерфейс приложения – на английском. Тот же подход – роль, правила, пример, проверка на настоящем письме – подходит
 для агентов в любой другой программе.</p>
-<h2>1. Что понадобится</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Что понадобится</a></li><li><a href="#s2">2. Создаём агента</a></li><li><a href="#s3">3. Где хранятся инструкции агента</a></li><li><a href="#s4">4. Пишем правила: агент «Деловой ответ»</a></li><li><a href="#s5">5. Проверяем на письме</a></li><li><a href="#s6">6. Доводим агента: три круга</a></li><li><a href="#s7">7. Что ещё полезно знать</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Что понадобится</h2>
 <ul>
-<li>Установленное приложение AutoClaw: сайт и документация разработчика – https://autoclaw.zhipuai.cn/docs/.</li>
+<li>Установленное приложение AutoClaw: сайт и документация разработчика – <a href="https://autoclaw.zhipuai.cn/docs/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/</a>.</li>
 <li>Модель. Для этого примера хватит встроенной: в AutoClaw уже есть GLM-5.3, GLM-5-Turbo, GLM-5V-Turbo и режим Auto.
   Свою модель подключают через выбор модели под полем ввода: кнопка добавления своей модели ведёт в
-  <strong>Settings &gt; Models &amp; API</strong>, там вводится ключ API (<a href="https://autoclaw.zhipuai.cn/docs/advanced/models/">документация: модели</a>).</li>
+  <strong>Settings &gt; Models &amp; API</strong>, там вводится ключ API (<a href="https://autoclaw.zhipuai.cn/docs/advanced/models/" target="_blank" rel="noopener">документация: модели</a>).</li>
 <li>Письмо для проверки – подойдёт любое рабочее письмо без конфиденциальных сведений. Учебное письмо есть в разделе 5.</li>
 </ul>
 <p>Модель обрабатывает текст письма. Письма с персональными данными, коммерческой тайной или служебными сведениями
 давайте агенту, только если это разрешают правила вашей организации.</p>
-<h2>2. Создаём агента</h2>
+<h2 id="s2">2. Создаём агента</h2>
 <ol>
 <li>Откройте <strong>Settings</strong> (слева внизу) и раздел <strong>Agent</strong>.</li>
 <li>Нажмите <strong>Create Agent</strong> справа вверху. Откроется форма агента.</li>
@@ -121,7 +129,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>Найдите карточку нового агента в списке раздела <strong>Agent</strong> и нажмите на ней <strong>New Chat</strong> – это новый разговор именно
    с этим агентом.</li>
 </ol>
-<p>Порядок действий описан в документации разработчика: <a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/">агенты</a>.</p>
+<p>Порядок действий описан в документации разработчика: <a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">агенты</a>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -172,7 +180,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 пока не описаны: их смысл в таблице выведен из интерфейса и устройства OpenClaw, официального описания нет.</p>
 <p>Совет из документации: делите агентов по постоянным обязанностям, а не создавайте нового под каждую разовую задачу.
 Пример разработчика – «помощник по проверке договоров».</p>
-<h2>3. Где хранятся инструкции агента</h2>
+<h2 id="s3">3. Где хранятся инструкции агента</h2>
 <p>Поле DESCRIPTION – это короткая подпись. Подробные правила в него не помещаются. Инструкции агента хранятся
 текстовыми файлами в его рабочей папке (WORKSPACE). У каждого агента своя рабочая папка и своя память.</p>
 <div class="table-wrap"><table>
@@ -217,14 +225,14 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tbody>
 </table></div>
 <p>Назначение AGENTS.md, SOUL.md и USER.md взято из документации OpenClaw
-(<a href="https://docs.openclaw.ai/concepts/agent-workspace">рабочая папка агента</a>,
-<a href="https://docs.openclaw.ai/concepts/system-prompt">что получает модель</a>). Остальное видно по тексту самих файлов в
+(<a href="https://docs.openclaw.ai/concepts/agent-workspace" target="_blank" rel="noopener">рабочая папка агента</a>,
+<a href="https://docs.openclaw.ai/concepts/system-prompt" target="_blank" rel="noopener">что получает модель</a>). Остальное видно по тексту самих файлов в
 папке агента. Модель получает эти файлы в начале каждого разговора. У файлов есть пределы длины (для USER.md –
 4 000 знаков), правила из раздела 4 и подпись намного короче.</p>
 <p>Почему правила задачи – в AGENTS.md, а не в SOUL.md. Документация OpenClaw советует держать рабочие правила в
 AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, агент-помощник, по той же документации, получает только AGENTS.md:
 правила, записанные там, сработают и тогда, когда агента позовут на помощь.</p>
-<h2>4. Пишем правила: агент «Деловой ответ»</h2>
+<h2 id="s4">4. Пишем правила: агент «Деловой ответ»</h2>
 <ol>
 <li>Откройте рабочую папку агента: скопируйте путь из поля WORKSPACE формы агента, вставьте его в адресную строку
    Проводника и нажмите Enter.</li>
@@ -276,15 +284,15 @@ AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, аге
 <li>Роль и вход: кто агент и что он получает («ты получаешь сообщение и пожелания»).</li>
 <li>Конкретные запреты: вместо «пиши профессионально» – «без фраз "важно отметить", "надеюсь, это поможет"».
   Документация OpenClaw приводит фразу «maintain professionalism at all times» как пример слабого правила: она ничего
-  не меняет в ответах (<a href="https://docs.openclaw.ai/concepts/soul">SOUL.md</a>).</li>
+  не меняет в ответах (<a href="https://docs.openclaw.ai/concepts/soul" target="_blank" rel="noopener">SOUL.md</a>).</li>
 <li>Что делать, когда не знаешь: пометка [уточнить: …] или встречный вопрос вместо выдумки.</li>
 <li>Пример: один короткий пример «сообщение – пожелания – ответ» объясняет модели больше, чем абзац описаний.</li>
 <li>Формат выдачи: «только текст ответа, без пояснений», иначе модель часто добавляет «Вот ваш ответ:».</li>
 </ul>
-<h2>5. Проверяем на письме</h2>
+<h2 id="s5">5. Проверяем на письме</h2>
 <p>Правки модели, правил и рабочей папки действуют только с новых задач, поэтому после каждой правки сохраните файл и
 начинайте <strong>новый</strong> разговор: кнопка <strong>New Chat</strong> на карточке агента. Так советует документация AutoClaw
-(<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/">агенты</a>).</p>
+(<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">агенты</a>).</p>
 <p>Вставьте в поле ввода одним сообщением сначала письмо, а под ним строку пожеланий, и отправьте:</p>
 <pre><code>Добрый день!
 
@@ -315,7 +323,7 @@ AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, аге
 <li>в конце подпись, никаких пояснений вокруг текста.</li>
 </ul>
 <p>Пометки [уточнить: …] вы заполняете сами перед отправкой. Агент готовит черновик, отправляет письмо человек.</p>
-<h2>6. Доводим агента: три круга</h2>
+<h2 id="s6">6. Доводим агента: три круга</h2>
 <p>В нашем примере понадобилось три круга проверки: после первых двух правила дописывали, третий прошёл без замечаний.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -352,46 +360,47 @@ AGENTS.md, а в SOUL.md – тон и манеру. Кроме того, аге
 <li>Для каждой ошибки добавьте в правила одну конкретную строку и сохраните файл.</li>
 <li>Начните новый разговор (New Chat), вставьте то же письмо с пожеланиями и сравните новый ответ с прежним.</li>
 </ol>
-<h2>7. Что ещё полезно знать</h2>
+<h2 id="s7">7. Что ещё полезно знать</h2>
 <ul>
 <li><strong>Hermes Evolution Board</strong> (Settings &gt; Hermes Evolution Board). AutoClaw предлагает изменения в память, правила,
   навыки и настройки инструментов агентов. Каждое предложение нужно одобрить или отклонить; одобренное записывается в
   файлы агента и действует во всех следующих разговорах. Читайте такие предложения внимательно: они могут изменить
-  ваши правила (<a href="https://autoclaw.zhipuai.cn/docs/advanced/hermes/">документация: Hermes</a>).</li>
+  ваши правила (<a href="https://autoclaw.zhipuai.cn/docs/advanced/hermes/" target="_blank" rel="noopener">документация: Hermes</a>).</li>
 <li><strong>Совместная работа агентов.</strong> С версии 2.1.0 AutoClaw сам выбирает подходящих агентов под задачу
-  (<a href="https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/">новости версии 2.1.0</a>). Для больших задач есть режим
+  (<a href="https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/" target="_blank" rel="noopener">новости версии 2.1.0</a>). Для больших задач есть режим
   нескольких агентов: сначала строится план по шагам, а если задачу можно разделить, несколько ролей работают
   одновременно; их число система подбирает по сложности задачи
-  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/">документация: кластерный режим</a>). Как выбирается
+  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/" target="_blank" rel="noopener">документация: кластерный режим</a>). Как выбирается
   конкретный агент-помощник, разработчик не описывает.</li>
 <li><strong>Доступ к файлам.</strong> В Settings &gt; Workspace задаётся папка проектов по умолчанию и есть ограничение области доступа
   к файлам. Документация советует его включить: тогда агент читает и пишет файлы преимущественно внутри рабочей папки
-  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/workspace/">документация: рабочая папка</a>).</li>
+  (<a href="https://autoclaw.zhipuai.cn/docs/advanced/workspace/" target="_blank" rel="noopener">документация: рабочая папка</a>).</li>
 <li><strong>Удаление агента.</strong> Если у агента накопились важные правила, память или результаты, перед удалением скопируйте его
-  рабочую папку (<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/">документация: агенты</a>).</li>
+  рабочую папку (<a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">документация: агенты</a>).</li>
 <li><strong>Резервная копия правил.</strong> Перед крупной правкой AGENTS.md сохраните копию файла рядом – так проще вернуться.</li>
 </ul>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Документация и материалы разработчика AutoClaw (на китайском языке):</p>
 <ul>
-<li>Документация AutoClaw: https://autoclaw.zhipuai.cn/docs/</li>
-<li>Что такое AutoClaw: https://autoclaw.zhipuai.cn/docs/getting-started/what-is-autoclaw/</li>
-<li>Агенты: https://autoclaw.zhipuai.cn/docs/advanced/agents/</li>
-<li>Рабочая папка: https://autoclaw.zhipuai.cn/docs/advanced/workspace/</li>
-<li>Модели: https://autoclaw.zhipuai.cn/docs/advanced/models/</li>
-<li>Кластерный режим: https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/</li>
-<li>Hermes Evolution Board: https://autoclaw.zhipuai.cn/docs/advanced/hermes/</li>
-<li>Новости версии 2.1.0: https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/</li>
-<li>Журнал версий: https://autoclaw.zhipuai.cn/changelog/</li>
+<li>Документация AutoClaw: <a href="https://autoclaw.zhipuai.cn/docs/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/</a></li>
+<li>Что такое AutoClaw: <a href="https://autoclaw.zhipuai.cn/docs/getting-started/what-is-autoclaw/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/getting-started/what-is-autoclaw/</a></li>
+<li>Агенты: <a href="https://autoclaw.zhipuai.cn/docs/advanced/agents/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/agents/</a></li>
+<li>Рабочая папка: <a href="https://autoclaw.zhipuai.cn/docs/advanced/workspace/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/workspace/</a></li>
+<li>Модели: <a href="https://autoclaw.zhipuai.cn/docs/advanced/models/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/models/</a></li>
+<li>Кластерный режим: <a href="https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/cluster-mode/</a></li>
+<li>Hermes Evolution Board: <a href="https://autoclaw.zhipuai.cn/docs/advanced/hermes/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/docs/advanced/hermes/</a></li>
+<li>Новости версии 2.1.0: <a href="https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/blog/news/Weekly-Perks-M10W3/</a></li>
+<li>Журнал версий: <a href="https://autoclaw.zhipuai.cn/changelog/" target="_blank" rel="noopener">https://autoclaw.zhipuai.cn/changelog/</a></li>
 </ul>
 <p>Документация OpenClaw – платформы, на которой построен AutoClaw (на английском языке):</p>
 <ul>
-<li>Рабочая папка агента: https://docs.openclaw.ai/concepts/agent-workspace</li>
-<li>Что получает модель: https://docs.openclaw.ai/concepts/system-prompt</li>
-<li>Файл SOUL.md и как писать правила: https://docs.openclaw.ai/concepts/soul</li>
-<li>Шаблон AGENTS.md: https://docs.openclaw.ai/reference/templates/AGENTS</li>
-<li>Несколько агентов: https://docs.openclaw.ai/concepts/multi-agent</li>
+<li>Рабочая папка агента: <a href="https://docs.openclaw.ai/concepts/agent-workspace" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/agent-workspace</a></li>
+<li>Что получает модель: <a href="https://docs.openclaw.ai/concepts/system-prompt" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/system-prompt</a></li>
+<li>Файл SOUL.md и как писать правила: <a href="https://docs.openclaw.ai/concepts/soul" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/soul</a></li>
+<li>Шаблон AGENTS.md: <a href="https://docs.openclaw.ai/reference/templates/AGENTS" target="_blank" rel="noopener">https://docs.openclaw.ai/reference/templates/AGENTS</a></li>
+<li>Несколько агентов: <a href="https://docs.openclaw.ai/concepts/multi-agent" target="_blank" rel="noopener">https://docs.openclaw.ai/concepts/multi-agent</a></li>
 </ul>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

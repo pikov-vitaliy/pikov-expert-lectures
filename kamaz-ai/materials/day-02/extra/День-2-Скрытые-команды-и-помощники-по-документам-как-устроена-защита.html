@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Скрытые команды и помощники по документам: как устроена защита</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Дополнительный материал для тех, кто уже работает с ИИ и хочет понять, как защищают сами системы. Здесь нет инструкций по атакам. Цель – знать, какие вопросы…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-02/extra/%D0%94%D0%B5%D0%BD%D1%8C-2-%D0%A1%D0%BA%D1%80%D1%8B%D1%82%D1%8B%D0%B5-%D0%BA%D0%BE%D0%BC%D0%B0%D0%BD%D0%B4%D1%8B-%D0%B8-%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%BD%D0%B8%D0%BA%D0%B8-%D0%BF%D0%BE-%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D0%BC-%D0%BA%D0%B0%D0%BA-%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BD%D0%B0-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0.html">
+<meta property="og:title" content="Скрытые команды и помощники по документам: как устроена защита – ИИ для инженеров">
+<meta property="og:description" content="Дополнительный материал для тех, кто уже работает с ИИ и хочет понять, как защищают сами системы. Здесь нет инструкций по атакам. Цель – знать, какие вопросы…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Скрытые команды и помощники по документам: как устроена защита – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,33 +135,56 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-02.html">День 2. Безопасная работа с ИИ и техническая документация</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-02.html">День 2<span class="kcb-long">. Безопасная работа с ИИ и техническая документация</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Скрытые команды и помощники по документам: как устроена защита</h1>
 <p>Дополнительный материал для тех, кто уже работает с ИИ и хочет понять, как защищают сами системы. Здесь нет инструкций по атакам. Цель – знать, какие вопросы задавать, когда в вашей организации появляется помощник по документам или агент.</p>
-<h2>1. Почему одной инструкции модели недостаточно</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Почему одной инструкции модели недостаточно</a></li><li><a href="#s2">2. Меры из перечня OWASP</a></li><li><a href="#s3">3. Пять точек контроля: учебная схема</a></li><li><a href="#s4">4. Защита помощника по документам</a></li><li><a href="#s5">5. Шлюзы безопасности ИИ: обзорно</a></li><li><a href="#s6">6. Упражнение для желающих</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Почему одной инструкции модели недостаточно</h2>
 <p>В лекции 2.1 мы видели: модель получает вашу просьбу и текст документа одним потоком и не всегда отличает данные от команд [1], [2]. Поэтому защита не может держаться только на инструкции для модели.</p>
 <blockquote>
 <p>«Given the stochastic influence at the heart of the way models work, it is unclear if there are fool-proof methods of prevention for prompt injection.»</p>
 <p>Перевод: «Поскольку в основе работы моделей лежит вероятностное поведение, неясно, существуют ли вообще надёжные способы предотвратить внедрение команд». – OWASP, LLM01:2025 [32]</p>
 </blockquote>
 <p>Исследование 2025 года это подтверждает: восемь разных способов защиты от косвенного внедрения обошли атаками, подстроенными под каждую защиту [3].</p>
-<h2>2. Меры из перечня OWASP</h2>
+<h2 id="s2">2. Меры из перечня OWASP</h2>
 <p>Перечень рисков OWASP для приложений на языковых моделях (редакция 2025 года) называет семь мер, которые снижают последствия внедрения команд [32]. Пересказ по-русски:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -166,8 +232,16 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<p>Меры 4 и 5 работают независимо от того, что модель прочитала в документе. Поэтому для действий с последствиями они надёжнее остальных (вывод автора курса). Ту же мысль коротко сформулировал на слайде доклада на отраслевом ИИ-митапе (ноябрь 2026) А. Субботин: «Просьба в тексте не спасет, спасет запрет» [39].</p>
-<h2>3. Пять точек контроля: учебная схема</h2>
+<p>В редакции 2026 года мер одиннадцать [62]. Добавились четыре, полезные при выборе агента:</p>
+<ul>
+<li>не давать агенту сразу три возможности: читать недоверенный текст, видеть закрытые данные и отправлять что-то наружу или менять записи. Если без этого не обойтись, каждое действие подтверждает человек;</li>
+<li>проверять, что агент записывает в свою память: подложенная туда команда сработает и в следующих диалогах;</li>
+<li>закреплять версии подключаемых MCP-серверов и инструментов и проверять их описания;</li>
+<li>удалять из текста невидимые символы.</li>
+</ul>
+<p>Испытывать защиту теперь советуют атаками, подстроенными именно под неё. Там же сказано прямо: надёжного способа предотвратить внедрение команд сегодня нет.</p>
+<p>Меры 4 и 5 из таблицы работают независимо от того, что модель прочитала в документе. Поэтому для действий с последствиями они надёжнее остальных (вывод автора курса). Ту же мысль коротко сформулировал на слайде доклада на отраслевом ИИ-митапе (ноябрь 2026) А. Субботин: «Просьба в тексте не спасёт, спасёт запрет» [39].</p>
+<h2 id="s3">3. Пять точек контроля: учебная схема</h2>
 <p>Для разговора с разработчиками удобно представить обращение к помощнику как цепочку из пяти точек, где можно что-то проверить. Это учебная схема курса. Ни один стандарт её не требует.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -206,7 +280,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Последняя проверка ответа уже не отменит отправленное письмо. Поэтому для действий с последствиями главная – точка 4.</p>
-<h2>4. Защита помощника по документам</h2>
+<h2 id="s4">4. Защита помощника по документам</h2>
 <p>Для RAG к внедрению команд добавляется ещё одна угроза – подлог в самой базе. В исследовании 2024 года нескольких подложных текстов на вопрос хватало, чтобы в 90 % случаев получить нужный злоумышленнику ответ из базы с миллионами текстов [15].</p>
 <p>А. Морозов на отраслевом ИИ-митапе перечислял меры защиты базы знаний [38]:</p>
 <ul>
@@ -224,7 +298,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Показывает ли помощник документ и пункт для каждого ответа?</li>
 <li>Куда сообщать о неверном ответе?</li>
 </ol>
-<h2>5. Шлюзы безопасности ИИ: обзорно</h2>
+<h2 id="s5">5. Шлюзы безопасности ИИ: обзорно</h2>
 <p>Шлюз безопасности – промежуточная система между пользователями и моделями. Подробно о шлюзах – в модуле 5. Пока перечень мер из вебинара М. Горшкова о проблемах агентов в разработке (июль 2026) [42]:</p>
 <ul>
 <li>учёт всех используемых моделей и агентов;</li>
@@ -236,7 +310,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Пример маскирования из доклада А. Морозова: система находит в журнале событий номер банковской карты, оставляет видимыми только последние цифры и сообщает разработчику [38].</p>
 <p>Заявления разработчиков о том, что их продукт «не может» допустить утечку, стоит проверять: спрашивайте, кто, как и на каких испытаниях это подтвердил.</p>
-<h2>6. Упражнение для желающих</h2>
+<h2 id="s6">6. Упражнение для желающих</h2>
 <p>Возьмите документ 4 (письмо поставщика) и документ 6 (ПМИ) из дополнения к кейсу. Опишите на одной странице, как помощник по документам испытательной лаборатории должен обрабатывать письма поставщиков:</p>
 <ul>
 <li>какие документы он принимает и от кого;</li>
@@ -246,17 +320,18 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>что увидит инженер, если в письме найдена строка, похожая на инструкцию.</li>
 </ul>
 <p>В модуле 5 продолжим эту работу: разберём агентов и паспорт сценария.</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация – по общему списку источников второго дня.</p>
 <ul>
-<li>[1] Greshake K., Abdelnabi S., et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection // Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. 2023. https://doi.org/10.1145/3605764.3623985</li>
-<li>[2] Yi J., Xie Y., et al. Benchmarking and Defending against Indirect Prompt Injection Attacks on Large Language Models // Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1. 2025. https://doi.org/10.1145/3690624.3709179</li>
-<li>[3] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2503.00061</li>
-<li>[15] Zou W., Geng R., et al. PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models. 2024. Препринт arXiv, версия v3 от 13.08.2024 (название и цитата – по этой версии). https://doi.org/10.48550/arXiv.2402.07867</li>
-<li>[32] OWASP Top 10 for LLM Applications 2025. LLM01:2025 Prompt Injection. https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md</li>
+<li>[1] Greshake K., Abdelnabi S., et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection // Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. 2023. <a href="https://doi.org/10.1145/3605764.3623985" target="_blank" rel="noopener">https://doi.org/10.1145/3605764.3623985</a></li>
+<li>[2] Yi J., Xie Y., et al. Benchmarking and Defending against Indirect Prompt Injection Attacks on Large Language Models // Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1. 2025. <a href="https://doi.org/10.1145/3690624.3709179" target="_blank" rel="noopener">https://doi.org/10.1145/3690624.3709179</a></li>
+<li>[3] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. <a href="https://doi.org/10.48550/arXiv.2503.00061" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2503.00061</a></li>
+<li>[15] Zou W., Geng R., et al. PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models // USENIX Security Symposium. 2025. Название и цитата – по версии arXiv v3 от 13.08.2024. <a href="https://doi.org/10.48550/arXiv.2402.07867" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2402.07867</a></li>
+<li>[32] OWASP Top 10 for LLM Applications 2025. LLM01:2025 Prompt Injection. <a href="https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md" target="_blank" rel="noopener">https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md</a></li>
 <li>[38] Морозов А. «AI в безопасности и безопасность в AI». Доклад на ИИ-митапе ЦГУ, 06.11.2026.</li>
 <li>[39] Субботин А. «Платформы для совместной работы с ИИ-агентами». Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
 <li>[42] Горшков М. «Проблемы использования агентов в разработке». Вебинар УЦ «МАСКОМ» и PVS-Studio, 28.07.2026 (презентация выступления).</li>
+<li>[62] OWASP Top 10 for LLM Applications 2026 (опубликован 04.08.2026). LLM01:2026 Prompt Injection, LLM02:2026 Sensitive Information Disclosure. Открыто 26.12.2026. <a href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md" target="_blank" rel="noopener">https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md</a> ; <a href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final" target="_blank" rel="noopener">https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final</a></li>
 </ul>
 <hr />
 <!-- author-block -->
@@ -269,9 +344,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-02.html">Вернуться ко дню 2</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

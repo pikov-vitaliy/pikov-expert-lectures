@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тема 4.2. Анализ результатов испытаний и измерений</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Таблица результатов испытаний – удобный материал для модели. Она быстро опишет данные, найдёт значения за допуском, сравнит серии, предложит график и напишет…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-04/lectures/%D0%94%D0%B5%D0%BD%D1%8C-4-%D0%A2%D0%B5%D0%BC%D0%B0-4.2-%D0%90%D0%BD%D0%B0%D0%BB%D0%B8%D0%B7-%D1%80%D0%B5%D0%B7%D1%83%D0%BB%D1%8C%D1%82%D0%B0%D1%82%D0%BE%D0%B2-%D0%B8%D1%81%D0%BF%D1%8B%D1%82%D0%B0%D0%BD%D0%B8%D0%B9.html">
+<meta property="og:title" content="Тема 4.2. Анализ результатов испытаний и измерений – ИИ для инженеров">
+<meta property="og:description" content="Таблица результатов испытаний – удобный материал для модели. Она быстро опишет данные, найдёт значения за допуском, сравнит серии, предложит график и напишет…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Тема 4.2. Анализ результатов испытаний и измерений – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,38 +135,61 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-04.html">День 4. Инженерные расчёты и данные испытаний без программирования</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-04.html">День 4<span class="kcb-long">. Инженерные расчёты и данные испытаний без программирования</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Тема 4.2. Анализ результатов испытаний и измерений</h1>
 <p>Таблица результатов испытаний – удобный материал для модели. Она быстро опишет данные, найдёт значения за допуском, сравнит серии, предложит график и напишет черновик вывода. И в той же таблице она может пропустить строку, придумать значение, которого нет, посчитать среднее не по тем данным и молча «поправить» подозрительное число. Разберём, как использовать модель при анализе таблицы и проверять её ответ перед включением в отчёт.</p>
 <p>Сквозной пример – учебная таблица испытаний 1 из дополнения к кейсу: ток покоя и напряжение батарей на десяти образцах узла ЭС-24.</p>
-<h2>1. Как передать модели таблицу</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Как передать модели таблицу</a></li><li><a href="#s2">2. Что может модель</a><ol><li><a href="#papka-protokolov-rabota-dlya-agenta">Папка протоколов: работа для агента</a></li></ol></li><li><a href="#s3">3. Где модель ошибается с таблицами</a><ol><li><a href="#pochemu-model-dosochinyaet-znachenie">Почему модель досочиняет значение</a></li></ol></li><li><a href="#s4">4. Проверка выводов по исходной таблице</a><ol><li><a href="#vtoraya-model-kak-proveryayuschiy-u-krit">Вторая модель как проверяющий: у критика свои слепые пятна</a></li></ol></li><li><a href="#s5">5. Честная подача результатов</a></li><li><a href="#s6">6. Раздел технического отчёта</a><ol><li><a href="#granitsa-mezhdu-rabotoy-s-modelyu-i-otpi">Граница между работой с моделью и отпиской</a></li></ol></li><li><a href="#chto-zapomnit">Что запомнить</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Как передать модели таблицу</h2>
 <p><strong>Правило данных остаётся прежним.</strong> Учебные таблицы используем в сервисах, выбранных для занятия с учётом правил доступа. Реальные результаты испытаний – только в сервис, который соответствует уровню данных по правилам вашей организации: об этом подробно говорили в теме 2.1. Если такого сервиса нет, отрабатывайте приёмы на учебных таблицах, а со своими данными работайте в разрешённых инструментах.</p>
 <p><strong>Вставка текстом – основной способ.</strong> Таблицу из редактора можно скопировать и вставить в окно чата. Надёжнее всего формат, где каждая строка – отдельная строка текста, а столбцы разделены одним и тем же знаком, например точкой с запятой. В дополнении к кейсу таблицы даны и в таком виде. Несколько правил:</p>
 <ul>
 <li>в заголовке каждого столбца – величина и единица: «Ток через 30 мин, мА», а не «I1»;</li>
 <li>у каждой строки – свой идентификатор образца. По нему потом проверяется, не пропала ли строка;</li>
 <li>отдельной строкой перед таблицей – условия испытаний и применимые требования с номерами пунктов;</li>
-<li>десятичный знак один на всю таблицу.</li>
+<li>десятичный разделитель один на всю таблицу: запятая или точка.</li>
 </ul>
 <p><strong>Паспорт таблицы.</strong> В больших компаниях условия передачи данных между командами записывают в «дата-контракт»: что за объект, его структура, владелец, кто разбирает сбои, как часто обновляется. Н. Галимова («Билайн») на онлайн-конференции форума All-over-IP в ноябре 2026 года объясняла, зачем это нужно, когда данные начинают читать агенты: «дата контракт не гарантирует правильность решения агента, но он снижает риски на стороне данных» [39]. Для таблицы испытаний хватит короткого паспорта в несколько строк над таблицей: чья таблица и какая версия, что в каждом столбце и в каких единицах, когда обновлялась, к кому идти с вопросом. Модели он даёт контекст, а вам – уверенность, что разбирается нужная версия.</p>
 <p><strong>Загрузка файла – если сервис её поддерживает.</strong> По справке GigaChat анализирует прикреплённые файлы DOCX, PDF и TXT [37]. Алиса AI принимает в одном сообщении один файл DOC, DOCX, PDF или TXT до 100 МБ [38]. Форматы электронных таблиц (XLSX, CSV) в этих разделах справки не названы, поэтому таблицу из редактора надёжнее вставить текстом или сохранить в TXT. Как поведёт себя сервис с файлом таблицы на деле, проверим на практике.</p>
-<p><strong>Ограничения по объёму.</strong> В GigaChat допустимый объём запроса – 4000 символов, а для более длинного текста справка советует перенести его в файл TXT или PDF; ответ сервиса тоже ограничен примерно 4000 символами [37]. Учебная таблица 1 вместе с запросом укладывается в этот предел. Таблица из сотен строк – уже нет, и дело не только в лимите: в длинном тексте модель хуже использует то, что находится в середине.</p>
+<p><strong>Ограничения по объёму.</strong> GigaChat советует держать запрос в пределах 10 000 знаков; если ответ оборвался, напишите «продолжай» [37]. Учебная таблица 1 вместе с запросом укладывается в этот объём. Таблица из нескольких сотен строк может и не поместиться, и дело не только в объёме: в длинном тексте модель хуже использует то, что находится в середине.</p>
 <blockquote>
 <p>«In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models.»</p>
 <p>Перевод: «В частности, мы наблюдаем, что модели обычно работают лучше всего, когда нужные сведения находятся в начале или конце входного текста; если сведения находятся в середине длинного текста, результаты заметно ухудшаются, даже у моделей, специально рассчитанных на длинный контекст». – Liu и соавт., 2024 [21]</p>
@@ -135,7 +201,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Мы обнаружили, что при изменении структуры таблиц с тем же содержанием результаты заметно ухудшаются, особенно в задачах с символьными рассуждениями». – Liu, Wang, Chen, NAACL 2024 [20]</p>
 </blockquote>
 <p>Практический вывод: одна строка – один образец, один столбец – одна величина, без объединённых ячеек и многоэтажных заголовков.</p>
-<h2>2. Что может модель</h2>
+<h2 id="s2">2. Что может модель</h2>
 <p><strong>Описать данные.</strong> Сколько образцов, какие величины, в каких пределах, есть ли пропуски. Это быстрый способ увидеть таблицу целиком, особенно чужую.</p>
 <p><strong>Найти отклонения от допусков.</strong> Если в запросе указан пункт требований, к какому столбцу он относится и при каких условиях измерения, модель отметит строки за допуском. Здесь стоит проверить, к тому ли столбцу и к тем ли условиям модель применила допуск. В таблице 1 требование 40 мА (п. 4.3 ТЗ, редакция 1) относится к замеру через 30 мин, а для замера через 2 ч требований в ТЗ нет.</p>
 <p><strong>Найти выбросы.</strong> Модели умеют замечать значения, которые выбиваются из ряда. В исследовании 2024 года модели без дополнительного обучения находили выбросы в наборах табличных данных [27].</p>
@@ -168,7 +234,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Однако их результаты в задачах с числами, таких как простая арифметика, поиск чисел и сравнение величин, остаются на удивление слабыми». – Li и соавт., Findings of ACL 2025 [24]</p>
 </blockquote>
 <p>Итог для практики: выполняет ли сервис вычисления кодом или пишет числа как текст, по ответу не всегда видно, а проверок именно наших сервисов на таблицах испытаний в открытых источниках не найдено. Поэтому любые числа, которые пойдут в отчёт, пересчитываются по исходной таблице.</p>
-<h3>Папка протоколов: работа для агента</h3>
+<h3 id="papka-protokolov-rabota-dlya-agenta">Папка протоколов: работа для агента</h3>
 <p>Одну таблицу удобно разобрать в чате. Когда протоколов целая папка, это работа для агента в программе на компьютере (о таких программах – в частых вопросах курса, вопрос 26). Ему не нужно читать все файлы в одном длинном запросе: он может написать небольшую программу, которая откроет каждый файл, соберёт сводную таблицу и посчитает статистики.</p>
 <p>Как такие агенты справляются с электронными таблицами, проверили в 2026 году авторы набора SpreadsheetBench 2 [49]. Восемь сильных моделей работали агентами на 321 задаче; задачи эксперты составили по настоящим финансовым отчётам компаний. Агенты работали с файлами так, как описано выше: командами в командной строке и программами, а для просмотра книги у них был отдельный инструмент [49]. Лучшая модель, Claude Opus 4.6, в задачах финансового моделирования в среднем верно заполняла 89,69 % нужных ячеек, а полностью верной таблица выходила лишь в 34 % таких задач. Задача засчитывалась, только если верна вся таблица до последней ячейки. Неудачные попытки лучшей модели авторы разобрали отдельно:</p>
 <blockquote>
@@ -176,15 +242,15 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Наши результаты показывают, что преобладают ошибки двух видов: таблицу недостаточно осмотрели и выбрали не те ячейки». – Zhu и соавт., 2026, препринт arXiv [49]</p>
 </blockquote>
 <p>Задачи в этой работе финансовые, и авторы предупреждают, что на другие области, в том числе инженерную, выводы могут не переноситься [49]. Приём отсюда общий: сначала попросить у агента опись – какие файлы и листы есть, сколько строк в каждом, какие столбцы и единицы, что прочитать не удалось – и программу, которой он считает. Опись сверяют с исходной папкой – все ли файлы и листы в неё попали, а числа проверяют выборочно по исходным файлам, как в разделе 4. Для упражнения подойдут учебные таблицы. Рабочие протоколы обрабатывают только в инструментах, разрешённых организацией для таких данных (тема 2.1).</p>
-<h2>3. Где модель ошибается с таблицами</h2>
-<p>Ниже – виды ошибок, которые стоит искать при разборе таблиц. Пять из них заложены в учебный ответ модели по таблице 1, который мы разберём на практике, шестой – «не тот допуск» – ждёт в таблице 2 домашнего задания.</p>
+<h2 id="s3">3. Где модель ошибается с таблицами</h2>
+<p>Ниже – виды ошибок, которые стоит искать при разборе таблиц. Пять из них заложены в учебный ответ модели по таблице 1, который мы разберём на практике, шестой – «не тот допуск» – ждёт в таблице 2 самостоятельной работы.</p>
 <p><strong>Пропущенная строка.</strong> Модель пишет «проанализировано 10 образцов», а в её таблице девять. Пропущенной может оказаться как раз строка с отклонением, и тогда вывод о соответствии ложный. В учебном ответе пропал О-04 с током 41,6 мА.</p>
 <p><strong>Выдуманное значение.</strong> Модель добавляет величину, которой в таблице нет: замер «через 24 ч», температуру, время перехода блоков в спящий режим. Обычно такие значения правдоподобны и хорошо встраиваются в текст.</p>
 <p><strong>Неверное среднее и отклонение.</strong> Среднее посчитано не по всем строкам, с ошибкой в арифметике или по другому определению. В таблице 1 среднее по всем десяти образцам – 40,37 мА, без О-07 – 35,44 мА, без О-04 и О-07 – 34,68 мА. Все три числа «правильные», но для разных наборов строк, и в отчёте должно быть сказано, по какому набору считали. Стандартное отклонение бывает выборочным (деление на n − 1) и по генеральной совокупности (деление на n); в Excel это разные функции, СТАНДОТКЛОН.В и СТАНДОТКЛОН.Г [31]. Если число модели не совпало с вашим, сначала выясните, какое отклонение она считала. По смыслу стандартное отклонение показывает, насколько в среднем значения отходят от среднего: чем оно больше, тем сильнее разброс. Межквартильный размах – ширина средней половины ряда, от первого квартиля до третьего; на него, как и на медиану, один выброс почти не влияет.</p>
 <p><strong>Тихая правка данных.</strong> Модель «исправляет» подозрительное значение без пометки: 1,257 В превращается в 12,57 В. Возможно, исправление верное, но это решение инженера, а не модели. В отчёте такое значение помечается и сверяется с первичным протоколом.</p>
 <p><strong>Не тот допуск.</strong> Требование, заданное для одних условий, применено к другим: допуск напряжения регулятора при +25 °C – ко всем температурам, допуск тока покоя через 30 мин – к замеру через 2 ч.</p>
 <p><strong>Вывод шире данных.</strong> «Процесс стабилен», «причина – переход блоков в спящий режим», «рекомендуется исключить образец из выборки». Эти выводы не следуют из таблицы.</p>
-<h3>Почему модель досочиняет значение</h3>
+<h3 id="pochemu-model-dosochinyaet-znachenie">Почему модель досочиняет значение</h3>
 <p>Почему модель вписывает значение, которого нет, вместо того чтобы написать «в таблице этого нет»? Объяснение дали исследователи OpenAI и Технологического института Джорджии в журнале Nature в 2026 году [48]. Модель ведёт себя как студент на экзамене: угадать выгоднее, чем промолчать. Большинство популярных тестов, по которым модели сравнивают и отбирают, оценивают ответ как верный или неверный, а ответ «не знаю» обычно засчитывается как неверный.</p>
 <blockquote>
 <p>«Under this scoring, abstaining is strictly suboptimal, being penalized as incorrect while an overconfident ‘best guess’ is optimal for maximizing expected accuracy.»</p>
@@ -208,9 +274,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Допущения, необходимые для применения конкретных статистических критериев, не были указаны». – Ordak, 2023 [26]</p>
 </blockquote>
 <p>Для испытаний это значит: если модель предлагает статистический критерий или говорит о «значимом» различии серий, спросите, какие условия у этого критерия и выполняются ли они на ваших данных. По десяти образцам с одним сильным выбросом многие привычные критерии применять нельзя без оговорок.</p>
-<p><img alt="Где модель ошибается с таблицами и какой проверкой это ловится" src="../diagrams/d4-oshibki-tablic.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d4-oshibki-tablic.html</code>.</p>
-<h2>4. Проверка выводов по исходной таблице</h2>
+<p><a href="../diagrams/d4-oshibki-tablic.html"><img alt="Где модель ошибается с таблицами и какой проверкой это ловится" src="../diagrams/d4-oshibki-tablic.png" /></a></p>
+<p><a href="../diagrams/d4-oshibki-tablic.html">Открыть интерактивную схему</a></p>
+<h2 id="s4">4. Проверка выводов по исходной таблице</h2>
 <p>Пересчитывать всё заново не нужно, иначе модель не сэкономит время. Достаточно выборочной проверки, которая устроена так, чтобы поймать каждый вид ошибки из раздела 3.</p>
 <ol>
 <li><strong>Число строк и идентификаторы.</strong> Сосчитайте строки в ответе модели и сравните со своей таблицей. Проверьте, что каждый идентификатор образца на месте. Это ловит пропуски.</li>
@@ -221,9 +287,9 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li><strong>Формулировки выводов.</strong> Вычеркните из вывода всё, что не следует из таблицы: причины, прогнозы, оценки «стабильно» и «надёжно».</li>
 </ol>
 <p>Запишите в отчёт, что именно проверено. Строка вида «пересчитаны среднее и максимум тока через 30 мин, число образцов вне допуска по п. 4.3 и п. 4.5, сверены все числа вывода с протоколом» стоит больше, чем «результаты проверены».</p>
-<p><img alt="От таблицы испытаний к разделу отчёта: где модель помогает и где проверяет инженер" src="../diagrams/d4-tablica-k-vyvodu.png" /></p>
-<p>Интерактивная версия схемы – файл <code>diagrams/d4-tablica-k-vyvodu.html</code>.</p>
-<h3>Вторая модель как проверяющий: у критика свои слепые пятна</h3>
+<p><a href="../diagrams/d4-tablica-k-vyvodu.html"><img alt="От таблицы испытаний к разделу отчёта: где модель помогает и где проверяет инженер" src="../diagrams/d4-tablica-k-vyvodu.png" /></a></p>
+<p><a href="../diagrams/d4-tablica-k-vyvodu.html">Открыть интерактивную схему</a></p>
+<h3 id="vtoraya-model-kak-proveryayuschiy-u-krit">Вторая модель как проверяющий: у критика свои слепые пятна</h3>
 <p>Проверку ответа можно поручить второй модели, например другого разработчика, в роли строгого критика. У этого приёма есть ограничения.</p>
 <p>Модель-судья узнаёт свои тексты и оценивает их выше чужих. В работе 2024 года GPT-3.5 Turbo, GPT-4 и Llama 2 при оценке пересказов новостей отдавали предпочтение собственным пересказам перед пересказами других моделей и людей, а GPT-4 отличал свои тексты от чужих в 73,5 % случаев [50]. Если нужен второй отзыв, его можно поручить другой модели.</p>
 <p>Но и другая модель может ошибиться так же. Ким и соавторы в работе 2025 года охватили более 350 моделей; в одном из сравнений они взяли ответы моделей на вопросы с выбором варианта из двух открытых рейтингов, HuggingFace и HELM [51]. На HELM, когда обе модели ошибались, их неверные ответы совпадали в среднем примерно в 60 % случаев; при случайном выборе среди неверных вариантов совпало бы около трети.</p>
@@ -232,7 +298,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Перевод: «Главное: у более крупных и более точных моделей ошибки сильно совпадают, даже если у них разная архитектура и разные разработчики». – Kim и соавт., ICML 2025 [51]</p>
 </blockquote>
 <p>В роли судьи модель засчитывала неверный ответ как верный, если сама ошибалась так же, и потому завышала точность проверяемых моделей [51]. Отсюда два правила. Второй модели дают не только ответ первой, но и исходную таблицу и конкретное задание: «Из какой ячейки взят замер? Если число расчётное, какие строки вошли в расчёт и как ты его выполнил?» А согласие двух моделей проверку не заменяет: места, где они разошлись, – первые кандидаты для выборочной проверки по шести шагам.</p>
-<h2>5. Честная подача результатов</h2>
+<h2 id="s5">5. Честная подача результатов</h2>
 <p>Таблица из десяти образцов – маленькая выборка. От выводов отказываться не нужно: укажите объём выборки и ограничения, а причины эффекта называйте только после проверки.</p>
 <p>Хороший пример такой подачи показал В. Малаканов на отраслевом ИИ-митапе (ноябрь 2026). Его команда подбирала порог срабатывания поиска по замеру на десяти вопросах и прямо написала на слайде, что выборка маленькая и полученное значение – ориентир [33]. Тот же приём годится для протокола испытаний: «по десяти образцам», «по однократному замеру», «предварительно».</p>
 <p>С. Скидан в докладе на том же митапе привёл данные своей команды об изменении эффективности классификатора запросов: 94 % в октябре 2024 года, 40 % в апреле 2026 года, 85 % в июне 2026 года [34]. Методика измерения в докладе не раскрыта, поэтому цифры стоит воспринимать как иллюстрацию, а не как установленный факт. Мысль докладчика: однажды измеренный результат нужно оценивать повторно. Для испытаний это значит, что вывод по одной серии относится к этой серии.</p>
@@ -240,7 +306,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Отдельная ловушка – среднее. В таблице 1 среднее по всем десяти образцам – 40,37 мА, выше 40 мА, хотя у восьми образцов из десяти ток в допуске. Медиана – 35,2 мА.</p>
 <p>Медиана – значение в середине упорядоченного ряда: половина значений не больше неё, половина не меньше. Найти её вручную просто. Расположите десять значений тока по возрастанию: 31,5; 32,7; 33,9; 34,2; 35,0; 35,4; 36,8; 37,9; 41,6; 84,7. При чётном числе значений медиана – среднее двух средних, пятого и шестого: (35,0 + 35,4) / 2 = 35,2 мА. В Excel то же даёт функция МЕДИАНА, например <code>=МЕДИАНА(B2:B11)</code>, где B2:B11 – десять ячеек с током через 30 мин [31]. Выброс О-07 медиану почти не сдвигает, а среднее поднимает выше 40 мА.</p>
 <p>Требование ТЗ проверяется у каждого образца, а среднее с одним сильным выбросом плохо описывает серию. В отчёте лучше привести и среднее, и медиану, и наибольшее значение и назвать образцы вне допуска поимённо.</p>
-<h2>6. Раздел технического отчёта</h2>
+<h2 id="s6">6. Раздел технического отчёта</h2>
 <p>Модель хорошо пишет черновик раздела, если дать ей структуру и запретить выходить за данные. Удобная структура раздела «Результаты испытаний»:</p>
 <ol>
 <li><strong>Объект и условия испытаний:</strong> что испытывали, сколько образцов, какие замеры, при каких условиях.</li>
@@ -252,7 +318,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li><strong>Как проверено:</strong> что пересчитано и сверено.</li>
 </ol>
 <p>Запрос к модели строится так же, как в первый день: роль, данные, задача, формат, ограничения. Ограничения здесь главные: «не добавляй значений, которых нет в таблице», «не объясняй причины», «подозрительные значения не исправляй, а перечисли отдельно», «если по таблице нельзя оценить требование, так и напиши». Пример запроса – в файле практики.</p>
-<h3>Граница между работой с моделью и отпиской</h3>
+<h3 id="granitsa-mezhdu-rabotoy-s-modelyu-i-otpi">Граница между работой с моделью и отпиской</h3>
 <p>Отличить на глаз текст модели от текста человека не удаётся. В шести экспериментах с 4600 участниками люди определяли, кто написал короткий текст о себе – человек или модель, и в трёх основных экспериментах угадывали верно в 50–52 % случаев, почти как при случайном выборе [52]. Программы-детекторы тоже не выручают: проверка 14 таких инструментов, в том числе Turnitin и PlagiarismCheck, показала, что они неточны и ненадёжны [53].</p>
 <blockquote>
 <p>«The researchers conclude that the available detection tools are neither accurate nor reliable and have a main bias towards classifying the output as human-written rather than detecting AI-generated text.»</p>
@@ -261,7 +327,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <p>Поэтому судить приходится по другому: кто и что проверил и кто за это отвечает. Похожее правило записано в рекомендациях Международного комитета редакторов медицинских журналов (ICMJE): чат-боты и другие инструменты ИИ не указываются авторами, потому что не могут отвечать за точность, целостность и оригинальность работы; авторы описывают, как использовали ИИ, а за представленный материал отвечают люди [54].</p>
 <p>В отчёте по испытаниям для этого указывают, какую часть работы поручили модели, например черновик раздела по таблице 1, а в строке «Как проверено» (седьмой пункт структуры раздела) называют, что пересчитали и с чем сверили результат (раздел 4). Тогда читатель сможет повторить проверку. Если в организации установлен порядок оформления отчёта, действует он.</p>
 <p>Обзор работ о предвзятости автоматизации показывает, что склонность соглашаться с системой сильнее там, где проверка сложна [17]. Выборочный пересчёт из раздела 4 делает проверку простой, и тогда соглашаться с моделью приходится только там, где она права.</p>
-<h2>Что запомнить</h2>
+<h2 id="chto-zapomnit">Что запомнить</h2>
 <ul>
 <li>Таблицу модели дают текстом: одна строка – один образец, заголовки с единицами, идентификаторы строк, условия и требования перед таблицей. Реальные результаты – только в сервис, соответствующий уровню данных.</li>
 <li>Модель быстро описывает данные, находит явные отклонения и выбросы, предлагает графики и черновик вывода.</li>
@@ -269,38 +335,38 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>Проверка выборочная, но по каждому виду ошибки: строки, числа, две-три статистики, каждое «вне допуска», подозрительные значения, формулировки.</li>
 <li>Маленькая выборка – ориентир. Объём, ограничения и способ проверки пишутся в отчёте.</li>
 </ul>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация общая для всех материалов четвёртого дня.</p>
 <p><strong>Научные публикации</strong></p>
 <ul>
-<li>[17] Lyell D., Coiera E. Automation bias and verification complexity: a systematic review // Journal of the American Medical Informatics Association. 2017. Vol. 24, No. 2. P. 423–431. https://doi.org/10.1093/jamia/ocw105</li>
-<li>[19] Sui Y., Zhou M., et al. Table Meets LLM: Can Large Language Models Understand Structured Table Data? A Benchmark and Empirical Study // Proceedings of the 17th ACM International Conference on Web Search and Data Mining. 2024. P. 645–654. https://doi.org/10.1145/3616855.3635752</li>
-<li>[20] Liu T., Wang F., Chen M. Rethinking Tabular Data Understanding with Large Language Models // Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL 2024). Vol. 1: Long Papers. 2024. P. 450–482. https://doi.org/10.18653/v1/2024.naacl-long.26 (препринт arXiv 2023: https://doi.org/10.48550/arXiv.2312.16702)</li>
-<li>[21] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. https://doi.org/10.1162/tacl_a_00638</li>
-<li>[22] Tian S.-Y., Zhou Z., et al. TabularMath: Understanding Math Reasoning over Tables with Large Language Models // Findings of the Association for Computational Linguistics: ACL 2026. P. 15469–15498. https://doi.org/10.18653/v1/2026.findings-acl.759</li>
-<li>[23] Wu X., Yang J., et al. TableBench: A Comprehensive and Complex Benchmark for Table Question Answering // Proceedings of the AAAI Conference on Artificial Intelligence. 2025. Vol. 39, No. 24. P. 25497–25506. https://doi.org/10.1609/aaai.v39i24.34739 (препринт arXiv 2024: https://doi.org/10.48550/arXiv.2408.09174)</li>
-<li>[24] Li H., Chen X., et al. Exposing Numeracy Gaps: A Benchmark to Evaluate Fundamental Numerical Abilities in Large Language Models // Findings of the Association for Computational Linguistics: ACL 2025. 2025. P. 20004–20026. https://doi.org/10.18653/v1/2025.findings-acl.1026 (препринт arXiv: https://doi.org/10.48550/arXiv.2502.11075)</li>
-<li>[25] Ruta M. R., Gaidici T., et al. ChatGPT for Univariate Statistics: Validation of AI-Assisted Data Analysis in Healthcare Research // Journal of Medical Internet Research. 2025. Vol. 27. e63550. https://doi.org/10.2196/63550</li>
-<li>[26] Ordak M. ChatGPT’s Skills in Statistical Analysis Using the Example of Allergology: Do We Have Reason for Concern? // Healthcare. 2023. Vol. 11, No. 18. Art. 2554. https://doi.org/10.3390/healthcare11182554</li>
-<li>[27] Li A., Zhao Y., et al. Anomaly Detection of Tabular Data Using LLMs. 2024. Препринт arXiv; по сведениям на странице arXiv, работа принята на семинар Anomaly Detection with Foundation Models. https://doi.org/10.48550/arXiv.2406.16308</li>
-<li>[28] Zhou Z., Yu R. Can LLMs Understand Time Series Anomalies? 2024. Препринт arXiv, цитата приведена по версии 3 от 11.03.2025. https://doi.org/10.48550/arXiv.2410.05440. Доработанная версия опубликована: International Conference on Learning Representations (ICLR 2025). 2025. P. 1858–1896. https://proceedings.iclr.cc/paper_files/paper/2025/hash/05774fb74e863308c4b460c9f49f6918-Abstract-Conference.html</li>
-<li>[29] Jiang C., Yu F., et al. TabDSR: Decompose, Sanitize, and Reason for Complex Numerical Reasoning in Tabular Data // Findings of the Association for Computational Linguistics: EMNLP 2025. P. 3172–3196. https://doi.org/10.18653/v1/2025.findings-emnlp.169</li>
-<li>[48] Kalai A. T., Nachum O., Vempala S. S., Zhang E. Evaluating large language models for accuracy incentivizes hallucinations // Nature. 2026. Vol. 653, No. 8116. P. 1047–1051. https://doi.org/10.1038/s41586-026-10549-w</li>
-<li>[49] Zhu J., Zhang Y., et al. SpreadsheetBench 2: Evaluating Agents on End-to-End Business Spreadsheet Workflows. 2026. Препринт arXiv, цитата приведена по версии 2 от 07.11.2026. https://doi.org/10.48550/arXiv.2606.29955</li>
-<li>[50] Panickssery A., Bowman S. R., Feng S. LLM Evaluators Recognize and Favor Their Own Generations // Advances in Neural Information Processing Systems 37 (NeurIPS 2024). 2024. P. 68772–68802. https://doi.org/10.52202/079017-2197</li>
-<li>[51] Kim E., Garg A., Peng K., Garg N. Correlated Errors in Large Language Models // Proceedings of the 42nd International Conference on Machine Learning (ICML 2025). PMLR. 2025. Vol. 267. Препринт arXiv 2025: https://doi.org/10.48550/arXiv.2506.07962 (сведения о принятии на ICML 2025 – на странице https://arxiv.org/abs/2506.07962)</li>
-<li>[52] Jakesch M., Hancock J. T., Naaman M. Human heuristics for AI-generated language are flawed // Proceedings of the National Academy of Sciences. 2023. Vol. 120, No. 11. Art. e2208839120. https://doi.org/10.1073/pnas.2208839120</li>
-<li>[53] Weber-Wulff D., Anohina-Naumeca A., et al. Testing of detection tools for AI-generated text // International Journal for Educational Integrity. 2023. Vol. 19, No. 1. Art. 26. https://doi.org/10.1007/s40979-023-00146-z</li>
+<li>[17] Lyell D., Coiera E. Automation bias and verification complexity: a systematic review // Journal of the American Medical Informatics Association. 2017. Vol. 24, No. 2. P. 423–431. <a href="https://doi.org/10.1093/jamia/ocw105" target="_blank" rel="noopener">https://doi.org/10.1093/jamia/ocw105</a></li>
+<li>[19] Sui Y., Zhou M., et al. Table Meets LLM: Can Large Language Models Understand Structured Table Data? A Benchmark and Empirical Study // Proceedings of the 17th ACM International Conference on Web Search and Data Mining. 2024. P. 645–654. <a href="https://doi.org/10.1145/3616855.3635752" target="_blank" rel="noopener">https://doi.org/10.1145/3616855.3635752</a></li>
+<li>[20] Liu T., Wang F., Chen M. Rethinking Tabular Data Understanding with Large Language Models // Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL 2024). Vol. 1: Long Papers. 2024. P. 450–482. <a href="https://doi.org/10.18653/v1/2024.naacl-long.26" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2024.naacl-long.26</a> (препринт arXiv 2023: <a href="https://doi.org/10.48550/arXiv.2312.16702" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2312.16702</a>)</li>
+<li>[21] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. <a href="https://doi.org/10.1162/tacl_a_00638" target="_blank" rel="noopener">https://doi.org/10.1162/tacl_a_00638</a></li>
+<li>[22] Tian S.-Y., Zhou Z., et al. TabularMath: Understanding Math Reasoning over Tables with Large Language Models // Findings of the Association for Computational Linguistics: ACL 2026. P. 15469–15498. <a href="https://doi.org/10.18653/v1/2026.findings-acl.759" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2026.findings-acl.759</a></li>
+<li>[23] Wu X., Yang J., et al. TableBench: A Comprehensive and Complex Benchmark for Table Question Answering // Proceedings of the AAAI Conference on Artificial Intelligence. 2025. Vol. 39, No. 24. P. 25497–25506. <a href="https://doi.org/10.1609/aaai.v39i24.34739" target="_blank" rel="noopener">https://doi.org/10.1609/aaai.v39i24.34739</a> (препринт arXiv 2024: <a href="https://doi.org/10.48550/arXiv.2408.09174" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2408.09174</a>)</li>
+<li>[24] Li H., Chen X., et al. Exposing Numeracy Gaps: A Benchmark to Evaluate Fundamental Numerical Abilities in Large Language Models // Findings of the Association for Computational Linguistics: ACL 2025. 2025. P. 20004–20026. <a href="https://doi.org/10.18653/v1/2025.findings-acl.1026" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-acl.1026</a> (препринт arXiv: <a href="https://doi.org/10.48550/arXiv.2502.11075" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2502.11075</a>)</li>
+<li>[25] Ruta M. R., Gaidici T., et al. ChatGPT for Univariate Statistics: Validation of AI-Assisted Data Analysis in Healthcare Research // Journal of Medical Internet Research. 2025. Vol. 27. e63550. <a href="https://doi.org/10.2196/63550" target="_blank" rel="noopener">https://doi.org/10.2196/63550</a></li>
+<li>[26] Ordak M. ChatGPT’s Skills in Statistical Analysis Using the Example of Allergology: Do We Have Reason for Concern? // Healthcare. 2023. Vol. 11, No. 18. Art. 2554. <a href="https://doi.org/10.3390/healthcare11182554" target="_blank" rel="noopener">https://doi.org/10.3390/healthcare11182554</a></li>
+<li>[27] Li A., Zhao Y., et al. Anomaly Detection of Tabular Data Using LLMs. 2024. Препринт arXiv; по сведениям на странице arXiv, работа принята на семинар Anomaly Detection with Foundation Models. <a href="https://doi.org/10.48550/arXiv.2406.16308" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2406.16308</a></li>
+<li>[28] Zhou Z., Yu R. Can LLMs Understand Time Series Anomalies? 2024. Препринт arXiv, цитата приведена по версии 3 от 11.03.2025. <a href="https://doi.org/10.48550/arXiv.2410.05440" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2410.05440</a>. Доработанная версия опубликована: International Conference on Learning Representations (ICLR 2025). 2025. P. 1858–1896. <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/05774fb74e863308c4b460c9f49f6918-Abstract-Conference.html" target="_blank" rel="noopener">https://proceedings.iclr.cc/paper_files/paper/2025/hash/05774fb74e863308c4b460c9f49f6918-Abstract-Conference.html</a></li>
+<li>[29] Jiang C., Yu F., et al. TabDSR: Decompose, Sanitize, and Reason for Complex Numerical Reasoning in Tabular Data // Findings of the Association for Computational Linguistics: EMNLP 2025. P. 3172–3196. <a href="https://doi.org/10.18653/v1/2025.findings-emnlp.169" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-emnlp.169</a></li>
+<li>[48] Kalai A. T., Nachum O., Vempala S. S., Zhang E. Evaluating large language models for accuracy incentivizes hallucinations // Nature. 2026. Vol. 653, No. 8116. P. 1047–1051. <a href="https://doi.org/10.1038/s41586-026-10549-w" target="_blank" rel="noopener">https://doi.org/10.1038/s41586-026-10549-w</a></li>
+<li>[49] Zhu J., Zhang Y., et al. SpreadsheetBench 2: Evaluating Agents on End-to-End Business Spreadsheet Workflows. 2026. Препринт arXiv, цитата приведена по версии 2 от 07.11.2026. <a href="https://doi.org/10.48550/arXiv.2606.29955" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.29955</a></li>
+<li>[50] Panickssery A., Bowman S. R., Feng S. LLM Evaluators Recognize and Favor Their Own Generations // Advances in Neural Information Processing Systems 37 (NeurIPS 2024). 2024. P. 68772–68802. <a href="https://doi.org/10.52202/079017-2197" target="_blank" rel="noopener">https://doi.org/10.52202/079017-2197</a></li>
+<li>[51] Kim E., Garg A., Peng K., Garg N. Correlated Errors in Large Language Models // Proceedings of the 42nd International Conference on Machine Learning (ICML 2025). PMLR. 2025. Vol. 267. Препринт arXiv 2025: <a href="https://doi.org/10.48550/arXiv.2506.07962" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2506.07962</a> (сведения о принятии на ICML 2025 – на странице <a href="https://arxiv.org/abs/2506.07962" target="_blank" rel="noopener">https://arxiv.org/abs/2506.07962</a>)</li>
+<li>[52] Jakesch M., Hancock J. T., Naaman M. Human heuristics for AI-generated language are flawed // Proceedings of the National Academy of Sciences. 2023. Vol. 120, No. 11. Art. e2208839120. <a href="https://doi.org/10.1073/pnas.2208839120" target="_blank" rel="noopener">https://doi.org/10.1073/pnas.2208839120</a></li>
+<li>[53] Weber-Wulff D., Anohina-Naumeca A., et al. Testing of detection tools for AI-generated text // International Journal for Educational Integrity. 2023. Vol. 19, No. 1. Art. 26. <a href="https://doi.org/10.1007/s40979-023-00146-z" target="_blank" rel="noopener">https://doi.org/10.1007/s40979-023-00146-z</a></li>
 </ul>
 <p><strong>Официальные документы и справка</strong></p>
 <ul>
-<li>[31] Справка Microsoft Excel: функции СРЗНАЧ, МЕДИАНА, СТАНДОТКЛОН.В, СТАНДОТКЛОН.Г, СЧЁТЕСЛИ, ЕСЛИ. https://support.microsoft.com/ru-ru/office/срзнач-функция-срзнач-047bac88-d466-426c-a32b-8f33eb960cf6 ; https://support.microsoft.com/ru-ru/excel/functions/median-function ; https://support.microsoft.com/ru-ru/office/функция-стандотклон-в-7d69cf97-0c1f-4acf-be27-f3e83904cc23 ; https://support.microsoft.com/ru-ru/office/функция-стандотклон-г-6e917c05-31a0-496f-ade7-4f4e7462f285 ; https://support.microsoft.com/ru-ru/office/функция-счётесли-e0de10c6-f885-4e71-abb4-1f464816df34 ; https://support.microsoft.com/ru-ru/office/функция-если-69aed7c9-4e8a-4755-a9bc-aa8bbff73be2</li>
-<li>[54] International Committee of Medical Journal Editors (ICMJE). Recommendations for the Conduct, Reporting, Editing and Publication of Scholarly Work in Medical Journals (Updated January 2026). Раздел V «Use of Artificial Intelligence in Publishing», пункт A «Use of AI by Authors». Страница открыта 20.11.2026. https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html</li>
+<li>[31] Справка Microsoft Excel: функции СРЗНАЧ, МЕДИАНА, СТАНДОТКЛОН.В, СТАНДОТКЛОН.Г, СЧЁТЕСЛИ, ЕСЛИ. <a href="https://support.microsoft.com/ru-ru/excel/functions/average-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/average-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/median-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/median-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/stdev-s-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/stdev-s-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/stdev-p-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/stdev-p-function</a> ; <a href="https://support.microsoft.com/ru-ru/excel/get-started/use-the-countif-function-in-microsoft-excel" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/get-started/use-the-countif-function-in-microsoft-excel</a> ; <a href="https://support.microsoft.com/ru-ru/excel/functions/if-function" target="_blank" rel="noopener">https://support.microsoft.com/ru-ru/excel/functions/if-function</a></li>
+<li>[54] International Committee of Medical Journal Editors (ICMJE). Recommendations for the Conduct, Reporting, Editing and Publication of Scholarly Work in Medical Journals (Updated January 2026). Раздел V «Use of Artificial Intelligence in Publishing», пункт A «Use of AI by Authors». Страница открыта 20.11.2026. <a href="https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html" target="_blank" rel="noopener">https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html</a></li>
 </ul>
-<p><strong>Сервисы</strong> (страницы открыты 10.11.2026)</p>
+<p><strong>Сервисы</strong> (страницы открыты 10.11.2026, [37] – 26.12.2026)</p>
 <ul>
-<li>[37] GigaChat. Справка: частые вопросы; работа с документами. https://giga.chat/help/articles/faq ; https://giga.chat/help/articles/work-with-docs</li>
-<li>[38] Алиса AI. Справка: файлы в чате. https://alice.yandex.ru/support/ru/assistant/chat/files</li>
+<li>[37] GigaChat. Справка: частые вопросы; работа с документами. <a href="https://giga.chat/help/articles/faq" target="_blank" rel="noopener">https://giga.chat/help/articles/faq</a> ; <a href="https://giga.chat/help/articles/work-with-docs" target="_blank" rel="noopener">https://giga.chat/help/articles/work-with-docs</a></li>
+<li>[38] Алиса AI. Справка: файлы в чате. <a href="https://alice.yandex.ru/support/ru/assistant/chat/files" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/files</a></li>
 </ul>
 <p><strong>Выступления и вебинары</strong></p>
 <ul>
@@ -310,7 +376,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p><strong>Учебные материалы</strong></p>
 <p>Учебный кейс ЭС-24 и дополнение к нему составлены для курса. Узел условный, значения подобраны для упражнений.</p>
-<p>Полный список источников дня – в файле «Источники» в папке дня.</p>
+<p>Полный список – на странице <a href="../sources/День-4-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -322,9 +388,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../practice/День-4-Практика-4.2-Таблица-испытаний-и-раздел-отчёта.html">Практика к теме 4.2</a><a href="../slides/День-4-Слайды-лекции-4.2-Испытания.html">Слайды</a><a href="../../../day-04.html">Вернуться ко дню 4</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

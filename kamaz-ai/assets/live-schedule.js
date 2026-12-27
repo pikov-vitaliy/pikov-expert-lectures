@@ -44,7 +44,7 @@
           if (!bar) { bar = document.createElement('span'); bar.className = 'live-progress'; bar.setAttribute('aria-hidden', 'true'); it.appendChild(bar); }
           bar.style.setProperty('--done', (done * 100).toFixed(1) + '%');
           bar.hidden = to === toMin('23:59') || from === 0;  // у пунктов без явных границ полоса хода не нужна
-          if (!note) { note = document.createElement('span'); note.className = 'live-left'; (it.querySelector('.plan-what, .timeline-body') || it).appendChild(note); }
+          if (!note) { note = document.createElement('span'); note.className = 'live-left'; (it.querySelector('.plan-what') || it).appendChild(note); }
           var open = it.getAttribute('data-to') === '23:59';
           note.textContent = open ? 'сейчас' : 'идёт сейчас · ещё ' + left(to - now);
         } else {

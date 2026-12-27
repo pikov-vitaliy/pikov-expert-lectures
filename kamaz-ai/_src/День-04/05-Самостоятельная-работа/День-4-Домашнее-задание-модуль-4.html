@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,10 +103,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>Самостоятельная работа по модулю 4 и контрольная точка</h1>
 <p><strong>Объём:</strong> 2 академических часа: 1 ак. ч по теме 4.1 и 1 ак. ч по теме 4.2 с контрольной точкой модуля 4.
-<strong>Срок:</strong> до начала пятого дня курса.
-<strong>Куда сдавать:</strong> обе части внести в раздел 4 рабочей тетради и загрузить тетрадь целиком на Платформу в задание «Контрольная точка по модулю 4».
+<strong>Срок:</strong> до следующего дня курса; если проходите сами – до перехода к следующему дню.
+<strong>Результат:</strong> раздел 4 рабочей тетради с обеими частями. Учитесь в группе – сдайте тетрадь туда, куда сказал преподаватель. Учитесь сами – сверьтесь с условиями зачёта в конце задания и с ключом.
 <strong>Материалы:</strong> файл «Учебный кейс ЭС-24: дополнение к четвёртому дню», разделы 4 и 7. ТЗ – редакция 1 из кейса первого дня, если в задании прямо не сказано иное.</p>
-<h2>Часть 1. Тема 4.1: расчёт с ИИ и независимый пересчёт (45 мин)</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#chast-1-tema-4-1-raschet-s-ii-i-nezavisi">Часть 1. Тема 4.1: расчёт с ИИ и независимый пересчёт (45 мин)</a></li><li><a href="#chast-2-tema-4-2-i-kontrolnaya-tochka-mo">Часть 2. Тема 4.2 и контрольная точка модуля 4: выводы по таблице испытаний (45 мин)</a></li><li><a href="#kakie-materialy-ispolzovat">Какие материалы использовать</a></li><li><a href="#kak-budet-otsenivatsya">Как будет оцениваться</a></li></ol></nav>
+<h2 id="chast-1-tema-4-1-raschet-s-ii-i-nezavisi">Часть 1. Тема 4.1: расчёт с ИИ и независимый пересчёт (45 мин)</h2>
 <p>Задача 2 из раздела 4 дополнения к кейсу: расход заряда батарей на стоянке.</p>
 <ol>
 <li><strong>Постановка (10 мин).</strong> Составьте запрос к модели по образцу задания 1 практики 4.1: исходные данные с единицами, допущения из условия, требование показать каждую подстановку с единицами, просьба перевести миллиамперы в амперы и сутки в часы отдельной строкой.</li>
@@ -150,7 +158,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tr>
 </tbody>
 </table></div>
-<h2>Часть 2. Тема 4.2 и контрольная точка модуля 4: выводы по таблице испытаний (45 мин)</h2>
+<h2 id="chast-2-tema-4-2-i-kontrolnaya-tochka-mo">Часть 2. Тема 4.2 и контрольная точка модуля 4: выводы по таблице испытаний (45 мин)</h2>
 <p>Таблица 2 из раздела 7 дополнения к кейсу: напряжение регулятора восьми генераторов при −25, 0, +25 и +50 °C.</p>
 <ol>
 <li><strong>Анализ моделью (15 мин).</strong> Отправьте модели таблицу текстом и запрос по образцу задания 1 практики 4.2. Не забудьте указать, что требование п. 4.2 ТЗ редакции 1 (28,2 ± 0,3 В) задано только для +25 °C. Попросите оценить соответствие, посчитать среднее, наименьшее и наибольшее значение при каждой температуре, найти подозрительные значения и описать тенденцию.</li>
@@ -192,9 +200,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tr>
 </tbody>
 </table></div>
-<h2>Какие материалы использовать</h2>
-<p>В рамках задания отправляйте в сервис только учебные таблицы и условия задач из кейса. Если хотите попробовать приёмы на своих расчётах и протоколах, делайте это только в сервисе, который разрешён для таких данных правилами вашей организации, и не прикладывайте рабочие данные к домашнему заданию.</p>
-<h2>Как будет оцениваться</h2>
+<h2 id="kakie-materialy-ispolzovat">Какие материалы использовать</h2>
+<p>В рамках задания отправляйте в сервис только учебные таблицы и условия задач из кейса. Свои расчёты и протоколы – только с письменного разрешения вашей организации и в том сервисе, который она разрешила. В тетрадь к сдаче рабочие данные не входят.</p>
+<h2 id="kak-budet-otsenivatsya">Как будет оцениваться</h2>
 <p>Контрольная точка засчитывается (зачёт по разделу 4 тетради), если:</p>
 <ul>
 <li>в части 1 есть независимый пересчёт всех пяти величин и вывод по вопросу 6 не шире расчёта;</li>
@@ -203,7 +211,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>подозрительное значение и пропущенный замер названы как вопросы к данным, а не исправлены и не заполнены;</li>
 <li>в материалах нет служебных сведений.</li>
 </ul>
-<p>По каждой работе вы получите обратную связь: что получилось хорошо и что стоит доработать.</p>
+<p>В группе обратную связь даёт преподаватель. Учитесь сами – запишите, что получилось и что стоит доработать.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -215,8 +223,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

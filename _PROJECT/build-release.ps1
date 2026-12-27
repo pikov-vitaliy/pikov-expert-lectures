@@ -466,7 +466,30 @@ $script:ReviewedNestedDistributables = @{
     # "Practical advice" (sovety.html) as Word and PDF and the YCodex guide PDF, reviewed 25.11.2026.
     'materials\sovety\Практические-советы-по-применению-ИИ-в-РФ.docx',
     'materials\sovety\Практические-советы-по-применению-ИИ-в-РФ.pdf',
-    'materials\sovety\YCodex-установка-и-первый-запуск.pdf'
+    'materials\sovety\YCodex-установка-и-первый-запуск.pdf',
+    # Topic slides as PDF and PowerPoint (day pages) and the supplier letter of the day 2 exercise;
+    # SHA-256 pinned in test-public-release-independence.ps1.
+    'materials\day-01\slides\День-1-Слайды-Тема-1.1-Модели-и-сервисы.pdf',
+    'materials\day-01\slides\День-1-Слайды-Тема-1.1-Модели-и-сервисы.pptx',
+    'materials\day-01\slides\День-1-Слайды-Тема-1.2-Запросы.pdf',
+    'materials\day-01\slides\День-1-Слайды-Тема-1.2-Запросы.pptx',
+    'materials\day-02\practice\День-2-Письмо-поставщика-со-скрытой-строкой.docx',
+    'materials\day-02\slides\День-2-Слайды-Тема-2.1-Защита-информации.pdf',
+    'materials\day-02\slides\День-2-Слайды-Тема-2.1-Защита-информации.pptx',
+    'materials\day-02\slides\День-2-Слайды-Тема-2.2-Техническая-документация.pdf',
+    'materials\day-02\slides\День-2-Слайды-Тема-2.2-Техническая-документация.pptx',
+    'materials\day-03\slides\День-3-Слайды-Тема-3.1-Поиск-решений.pdf',
+    'materials\day-03\slides\День-3-Слайды-Тема-3.1-Поиск-решений.pptx',
+    'materials\day-03\slides\День-3-Слайды-Тема-3.2-Анализ-отказов.pdf',
+    'materials\day-03\slides\День-3-Слайды-Тема-3.2-Анализ-отказов.pptx',
+    'materials\day-04\slides\День-4-Слайды-Тема-4.1-Расчёты.pdf',
+    'materials\day-04\slides\День-4-Слайды-Тема-4.1-Расчёты.pptx',
+    'materials\day-04\slides\День-4-Слайды-Тема-4.2-Испытания.pdf',
+    'materials\day-04\slides\День-4-Слайды-Тема-4.2-Испытания.pptx',
+    'materials\day-05\slides\День-5-Слайды-Тема-5.1-Инструменты.pdf',
+    'materials\day-05\slides\День-5-Слайды-Тема-5.1-Инструменты.pptx',
+    'materials\day-05\slides\День-5-Слайды-Тема-5.2-Свой-сценарий.pdf',
+    'materials\day-05\slides\День-5-Слайды-Тема-5.2-Свой-сценарий.pptx'
   )
 }
 

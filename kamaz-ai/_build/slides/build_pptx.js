@@ -40,6 +40,8 @@ function runsToPptx(paras, base) {
       const o = { bold: !!(r.b || base.bold) };
       if (base.fontSize) o.fontSize = base.fontSize;
       if (r.m) o.fontFace = 'Consolas';
+      if (r.sub) o.baseline = -500; // −25 %, как в PowerPoint; subscript даёт −40 % и задевает следующую строку
+      if (r.url) { o.hyperlink = { url: r.url }; o.color = hex(base.color); }
       if (ri === runs.length - 1 && pi < paras.length - 1) o.breakLine = true;
       out.push({ text: r.text, options: o });
     });
@@ -79,7 +81,7 @@ const fmtNum = (v, dec) => v.toFixed(dec).replace('.', ',').replace('-', '−');
       } else if (e.t === 'icon') {
         slide.addImage({ data: await iconPng(e.name, e.color), x: e.x, y: e.y, w: e.w, h: e.h, altText: '' });
       } else if (e.t === 'line') {
-        slide.addShape(pres.shapes.LINE, { x: e.x1, y: e.y1, w: Math.max(e.x2 - e.x1, 0), h: Math.max(e.y2 - e.y1, 0.001), line: { color: hex(e.color), width: e.width, dashType: e.dash ? 'dash' : 'solid' } });
+        slide.addShape(pres.shapes.LINE, { x: e.x1, y: e.y1, w: Math.max(e.x2 - e.x1, 0), h: Math.max(e.y2 - e.y1, 0.001), line: { color: hex(e.color), width: e.width, dashType: e.dash ? 'dash' : 'solid', ...(e.head ? { [e.head + 'ArrowType']: 'triangle' } : {}) } });
       } else if (e.t === 'text') {
         const o = {
           x: e.x, y: e.y, w: e.w, h: e.h, fontSize: e.pt, color: hex(e.color), bold: !!e.bold, align: e.align,
