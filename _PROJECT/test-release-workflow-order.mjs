@@ -116,6 +116,8 @@ test('CI runs the static content and workflow regression tests', () => {
     'test-new-site.mjs',
     'test-reverse-video.mjs',
     'test-fstec-sdlc.mjs',
+    'test-kapo-lesson.mjs',
+    'test_lesson.py',
     'qa-root-locale-routes.mjs',
     'qa-former-employer.mjs',
     'test-public-affiliation-hygiene.mjs',

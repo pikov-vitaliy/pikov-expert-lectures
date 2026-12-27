@@ -22,6 +22,7 @@ try {
   $failures = [System.Collections.Generic.List[string]]::new()
   [void](New-Item -ItemType Directory -Path (Join-Path $fixtureRoot '_PROJECT') -Force)
   [void](New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'alpha') -Force)
+  [void](New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'kapo\lesson\files') -Force)
   [void](New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'scaner-vs\scanner') -Force)
   [void](New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'scaner-vs\inspector') -Force)
 
@@ -31,6 +32,12 @@ try {
 {
   "updated": "2026-08-05",
   "lectures": [
+    {
+      "position": 3,
+      "folder": "kapo",
+      "domain": "kapo",
+      "url": "https://kapo.pikov.expert/"
+    },
     {
       "position": 1,
       "folder": "alpha",
@@ -48,6 +55,9 @@ try {
 '@
 
   Write-Raw (Join-Path $fixtureRoot 'alpha\index.html') '<!doctype html><title>Alpha</title>'
+  foreach ($page in @('index', 'lesson\index', 'lesson\lesson-1', 'lesson\teacher', 'lesson\slides-1', 'lesson\prompter-1', 'lesson\files\prompter-1')) {
+    Write-Raw (Join-Path $fixtureRoot "kapo\$page.html") '<!doctype html><title>Kapo</title>'
+  }
   Write-Raw (Join-Path $fixtureRoot 'scaner-vs\index.html') '<!doctype html><title>Scanner</title>'
   Write-Raw (Join-Path $fixtureRoot 'scaner-vs\scanner\index.html') '<!doctype html><title>Scanner day</title>'
   Write-Raw (Join-Path $fixtureRoot 'scaner-vs\inspector\index.html') '<!doctype html><title>Inspector day</title>'
@@ -88,6 +98,9 @@ try {
   if ((Read-Raw (Join-Path $fixtureRoot 'alpha\sitemap.xml')) -notmatch '<lastmod>2026-08-05</lastmod>') {
     $failures.Add('alpha sitemap was not refreshed to the manifest lastmod')
   }
+
+  $kapoUrls = @([regex]::Matches((Read-Raw (Join-Path $fixtureRoot 'kapo\sitemap.xml')), '<loc>https://kapo\.pikov\.expert/([^<]*)</loc>') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+  Assert-Equal $failures 'kapo sitemap lists open lesson pages only' '|lesson/index.html|lesson/lesson-1.html' ($kapoUrls -join '|')
 
   $firstRun = @{
     Htaccess = Read-Raw (Join-Path $fixtureRoot 'scaner-vs\.htaccess')

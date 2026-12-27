@@ -472,6 +472,8 @@ foreach ($folder in $uniqueFolders) {
       if ($folder -eq 'kamaz-ai' -and ($relative.Replace('\', '/') -eq 'teachers.html' -or $relative.Replace('\', '/').StartsWith('materials/'))) { return }
       # fstec-sdlc: the teacher page, decks and prompters are noindex; copies in files/ are downloads.
       if ($folder -eq 'fstec-sdlc' -and $relative.Replace('\', '/') -match '^(?:teacher|slides-[1-4]|prompter-[1-4])\.html$|^files/') { return }
+      # kapo: the same pages of the lesson day live in lesson/.
+      if ($folder -eq 'kapo' -and $relative.Replace('\', '/') -match '^lesson/(?:(?:teacher|slides-[1-4]|prompter-[1-4])\.html$|files/)') { return }
       # The digit lab: the Russian start page is published as /ru/, its canonical address.
       if ($folder -eq 'neural-network-digit-recognition' -and $relative.Replace('\', '/') -eq 'ru/index.html') {
         Add-UniqueUrl -List $urls -Url ($baseUrl + 'ru/')

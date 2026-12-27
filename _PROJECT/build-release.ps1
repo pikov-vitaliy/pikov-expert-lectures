@@ -271,6 +271,8 @@ $script:ApprovedIgnoredReleaseArtifacts = @(
   'dast/downloads/my-first-python-project-v02.zip',
   'kapo/downloads/sca-osa-course.zip',
   'kapo/downloads/sca-lab.zip',
+  'kapo/lesson/files/student.zip',
+  'kapo/lesson/files/teacher.zip',
   '27-07-2026/materials.zip',
   '29-07-2026/materials.zip',
   'appsec-lections/downloads/day-01-canonical-safe-package.zip',
@@ -382,7 +384,22 @@ $script:ReviewedNestedDistributables = @{
     'downloads\composition-analysis-national-standard-draft.docx',
     'downloads\sca-osa-course.zip',
     'downloads\sca-lab.zip',
-    'downloads\SHA256SUMS.txt'
+    'downloads\SHA256SUMS.txt',
+    'lesson\files\blanks.docx',
+    'lesson\files\lesson-1.pptx',
+    'lesson\files\lesson-2.pptx',
+    'lesson\files\lesson-3.pptx',
+    'lesson\files\lesson-4.pptx',
+    'lesson\files\slides-1.pdf',
+    'lesson\files\slides-2.pdf',
+    'lesson\files\slides-3.pdf',
+    'lesson\files\slides-4.pdf',
+    'lesson\files\teacher-plan.docx',
+    'lesson\files\teacher-plan.pdf',
+    'lesson\files\workbook.docx',
+    'lesson\files\workbook.pdf',
+    'lesson\files\student.zip',
+    'lesson\files\teacher.zip'
   )
   'dast' = @(
     'downloads\dynamic-analysis-national-standard-draft.pdf',

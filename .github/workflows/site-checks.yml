@@ -103,6 +103,16 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File .\kapo\_build\build-materials-zip.ps1
           python -X utf8 .\kapo\_build\test_build.py
 
+      - name: Check composition analysis lesson day
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary ':all:' -r .\kapo\lesson\_build\requirements.txt
+          python -X utf8 .\kapo\lesson\_build\lesson-all.py --zip
+          python -X utf8 .\kapo\lesson\_build\lesson-all.py --check
+          python -X utf8 .\kapo\lesson\_build\build-lesson.py --check
+
       - name: Build certification course archives
         shell: pwsh
         run: |
@@ -125,6 +135,7 @@ jobs:
           node --test .\_PROJECT\test-kapo-gost.mjs
           node --test .\_PROJECT\test-reverse-video.mjs
           node --test .\_PROJECT\test-fstec-sdlc.mjs
+          node --test .\_PROJECT\test-kapo-lesson.mjs
           node --test .\_PROJECT\test-56939-audio.mjs
           python .\_PROJECT\test-release-links.py
           node --test .\_PROJECT\test-release-workflow-order.mjs
@@ -196,6 +207,7 @@ jobs:
           node .\_PROJECT\qa-threats-catalogue.mjs
           python -X utf8 .\kapo\_build\test_ui.py
           python -X utf8 .\kapo\_build\test_home.py
+          python -X utf8 .\kapo\lesson\_build\test_lesson.py
 
       - name: Build release archives
         shell: pwsh
