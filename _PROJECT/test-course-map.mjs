@@ -94,6 +94,15 @@ test('the study time on the map repeats the course page and the homepage card', 
     { url: 'https://astra-intro.pikov.expert/', source: '<span class="chip">≈ <b>9</b> ак. ч</span>',
       ru: 'Около 9 академических часов;', en: 'About 9 academic hours;',
       time: 'около 9 ак. ч', timeEn: 'about 9 academic hours' },
+    { url: 'https://sast.pikov.expert/', source: 'Примерно 8–9 часов, удобно за два дня. Короткий путь – примерно 3 часа',
+      ru: 'Около 8–9 часов, короткий путь – около 3 часов;', en: 'About 8–9 hours, or about 3 hours by the short route;',
+      time: '8–9 ч, коротко 3 ч', timeEn: '8–9 h, short version 3 h' },
+    { url: 'https://p19.pikov.expert/', source: 'Примерно 6 часов: лекция – час с небольшим, практика – 4,5 часа',
+      ru: 'Около 6 часов;', en: 'About 6 hours;',
+      time: 'около 6 ч', timeEn: 'about 6 h' },
+    { url: 'https://threats-kii.pikov.expert/', source: '7,5 ак',
+      ru: 'Учебный день, 7,5 академических часов;', en: '1 teaching day, 7.5 academic hours;',
+      time: '7,5 ак. ч', timeEn: '7.5 academic hours' },
   ];
   const routes = [page, ruPage].map(document_ => new Map(cardsFrom(document_).map(card => [card.target, card.body])));
   for (const { url, source, ru, en, time, timeEn } of values) {

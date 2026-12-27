@@ -70,7 +70,7 @@ test("the material list for search engines matches the cards on the page", t => 
     assert.equal(list.numberOfItems, cards.length, `${page.file}: numberOfItems не равно числу карточек`);
     assert.deepEqual(list.itemListElement.map(item => item.position), cards.map((_, index) => index + 1), `${page.file}: номера списка`);
     const entries = list.itemListElement.map(item => item.item ?? item);
-    assert.deepEqual(entries.map(item => item.url).sort(), cards.map(card => card.url).sort(), `${page.file}: адреса списка`);
+    assert.deepEqual(entries.map(item => item.url), cards.map(card => card.url), `${page.file}: адреса списка и их порядок на странице`);
     const titles = new Map(cards.map(card => [card.url, card.title]));
     for (const item of entries) {
       const place = `${page.file}: ${item.url}`;

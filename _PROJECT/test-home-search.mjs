@@ -185,7 +185,7 @@ const OWN = {
 };
 /* Пятеро читателей: руководитель, студент, преподаватель, специалист по защите информации, инженер. */
 const READERS = {
-  'main-rbpo|gost56939': ['сколько стоит внедрить безопасную разработку'], 'main-rbpo|rbpo-bpmn': ['план внедрения рбпо', 'роли и обязанности в безопасной разработке'],
+  'main-rbpo|gost56939': ['сколько стоит внедрить безопасную разработку', 'рбпо для руководителей', 'безопасная разработка для руководителей', 'secure development for managers'], 'main-rbpo|rbpo-bpmn': ['план внедрения рбпо', 'роли и обязанности в безопасной разработке'],
   'fstec-sdlc': ['нужен ли сертификат на безопасную разработку', 'инспекционный контроль сертификат рбпо'], 'rubin|kamaz-ai': ['искусственный интеллект для директора', 'ai adoption risks', 'ready slides on ai'],
   'new-courses/#pentest01|new-courses/pentest-02.html|pentest': ['обучить сотрудников пентесту'], 'lic-tzi': ['проверка фстэк лицензиата'], 'tz': ['требования к подрядчику разработки'],
   'is': ['курсовая по базам данных', 'er диаграмма пример'], 'vkr': ['как написать диплом по иб', 'актуальность темы вкр'], 'dast': ['лабораторная по фаззингу', 'методичка по фаззингу', 'afl++ windows'], 'sast': ['шпаргалка sast'],
@@ -204,22 +204,7 @@ const READERS = {
 };
 const oneOf = (answer, want, name) => assert.ok(want.split('|').includes(answer.list[0]), `${name}: ждали ${want}, вышло ${answer.mode} ${answer.list.slice(0, 3)}`);
 test('questions written before the search was run', () => eachQuery(OWN, 40, oneOf));
-test('questions of five different readers', () => eachQuery(READERS, 59, oneOf));
-
-/* Не решено. Ответ не тот, которого ждёт спросивший; что выходит сейчас – записано. Когда
-   запрос начнёт отвечать верно, строка переезжает в READERS, а число ниже уменьшается. */
-const UNSOLVED = [
-  ['secure development for managers', 'main-rbpo|gost56939|56939-lections', 'exact', 'obs']
-];
-test('unsolved questions are listed and counted', () => {
-  // причина: было 5; четыре вопроса теперь отвечают верно и стоят в READERS.
-  assert.equal(UNSOLVED.length, 1);
-  for (const [query, want, mode, first] of UNSOLVED) for (const lang of LANGS) {
-    const answer = ask(query, lang);
-    assert.deepEqual([answer.mode, answer.list[0]], [mode, first], `${lang}: «${query}» отвечает иначе: проверьте и перенесите`);
-    assert.ok(!want.split('|').includes(first), query);
-  }
-});
+test('questions of five different readers', () => eachQuery(READERS, 62, oneOf));
 
 test('a material is among the first three for every phrase of its own card', () => {
   let checked = 0;
@@ -332,6 +317,13 @@ test('when not every word matches, the answer says so and shows only close mater
   for (const [kind, list] of [['', ['obs', 'mossecos-lessons']], ['course', ['mossecos-lessons']], ['reference', ['obs']], ['lecture', []]]) assert.deepEqual(ask('open build service для стартапа', 'ru', kind).list, list, kind);
   // Термин словаря отвечает и рядом с незнакомым словом, даже если оборота о нём в указателе нет.
   assert.deepEqual([ask('операционные системы для стартапа').mode, ask('операционные системы для стартапа').list[0]], ['partial', 'astralinux02']);
+  // Редкое слово не вытесняет тему запроса: главный материал темы остаётся в ответе и стоит первым.
+  for (const [query, first, second] of [['sast для python', 'sast', 'secure-sql'], ['статический анализ python', 'sast', 'secure-sql'], ['static analysis python', 'sast', 'secure-sql'], ['фаззинг python', 'dast', 'secure-sql'],
+    ['sbom python', 'kapo', 'secure-sql'], ['sast ghidra', 'sast', 'reverse'], ['вебинар sast', 'sast', 'gost56939-webinars'], ['astra linux эльбрус', 'astralinux01', 'pc-elbrus']]) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, ...answer.list.slice(0, 2)], ['partial', first, second], `${lang}: «${query}»`);
+  }
+  assert.deepEqual(ask('sast python', 'ru', 'reference').list.filter(slug => materials.find(item => short(item.url) === slug).kind !== 'reference'), []);
   // Точное совпадение и близкое не путаются.
   assert.equal(ask('sbom').mode, 'exact');
   // причина: раньше в выдаче не должно было быть rubin, теперь он стоит там честно, как материал об ИИ.
@@ -343,7 +335,7 @@ test('an empty query, a question without a topic and a bare kind', () => {
   for (const query of ['', '  ', 'р', '!!!', '???']) assert.deepEqual([ask(query).mode, ask(query).list], ['empty', []], JSON.stringify(query));
   for (const query of ['с чего начать', 'что такое', 'что это', 'как', 'what is', 'for the', 'where to start']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['start', []], query);
   const kinds = kind => materials.filter(item => item.kind === kind).map(item => short(item.url)).sort();
-  for (const [kind, asked] of Object.entries({ course: ['курс', 'курсы', 'обучение', 'бесплатные курсы', 'training', 'course'], lecture: ['лекции', 'lecture'], practice: ['практикум', 'workshops'], reference: ['справочник', 'reference'] })) {
+  for (const [kind, asked] of Object.entries({ course: ['курс', 'курсы', 'обучение', 'training', 'course'], lecture: ['лекции', 'lecture'], practice: ['практикум', 'workshops'], reference: ['справочник', 'reference'] })) {
     assert.ok(kinds(kind).length > 4, kind);
     for (const query of asked) {
       const answer = ask(query);
@@ -353,6 +345,12 @@ test('an empty query, a question without a topic and a bare kind', () => {
     assert.equal(ask('', 'ru', kind).mode, 'kind');
     assert.deepEqual([...ask('', 'ru', kind).list].sort(), kinds(kind), kind);
   }
+  // «Бесплатные курсы» – только открытые: о цене программ по договорённости страница не говорит.
+  const open = materials.filter(item => item.kind === 'course' && item.access !== 'programme').map(item => short(item.url)).sort();
+  assert.ok(open.length > 4 && open.length < kinds('course').length);
+  for (const query of ['бесплатные курсы', 'курсы бесплатно', 'бесплатное обучение', 'free courses']) for (const lang of LANGS) assert.deepEqual([...ask(query, lang).list].sort(), open, query);
+  for (const query of ['free team training', 'бесплатный пентест', 'бесплатный курс по фаззингу']) for (const lang of LANGS) assert.ok(finders[lang].search(query).list.every(item => item.access !== 'programme'), query);
+  assert.ok(ask('бесплатный пентест').list.includes('pentest'));
   // «Курс» и «обучение» отвечают одинаково, программы стоят после открытых курсов.
   assert.deepEqual(ask('обучение').list, ask('курс').list);
   for (const list of [ask('курс').list, ask('', 'ru', 'course').list]) assert.deepEqual(list.slice(-4).map(slug => slug.split('/')[0]), Array(4).fill('new-courses'));
@@ -391,7 +389,10 @@ test('the kind filter applies to every way of finding', () => {
   assert.deepEqual(ask('категориров', 'ru', 'course').list, []);
   for (const [query, kind] of [['лекции пентест', 'lecture'], ['https://tests.pikov.expert/', 'lecture'], ['gpl', 'course']]) assert.deepEqual([ask(query, 'ru', kind).mode, ask(query, 'ru', kind).list], ['none', []], query);
   assert.deepEqual(ask('фаззинг', 'ru', 'programme').list, ['new-courses/#fuzzing']);
-  assert.deepEqual(ask('статический анлиз', 'ru', 'course').list.every(slug => materials.find(item => short(item.url) === slug).kind === 'course'), true);
+  const fixed = ask('статический анлиз', 'ru', 'course');
+  assert.equal(fixed.mode, 'fixed');
+  assert.ok(fixed.list.length > 1);
+  assert.deepEqual(fixed.list, ask('статический анализ', 'ru', 'course').list);
   assert.ok(ask('se', 'ru', 'course').list.length > 0 && ask('As', 'ru', 'practice').list.length > 0);
 });
 
@@ -467,6 +468,7 @@ test('the question index points at existing cards and has no dead or repeated ph
         const { list, mode } = ask(phrase, lang);
         assert.equal(mode, 'exact', `${lang}: «${phrase}»`);
         assert.equal(list[0], key.to[0], `${lang}: «${phrase}»`);
+        for (const slug of key.to) assert.ok(list.includes(slug), `${lang}: «${phrase}» не показывает ${slug}`);
       }
     }
   }

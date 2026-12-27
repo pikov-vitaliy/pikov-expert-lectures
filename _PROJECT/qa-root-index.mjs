@@ -605,6 +605,34 @@ async function search() {
     await settle(page);
     r = await page.evaluate(() => ({ kinds: [...document.querySelectorAll("#resultList > li")].map(li => li.dataset.kind), head: document.querySelector("#resultHead").getBoundingClientRect().top }));
     check(`${n}: “Show only: lectures”`, r.kinds.length === ofKind("lecture").length && r.kinds.every(kind => kind === "lecture") && r.head >= 0 && r.head < size.height, { shown: r.kinds.length, head: r.head });
+    // Ответ на странице всегда о том, что сейчас в поле.
+    const now = () => page.evaluate(() => ({ field: document.querySelector("#q").value, query: new URLSearchParams(location.search).get("q") || "", kind: new URLSearchParams(location.search).get("kind") || "", open: !document.querySelector("#results").hidden, rows: [...document.querySelectorAll("#resultList > li[data-kind]")].map(li => li.dataset.access || li.dataset.kind), head: document.querySelector("#resultHead").textContent, note: document.querySelector("#resultNote").checkVisibility() ? document.querySelector("#resultNote").textContent : "", answer: document.querySelector("#resultList .answer")?.textContent || "" }));
+    await find(page, "sbom");
+    await page.fill("#q", "s");
+    await page.waitForFunction(() => document.querySelector("#results").hidden, null, { timeout: 3000 }).catch(() => {});
+    let s = await now();
+    check(`${n}: one letter left – the old results are gone, the letter stays`, s.field === "s" && !s.query && !s.open, s);
+    await find(page, "sbom");
+    await page.fill("#q", "");
+    await page.press("#q", "Enter");
+    s = await now();
+    check(`${n}: an empty field and Enter – the old results are gone`, !s.query && !s.open, s);
+    await go(page, lang, "?q=SBOM&kind=course");
+    s = await now();
+    check(`${n}: a query with a kind says that not everything is shown`, s.rows.length > 0 && s.rows.length < 8 && s.rows.every(kind => kind === "course" || kind === "programme") && s.note.length > 30, s);
+    await page.click(".go");
+    s = await now();
+    check(`${n}: “Search” then shows every kind`, s.query === "SBOM" && !s.kind && new Set(s.rows).size > 1 && !s.note, s);
+    await go(page, lang, `?q=${encodeURIComponent("курсы по гост 56939")}&kind=reference`);
+    s = await now();
+    check(`${n}: the study order is not an answer about references`, !(await page.locator('#resultList a[href="#learning-paths"]').count()) && s.rows.every(kind => kind === "reference") && !/\D1$/.test(s.head), s);
+    const questions = await page.evaluate(() => [...document.querySelectorAll(".faq .fold h3")].map(el => el.textContent.replaceAll("\u00a0", " ")));
+    for (const question of questions) {
+      await find(page, question);
+      s = await now();
+      check(`${n}: the question “${question}” shows its answer`, s.open && s.answer.length > 40 && (s.rows.length ? s.answer.includes(question.slice(0, 12)) : s.head.replaceAll("\u00a0", " ") === question), s);
+    }
+    check(`${n}: every question was asked`, questions.length >= 5, questions);
     check(`${n}: no script errors and no requests outside the site`, page.noise.length === 0, page.noise.slice(0, 3));
 
     if (size === scope.sizes[0]) { // порядок ответа от ширины окна не зависит
@@ -649,7 +677,7 @@ async function addresses() {
     for (const id of OLD_SECTIONS) {
       await go(page, lang, `#${id}`);
       const r = await page.evaluate(name => { const el = document.getElementById(name); return el && { top: Math.round(el.getBoundingClientRect().top), cards: [...el.querySelectorAll(".mats > li")].filter(li => li.checkVisibility()).length, folded: el.matches("details") && !el.open }; }, id);
-      check(`${n}: #${id} is in the window and unfolded`, !!r && r.top >= 0 && r.top < 220 && !r.folded && (id === "cat-rbpo" || r.cards > 0), r);
+      check(`${n}: #${id} is in the window and unfolded`, !!r && r.top >= 0 && r.top < 220 && !r.folded && r.cards > 0, r);
     }
     for (const id of OLD_ANCHORS) {
       await go(page, lang, `#${id}`);
@@ -677,6 +705,22 @@ async function addresses() {
       check(`${n}: the link works while the page is still loading`, ready !== "complete" && held.length > 0 && isChosen(state, "check-code", lang), { ready, held: held.length, ...state });
       await slow.context().close();
     }
+
+    // «Назад» и «Вперёд» внутри страницы возвращают и раскрытые разделы.
+    await go(page, lang);
+    const unfolded = () => page.evaluate(() => [...document.querySelectorAll(".fold")].filter(el => el.open).map(el => el.id).join());
+    const fold = async (id, open) => { await page.evaluate(([name, value]) => { document.getElementById(name).open = value; }, [id, open]); await settle(page); };
+    await fold("cat-os", true);
+    await pick(page, "certify");
+    await fold("cat-os", false);
+    await fold("faq-reuse", true);
+    await page.goBack();
+    await settle(page);
+    const back = await unfolded();
+    await page.goForward();
+    await settle(page);
+    const forward = await unfolded();
+    check(`${n}: Back and Forward return what was unfolded`, back === "cat-os" && forward === "faq-reuse", { back, forward });
 
     // Чужие параметры: метки рекламы живут при вводе, выборе вида, выборе дела и смене языка.
     await go(page, lang, "?utm_source=mail&utm_campaign=a%20b#about");
@@ -856,8 +900,11 @@ async function widths() {
       const closed = await header();
       check(`${lang} ${width}px: menu, language and theme are inside the header`, closed.controls.length === 3 && closed.controls.every(Boolean), closed);
       check(`${lang} ${width}px: the language link is short but has a full name`, closed.label === (lang === "ru" ? "EN" : "RU") && closed.aria?.length > 5, closed);
-      await page.click("#menuBtn");
+      await page.focus("#menuBtn");
+      await page.keyboard.press("Enter");
       check(`${lang} ${width}px: the menu opens all five sections`, (await header()).nav === 5);
+      await page.keyboard.press("Tab");
+      check(`${lang} ${width}px: Tab goes from the menu button into the menu`, await page.evaluate(() => document.activeElement === document.querySelector(".site-nav a")));
       await page.click('.site-nav a[href="#about"]');
       await settle(page);
       check(`${lang} ${width}px: a phone reaches “About”`, await page.evaluate(() => { const top = document.querySelector("#about").getBoundingClientRect().top; return top >= -2 && top < innerHeight / 2; }));
@@ -901,6 +948,13 @@ async function noScript() {
       let top = NaN, before;
       for (let i = 0; i < 40 && top !== before; i++) { before = top; await page.waitForTimeout(150); top = await page.evaluate(name => document.getElementById(name).getBoundingClientRect().top, id); }
       check(`${n} no JS: the button leads to its list “${id}”`, top >= 0 && top < size.height / 2 && await seen(`.task[data-task="${id}"] .steps .btn`) === taskMaterials(id).steps.length, String(top));
+      if (isWide(size)) check(`${n} no JS: the name of the list “${id}” is in the window`, await page.evaluate(name => { const el = document.getElementById(name).closest(".panel").querySelector(".p-name"), b = el.getBoundingClientRect(); return el.checkVisibility() && b.top >= 0 && b.bottom <= innerHeight; }, id));
+    }
+    if (size === scope.sizes[0]) for (const width of [320, 700, 701, 768, 960, 961]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(base + ROUTE[lang], { waitUntil: "load" });
+      const side = await sideways(page), text = await brokenText(page);
+      check(`${lang} ${width}px no JS: nothing sticks out, labels are whole`, fits(side) && text.length === 0, { side, text });
     }
     await context.close();
   }));
@@ -1014,9 +1068,16 @@ const PLANTS = [
   ["no task among the results", "search", /offers the task|both in the window/, css(`#taskHint { display: none !important; }`), DESKTOP],
   ["a tab name finds no task", "search", /the name of a task/, late(`document.querySelector('.tab[href="#law"]').textContent = "xyzzy"; document.querySelector('.task[data-task="law"]').dataset.name = "Договор и тайна"; const was = peSearch; window.peSearch = q => (/Договор/.test(q) ? { task: "", list: [] } : was(q));`), DESKTOP],
   ["results are pushed out of the window", "search", /typing shows/, css(`#resultHead { margin-top: 460px !important; }`), HAND],
+  ["old results stay after the query is cut", "search", /one letter left/, early(`const add = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (type, run, ...rest) { return add.call(this, type, type === "input" ? event => { if (event.target.value.length !== 1) run(event); } : run, ...rest); };`), DESKTOP],
+  ["a kind is applied without a word", "search", /says that not everything/, css(`#resultNote { display: none !important; }`), DESKTOP],
+  ["a question does not find its answer", "search", /shows its answer/, onResults(`document.querySelector("#resultList .answer")?.remove();`), DESKTOP],
+  ["Back forgets the unfolded sections", "addresses", /return what was unfolded/, early(`addEventListener("popstate", () => setTimeout(() => document.querySelectorAll(".fold").forEach(el => { el.open = false; })));`), DESKTOP],
+  ["the menu stands before its button", "widths", /into the menu/, late(`document.querySelector("#menuBtn").before(document.querySelector("#nav"));`)],
+  ["narrow buttons without scripts", "no-script", /labels are whole/, css(`:root:not(.js) .tgrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }`), DESKTOP],
   ["utm marks are erased", "addresses", /utm_\* is kept/, early(`for (const name of ["pushState", "replaceState"]) { const was = history[name].bind(history); history[name] = (s, t, u) => was(s, t, u && String(u).replace(/utm_[a-z]+=[^&#]*&?/g, "")); }`), DESKTOP],
   ["the language link loses the query", "addresses", /language link keeps/, late(`setInterval(() => { const a = document.querySelector("#langLink"); a.href = a.href.split("?")[0]; });`), DESKTOP],
-  ["an old section link does not unfold", "addresses", /#cat-reg is in the window/, late(`document.querySelector("#cat-reg").addEventListener("toggle", event => { event.target.open = false; });`), DESKTOP],
+  ["an old section link does not unfold", "addresses", /#cat-reg is in the window/, late(`{ const fold = document.querySelector("#cat-reg"); fold.open = false; fold.addEventListener("toggle", () => { fold.open = false; }); }`), DESKTOP],
+  ["a link to a group of sections opens none", "addresses", /#cat-rbpo is in the window/, late(`document.querySelectorAll("#cat-rbpo .fold").forEach(el => { el.open = false; el.addEventListener("toggle", () => { el.open = false; }); });`), DESKTOP],
   ["the anchor wins while the page loads", "addresses", /still loading/, early(`const add = window.addEventListener; window.addEventListener = function (type, ...rest) { if (type !== "load") add.call(window, type, ...rest); };`)],
   ["programmes are lost from ?kind=course", "addresses", /\?kind=course/, onResults(`rows.filter(li => li.dataset.access === "programme").forEach(li => li.remove());`), DESKTOP],
   ["the dark theme starts at 21:00", "appearance", /at 20:00/, early(`const hours = Date.prototype.getHours; Date.prototype.getHours = function () { const h = hours.call(this); return h === 20 ? 19 : h; };`), DESKTOP],
@@ -1038,6 +1099,7 @@ const PLANTS = [
   ["a number is torn from its unit", "widths", /words and labels/, html => html.replace(/(<p class="m-meta">)/g, '$1<span style="display:inline-block;width:30px">до 13 часов</span>')],
   ["the menu cannot be opened", "widths", /menu opens/, css(`.site-nav.open { display: none !important; }`)],
   ["lists are hidden without scripts", "no-script", /ten lists/, css(`:root:not(.js) .panel { display: none !important; }`), DESKTOP],
+  ["the name of the list is above the window", "no-script", /name of the list/, css(`:root:not(.js) .panel h3 { scroll-margin-top: 0 !important; }`), DESKTOP],
   ["the search field is shown without scripts", "no-script", /need scripts/, css(`:root:not(.js) #finder { display: block !important; }`), DESKTOP],
   ["focus cannot be seen", "keyboard", /focus is always visible/, css(`:focus, :focus-visible { outline: none !important; }`), DESKTOP],
   ["Escape does nothing", "keyboard", /Escape returns/, early(`addEventListener("keydown", event => { if (event.key === "Escape") event.stopImmediatePropagation(); }, true);`), DESKTOP],

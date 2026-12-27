@@ -58,10 +58,18 @@ test('Ссылка с названием «Все материалы» ведё�
     ['ru', '<a>Все материалы</a>'],
     ['ru', link('https://pikov.expert/ru/', 'Все материалы') + link('#top', 'Все материалы')],
   ]) assert.match(catalogueNameProblem(page(lang, links)), /ведёт на .*, со страницы lang=/, links);
+  // Каталог стоит на самих главных: там «Все материалы» ведёт к нему по странице.
+  const homes = ['index.html', 'ru/index.html'];
+  for (const name of homes) {
+    const html = readFileSync(resolve(root, name), 'utf8');
+    assert.match(html, /<a href="#lectures">(?:Все материалы|All materials)<\/a>/, name);
+    assert.match(html, / id="lectures"/, name);
+  }
   let named = 0;
   for (const name of sitePages()) {
     const html = readFileSync(resolve(root, name), 'utf8');
     if (/Все материалы|All materials/i.test(html)) named++;
+    if (homes.includes(name)) continue;
     assert.equal(catalogueNameProblem(html), '', name);
   }
   assert.ok(named > 100, `страниц со ссылкой «Все материалы» ${named}`);

@@ -239,6 +239,8 @@ function createHomeSearch(materials, words, lang, lists = []) {
 
   /* ---------- Выдача ---------- */
   const programme = entry => entry.item.access === 'programme';
+  /* «Бесплатные курсы»: программы по договорённости сюда не подходят. */
+  const FREE = /^(бесплатн|free$)/;
   const suits = (entry, kind) => !kind || (kind === 'programme' ? programme(entry) : entry.item.kind === kind);
   /* Программы по договорённости – после того, что можно открыть сразу. */
   const late = entry => programme(entry) ? 1 : 0;
@@ -277,7 +279,12 @@ function createHomeSearch(materials, words, lang, lists = []) {
       .filter(row => row.sum > 0 && (telling(row) || row.met.filter((yes, k) => yes && rarity[k]).length > 1));
     const phrase = row => row.key && row.covers.size > 1 ? row.covers.size : 0;
     const best = Math.max(0, ...scored.map(row => row.sum));
-    return scored.filter(row => row.sum >= best * 0.6 && pool.includes(row.entry)).sort((a, b) => phrase(b) - phrase(a) || b.sum - a.sum || byRank(a, b));
+    const close = scored.filter(row => row.sum >= best * 0.6 && pool.includes(row.entry)).sort((a, b) => phrase(b) - phrase(a) || b.sum - a.sum || byRank(a, b));
+    /* Редкое слово не вытесняет тему: «sast для python» – это прежде всего SAST. Если о теме
+       словаря среди близких нет ничего, первым встаёт её главный материал: тот, что назван в
+       указателе или в собственных запросах материала. «Студентам» – это не тема. */
+    const missing = conditions.filter((condition, k) => condition.group && !condition.typed && rarity[k] && !close.some(row => row.met[k]));
+    return [...missing.map(condition => exact(parse(condition.raw, true), pool)[0]).filter(row => row && row.covers.size), ...close];
   }
 
   /* ---------- Опечатки ---------- */
@@ -351,7 +358,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
 
   function search(text, kind) {
     text = String(text).slice(0, MAX_QUERY).trim();
-    const pool = entries.filter(entry => suits(entry, kind));
+    const free = split(text).some(word => FREE.test(word)), pool = entries.filter(entry => suits(entry, kind) && !(free && programme(entry)));
     const answer = (mode, list, more) => ({ mode: list.length || mode !== 'exact' ? mode : 'none', list, word: '', task: '', course: false, ...more });
     if (split(text).join('').length < 2) return kind ? answer('kind', [...pool].sort((a, b) => late(a) - late(b)).map(entry => entry.item)) : answer('empty', []);
     const address = byAddress(text);

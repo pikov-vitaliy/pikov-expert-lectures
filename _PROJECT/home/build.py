@@ -336,10 +336,20 @@ class Page:
         return (f'<details class="fold sec h-{part["hue"]}" id="cat-{part["id"]}" open><summary>{icon(part["icon"], False)}<span class="ttl"><h4>{esc(part[self.lang])}</h4><span class="cnt">{self.count(len(rows), "materials")}</span></span>'
                 f'<span class="t-act"><span class="txt"><span class="off">{esc(c["show"])}</span><span class="on">{esc(c["hide"])}</span></span>{CHEVRON}</span></summary>{first_line}<ul class="mats">{"".join(map(self.material, rows))}</ul></details>')
 
+    def rows(self):
+        """Материалы раздела по порядку и разделы, которые делятся на группы."""
+        texts = self.s.texts
+        return {s["id"]: sorted((m for m in self.s.materials if m["category"] == s["id"]), key=lambda m: m["position"]) for s in texts["sections"]}, {g["category"] for g in texts["groups"]}
+
+    def in_order(self):
+        """Все материалы в том порядке, в каком они стоят в каталоге на странице."""
+        texts, (rows, divided) = self.s.texts, self.rows()
+        grouped = [self.s.pick(slug) for s in texts["sections"] if s["id"] in divided for g in texts["groups"] if g["category"] == s["id"] for slug in g["items"]]
+        return grouped + [m for s in texts["sections"] if s["id"] not in divided for m in rows[s["id"]]]
+
     def catalogue(self):
         c, texts = self.t["catalogue"], self.s.texts
-        rows = {s["id"]: sorted((m for m in self.s.materials if m["category"] == s["id"]), key=lambda m: m["position"]) for s in texts["sections"]}
-        divided = {g["category"] for g in texts["groups"]}
+        rows, divided = self.rows()
         out = ""
         for s in texts["sections"]:
             if s["id"] in divided:
@@ -423,7 +433,7 @@ class Page:
         author = {"@type": "Person", "name": self.t["author"], "url": SITE + "/"}
         items = [{"@type": "ListItem", "position": n, "item": {
             "@type": types.get(m["kind"], "LearningResource"), "name": self.title(m), "description": self.tidy(self.field(m, "description")), "url": m["url"],
-            "inLanguage": m.get("languages", "ru"), "provider": author}} for n, m in enumerate(self.s.materials, 1)]
+            "inLanguage": m.get("languages", "ru"), "provider": author}} for n, m in enumerate(self.in_order(), 1)]
         return {"@context": "https://schema.org", "@type": "ItemList", "@id": SITE + "/#lectures", "name": self.t["listName"], "inLanguage": self.lang,
                 "numberOfItems": len(items), "itemListElement": items}
 
@@ -462,8 +472,8 @@ class Page:
 <a class="skip" href="#sections">{esc(t["skip"])}</a>
 {ru_line}<header class="site-header"><div class="wrap">
 <a class="brand" href="{home}">{s.mark}<span class="brand-name">{t["brand"]}</span></a>
-<nav class="site-nav" id="nav" aria-label="{esc(t["navLabel"])}">{nav}</nav>
 <button class="hbtn menu-btn needs-js" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">{esc(t["menu"])}</button>
+<nav class="site-nav" id="nav" aria-label="{esc(t["navLabel"])}">{nav}</nav>
 <a class="hbtn" id="langLink" href="{language["href"]}" data-href="{language["href"]}" hreflang="{language["code"]}" aria-label="{esc(language["label"])}"><span class="lang-full" lang="{language["code"]}">{esc(language["full"])}</span><span class="lang-short" aria-hidden="true">{esc(language["short"])}</span></a>
 <button class="hbtn needs-js" id="themeBtn" type="button" aria-label="{esc(script["toDark"])}">{SUN}{MOON}</button>
 </div></header>

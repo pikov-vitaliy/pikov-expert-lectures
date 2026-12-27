@@ -58,22 +58,24 @@ function render(){
   buttons.forEach(function(b){ b.classList.toggle("on", b === button); current(b, b === button); b.setAttribute("aria-expanded", b === button); });
   $$(".tab").forEach(function(a){ current(a, a.hash === "#" + id); });
   document.documentElement.classList.toggle("searching", searching);
-  if(document.activeElement !== input || !state.q){ if(plain(input.value) !== plain(state.q) || !state.q){ input.value = state.q; } }
+  if(document.activeElement !== input && (plain(input.value) !== plain(state.q) || !state.q)){ input.value = state.q; } /* то, что человек набирает, не трогаем */
   $$("[data-href]").forEach(function(a){ a.href = a.dataset.href + query(a.id === "askRu" ? { q: state.q } : state) + (state.task || a.id === "askRu" ? "" : location.hash); });
   if(searching){ showResults(); } else { box.hidden = true; chooser.hidden = false; listBox.replaceChildren(); live.textContent = ""; }
 }
 function showResults(){
   var r = search(state.q, state.kind); if(r.mode === "empty"){ r.mode = "start"; } /* одна буква – ещё не запрос */
-  var n = r.list.length, course = r.course, o = { q: state.q, n: n, word: r.word || "", kind: T.kinds[state.kind] || "" };
+  var n = r.list.length, course = r.course && (!state.kind || state.kind === "course"), o = { q: state.q, n: n, word: r.word || "", kind: T.kinds[state.kind] || "" };
   head.textContent = fill(r.mode === "start" ? T.hStart : r.mode === "none" ? T.hNone : r.mode === "partial" ? T.hPartial : r.mode === "kind" ? T.hKind : T.hFound, o);
-  note.textContent = fill(r.mode === "none" ? T.nNone : r.mode === "partial" ? T.nPartial : r.mode === "fixed" ? T.nFixed : "", o); note.hidden = !note.textContent;
+  /* Вид материала вместе с запросом бывает в сохранённой ссылке: говорим, что показано не всё и как увидеть остальное. */
+  note.textContent = [r.mode === "none" ? (/\s/.test(state.q) ? T.nNone : T.nSpell) : r.mode === "partial" ? T.nPartial : r.mode === "fixed" ? T.nFixed : "", state.q && state.kind ? T.nKind : ""].filter(Boolean).map(function(t){ return fill(t, { n: n, word: o.word, kind: o.kind.toLowerCase() }); }).join(" "); note.hidden = !note.textContent;
   var rows = r.list.map(function(it){ var c = cards.get(it.url).cloneNode(true); var b = $(".btn", c); if(b){ b.classList.remove("main"); } return c; });
   if(rows[0]){ $(".btn", rows[0]).classList.add("main"); }
   if(course){ n += 1; o.n = n; head.textContent = fill(T.hFound, o); rows.unshift($("#courseRow").content.firstElementChild.cloneNode(true)); $$(".btn", rows[1] || rows[0]).forEach(function(b){ if(rows[1]){ b.classList.remove("main"); } }); }
   var goal = course ? "" : r.task, hint = $("#taskHint"); hint.hidden = !goal;
   if(goal){ var td = taskOf(goal); hint.className = "task-hint h-" + td.dataset.hue; $("p", hint).textContent = td.dataset.hint; $("button", hint).dataset.task = goal; $("button .vh", hint).textContent = ": " + td.dataset.name; }
-  var ans = state.q && $$(".faq .fold").find(function(d){ return d.dataset.q && d.dataset.q.split("|").some(function(p){ return plain(p) === plain(state.q); }); });
-  if(ans && rows.length){ var li = document.createElement("li"); li.className = "answer"; var b = document.createElement("b"); b.textContent = $("h3", ans).textContent; li.append(b); Array.prototype.forEach.call($(".a", ans).childNodes, function(x){ li.append(x.cloneNode(true)); }); rows.splice(1, 0, li); }
+  /* Вопрос из ответов узнаётся и по своему заголовку. Материалов может не найтись, тогда заголовком становится сам вопрос. */
+  var asked = plain(state.q), ans = asked && $$(".faq .fold").find(function(d){ return [$("h3", d).textContent].concat(d.dataset.q.split("|")).some(function(p){ return plain(p) === asked; }); });
+  if(ans){ var li = document.createElement("li"); li.className = "answer"; if(rows.length){ var b = document.createElement("b"); b.textContent = $("h3", ans).textContent; li.append(b); } else { head.textContent = $("h3", ans).textContent; note.hidden = true; } Array.prototype.forEach.call($(".a", ans).childNodes, function(x){ li.append(x.cloneNode(true)); }); rows.splice(1, 0, li); }
   var all = !!kept() && kept().all;
   rows.forEach(function(x, i){ x.hidden = !all && i >= 6; });
   listBox.replaceChildren.apply(listBox, rows);
@@ -112,15 +114,16 @@ document.addEventListener("click", function(e){
   if(IDS.indexOf(id) >= 0){ e.preventDefault(); var b2 = a.closest(".tbtn"); if(b2 && !wide.matches && b2.classList.contains("on")){ leave(shown()); } else { choose(b2 && b2.classList.contains("on") ? shown() : id, a.closest(".tab")); } return; }
   openFold(id); $(".site-nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false");
 });
-function openFold(id){ var x = id && document.getElementById(id); if(x && x.matches(".fold")){ x.open = true; } }
+/* Адрес направления из нескольких разделов раскрывает первый, иначе видны одни заголовки. */
+function openFold(id){ var x = id && document.getElementById(id); if(x && x.matches(".group") && !$(".fold[open]", x)){ x = $(".fold", x); } if(x && x.matches(".fold")){ x.open = true; } }
 function foldLabel(){ var b = $("#allBtn"); b.textContent = $$("#lectures .fold").every(function(x){ return x.open; }) ? T.closeAll : T.openAll; }
 $$(".fold, .more").forEach(function(x){ x.addEventListener("toggle", function(){ foldLabel(); remember(!!kept() && kept().all); }); });
 
-function submit(){ var q = input.value.trim(); if(!q){ input.focus(); return; } if(q !== state.q || state.kind || state.task){ go({ q: q, kind: "", task: "" }, !!state.q); } else { render(); } toResults(true); }
+function submit(){ var q = input.value.trim(); if(!q){ if(state.q){ go({ q: "", kind: "", task: "" }, true); } input.focus(); return; } if(q !== state.q || state.kind || state.task){ go({ q: q, kind: "", task: "" }, !!state.q); } else { render(); } toResults(true); }
 function toResults(focusHead){ if(focusHead){ (box.hidden ? $("#ask") : head).focus({ preventScroll: true }); } reveal(focusHead ? box : form, $("li", listBox) || box); }
 form.addEventListener("submit", function(e){ e.preventDefault(); clearTimeout(timer); submit(); });
 var timer = 0;
-input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = input.value.trim(); if(q === state.q){ return; } if(q.length === 1){ return; } var started = !!state.q; go({ q: q, kind: "", task: "" }, started);
+input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = input.value.trim(); if(q.length === 1){ q = ""; } if(q === state.q){ return; } var started = !!state.q; go({ q: q, kind: "", task: "" }, started);
   if(q && innerWidth <= 700){ var y = form.getBoundingClientRect().top; if(y > 12){ scrollBy_(y - 8, false); } } }, 140); });
 input.addEventListener("keydown", function(e){ if(e.key === "Escape" && input.value){ e.preventDefault(); clearTimeout(timer); input.value = ""; if(state.q){ go({ q: "", kind: "", task: "" }); } } });
 document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } var nav = $(".site-nav"); if(nav.classList.contains("open")){ nav.classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
@@ -128,7 +131,9 @@ document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.def
 document.addEventListener("keydown", function(e){ if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.target.closest("input, select, textarea")){ e.preventDefault(); input.focus(); } });
 document.addEventListener("click", function(e){ var a = e.target.closest("a[href]"); if(a && (a.origin !== location.origin || a.pathname !== location.pathname)){ remember(!!kept() && kept().all, Math.round(scrollY)); } }, true);
 wide.addEventListener("change", render);
-addEventListener("popstate", function(){ clearTimeout(timer); state = read(); input.value = state.q; render(); openFold(state.hash); remember(!!kept() && kept().all); });
+/* В записи истории – что было раскрыто. Нет записи (переход по якорю) – раскрытое остаётся как есть. */
+function restore(v){ $$(".fold, .more").forEach(function(x){ x.open = !!v && v.open.indexOf(nameOf(x)) >= 0; }); }
+addEventListener("popstate", function(){ clearTimeout(timer); state = read(); input.value = state.q; var v = kept(); if(v){ restore(v); } render(); if(!v){ openFold(state.hash); } remember(!!v && v.all); });
 
 /* ---------- Тема, меню, язык ---------- */
 function themeLabel(){ $("#themeBtn").setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? T.toLight : T.toDark); $("#themeBtn").title = $("#themeBtn").getAttribute("aria-label"); }
@@ -157,7 +162,7 @@ function land(){
 }
 /* В разметке каталог раскрыт для чтения без сценария. Здесь он свёрнут, а после «Назад» такой, каким его оставили. */
 var before = kept();
-$$(".fold, .more").forEach(function(x){ x.open = !!before && before.open.indexOf(nameOf(x)) >= 0; });
+restore(before);
 themeLabel(); render(); document.documentElement.classList.add("ready"); foldLabel(); if(!before){ openFold(state.hash); }
 var nav = performance.getEntriesByType("navigation")[0];
 if(!nav || nav.type === "navigate"){ if(state.task){ land(); } else if(state.q || state.kind){ requestAnimationFrame(function(){ reveal(form, $("li", listBox) || box); }); } else if(state.hash){ var x = document.getElementById(state.hash); if(x){ requestAnimationFrame(function(){ x.scrollIntoView({ behavior: "instant" }); }); } } }
