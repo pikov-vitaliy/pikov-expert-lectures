@@ -1,11 +1,12 @@
 """Проверка собранного сайта в браузере: ширина страниц, ошибки, расписание, схемы крупно, самопроверка, тренировка, фильтры, слайды и суфлёр в двух окнах,
-смена темы по часам, клавиатура, испорченная память браузера, обращения наружу и политика CSP.
+общий суфлёр (разделы, поиск, время, пересчёт, контраст), смена темы по часам, клавиатура, испорченная память браузера, обращения наружу и политика CSP.
 
   python _build/qa_site.py [--shots ПАПКА]
 
 Браузер – chromium.launch() без channel. Коды выхода: 0 – всё сошлось, 1 – есть нарушения, 3 – проверить не удалось.
 """
 import functools
+import json
 import http.server
 import re
 import sys
@@ -38,6 +39,8 @@ def check(ok, what):
 
 
 class Files(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'          # одно соединение на много файлов: иначе за прогон их тысячи, и Windows отвечает браузеру ERR_NO_BUFFER_SPACE
+
     def log_message(self, *a):
         pass
 
@@ -51,6 +54,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         self.send_response(200)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(PROBE.encode())))
         self.end_headers()
         self.wfile.write(PROBE.encode())
 
@@ -686,6 +690,391 @@ def prompter(browser, where, n):
     return foreign(asked)
 
 
+ALL_KEY = 'fstec-sdlc-prompter-all'
+VIEWS = ('slides', 'questions', 'norms', 'plan', 'materials')
+# видимый текст бледнее 4.5:1 (крупный – 3:1), кнопки ниже 44 px, текст мельче 13 px и текст, который не помещается на своей кнопке
+FAULTS = """() => { const rgb = c => { const m = c.match(/[\\d.]+/g).map(Number); return {c: m.slice(0, 3), a: m.length > 3 ? m[3] : 1}; }, lum = c => { const [r, g, b] = c.map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+    const back = x => { for (; x; x = x.parentElement) { const b = rgb(getComputedStyle(x).backgroundColor); if (b.a === 1) return b.c; if (b.a) return null; } return [255, 255, 255]; }, all = [...document.querySelectorAll('.a-top *, .a-nav *, main *')].filter(x => x.checkVisibility() && !x.closest('.thumb') && x.getClientRects().length), out = [];
+    let seen = 0; for (const x of all) { const s = getComputedStyle(x), name = x.localName + ' «' + x.textContent.trim().slice(0, 30) + '»';
+      if ([...x.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && !x.closest('.unseen,:disabled')) { seen++; const b = back(x), f = rgb(s.color), z = parseFloat(s.fontSize); if (!b || f.a !== 1) { out.push('цвет не посчитать: ' + name); continue; }
+        const [p, q] = [lum(f.c), lum(b)].sort((a, b) => b - a), k = (p + .05) / (q + .05); if (k < (z >= 24 || z >= 18.7 && +s.fontWeight >= 700 ? 3 : 4.5)) out.push('контраст ' + k.toFixed(2) + ': ' + name); if (z < 13) out.push('мельче 13 px: ' + name); }
+      if (x.placeholder) { const h = getComputedStyle(x, '::placeholder'), [p, q] = [lum(rgb(h.color).c), lum(back(x))].sort((a, b) => b - a), k = (p + .05) / (q + .05); if (k < 4.5 || h.opacity !== '1') out.push('бледная подсказка ' + k.toFixed(2) + ': ' + x.placeholder); }
+      if (x.matches('button, summary, input, .file, .a-tools a')) { const r = x.getBoundingClientRect(); if (r.height < 44 || r.width < 44) out.push('мелкая цель ' + Math.round(r.width) + 'x' + Math.round(r.height) + ': ' + name); if (x.scrollWidth > x.clientWidth + 1 && x.localName !== 'input') out.push('не помещается: ' + name); } }
+    return {seen, out: [...new Set(out)]}; }"""
+
+
+def common_layout(browser, base, shots):
+    """Все разделы общего суфлёра на всех ширинах, в обеих темах, с раскрытыми ответами."""
+    c = context(browser)
+    page = c.new_page()
+    page.goto(base + 'prompter-all.html')
+    page.click('[data-view=norms]')
+    page.evaluate("document.head.append(Object.assign(document.createElement('style'), {textContent: '::placeholder{color:#999!important}'}))")
+    check('бледная подсказка' in ' '.join(page.evaluate(FAULTS)['out']), 'проверка вида общего суфлёра не узнала бледную подсказку')
+    page.click('[data-view=slides]')
+    page.evaluate("document.head.append(Object.assign(document.createElement('style'), {textContent: '.s-time{color:#999!important}.a-tabs button{min-height:20px!important;height:20px}.s-block{font-size:9px!important}'}))")
+    told = ' '.join(page.evaluate(FAULTS)['out'])
+    check(all(x in told for x in ('контраст', 'мелкая цель', 'мельче 13')), f'проверка вида общего суфлёра не узнала плохую страницу: {told}')
+    c.close()
+    for w, h in ((320, 640), (390, 844), (820, 1180), (1100, 800), (1440, 900), (1920, 1080)):
+        for dark in (False, True):
+            c = context(browser, w, h, dark)
+            page, errors = c.new_page(), []
+            watch(page, errors)
+            page.goto(base + 'prompter-all.html?now=11:05')
+            page.evaluate('document.fonts.ready.then(() => 1)')
+            for _ in range(13):
+                page.keyboard.press('ArrowRight')
+            room = page.evaluate("document.querySelector('.a-nav').getBoundingClientRect().top - document.querySelector('.a-top').getBoundingClientRect().bottom")
+            check(room > h * .55, f'общий суфлёр {w}x{h}: для речи осталось {room:.0f} px')
+            if w <= 700:
+                page.click('[data-act=tools]')
+            for v in VIEWS:
+                page.click(f'[data-view={v}]')
+                page.evaluate("v => document.querySelectorAll('#v-' + v + ' details').forEach((d, k) => { d.open = k < 60; })", v)
+                at = f'общий суфлёр {w}{" тёмный" if dark else ""}, {v}'
+                got = page.evaluate(FAULTS)
+                check(got['seen'] > 20 and not got['out'], f'{at}: текстов {got["seen"]}, {got["out"][:5]}')
+                over = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+                check(over <= 0, f'{at}: прокрутка вбок {over} px')
+                if shots:
+                    page.evaluate("document.querySelectorAll('details[open]').forEach((d, k) => { d.open = k < 2; }); scrollTo(0, 0)")
+                    page.screenshot(path=str(shots / f'prompter-all-{v}-{w}{"-dark" if dark else ""}.png'))
+            check(page.evaluate(THEME) == ('dark' if dark else 'light') and not errors, f'общий суфлёр {w}: тема или ошибки {errors[:2]}')
+            c.close()
+
+
+def common_search(browser, base):
+    """Поиск, отбор, переход к слайду и обратно. Сколько должно найтись, считается по исходникам."""
+    src = ROOT / '_src'
+    lessons = [json.loads((src / f'lessons/lesson-{n}.json').read_text(encoding='utf-8')) for n in range(1, 5)]
+    qa, norms = (json.loads((src / f'data/{n}.json').read_text(encoding='utf-8')) for n in ('qa', 'norms'))
+    by_lesson = [sum(len(s.get('qa', [])) for s in x['slides']) + len(x['questions']) + sum(q['lesson'] == x['n'] for q in qa) for x in lessons]
+    c = context(browser)
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    found = lambda v: page.locator(f'#v-{v} [data-item]:visible').count()
+    page.keyboard.press('2')
+    check(found('questions') == sum(by_lesson) and page.locator('#v-questions').is_visible() and page.locator('#v-slides').is_hidden(), f'вопросов видно {found("questions")}, а нужно {sum(by_lesson)}')
+    for n in (1, 2, 3, 4):
+        page.click(f'#v-questions .chip[data-value="{n}"]')
+        check(found('questions') == by_lesson[n - 1] and f'найдено {by_lesson[n - 1]} из {sum(by_lesson)}' in page.locator('#v-questions .x-count').inner_text(), f'занятие {n}: вопросов {found("questions")}, а нужно {by_lesson[n - 1]}')
+    target = next((n, i, s) for n, x in enumerate(lessons) for i, s in enumerate(x['slides']) if n == 3 and s.get('qa'))
+    k = sum(len(x['slides']) for x in lessons[:3]) + target[1]
+    word = target[2]['qa'][0]['q']
+    page.fill('#f-questions', word.upper().replace('Ё', 'Е'))
+    check(found('questions') >= 1 and page.locator('#v-questions [data-item]:visible').first.locator('summary span').inner_text().replace('\u00a0', ' ') == word, f'поиск не нашёл вопрос «{word}»')
+    page.keyboard.press('ArrowLeft')
+    check(page.locator('.a-pos b').inner_text() == '1', 'стрелка в поле поиска листает слайды')
+    page.locator('#v-questions summary:visible').first.click()
+    page.locator('#v-questions .x-go:visible').first.click()
+    check(page.evaluate(SHOWN) == k + 1 and page.locator('.a-pos b').inner_text() == str(k + 1) and page.locator('.a-pos small').inner_text() == f'занятие 4, слайд {target[1] + 1}', f'из вопроса попали на слайд {page.evaluate(SHOWN)}, а нужен {k + 1}')
+    check(word in page.locator('.s-qa').inner_text().replace('\u00a0', ' ') and page.evaluate("document.activeElement.className") == 's-head', 'у слайда нет его вопроса или фокус потерян')
+    check(page.locator('.s-qa details').count() >= 1 and page.locator('.s-qa details[open]').count() == 0, 'у слайда ответ уже раскрыт, хотя его ещё не спрашивали')
+    page.click('[data-act=return]')
+    check(page.input_value('#f-questions') != '' and page.evaluate("document.activeElement.dataset.go") == str(k) and page.locator('#v-questions .x-ans:visible').count() == 1, 'возврат к вопросу: поиск, фокус или раскрытый ответ не сохранились')
+    page.keyboard.press('Escape')
+    check(page.locator('#v-slides').is_visible() and page.locator('[data-act=return]').is_hidden(), 'Esc из раздела не вернул к слайду или осталась лишняя кнопка возврата')
+    page.keyboard.press('2')
+    page.click('#v-questions .chip[data-value=""]')
+    page.fill('#f-questions', 'ыыыы')
+    check(found('questions') == 0 and page.locator('#v-questions .x-none').is_visible(), 'пустой поиск ничего не говорит')
+    page.keyboard.press('Escape')
+    check(found('questions') == sum(by_lesson) and page.evaluate('document.activeElement.id') == 'f-questions', 'Esc в поиске не вернул все вопросы')
+    # место в списке: ушли к слайду из середины и вернулись туда же
+    page.locator('#v-questions .x-q[data-s]').nth(40).locator('summary').click()
+    page.wait_for_timeout(50)
+    y = page.evaluate('scrollY')
+    page.locator('#v-questions .x-q[data-s]').nth(40).locator('.x-go').evaluate('b => b.click()')
+    page.keyboard.press('ArrowRight')
+    page.click('[data-act=return]')
+    check(y > 500 and abs(page.evaluate('scrollY') - y) < 3, f'возврат к вопросу: прокрутка {page.evaluate("scrollY")}, а была {y}')
+
+    page.keyboard.press('3')
+    check(found('norms') == len(norms), f'норм видно {found("norms")}, а нужно {len(norms)}')
+    head = lambda: page.locator('#v-norms .x-norm:visible').evaluate_all("a => a.map(x => x.dataset.qa)")
+    page.evaluate("document.querySelectorAll('.x-norm').forEach((x, k) => { x.dataset.qa = k; })")
+    # номера ставим свои: проверка правила не должна зависеть от того, какие выписки лежат в данных
+    c2 = context(browser)
+    two = c2.new_page()
+    html = (ROOT / 'files/prompter-all.html').read_text(encoding='utf-8')
+    cards = ''.join(f'<article class="x-norm" data-item data-s=""><h4>{x}</h4><blockquote>текст</blockquote></article>' for x in ('ГОСТ, 5.1', 'ГОСТ, 5.1.2', 'ГОСТ, 5.10', 'ГОСТ, 5.10.2.2', 'ГОСТ, 15.1', 'приказ № 240, п. 7', 'приказ № 240, пп. 17, 71.1'))
+    html = re.sub(r'(<section class="view" id="v-norms".*?<p class="x-none".*?</p>).*?</section>', lambda m: m.group(1) + f'<div class="group" data-group="а">{cards}</div></section>', html, count=1, flags=re.S)
+    two.set_content(html)
+    two.click('[data-view=norms]')
+    for ask, want in (('5.1', [0, 1]), ('5.10', [2, 3]), ('п. 5.10.2', [3]), ('7', [5]), ('п.7', [5]), ('17', [6]), ('71.1', [6]), ('240', [5, 6]), ('240 17', [6]), ('гост 5.10.', [2, 3]), ('5.1 текст', [0, 1]), ('ГОСТ', [0, 1, 2, 3, 4]), ('1', [])):
+        two.fill('#f-norms', ask)
+        got = two.locator('#v-norms .x-norm').evaluate_all('a => a.flatMap((x, k) => x.hidden ? [] : [k])')
+        check(got == want, f'поиск норм «{ask}»: найдены {got}, а нужны {want}')
+    c2.close()
+    groups = list(dict.fromkeys(x['group'] for x in norms))
+    page.locator('#v-norms .chip').nth(1).click()
+    check(len(head()) == sum(x['group'] == groups[0] for x in norms), f'отбор норм «{groups[0]}»: {len(head())}')
+    page.locator('#v-norms .x-go:visible').first.click()
+    first = next(x for x in norms if x['group'] == groups[0] and x['slides'])['slides'][0]
+    want = sum(len(x['slides']) for x in lessons[:first['lesson'] - 1]) + [s['id'] for s in lessons[first['lesson'] - 1]['slides']].index(first['slide']) + 1
+    check(page.evaluate(SHOWN) == want and page.locator('[data-act=return]').inner_text() == '‹ К норме' and page.locator('.s-norms').is_visible(), f'из нормы попали на слайд {page.evaluate(SHOWN)}, а нужен {want}')
+
+    page.keyboard.press('4')
+    check(found('plan') == 148 and page.locator('#v-plan .pause:visible').count() == 3, f'в плане слайдов {found("plan")}, перерывов {page.locator("#v-plan .pause:visible").count()}')
+    marked = page.locator('#v-plan .row').evaluate_all("a => { const c = a.map(x => getComputedStyle(x).backgroundColor); return a.flatMap((x, k) => c[k] !== c[(k + 5) % 148] && c[k] !== c[(k + 9) % 148] ? [k + 1] : []); }")
+    check(marked == [int(page.locator('.a-pos b').inner_text())] == [k + 1 for k, x in enumerate(page.locator('#v-plan .row').evaluate_all("a => a.map(x => x.getAttribute('aria-current'))")) if x], f'в плане выделены строки {marked}, а открыт слайд {page.locator(".a-pos b").inner_text()}')
+    page.fill('#f-plan', 'обрыв в цепочке')
+    check(0 < found('plan') < 20 and page.locator('#v-plan .pause:visible').count() == 0, f'поиск в плане: {found("plan")}')
+    page.locator('#v-plan .row:visible').first.click()
+    check(page.locator('#v-slides').is_visible() and page.locator('[data-act=return]').is_hidden(), 'из плана слайд не открылся')
+
+    page.keyboard.press('5')
+    total = found('materials')
+    page.fill('#f-materials', 'критерии')
+    some = found('materials')
+    page.fill('#f-materials', '')
+    page.click('#v-materials .chip[data-value="workbook"]')
+    check(0 < some < total and 0 < found('materials') < total, f'материалы: всего {total}, по слову {some}, тетрадь {found("materials")}')
+    page.click('#v-materials .chip[data-value="1"]')
+    page.locator('#v-materials summary:visible').first.click()
+    page.locator('#v-materials .x-go:visible').first.click()
+    check(lessons[0]['slides'][page.evaluate(SHOWN) - 1]['title'].startswith('З-1.1') and page.locator('[data-act=return]').inner_text() == '‹ К материалам', f'раздатка ведёт на слайд {page.evaluate(SHOWN)}')
+    check(not errors, f'общий суфлёр, поиск: ошибки {errors[:2]}')
+    c.close()
+
+
+def common_time(browser, base):
+    """Московское время, ход занятий, пересчёт. Слайды занятий идут подряд: 39, 33, 46, 30."""
+    want = {'08:00': ('8:00', 'занятие 1 начнётся в 9:30', 'занятие 1 через 1 ч 30 мин', None, None), '09:30': ('9:30', 'по плану', 'идёт занятие 1, ещё 1 ч 30 мин', (1, 39), None), '10:59': ('10:59', 'отстаём', 'идёт занятие 1, ещё 1 мин', (1, 39), None),
+            '11:00': ('11:00', 'занятие 1 закончилось в 11:00', 'перерыв, занятие 2 через 10 мин', None, 'Перерыв'), '11:10': ('11:10', 'закончилось', 'идёт занятие 2', (40, 72), None), '13:00': ('13:00', 'закончилось', 'обед, занятие 3 через 30 мин', None, 'Обед'),
+            '14:59': ('14:59', 'закончилось', 'идёт занятие 3, ещё 1 мин', (73, 118), None), '16:39': ('16:39', 'закончилось', 'идёт занятие 4, ещё 1 мин', (119, 148), None), '16:40': ('16:40', 'закончилось', 'занятия дня закончились', None, None)}
+    look = """() => { const t = s => document.querySelector(s)?.textContent.replace(/\\u00a0/g, ' ') || '', due = [...document.querySelectorAll('.row')].filter(r => !r.querySelector('strong').hidden); return {clock: t('.a-clock b'), state: t('.a-state'), day: t('.a-day'), due: due.map(r => +r.querySelector('b').textContent),
+        pause: [...document.querySelectorAll('.pause')].filter(x => !x.querySelector('strong').hidden).map(x => x.textContent).join()}; }"""
+    c = context(browser)
+    for t, (clock, state, day, due, pause) in want.items():
+        page = c.new_page()
+        page.goto(f'{base}prompter-all.html?now={t}')
+        got = page.evaluate(look)
+        ok = got['clock'] == clock + 'МСК' and state in got['state'] and day in got['day'] and (len(got['due']) == 1 and due[0] <= got['due'][0] <= due[1] if due else not got['due']) and (pause in got['pause'] if pause else not got['pause'])
+        check(ok, f'общий суфлёр в {t}: {got}')
+        page.close()
+    page = c.new_page()
+    page.goto(base + 'prompter-all.html?now=25:99')
+    check(page.evaluate("Math.abs(Date.now() / 6e4 + 180 - ((s => s[0] * 60 + +s[1])(document.querySelector('.a-clock b').firstChild.data.split(':')))) % 1440 < 2"), 'негодное ?now сбило часы')
+    c.close()
+    for zone in ('America/New_York', 'Asia/Vladivostok'):
+        c = context(browser, clock='2026-01-15T21:30:00Z', timezone_id=zone)          # по Москве уже 00:30 следующего дня
+        page = c.new_page()
+        page.goto(base + 'prompter-all.html')
+        got = page.evaluate(look)
+        check(got['clock'] == '0:30МСК' and got['day'] == 'занятие 1 через 9 ч', f'общий суфлёр, пояс {zone}: {got}')
+        c.clock.fast_forward(9 * 3600 * 1000 + 60000)
+        got = page.evaluate(look)
+        check(got['clock'] == '9:31МСК' and got['day'].startswith('идёт занятие 1, ещё 1 ч 29') and got['due'] and got['due'][0] <= 2, f'общий суфлёр, пояс {zone}, через девять часов: {got}')
+        c.close()
+
+    first = json.loads((ROOT / '_src/lessons/lesson-1.json').read_text(encoding='utf-8'))['slides'][0]['min']
+    for add, day, due, state in ((-1, 'занятие 1 через 1 мин', [], 'занятие 1 начнётся в 9:30'), (0, 'идёт занятие 1, ещё 1 ч 30 мин', [1], 'по плану, слайд до'), (first * 60000 - 1, 'идёт занятие 1', [1], 'по плану'), (first * 60000, 'идёт занятие 1', [2], 'по плану'), (first * 60000 + 20000, 'идёт занятие 1', [2], 'по плану'),
+                                (first * 60000 + 40000, 'идёт занятие 1', [2], 'отстаём на минуту'), (first * 60000 + 125000, 'идёт занятие 1', [2, 3], 'отстаём на 2 мин'), (90 * 60000 - 1, 'идёт занятие 1, ещё 1 мин', [39], 'отстаём на 1 ч'), (90 * 60000, 'перерыв, занятие 2 через 10 мин', [], 'занятие 1 закончилось в 11:00')):
+        c = context(browser)
+        c.add_init_script(f"Date.now = () => {1768458600000 + int(add)}")                # 09:30:00,000 по Москве и ровно столько миллисекунд
+        page = c.new_page()
+        page.goto(base + 'prompter-all.html')
+        got = page.evaluate(look)
+        check(got['day'].startswith(day) and (got['due'] == due or len(due) == 2 and got['due'][0] in due) and got['state'].startswith(state), f'общий суфлёр, граница 9:30 и {add} мс: {got}')
+        page.click('[data-act=fit]')
+        check(('Пересчитано' in page.locator('.a-told').inner_text()) == (0 <= add < 90 * 60000) == page.locator('[data-act=reset]').is_visible(), f'общий суфлёр, пересчёт на границе {add} мс: {page.locator(".a-told").inner_text()}')
+        if add == 0:
+            for step, words in ((first * 60000 - 20000, 'по плану'), (first * 60000 - 40000, 'опережаем на минуту')):          # второй слайд, а время ещё первого
+                page.evaluate(f"Date.now = () => {1768458600000 + int(step)}")
+                page.keyboard.press('Home')
+                page.keyboard.press('ArrowRight')
+                got = page.evaluate(look)
+                check(got['state'].startswith(words), f'общий суфлёр, слайд 2 раньше срока: {got}')
+        c.close()
+    c = context(browser, clock='2026-01-15T07:00:00Z')                                  # 10:00 по Москве
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    row = lambda k: page.locator('#v-plan .row').nth(k - 1).locator('time').text_content()
+    told, state = lambda: page.locator('.a-told').inner_text(), lambda: page.locator('.a-state').inner_text()
+    plan = [row(k) for k in range(1, 149)]
+    mins = [s['min'] for n in range(1, 5) for s in json.loads((ROOT / f'_src/lessons/lesson-{n}.json').read_text(encoding='utf-8'))['slides']]
+    hand, at = [], 0
+    for start, count in ((570, 39), (670, 33), (810, 46), (910, 30)):
+        run = start
+        for m in mins[at:at + count]:
+            hand.append(f'{int(run + 1e-6) // 60}:{int(run + 1e-6) % 60:02}')
+            run += m
+        at += count
+    check(plan == hand, f'время слайдов в плане: {[(k + 1, a, b) for k, (a, b) in enumerate(zip(plan, hand)) if a != b][:4]}')
+    check('отстаём на' in state() and page.locator('[data-act=reset]').is_hidden(), f'в 10:00 на первом слайде: {state()}')
+    page.keyboard.press('ArrowRight')
+    page.click('[data-act=fit]')
+    check('Пересчитано до 11:00' in told() and 'осталось 1 ч, слайдов 38' in told().replace('\u00a0', ' '), f'пересчёт: {told()}')
+    left = 60 / sum(mins[1:39])
+    check(row(1) == 'пройден' and row(2) == '10:00' and row(39) == (lambda x: f'{int(x) // 60}:{int(x) % 60:02}')(660 - mins[38] * left + 1e-6) and row(40) == '11:10' and 'по плану' in state(), f'после пересчёта: {row(1)}, {row(2)}, {row(39)}, {row(40)}, {state()}')
+    page.reload()
+    check(row(1) == 'пройден' and row(2) == '10:00' and page.locator('.a-pos b').inner_text() == '2', 'пересчёт или место не пережили перезагрузку')
+    page.click('[data-act=reset]')
+    check([row(k) for k in range(1, 149)] == plan and page.locator('[data-act=reset]').is_hidden() and page.evaluate('document.activeElement.dataset.act') == 'start', '«Сброс» не вернул план или потерял фокус')
+    check(told().replace('\u00a0', ' ') == 'Занятие 1 снова по расписанию: 9:30–11:00.', f'сброс: {told()}')
+    page.click('[data-view=plan]')
+    page.locator('#v-plan .row').nth(39).click()                                        # занятие 2 ещё не началось
+    page.click('[data-act=fit]')
+    check('Занятие 2 начнётся в 11:10' in told() and 'Начинаем сейчас' in told() and page.locator('[data-act=reset]').is_hidden(), f'пересчёт до начала: {told()}')
+    page.click('[data-act=start]')
+    check('Занятие 2 идёт с 10:00 до 11:30' in told() and row(40) == '10:00' and row(73) == '13:30' and 'идёт занятие 2, ещё 1 ч 30 мин' in page.locator('.a-day').inner_text() and page.evaluate(look)['due'] == [40], f'«Начинаем сейчас»: {told()}, {page.evaluate(look)}')
+    check(page.locator('[data-act=start]').is_hidden() and page.evaluate('document.activeElement.dataset.act') == 'reset', 'после «Начинаем сейчас» нет «Сброса» или потерян фокус')
+    c.clock.fast_forward(20 * 60000)
+    check('отстаём' in state(), f'через 20 минут на том же слайде: {state()}')
+    page.click('[data-act=fit]')
+    check('Пересчитано до 11:30' in told() and row(40) == '10:20', f'пересчёт своего занятия: {told()}')
+    page.click('[data-act=on]')
+    check(page.locator('.a-told').is_hidden() and page.locator('.a-pos b').inner_text() == '41', 'сообщение о пересчёте висит и на следующем слайде')
+    c.clock.fast_forward(6 * 3600 * 1000)
+    page.reload()
+    check(row(40) == '11:10' and page.locator('[data-act=reset]').is_hidden(), 'вчерашний пересчёт не забылся')
+    check(not errors, f'общий суфлёр, время: ошибки {errors[:2]}')
+    c.close()
+
+
+def common_memory(browser, base):
+    good = {'i': 50, 'view': 'norms', 'fs': 30, 'only': True, 'shift': {}}
+    for junk, i, view in ((json.dumps(good), 51, 'norms'), ('{', 1, 'slides'), ('null', 1, 'slides'), ('[]', 1, 'slides'), ('7', 1, 'slides'), (json.dumps({**good, 'i': 148}), 1, 'norms'), (json.dumps({**good, 'i': '5', 'view': 'x'}), 1, 'slides'),
+                          (json.dumps({**good, 'shift': {'1': {'from': 99, 't': 1, 'k': 1, 'end': 2}, '2': None, '3': 5}}), 51, 'norms'), (json.dumps({**good, 'shift': 'x', 'fs': 1e9}), 51, 'norms'), (json.dumps({**good, 'shift': None}), 51, 'norms'), (json.dumps({**good, 'i': 147, 'fs': 60}), 148, 'norms'), (json.dumps({**good, 'shift': {'2': {'from': 40, 't': 'x', 'k': -1, 'end': None}}}), 51, 'norms')):
+        c = context(browser)
+        c.add_init_script(f"localStorage.setItem('{ALL_KEY}', {json.dumps(junk)})")
+        page, errors = c.new_page(), []
+        watch(page, errors)
+        page.goto(base + 'prompter-all.html')
+        got = page.locator('.a-pos b').inner_text(), page.locator('.view:visible').get_attribute('id'), page.locator('#v-plan .row time').first.text_content(), page.evaluate("parseInt(getComputedStyle(document.body).getPropertyValue('--fs')) <= 60")
+        check(got == (str(i), 'v-' + view, '9:30', True) and not errors, f'общий суфлёр, память {junk[:60]}: {got}, ошибки {errors[:1]}')
+        c.close()
+    noon = 1768460400000                                                                 # 10:00 по Москве; свой ход занятия берётся, только если он возможен
+    for own, want in (({}, '10:00'), ({'k': 0}, '9:30'), ({'end': noon}, '9:30'), ({'t': noon + 120000}, '9:30'), ({'from': -1}, '9:30'), ({'t': noon - 14400000, 'end': noon - 179 * 60000}, '6:00'), ({'t': noon - 14400000, 'end': noon - 181 * 60000}, '9:30')):
+        c = context(browser, clock='2026-01-15T07:00:00Z')
+        c.add_init_script(f"localStorage.setItem('{ALL_KEY}', {json.dumps(json.dumps({**good, 'shift': {'1': {'from': 0, 't': noon, 'k': 1, 'end': noon + 3600000, **own}}}))})")
+        page = c.new_page()
+        page.goto(base + 'prompter-all.html')
+        got = page.locator('#v-plan .row time').first.text_content()
+        check(got == want, f'общий суфлёр, свой ход занятия из памяти {own}: первый слайд в {got}, а нужно {want}')
+        c.close()
+    c = context(browser)
+    c.add_init_script(NO_STORAGE)
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    page.keyboard.press('ArrowRight')
+    page.click('[data-act=more]')
+    page.click('[data-act=start]')
+    check(page.evaluate(SHOWN) == 2 and not errors, f'общий суфлёр без памяти: слайд {page.evaluate(SHOWN)}, ошибки {errors[:2]}')
+    c.close()
+
+
+def common_keys(browser, base):
+    c = context(browser)
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(base + 'prompter-all.html')
+    for key, want in (('End', 148), ('ArrowRight', 148), ('PageUp', 147), ('Home', 1), ('ArrowLeft', 1), ('PageDown', 2), ('ArrowRight', 3), ('Space', 4), ('ArrowLeft', 3), ('Control+ArrowRight', 3)):
+        page.keyboard.press(key)
+        check(page.evaluate(SHOWN) == want, f'общий суфлёр: после {key} слайд {page.evaluate(SHOWN)}, а нужен {want}')
+    page.keyboard.press('Home')
+    page.focus('[data-act=on]')
+    page.keyboard.press('Space')
+    check(page.evaluate(SHOWN) == 2, f'пробел на кнопке «Вперёд» пролистал до слайда {page.evaluate(SHOWN)}, а нужен 2')
+    page.focus('[data-act=back]')
+    page.keyboard.press('Enter')
+    check(page.evaluate(SHOWN) == 1 and page.locator('[data-act=back]').is_disabled() and page.evaluate('document.activeElement.className') == 's-head', 'на первом слайде фокус потерян')
+    for k, v in enumerate(VIEWS, 1):
+        page.keyboard.press(str(k))
+        check(page.locator('.view:visible').get_attribute('id') == 'v-' + v and page.locator('.a-tabs [aria-current]').get_attribute('data-view') == v, f'клавиша {k}: открыт не раздел {v}')
+        page.keyboard.press('ArrowRight')
+        check(page.locator('.a-pos b').inner_text() == '2', f'раздел {v}: стрелка сменила слайд')
+        page.focus('.a-tabs [data-view=materials]')
+        for _ in range(12):                                                               # фокус не прячется под шапкой и нижней полосой
+            page.keyboard.press('Tab')
+            hid = page.evaluate("(x => { if (x === document.body) return ''; const r = x.getBoundingClientRect(), t = x.closest('.a-top,.a-nav') ? 0 : document.querySelector('.a-top').offsetHeight, b = x.closest('.a-top,.a-nav') ? innerHeight : innerHeight - document.querySelector('.a-nav').offsetHeight; return r.bottom > t + 8 && r.top < b - 8 && getComputedStyle(x).outlineStyle !== 'none' ? '' : x.outerHTML.slice(0, 80); })(document.activeElement)")
+            check(not hid, f'раздел {v}: фокус не виден на {hid}')
+    page.keyboard.press('1')
+    page.click('[data-act=only]')
+    page.click('[data-act=only]')
+    page.keyboard.press('2')
+    page.click('[data-act=only]')                                                        # из другого раздела кнопка возвращает к речи
+    check(page.locator('.thumb').is_hidden() and page.locator('.s-say').is_visible() and page.get_attribute('[data-act=only]', 'aria-pressed') == 'true', '«Только речь» не убрала слайд')
+    was = page.evaluate("parseFloat(getComputedStyle(document.querySelector('.s-say')).fontSize)")
+    page.click('[data-act=more]')
+    check(page.evaluate("parseFloat(getComputedStyle(document.querySelector('.s-say')).fontSize)") > was, 'размер текста не вырос')
+    page.click('[data-act=only]')
+    swipe = lambda x1, y1, x2, y2: page.evaluate('''p => { const at = document.querySelector('.s-say'), t = (x, y) => new Touch({identifier: 1, target: at, clientX: x, clientY: y});
+        at.dispatchEvent(new TouchEvent('touchstart', {bubbles: true, touches: [t(p[0], p[1])]})); at.dispatchEvent(new TouchEvent('touchend', {bubbles: true, changedTouches: [t(p[2], p[3])]})); }''', [x1, y1, x2, y2])
+    for way, want in (((400, 300, 200, 310), 3), ((200, 300, 400, 310), 2), ((400, 300, 350, 300), 2), ((400, 300, 200, 500), 2), ((200, 300, 380, 420), 2), ((300, 300, 300, 600), 2)):
+        swipe(*way)
+        check(page.evaluate(SHOWN) == want, f'общий суфлёр, движение пальцем {way}: слайд {page.evaluate(SHOWN)}, а нужен {want}')
+    check(not errors, f'общий суфлёр, клавиши: ошибки {errors[:2]}')
+    c.close()
+    c = context(browser, 720, 450)                                                       # окно 1440 при увеличении 200 %
+    page = c.new_page()
+    page.goto(base + 'prompter-all.html')
+    page.evaluate('scrollTo(0, 400)')
+    check(page.evaluate("document.querySelector('.a-top').getBoundingClientRect().bottom <= 0 && document.querySelector('.a-nav').getBoundingClientRect().height < 110"), 'в низком окне шапка закрывает речь')
+    c.close()
+
+
+def common_windows(browser, where, name):
+    """Два окна общего суфлёра, а рядом – суфлёр к одному занятию: друг друга они не слышат."""
+    c, asked = context(browser), []
+    c.on('request', lambda r: asked.append(r.url))
+    page, errors = c.new_page(), []
+    watch(page, errors)
+    page.goto(where)
+    page.evaluate("open(location.href.replace('prompter-all', 'prompter-1'), 'other')")
+    page.wait_for_timeout(300)
+    other = next(p for p in c.pages if 'prompter-1' in p.url)
+    other.wait_for_load_state()
+    with c.expect_page() as win:
+        page.click('[data-act=screen]')
+    screen = win.value
+    screen.wait_for_load_state()
+    watch(screen, errors)
+
+    def both(k, what):
+        for p, who in ((page, 'суфлёр'), (screen, 'окно слушателей')):
+            until(p, f'{SHOWN} === {k}', f'общий суфлёр {name}, {what}: {who} не на слайде {k}')
+        check(other.evaluate(SHOWN) == 1, f'общий суфлёр {name}, {what}: перелистнул суфлёр к занятию')
+    page.keyboard.press('ArrowRight')
+    both(2, 'вперёд')
+    screen.keyboard.press('ArrowRight')
+    both(3, 'вперёд из окна слушателей')
+    page.click('[data-view=plan]')
+    page.locator('#v-plan .row').nth(99).click()
+    both(100, 'переход из плана')
+    check(screen.evaluate("[...document.body.innerText].length > 0 && !document.querySelector('.a-top').checkVisibility() && !document.querySelector('main').checkVisibility() && !document.querySelector('.a-nav').checkVisibility()"), f'общий суфлёр {name}: слушатели видят речь')
+    page.reload()
+    page.wait_for_timeout(700)
+    screen.keyboard.press('ArrowLeft')
+    both(99, 'после перезагрузки')
+    page.keyboard.press('2')
+    screen.keyboard.press('ArrowLeft')
+    until(screen, f'{SHOWN} === 98', f'общий суфлёр {name}: в разделе вопросов окно слушателей не листается')
+    page.keyboard.press('1')
+    both(98, 'возврат к слайдам')
+    page.evaluate("postMessage({kind: 'fstec-sdlc-all', step: 1}, '*')")
+    screen.evaluate("""() => { opener.postMessage({kind: 'fstec-sdlc', n: 1, step: 1}, '*'); opener.postMessage({kind: 'fstec-sdlc-all', step: 5}, '*'); const ok = {kind: 'fstec-sdlc-all', to: 7}; postMessage(ok, '*'); window.moved = false;
+        for (const x of [null, 5, {...ok, kind: 'fstec-sdlc', n: 1}, {...ok, to: 999}, {...ok, to: '7'}, {...ok, to: -1}]) { dispatchEvent(new MessageEvent('message', {source: opener, data: x})); window.moved = window.moved || !document.querySelectorAll('.screen .slide')[97].classList.contains('on'); } }""")
+    page.wait_for_timeout(150)
+    check(screen.evaluate('window.moved') is False, f'общий суфлёр {name}: окно слушателей послушалось негодного сообщения')
+    both(98, 'чужие сообщения')
+    other.keyboard.press('ArrowRight')
+    page.wait_for_timeout(600)
+    check(page.evaluate(SHOWN) == screen.evaluate(SHOWN) == 98 and other.evaluate(SHOWN) == 2, f'общий суфлёр {name}: суфлёр к занятию перелистнул общий')
+    check(page.evaluate(f"JSON.parse(localStorage.getItem('{ALL_KEY}')).i") == 97 and 'fstec-sdlc-prompter-1' != ALL_KEY, f'общий суфлёр {name}: место не записано под своим ключом')
+    page.click('[data-act=theme]')
+    screen.wait_for_timeout(200)
+    check(screen.evaluate(THEME) == page.evaluate(THEME) == 'dark', f'общий суфлёр {name}: темы окон разные')
+    check(not errors, f'общий суфлёр {name}: ошибки {errors[:2]}')
+    c.close()
+    return foreign(asked)
+
+
 def main(argv):
     shots = None
     if argv[:1] == ['--shots'] and len(argv) == 2:
@@ -729,6 +1118,14 @@ def main(argv):
             prompter(browser, f'{base}prompter-{n}.html', n)
             asked = prompter(browser, (ROOT / f'files/prompter-{n}.html').as_uri(), f'{n} без сети')
             check(not asked, f'суфлёр {n} без сети обращается наружу: {asked[:3]}')
+        common_layout(browser, base, shots)
+        common_search(browser, base)
+        common_time(browser, base)
+        common_memory(browser, base)
+        common_keys(browser, base)
+        common_windows(browser, base + 'prompter-all.html', 'на сайте')
+        asked = common_windows(browser, (ROOT / 'files/prompter-all.html').as_uri(), 'без сети')
+        check(not asked, f'общий суфлёр без сети обращается наружу: {asked[:3]}')
         show(browser, ROOT.as_uri() + '/', lessons[:1])  # страницы, открытые с диска
         browser.close()
     check(not outside, f'обращения наружу, кроме {COUNTER}: {sorted(set(outside))[:5]}')

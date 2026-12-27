@@ -19,18 +19,18 @@ from unittest import mock
 import make_all
 
 REAL = Path(__file__).resolve().parents[1]
-SOURCES = ['_src/lessons/lesson-1.json', '_src/lessons/lesson-2.json', '_src/schemes/path.svg', '_src/schemes/path.json', '_src/data/sources.json', '_src/data/route.json', '_src/data/docs51.json',
+SOURCES = ['_src/lessons/lesson-1.json', '_src/lessons/lesson-2.json', '_src/schemes/path.svg', '_src/schemes/path.json', '_src/data/sources.json', '_src/data/route.json', '_src/data/docs51.json', '_src/data/matrix.json', '_src/data/processes.json', '_src/data/selfcheck.json', '_src/data/qa.json', '_src/data/norms.json',
            '_src/kit/workbook.html', '_src/pages/prepare.html', '_src/pages/index.html', 'assets/site.css', 'assets/site.js', 'assets/fonts/a.woff2',
-           '_build/schemes.py', '_build/slides.py', '_build/tables.py', '_build/route_svg.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1', '_build/make_all.py']
+           '_build/schemes.py', '_build/slides.py', '_build/tables.py', '_build/route_svg.py', '_build/prompter_all.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1', '_build/make_all.py']
 SLIDES = [f'files/slides-{n}.pdf' for n in (1, 2, 3, 4)] + ['assets/og.png']
 DECKS = [f'files/lesson-{n}.pptx' for n in (1, 2, 3, 4)]
 KIT = ['files/workbook.docx', 'files/workbook.pdf', 'files/blanks.docx', 'files/teacher-plan.docx', 'files/teacher-plan.pdf', 'files/processes.xlsx', 'files/selfcheck.pdf']
-PROMPTER = [f'files/prompter-{n}.html' for n in (1, 2, 3, 4)]
-PAGES = [f'{n}.html' for n in ('index', 'path', 'guide', 'processes', 'audit', 'prepare', 'after', 'lessons', 'teacher', 'sources')] + [f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in (1, 2, 3, 4)]
+PROMPTER = [f'files/prompter-{n}.html' for n in (1, 2, 3, 4, 'all')]
+PAGES = [f'{n}.html' for n in ('index', 'path', 'guide', 'processes', 'audit', 'prepare', 'after', 'lessons', 'teacher', 'sources')] + [f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in (1, 2, 3, 4)] + ['prompter-all.html']
 STUDENT = ['25 процессов, 118 требований, 51 документ.xlsx', 'Бланки.docx', 'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Самопроверка.pdf',
            'Слайды/Занятие 1.pdf', 'Слайды/Занятие 2.pdf', 'Слайды/Занятие 3.pdf', 'Слайды/Занятие 4.pdf']
 TEACHER = ['План преподавателя.docx', 'План преподавателя.pdf', *[f'Презентации/Занятие {n}.pptx' for n in (1, 2, 3, 4)], 'Прочитайте.txt',
-           *[f'Слушателям/{n}' for n in STUDENT if n != 'Прочитайте.txt'], *[f'Суфлёр/Занятие {n}.html' for n in (1, 2, 3, 4)]]
+           *[f'Слушателям/{n}' for n in STUDENT if n != 'Прочитайте.txt'], 'Суфлёр/Все занятия.html', *[f'Суфлёр/Занятие {n}.html' for n in (1, 2, 3, 4)]]
 FAKE = '''import sys, os, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
 with open(root / 'runs.txt', 'a', encoding='utf-8') as f: f.write({name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')
@@ -94,7 +94,7 @@ class Site(unittest.TestCase):
         code, out = self.call('--check')
         got = [x.removeprefix('УСТАРЕЛО: ') for x in out.splitlines() if x.startswith('УСТАРЕЛО: ')]
         self.assertEqual((code, got), (1 if want else 0, list(want)), out)
-        self.assertIn(f'шагов 5, файлов 44, замечаний {len(want)}', out)
+        self.assertIn(f'шагов 5, файлов 46, замечаний {len(want)}', out)
 
 
 class Order(Site):
@@ -132,7 +132,7 @@ class Order(Site):
         self.built()
         self.write('_src/kit/workbook.html', 'новое задание\n')
         why = 'после сборки изменился _src/kit/workbook.html'
-        self.says(f'раздатки: {why}', f'страницы: {why}')
+        self.says(f'раздатки: {why}', f'архивы: {why}', f'страницы: {why}')          # тексты раздаток есть и в общем суфлёре
 
     def test_source_appeared_and_vanished(self):
         self.built()
@@ -150,7 +150,7 @@ class Order(Site):
     def test_who_depends_on_what(self):
         slides, decks, kit, zips, pages = 'слайды PDF', 'презентации', 'раздатки', 'архивы', 'страницы'
         self.built()
-        for name, steps in (('_src/data/route.json', (slides, decks, kit, zips, pages)), ('_build/build.py', (slides, zips, pages)), ('_build/route_svg.py', (slides, zips, pages)),
+        for name, steps in (('_src/data/route.json', (slides, decks, kit, zips, pages)), ('_build/build.py', (slides, zips, pages)), ('_build/prompter_all.py', (slides, zips, pages)), ('_src/data/qa.json', (slides, zips, pages)), ('_src/data/norms.json', (slides, zips, pages)), ('_build/route_svg.py', (slides, zips, pages)),
                             ('_build/tables.py', (slides, kit, zips, pages)), ('assets/fonts/a.woff2', (slides, decks, zips, pages)), ('_build/make_all.py', (zips,)), ('_src/pages/index.html', (zips, pages))):
             with self.subTest(name):
                 good = (self.root / name).read_bytes()
@@ -233,7 +233,7 @@ class Spoiled(Site):
         code, out = self.call('--zip')
         self.assertEqual((code, self.runs()), (0, []))
         self.assertIn('files/student.zip: файлов 10, ', out)
-        self.assertIn('files/teacher.zip: файлов 20, ', out)
+        self.assertIn('files/teacher.zip: файлов 21, ', out)
         self.assertEqual((self.root / 'files/student.zip').read_bytes(), first)
         self.says()
         (self.root / 'files/blanks.docx').unlink()

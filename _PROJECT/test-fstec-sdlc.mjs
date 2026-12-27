@@ -12,7 +12,7 @@ const url = `https://${folder}.pikov.expert/`;
 const entry = JSON.parse(read('_PROJECT/lectures.json')).lectures.find(x => x.domain === folder);
 const files = entry.publicFiles;
 const pages = files.filter(name => /^[^/]+\.html$/.test(name));
-const hidden = name => /^(?:teacher|slides-\d|prompter-\d)\.html$/.test(name);
+const hidden = name => /^(?:teacher|slides-\d|prompter-(?:\d|all))\.html$/.test(name);
 const html = Object.fromEntries(pages.map(name => [name, read(`${folder}/${name}`)]));
 const walk = (dir, prefix = '') => readdirSync(join(base, folder, dir), { withFileTypes: true }).flatMap(x => {
   if (/^_/.test(x.name) || x.name.endsWith('.tmp')) return [];
@@ -20,7 +20,7 @@ const walk = (dir, prefix = '') => readdirSync(join(base, folder, dir), { withFi
 });
 
 test('Реестр перечисляет ровно то, что лежит в папке сайта', () => {
-  assert.equal(pages.length, 22);
+  assert.equal(pages.length, 23);
   assert.deepEqual([...files].sort(), walk('.').sort());
   for (const name of ['files/student.zip', 'files/teacher.zip', '.htaccess', 'robots.txt', 'sitemap.xml', 'assets/og.png']) assert.ok(files.includes(name), name);
   assert.ok(!files.some(name => /(?:^|\/)_|\.(?:mp4|py|ps1|tmp)$/.test(name)));
@@ -74,12 +74,13 @@ test('Содержание на месте: 25 процессов, 118 треб�
   const points = new Set([...html['processes.html'].matchAll(/<b>(5\.\d+\.2\.\d+)<\/b>|<t[dh][^>]*>(5\.\d+\.2\.\d+)<\/t[dh]>/g)].map(m => m[1] || m[2]));
   assert.equal(points.size, 118);
   [39, 33, 46, 30].forEach((count, i) => assert.equal((html[`slides-${i + 1}.html`].match(/<article class="slide[ "]/g) || []).length, count, `занятие ${i + 1}`));
+  for (const page of [html['prompter-all.html'], read(`${folder}/files/prompter-all.html`)]) assert.equal((page.match(/<article class="slide[ "]/g) || []).length, 148, 'общий суфлёр');
   for (const time of ['09:30', '11:00', '11:10', '12:40', '13:30', '15:00', '15:10', '16:40']) assert.ok(html['lessons.html'].includes(time), time);
   for (const n of [1, 2, 3, 4]) for (const name of [`files/lesson-${n}.pptx`, `files/slides-${n}.pdf`, `files/prompter-${n}.html`]) assert.ok(existsSync(resolve(base, folder, name)), name);
 });
 
 test('Суфлёр из архива открывается без сайта', () => {
-  for (const n of [1, 2, 3, 4]) {
+  for (const n of [1, 2, 3, 4, 'all']) {
     const page = read(`${folder}/files/prompter-${n}.html`);
     assert.doesNotMatch(page, /<script\b[^>]*\ssrc=|<link\b[^>]*rel="stylesheet"/, `prompter-${n}`);
     assert.doesNotMatch(page, /mc\.yandex/, `prompter-${n}`);

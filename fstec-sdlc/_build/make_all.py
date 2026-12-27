@@ -31,7 +31,7 @@ STUDENT = {'Рабочая тетрадь.docx': 'workbook.docx', 'Рабоча�
            '25 процессов, 118 требований, 51 документ.xlsx': 'processes.xlsx', 'Самопроверка.pdf': 'selfcheck.pdf',
            **{f'Слайды/Занятие {n}.pdf': f'slides-{n}.pdf' for n in FOUR}}
 TEACHER = {'План преподавателя.docx': 'teacher-plan.docx', 'План преподавателя.pdf': 'teacher-plan.pdf',
-           **{f'Презентации/Занятие {n}.pptx': f'lesson-{n}.pptx' for n in FOUR}, **{f'Суфлёр/Занятие {n}.html': f'prompter-{n}.html' for n in FOUR},
+           **{f'Презентации/Занятие {n}.pptx': f'lesson-{n}.pptx' for n in FOUR}, 'Суфлёр/Все занятия.html': 'prompter-all.html', **{f'Суфлёр/Занятие {n}.html': f'prompter-{n}.html' for n in FOUR},
            **{f'Слушателям/{name}': file for name, file in STUDENT.items()}}
 README = {'student': '''Сертификация процессов безопасной разработки. Материалы слушателя
 Редакция от {date}. Новая редакция: {site}lessons.html
@@ -46,7 +46,7 @@ README = {'student': '''Сертификация процессов безопа
 
 План преподавателя – ход занятий по минутам, ответы к заданиям, вопросы слушателей
 Презентации – слайды в PowerPoint, речь лежит в заметках
-Суфлёр – речь к каждому слайду, открывается в браузере без сети
+Суфлёр – «Все занятия» на весь день: слайды с речью, вопросы, нормы, план и материалы; рядом отдельный файл на каждое занятие. Открываются в браузере без сети
 Слушателям – всё, что получает слушатель: тетрадь, слайды PDF, бланки, таблица, самопроверка
 
 Перед тем как отдать слушателям PPTX, удалите заметки или раздайте слайды в PDF.
@@ -88,18 +88,18 @@ def unzip(path):
 
 
 COMMON = ['_build/core.py', '_build/schemes.py']
-BUILD = [*COMMON, '_build/build.py', '_build/route_svg.py', '_build/slides.py', '_build/tables.py']
+BUILD = [*COMMON, '_build/build.py', '_build/prompter_all.py', '_build/route_svg.py', '_build/slides.py', '_build/tables.py']
 DECK = ['_src/lessons/*', '_src/schemes/*', '_src/data/*', 'assets/*.css', 'assets/*.js', 'assets/fonts/*', *BUILD]        # из чего build.py делает показ слайдов и суфлёр; от страниц в суфлёре зависят номера схем s1, s2…, на слайдах их не видно
 PDF, PPTX = [f'files/slides-{n}.pdf' for n in FOUR] + ['assets/og.png'], [f'files/lesson-{n}.pptx' for n in FOUR]
 DOCS = [f'files/{n}' for n in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'processes.xlsx', 'selfcheck.pdf')]
-ZIPS, PROMPTER = [f'files/{k}.zip' for k in README], [f'files/prompter-{n}.html' for n in FOUR]
-HTML = [f'{n}.html' for n in 'index path guide processes audit prepare after lessons teacher sources'.split()] + [f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in FOUR]
+ZIPS, PROMPTER = [f'files/{k}.zip' for k in README], [f'files/prompter-{n}.html' for n in (*FOUR, 'all')]
+HTML = [f'{n}.html' for n in 'index path guide processes audit prepare after lessons teacher sources'.split()] + [f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in FOUR] + ['prompter-all.html']
 # шаг: что запустить, из чего собрано, что получается; порядок важен – страницы показывают размеры файлов, поэтому они последние
 STEPS = {
     'слайды PDF': (['build.py', '--draft'], ['make_media.py'], [*DECK, '_build/make_media.py'], PDF),
     'презентации': (None, ['make_pptx.py'], ['_src/lessons/*', '_src/schemes/*', '_src/data/sources.json', '_src/data/route.json', 'assets/fonts/*', *COMMON, '_build/make_pptx.py'], PPTX),
-    'раздатки': (None, ['make_files.py'], ['_src/kit/*', '_src/data/*', '_src/pages/prepare.html', '_build/core.py', '_build/tables.py', '_build/make_files.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1'], DOCS),
-    'архивы': (['build.py', '--draft'], make_zips, [*PDF[:4], *PPTX, *DOCS, *PROMPTER, *DECK, '_src/pages/*', '_build/make_all.py'], ZIPS),
+    'раздатки': (None, ['make_files.py'], ['_src/kit/*', *[f'_src/data/{n}.json' for n in ('docs51', 'matrix', 'processes', 'route', 'selfcheck', 'sources')], '_src/pages/prepare.html', '_build/core.py', '_build/tables.py', '_build/make_files.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1'], DOCS),
+    'архивы': (['build.py', '--draft'], make_zips, [*PDF[:4], *PPTX, *DOCS, *PROMPTER, *DECK, '_src/kit/*', '_src/pages/*', '_build/make_all.py'], ZIPS),
     'страницы': (None, ['build.py'], ['_src/*/*', 'assets/*.css', 'assets/*.js', 'assets/fonts/*', *BUILD, *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
 }
 TEXT = {'.json', '.html', '.svg', '.css', '.js', '.py', '.ps1', '.txt'}
