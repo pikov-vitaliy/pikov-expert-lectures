@@ -121,6 +121,22 @@ test('На каждую карточку каталога ведёт хотя б
   for (const folder of NOT_LISTED) assert.ok(!catalogue.some(x => folderOf.get(new URL(x).hostname) === folder), folder);
 });
 
+// Презентации, где блок лежит ниже видимой части последнего слайда. У pentest End и стрелки приводят к самому блоку.
+const WITH_LINK = ['astra-intro', 'astralinux01', 'astralinux02', 'cert', 'lic-tzi', 'pc-elbrus', 'risk', 'threats-kii', 'tz', 'tzi-dept', 'windows'];
+test('На последнем слайде презентаций стоит ссылка на блок, на других страницах её нет', () => {
+  const found = pages.filter(name => {
+    const html = read(name), links = html.match(/<a\b[^>]*\bid="rel-go"[^>]*>[\s\S]*?<\/a>/g) ?? [];
+    if (!links.length) { assert.doesNotMatch(html, /rel-go/, `${name}: стиль без ссылки`); return false; }
+    assert.deepEqual(links, ['<a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a>'], name);
+    assert.match(html, /\n#rel-go\{all:unset;/, `${name}: ссылка без оформления`);
+    const slides = [...html.matchAll(/<(?:section|div) class="slide(?:"| )/g)], at = html.indexOf(links[0]);
+    assert.ok(slides.length > 20, `${name}: слайдов ${slides.length}`);
+    assert.ok(slides.at(-1).index < at && at < html.indexOf('<div id="rel-next"'), `${name}: ссылка не на последнем слайде`);
+    return true;
+  });
+  assert.deepEqual(found, WITH_LINK.map(x => `${x}/index.html`));
+});
+
 // Связки между словами подписи: сами ничего не обещают.
 const LINKING = new Set('какие какой какого чем как почему зачем откуда потом сначала своём своего такой такие следующий последний сайт маршрута'.split(' '));
 /* Слова подписи, которых на странице нет ни в какой форме, – пересказ своими словами. Сверены с содержанием
@@ -301,6 +317,8 @@ test('Сценарий вставки замечает устаревший бл
   const refuse = (value, words) => { save(value); const bad = run(['--check']); assert.equal(bad.status, 3, bad.stdout); assert.match(bad.stderr, words); };
   const mai = extra => ({ ...some, pages: { 'mai/index.html': { ...some.pages['mai/index.html'], ...extra } } });
   refuse(mai({ before: '</p>' }), /mai\/index\.html: место «<\/p>» встречается \d+ раз, нужен один/);
+  const risk = some.pages['risk/index.html'];
+  refuse({ ...some, pages: { 'risk/index.html': { ...risk, go: 'нет такого места' } } }, /risk\/index\.html: место «нет такого места» встречается 0 раз, нужен один/);
   refuse(mai({ next: ['tz', 'tz', 'cert'] }), /нужно три или четыре разных материала/);
   refuse(mai({ next: ['tz', 'cert'] }), /а не 2/);
   refuse(mai({ next: ['tz', 'cert', 'nope'] }), /нет «nope»/);

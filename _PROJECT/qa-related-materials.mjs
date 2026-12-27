@@ -1,5 +1,6 @@
 // Блок «Что дальше» в браузере: виден, не перекрыт, не выходит за край, читается, в печать не попадает.
-// Каждая страница – 1440 и 390 px, светлая и тёмная тема. Параметр – начало имени страницы, чтобы проверить одну.
+// Каждая страница – 1440 и 390 px, светлая и тёмная тема. У презентаций ещё последний слайд на четырёх экранах:
+// блок или ссылка на него видны сразу. Параметр – начало имени страницы, чтобы проверить одну.
 // Коды выхода: 0 – чисто, 1 – найдены нарушения, 3 – проверить не удалось.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -38,6 +39,30 @@ async function serve(name) {
 
 const luminance = rgb => rgb.map(x => x / 255).map(x => (x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05); };
+
+/** Контраст надписи по снимку: сама надпись против фона под ней. У кнопки со своим фоном прячется только цвет букв. */
+async function legibility(page, text, [property, value] = ['visibility', 'hidden']) {
+  const shot = async () => {
+    const box = await text.boundingBox();
+    const png = await page.screenshot({ clip: { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, 240), height: box.height } });
+    return page.evaluate(async source => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(0, 0, image.width, image.height).data];
+    }, `data:image/png;base64,${png.toString('base64')}`);
+  };
+  const inked = await shot();
+  await text.evaluate((node, [name, hidden]) => node.style.setProperty(name, hidden, 'important'), [property, value]);
+  const clean = await shot();
+  await text.evaluate((node, name) => node.style.removeProperty(name), property);
+  let best = 0;
+  for (let i = 0; i < inked.length; i += 4) best = Math.max(best, contrast(inked.slice(i, i + 3), clean.slice(i, i + 3)));
+  return best;
+}
 
 let measured = 0;
 /** Список нарушений на открытой странице. */
@@ -78,30 +103,94 @@ async function inspect(page) {
   measured += texts.length;
   for (const text of texts) {
     await text.scrollIntoViewIfNeeded();
-    const shot = async () => {
-      const box = await text.boundingBox();
-      const png = await page.screenshot({ clip: { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, 240), height: box.height } });
-      return page.evaluate(async source => {
-        const image = new Image();
-        image.src = source;
-        await image.decode();
-        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        context.drawImage(image, 0, 0);
-        return [...context.getImageData(0, 0, image.width, image.height).data];
-      }, `data:image/png;base64,${png.toString('base64')}`);
-    };
-    const inked = await shot();
-    await text.evaluate(node => node.style.setProperty('visibility', 'hidden', 'important'));
-    const clean = await shot();
-    await text.evaluate(node => node.style.removeProperty('visibility'));
-    let best = 0;
-    for (let i = 0; i < inked.length; i += 4) best = Math.max(best, contrast(inked.slice(i, i + 3), clean.slice(i, i + 3)));
+    const best = await legibility(page, text);
     if (best < 4.5) bad.push(`«${(await text.textContent()).slice(0, 20)}»: контраст ${best.toFixed(1)}`);
   }
   await page.emulateMedia({ media: 'print' });
   if (await block.evaluate(node => getComputedStyle(node).display) !== 'none') bad.push('попадает в печать');
   await page.emulateMedia({ media: 'screen' });
+  return bad;
+}
+
+/** Ждёт, пока страница перестанет прокручиваться: две колоды и пентест листают плавно. */
+async function settle(page) {
+  for (let last, i = 0; i < 60; i++) {
+    const now = await page.evaluate(() => { const box = document.getElementById('rel-next').getBoundingClientRect(); return `${box.left} ${box.top} ${box.height}`; });
+    if (now === last) return;
+    last = now;
+    await page.waitForTimeout(250);
+  }
+  throw new Error('прокрутка не остановилась за 15 секунд');
+}
+
+/** Чего на экране не видно без прокрутки: пусто, если узел виден и ничем не закрыт. Проверяются середина и углы. */
+const unseen = (page, selector) => page.evaluate(selector => {
+  const node = document.querySelector(selector);
+  if (!node) return 'нет на странице';
+  if (!node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return 'скрыто';
+  const box = node.getBoundingClientRect();
+  if (box.width < 24 || box.height < 16) return `размер ${Math.round(box.width)}×${Math.round(box.height)}`;
+  if (box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth) return `за краем экрана: верх ${Math.round(box.top)} из ${innerHeight}`;
+  for (const [x, y] of [[.5, .5], [.05, .1], [.95, .1], [.05, .9], [.95, .9]]) {
+    const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+    if (!top || !node.contains(top)) return `закрыто: ${top ? `${top.tagName}#${top.id}.${top.className}` : 'ничего нет'}`;
+  }
+  return '';
+}, selector);
+
+// Последний слайд: читатель сразу видит блок или ссылку на него, ссылка ничего не накрывает и приводит к блоку.
+const BLOCK = ['#rel-next h2', '#rel-next li a b'];
+async function ending(page) {
+  const block = async () => (await Promise.all(BLOCK.map(x => unseen(page, x)))).filter(Boolean)[0] ?? '';
+  const link = page.locator('#rel-go');
+  if (await link.count() !== 1) {
+    const why = await block();
+    return why ? [`ссылки «Что дальше» нет, а сам блок не виден (${why})`] : [];
+  }
+  const why = await unseen(page, '#rel-go');
+  if (why) return [`ссылка «Что дальше» не видна (${why})`];
+  const bad = await page.evaluate(() => {
+    const go = document.getElementById('rel-go'), box = go.getBoundingClientRect(), out = [];
+    const over = r => Math.min(r.right, box.right) - Math.max(r.left, box.left) > 1 && Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top) > 1;
+    const seen = node => node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+      if (!text.data.trim() || go.contains(text) || !seen(text.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      if ([...range.getClientRects()].some(over)) out.push(`ссылка «Что дальше» накрывает «${text.data.trim().slice(0, 30)}»`);
+    }
+    for (const node of document.querySelectorAll('img, svg, button, a, video')) if (node !== go && seen(node) && over(node.getBoundingClientRect())) out.push(`ссылка «Что дальше» накрывает ${node.tagName}.${node.getAttribute('class')}`);
+    return out;
+  });
+  const ink = await legibility(page, link, ['color', 'transparent']);
+  if (ink < 4.5) bad.push(`ссылка «Что дальше»: контраст ${ink.toFixed(1)}`);
+  if (bad.length) return bad;
+  const arrive = async how => {
+    await page.waitForTimeout(300);
+    await settle(page);
+    const missing = await block();
+    if (missing) bad.push(`ссылка «Что дальше» не приводит к блоку (${how}): ${missing}`);
+  };
+  // Клавиатура: дойти до ссылки по Tab и нажать Enter.
+  let steps = 0;
+  const focused = () => page.evaluate(() => document.activeElement?.id === 'rel-go');
+  while (!await focused() && steps++ < 60) await page.keyboard.press('Tab');
+  if (!await focused()) return ['до ссылки «Что дальше» не дойти с клавиатуры'];
+  await page.keyboard.press('Enter');
+  await arrive('Enter');
+  if (bad.length) return bad;
+  await link.evaluate(node => node.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  await settle(page);
+  await link.click({ timeout: 5000 });
+  await arrive('щелчок');
+  if (bad.length) return bad;
+  // Листание после перехода работает, и на других слайдах ссылки нет.
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(600);
+  await settle(page);
+  if (!await unseen(page, '#rel-go')) bad.push('ссылка «Что дальше» видна и на другом слайде');
+  if (!await block()) bad.push('после перехода к блоку слайды не листаются');
   return bad;
 }
 
@@ -138,10 +227,10 @@ const still = page => page.evaluate(() => {
   return out;
 });
 
-async function open(browser, name, width, theme, script = true) {
+async function open(browser, name, width, theme, script = true, height = width > 1000 ? 900 : 844) {
   const [site, ...rest] = name.split('/');
   const { port } = (await serve(site)).address();
-  const context = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : 844 }, colorScheme: theme, reducedMotion: 'reduce', javaScriptEnabled: Boolean(script) });
+  const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', javaScriptEnabled: Boolean(script) });
   await context.route('**/*', route => (/^(http:\/\/127\.0\.0\.1:|data:|blob:)/.test(route.request().url()) ? route.continue() : route.abort()));
   const page = await context.newPage();
   // Часть страниц выбирает тему по часам, часть – по настройке системы, остальные – по data-theme.
@@ -156,6 +245,15 @@ async function open(browser, name, width, theme, script = true) {
   if (script === 'top') return page;
   if (DECKS.includes(site)) await page.keyboard.press('End');
   await page.waitForTimeout(site === 'pentest' ? 1500 : 700);
+  if (script === 'last') {
+    await settle(page);
+    // В тёмной теме на последний слайд приходят стрелкой, а не клавишей End.
+    if (theme === 'dark') for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(700);
+      await settle(page);
+    }
+  }
   return page;
 }
 
@@ -192,18 +290,41 @@ try {
     if (!words.test(found)) unable(`испорченный образец не замечен (${words}): ${found || 'нарушений нет'}`);
     await page.context().close();
   }
+  // Последний слайд: ссылка закрыта, ведёт мимо, накрывает текст, недоступна с клавиатуры; блок ниже экрана без ссылки.
+  const style = text => document.head.append(Object.assign(document.createElement('style'), { textContent: text }));
+  for (const [name, spoil, argument, words] of [
+    ['cert/index.html', style, '.nav{top:0!important;left:0!important;bottom:auto!important;height:60px;z-index:99}', /не видна \(закрыто: NAV/],
+    ['cert/index.html', () => document.getElementById('rel-go').removeAttribute('onclick'), '', /не приводит к блоку \(Enter\)/],
+    ['risk/index.html', () => document.getElementById('rel-go').setAttribute('href', '#slide-103'), '', /не приводит к блоку \(Enter\): за краем/],
+    ['risk/index.html', () => document.getElementById('rel-go').remove(), '', /ссылки «Что дальше» нет, а сам блок не виден \(за краем/],
+    ['risk/index.html', style, '#rel-go{position:fixed!important;inset:180px auto auto 60px!important;margin:0!important}', /накрывает «Спасибо/],
+    ['risk/index.html', style, '#rel-go{color:#1d4ed8!important}', /контраст 1\./],
+    ['risk/index.html', () => { document.getElementById('rel-go').tabIndex = -1; }, '', /не дойти с клавиатуры/],
+    ['astralinux01/index.html', style, '#rel-go{position:fixed!important}', /и на другом слайде/],
+    ['cert/index.html', () => {}, '', /^$/],
+    ['risk/index.html', () => {}, '', /^$/],
+    ['astralinux01/index.html', () => {}, '', /^$/],
+  ]) {
+    const page = await open(browser, name, 1366, 'light', 'last', 768);
+    await page.evaluate(spoil, argument);
+    const found = (await ending(page)).join('; ');
+    if (!words.test(found)) unable(`${name}, последний слайд: ${words.source === '^$' ? 'чистый образец не проходит' : `испорченный образец не замечен (${words})`}: ${found || 'нарушений нет'}`);
+    await page.context().close();
+  }
   // Два вида сверх основных: первый экран на ноутбуке и чтение без JavaScript на ноутбуке и телефоне.
   const extra = names.flatMap(name => [[name, 1366, 'light', 'top'], [name, 1366, 'light', false], [name, 390, 'light', false]]);
   const queue = names.flatMap(name => [1440, 390].flatMap(width => ['light', 'dark'].map(theme => [name, width, theme]))).concat(extra);
+  const decks = names.filter(name => DECKS.includes(name.split('/')[0]) && name.endsWith('/index.html'));
+  for (const name of decks) for (const [width, height] of [[1440, 900], [1366, 768], [1280, 600], [390, 844]]) for (const theme of ['light', 'dark']) queue.push([name, width, theme, 'last', height]);
   const total = queue.length;
   measured = 0; // без надписей с испорченных образцов
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
       const page = await open(browser, ...job);
-      const bad = await (job[3] === 'top' ? entrance : job[3] === false ? still : inspect)(page);
+      const bad = await (job[3] === 'top' ? entrance : job[3] === 'last' ? ending : job[3] === false ? still : inspect)(page);
       await page.context().close();
       done++;
-      if (bad.length) { failures++; console.log(`${job.slice(0, 3).join(' ')}${job[3] === 'top' ? ', первый экран' : job[3] === false ? ', без JavaScript' : ''}: ${bad.join('; ')}`); }
+      if (bad.length) { failures++; console.log(`${job.slice(0, 3).join(' ')}${job[3] === 'top' ? ', первый экран' : job[3] === 'last' ? `, последний слайд, высота ${job[4]}` : job[3] === false ? ', без JavaScript' : ''}: ${bad.join('; ')}`); }
     }
   }));
   if (done !== total) unable(`проверено ${done} из ${total}`);

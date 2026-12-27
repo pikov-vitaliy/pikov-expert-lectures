@@ -43,6 +43,14 @@ CSS = '''#rel-next{box-sizing:border-box;width:100%;max-width:1120px;margin:56px
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}'''
+# Ссылка на блок в правом верхнем углу последнего слайда («go» в related-materials.json): сам блок бывает ниже экрана.
+# Стоит в пустом поле слайда и прокручивается вместе с ним. Пара цветов своя, от темы страницы не зависит.
+GO = '''#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}'''
 # Колода показывает по одному слайду и листает их сценарием. Без JavaScript видна была бы одна обложка, а блок – нет:
 # эти стили раскладывают все слайды подряд и убирают кнопки, которые без сценария не работают.
 PLAIN = '''html,body{height:auto!important;overflow:visible!important}
@@ -90,19 +98,24 @@ def links(page, lang, config):
     return out
 
 
-def insert(html, page, before, css, block, plain=None):
-    """Стиль – в конец <head>, блок – перед указанным местом страницы."""
+def insert(html, page, before, css, block, plain=None, go=None):
+    """Стиль – в конец <head>, блок – перед указанным местом страницы, ссылка на него (если нужна) – перед местом go."""
     html = PIECE.sub('', html)
     if START in html or END in html:
         raise RelatedError(f'{page}: метка блока без пары, удалите её')
-    for place in ('</head>', before):
+    for place in filter(None, ('</head>', before, go)):
         if html.count(place) != 1:
             raise RelatedError(f'{page}: место «{place}» встречается {html.count(place)} раз, нужен один')
     eol = '\r\n' if '\r\n' in html else '\n'
     head = f'<style>\n{css}\n</style>'
     if plain:
         head += f'\n<noscript><style>\n{plain}\n</style></noscript>'
-    for place, piece in (('</head>', head), (before, block)):
+    pieces = [('</head>', head), (before, block)]
+    if go:
+        # cert листает слайды по щелчку в любом месте страницы: щелчок по ссылке до него дойти не должен.
+        title = re.search('<h2[^>]*>([^<]+)</h2>', block)[1]
+        pieces.append((go, f'<a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">{title}</a>'))
+    for place, piece in pieces:
         html = html.replace(place, f'{START}{piece}{END}\n'.replace('\n', eol) + place)
     return html
 
@@ -120,7 +133,8 @@ def apply(html, page, config=None):
              f'<ul class="n{len(items)}" role="list">\n{cards}\n</ul>\n<p><a href="{word["url"]}">{word["all"]}</a></p>\n</div>')
     def put(text, where):
         plain = '\n'.join([PLAIN, *where['plain']]) if 'plain' in where else None
-        return insert(text, page, where['before'], '\n'.join([CSS, *where.get('css', [])]), block, plain)
+        go = where.get('go')
+        return insert(text, page, where['before'], '\n'.join([CSS, *([GO] if go else []), *where.get('css', [])]), block, plain, go)
 
     if 'template' not in place:
         return put(html, place)
