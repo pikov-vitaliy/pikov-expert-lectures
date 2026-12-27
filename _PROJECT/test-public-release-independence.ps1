@@ -156,7 +156,7 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   'ab1c7622ffdaaae2d9f5f6b08e3705fd2ab2647d775a7eff3b56a02236ecf723', # isprasopen-2026-day-02: files/kaspersky-2026.pdf speaker deck as distributed to participants
   'ddd10d15e54d07916315fe311b35ad80f8ed109c2ce7777e248ae4da7fdd8523', # isprasopen-2026-day-02: files/ksb-2026.pdf speaker deck as distributed to participants
   '4baab9a84b7c3d7c193d5e421759a7fedb4f86ebe7c92f6d4d3ec23010a3e7ca', # seclab: materials/security-functions.pdf reviewed student reference on security functions
-  'e3c61b947a49935d015f7caad90f5d2bfd916fd8d026ad115689b6d080d7ab5e', # reverse: materials/handout.pdf reviewed student handout
+  '8af389f4005fbd83e9308875de2f3f891bc6217dea5ab4e406610364c28bf21c', # reverse: materials/handout.pdf reviewed student handout
   '4f7d3b1d57d0ef6144ebee4a022c147f50b9731a556c4505b4d0d10a805398dd', # reverse: materials/slides.pdf reviewed lecture slides, two lectures
   'd8d2246ac949c0cc384f1bfebf51c5e02d5452862ac0adb32242c4a2ba2685b5', # fstec-sdlc: files/selfcheck.pdf reviewed self-check questions
   'd50d2820716d70847df84750d0f87805bb3e79875bcf89a88123e10016946403', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
