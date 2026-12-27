@@ -809,10 +809,15 @@ async function appearance() {
       }
       await sheet.setViewportSize(DESK);
       await go(sheet, lang);
+      // Раздел раскрыли, свернули, сменили тему и раскрыли снова: у свёрнутого цвета меняются только при раскрытии.
+      // Раскрытие и измерение – одно действие, поэтому начатый переход цвета виден на любой машине.
+      await setTheme(sheet, value === "dark" ? "light" : "dark");
+      await openDetails(sheet);
+      await sheet.waitForTimeout(220);
+      await sheet.evaluate(() => document.querySelectorAll("details").forEach(item => { item.open = false; }));
       await setTheme(sheet, value);
       await sheet.waitForTimeout(220);
-      await openDetails(sheet);
-      const r = await sheet.evaluate(CONTRAST);
+      const r = await sheet.evaluate(`document.querySelectorAll("details").forEach(item => { item.open = true; }); ${CONTRAST}`);
       check(`${lang} ${value}: labels are readable right after unfolding`, r.texts > 200 && r.bad.length === 0, r.bad);
     }
     const tokens = () => ["--bg", "--band", "--go", "--t1", "--hue"].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim());
