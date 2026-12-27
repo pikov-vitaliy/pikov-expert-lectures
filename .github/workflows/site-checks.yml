@@ -94,6 +94,14 @@ jobs:
           python .\isprasopen-2026-day-02\_build\build.py --check
           python .\isprasopen-2026-day-02\_build\build.py --zip
 
+      - name: Build certification course archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python .\fstec-sdlc\_build\make_all.py --zip
+          python .\fstec-sdlc\_build\make_all.py --check
+
       - name: Run content regression tests
         shell: pwsh
         run: |
@@ -106,6 +114,7 @@ jobs:
           node --test .\_PROJECT\test-dast-publication.mjs
           node --test .\_PROJECT\test-kapo-gost.mjs
           node --test .\_PROJECT\test-reverse-video.mjs
+          node --test .\_PROJECT\test-fstec-sdlc.mjs
           node --test .\_PROJECT\test-56939-audio.mjs
           python .\_PROJECT\test-release-links.py
           node --test .\_PROJECT\test-release-workflow-order.mjs
