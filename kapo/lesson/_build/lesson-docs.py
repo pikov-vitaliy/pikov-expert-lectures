@@ -42,6 +42,7 @@ from office import AUTHOR, beside, clean, run
 
 PDF = ('workbook', 'teacher-plan')                                        # бланки заполняют в Word, им PDF не нужен
 MONO = 'Consolas'
+make_docs.INK, make_docs.SOFT, make_docs.STAMP, make_docs.LINE, make_docs.PALE = '0F242B', '36505A', '0A5F73', '8BA0A7', 'E8EEF0'      # цвета КАПО, те же, что в презентациях
 make_docs.KIT = {name: dict(page=lambda i, s: i > 0, cards=True, toc=toc, sources=False, owner=False)      # раздел каждого занятия печатают отдельно, поэтому он с новой страницы
                  for name, toc in (('workbook', 2), ('blanks', 0), ('teacher-plan', 2))}
 

@@ -387,6 +387,17 @@ class Lesson(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertIn('файлов «Практики» 0, собирать нечего', said)
 
+    def test_slides_pdf(self):
+        """PDF слайдов: лист на слайд, свои свойства, фон ровный – линейка фона в PDF ложится полосами поверх строк."""
+        import pymupdf
+        code, said = tool(self.root / 'lesson/_build/lesson-media.py')
+        self.assertEqual(code, 0, said)
+        with pymupdf.open(self.root / 'lesson/files/slides-1.pdf') as doc:
+            self.assertEqual((len(doc), doc.metadata['subject']), (3, 'Композиционный анализ программного обеспечения'))
+            for page in doc:
+                shot = page.get_pixmap(dpi=96)
+                self.assertEqual(len({shot.pixel(6, y) for y in range(8, shot.height - 8)}), 1, f'лист {page.number + 1}: поле слева не одного цвета')
+
     def test_docs(self):
         """DOCX из раздатки: три файла, раздел занятия с новой страницы, ссылки на справочник, автор вместо имени учётной записи."""
         from docx import Document
@@ -403,6 +414,7 @@ class Lesson(unittest.TestCase):
         self.assertEqual(len(doc.inline_shapes), 1)
         self.assertEqual(doc.inline_shapes[0]._inline.docPr.get('descr'), 'Приложение зависит от двух библиотек')
         self.assertTrue(any(r.style.name == 'Код в строке' and r.text == 'check.py' for p in doc.paragraphs for r in p.runs))
+        self.assertEqual(str(doc.styles['Heading 1'].font.color.rgb), '0A5F73')
         links = {r.target_ref for r in doc.part.rels.values() if r.is_external}
         page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'].startswith('03 Практикум/П02.'))
         self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
