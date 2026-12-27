@@ -287,6 +287,7 @@ node .\_PROJECT\build-new-site.mjs --check
 node .\_PROJECT\build-root-locales.mjs --check
 node --test .\_PROJECT\test-new-site-catalogue.mjs
 node --test .\_PROJECT\test-home-search.mjs
+node --test .\_PROJECT\test-home-build.mjs
 ```
 
 Первая команда пишет `index.html` и `ru/index.html`, вторая – `/new/`, третья – русскую карту курсов `ru/course-map.html`.
@@ -294,7 +295,7 @@ node --test .\_PROJECT\test-home-search.mjs
 ### Добавить материал
 
 1. Создайте папку сайта с файлом `index.html`.
-2. Добавьте запись в реестр, взяв за образец соседнюю с тем же видом материала. `position` – следующий свободный номер, `card.order` – место в каталоге; номера идут подряд, без пропусков. Вид (`card.kind`) – `lecture`, `course`, `practice` или `reference`, раздел (`card.category`) – `rbpo`, `os`, `reg`, `offense` или `edu`.
+2. Добавьте запись в реестр, взяв за образец соседнюю с тем же видом материала. Адрес (`url`) пишется полностью, с `https://`, имя сайта – строчными буквами. `position` – следующий свободный номер во всём реестре, скрытые записи (`catalogueHidden`) тоже занимают номера; `card.order` – место в каталоге. Номера идут подряд, без пропусков. Вид (`card.kind`) – `lecture`, `course`, `practice` или `reference`, раздел (`card.category`) – `rbpo`, `os`, `reg`, `offense` или `edu`.
 3. В `card.tasks` укажите, в каких задачах на главной стоит материал: `step` – номер шага, `more` – место в списке «Ещё по теме». Номера в каждой задаче тоже идут подряд.
 4. Поправьте счётчики в `summary` реестра: `cards` – карточки в каталоге, `thirdLevelDomains` – домены материалов, `publishedThirdLevelDomains` – то же вместе с перенаправлениями, `readyLocal` и `publishedSnapshot` – записи с каждым статусом.
 5. Для нового домена добавьте карточку в `course-map.html`. Для любого материала нужны строка в таблице «Карта лекций и материалов» в этом README и связи в `_PROJECT/related-materials.json` (раздел 10 [инструкции](_PROJECT/OPERATIONS_RUNBOOK.md)).

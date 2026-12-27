@@ -7,7 +7,9 @@
 // Коды: 0 – чисто, 1 – нарушение (или незамеченная ошибка), 2 – неверный вызов, 3 – проверить не удалось.
 // ROOT_SITE_ROOT – другая папка с index.html и ru/index.html (по умолчанию корень репозитория).
 //
-// Что ожидается: состав материалов и списков – из _PROJECT/lectures.json, остальное записано здесь буквально.
+// Что ожидается: состав материалов и списков – из _PROJECT/lectures.json, разделы каталога и ответы – из texts.json
+// и faq.json в _PROJECT/home, строки ответа поиска считает тот же search.js по реестру и словарю search.json.
+// Остальное записано здесь буквально.
 // Адреса и язык подробно проверяет qa-root-locale-routes.mjs, движок поиска – test-home-search.mjs.
 import fs from "node:fs";
 import http from "node:http";
@@ -15,6 +17,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { readCatalogue } from "./new-site-catalogue.mjs";
+import { SCRIPT_LABELS } from "./root-page.mjs";
 
 const projectDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.dirname(projectDir);
@@ -70,6 +73,9 @@ const TASK_OF_QUERY = {
   en: { "implement secure development": "implement", "prepare for certification": "certify", "slides for a class": "teach", "check code": "check-code", "SBOM": "", "threat modeling": "" },
 };
 const CERTIFY_QUERY = { ru: "подготовка к сертификации", en: "prepare for certification" };
+// Запрос, на который находится больше шести материалов, и запрос, на который их не больше шести.
+// причина: сколько именно материалов отвечает на «dast», проверяет test-home-search.mjs, а страница сверяется со всем ответом движка.
+const LONG_ANSWER = { ru: "рбпо", en: "secure development" }, SHORT_ANSWER = "dast";
 const OLD_SECTIONS = ["cat-rbpo", "cat-os", "cat-reg", "cat-offense", "cat-edu"];
 const OLD_ANCHORS = ["sections", "lectures", "learning-paths", "about", "contacts"];
 // Типы материалов в списке ItemList для поисковых систем.
@@ -83,7 +89,14 @@ const FORMER_EMPLOYER = "\u041c\u0410\u0421\u041a\u041e\u041c";
 const host = href => String(href).replace(/^https:\/\//, "").replace(".pikov.expert", "").replace(/\/$/, "");
 const normalize = href => String(href).replace(/\/$/, "");
 
-const lectures = readCatalogue(rootDir).lectures;
+/** Источники, с которыми сверяется страница. Не прочитались – проверить не удалось; нарушением на странице это не считается. */
+function source(name, read) {
+  try { return read(path.join(projectDir, name)); } catch (error) { return cannotStart(`_PROJECT/${name}: ${error.message}`); }
+}
+const json = file => JSON.parse(fs.readFileSync(file, "utf8"));
+const TEXTS = source("home/texts.json", json), FAQ = source("home/faq.json", json), WORDS = source("home/search.json", json);
+const createHomeSearch = source("home/search.js", createRequire(import.meta.url));
+let lectures = source("lectures.json", () => readCatalogue(rootDir).lectures); // самопроверка подставляет и другой реестр
 if (!lectures.length || !lectures.every(item => Array.isArray(item.tasks) && item.access)) {
   cannotStart("_PROJECT/lectures.json: у материалов нет полей card.tasks и card.access, сверять состав страницы не с чем");
 }
@@ -97,6 +110,39 @@ function taskMaterials(id) {
   const rows = lectures.flatMap(item => item.tasks.filter(place => place.id === id).map(place => ({ ...place, url: item.url })));
   const by = field => rows.filter(row => row[field]).sort((a, b) => a[field] - b[field]).map(row => row.url);
   return { steps: by("step"), more: by("more") };
+}
+/**
+ * Всё, что на странице раскрывается и при выбранном деле видно, и адреса, которые человек обязан увидеть внутри:
+ * «Ещё по теме» этого дела, разделы каталога, ответы.
+ */
+function sectionsOf(lang, task) {
+  const { groups, sections } = TEXTS, answers = FAQ[lang], { more } = taskMaterials(task);
+  const urls = list => list.map(item => item.url), links = html => [...html.matchAll(/<a\s[^>]*?href="([^"#][^"]*)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
+  const catalogue = sections.flatMap(({ id }) => {
+    const parts = groups.filter(group => group.category === id);
+    return parts.length ? parts.map(part => [`cat-${part.id}`, urls(lectures.filter(item => part.items.includes(host(item.url))))]) : [[`cat-${id}`, urls(lectures.filter(item => item.category === id))]];
+  });
+  if (!catalogue.length || !answers.length) cannot("texts.json и faq.json: нет разделов каталога или ответов");
+  return new Map([...(more.length ? [[`more ${task}`, more]] : []), ...catalogue, ...answers.map(({ id, answer }) => [`faq-${id}`, links(answer)])]);
+}
+const plain = text => text.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9+]+/g, " ").trim();
+let finders = {};
+/** Строки, которые страница обязана показать на запрос, сверху вниз: порядок изучения, материалы, а на второй строке – ответ на вопрос. */
+function expectedRows(lang, query, kind = "") {
+  finders[lang] ??= createHomeSearch(lectures, WORDS, lang, TEXTS.tasks.map(({ id, [lang]: said }) => {
+    const { steps, more } = taskMaterials(id);
+    return { id, names: [said.name, said.button, said.why, said.tab].filter(Boolean), urls: [...steps, ...more] };
+  }));
+  const { list, course } = finders[lang].search(query, kind);
+  const rows = [...(course && (!kind || kind === "course") ? [COURSE_ROW] : []), ...list.map(item => item.url)];
+  if (FAQ[lang].some(({ question, queries }) => [question, ...queries].some(text => plain(text) === plain(query)))) rows.splice(1, 0, "answer");
+  return rows;
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Чего из первого списка нет во втором. Одинаковые адреса считаются по числу: в ответе ссылка может законно стоять дважды. */
+function without(list, other) {
+  const rest = [...other];
+  return list.filter(item => { const at = rest.indexOf(item); if (at >= 0) rest.splice(at, 1); return at < 0; });
 }
 
 function cannotStart(message) {
@@ -152,8 +198,8 @@ async function start() {
   browser = await createRequire(import.meta.url)(playwrightPath).chromium.launch({ headless: true });
 }
 
-/** Новая вкладка. page.noise – ошибки скриптов и запросы в сеть; счётчик посещений отвечает пустым файлом. */
-async function open(lang, { size = DESK, tail = "", locale = "en-US", ...options } = {}) {
+/** Новая вкладка. page.noise – ошибки скриптов и запросы в сеть; счётчик посещений отвечает пустым файлом. rewrite меняет главную перед показом. */
+async function open(lang, { size = DESK, tail = "", locale = "en-US", rewrite, ...options } = {}) {
   const context = await browser.newContext({ viewport: size, locale, timezoneId: "Europe/Moscow", ...options });
   context.setDefaultTimeout(10_000);
   const noise = [];
@@ -164,6 +210,10 @@ async function open(lang, { size = DESK, tail = "", locale = "en-US", ...options
     return route.request().isNavigationRequest()
       ? route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<!doctype html><title>material</title><p>material" })
       : route.abort();
+  });
+  if (rewrite) await context.route(url => url.origin === base && url.pathname === ROUTE[lang], async route => {
+    const response = await route.fetch(), html = await response.text();
+    await route.fulfill({ response, body: response.ok() ? rewrite(html) : html });
   });
   const page = await context.newPage();
   page.on("pageerror", error => noise.push(`error ${error}`));
@@ -195,12 +245,18 @@ function settle(page) {
     requestAnimationFrame(tick);
   }));
 }
+/** Начатые переходы цвета закончились. Их длительность берётся со страницы: постоянной паузы на занятой машине может не хватить. */
+const still = page => page.evaluate(async () => {
+  const moving = document.getAnimations().filter(item => item.playState === "running" && Number.isFinite(item.effect.getComputedTiming().endTime));
+  await Promise.allSettled(moving.map(item => item.finished));
+});
 const openDetails = page => page.evaluate(() => document.querySelectorAll("details").forEach(item => { item.open = true; }));
 const setTheme = (page, theme) => page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
 
 // ---------------------------------------------------------------- учёт
 
 let failures = [], checks = 0;
+const notes = []; // что добавить в строку с итогом группы
 let scope = { langs: LANGS, sizes: [DESK, PHONE] }; // самопроверка сужает, чтобы не ждать лишнего
 function check(name, condition, details = "") {
   checks++;
@@ -209,6 +265,21 @@ function check(name, condition, details = "") {
   failures.push(name + text);
   if (!plant) console.log(`FAIL ${name}${text}`);
 }
+/**
+ * Раскрыты ровно те разделы, которые должны быть, и в каждом видно всё: каждая карточка, ссылка и текст.
+ * Число текстов на странице этого не доказывает, а скрытое в замер контраста не попадает.
+ */
+function checkSections(name, seen, lang, task) {
+  const want = sectionsOf(lang, task), got = new Map(seen.map(part => [part.id, part]));
+  const closed = [...want.keys()].filter(id => !got.has(id)), unexpected = seen.map(({ id }) => id).filter(id => !want.has(id));
+  const lost = [...want].filter(([id]) => got.has(id)).map(([id, links]) => {
+    const { links: found, unseen } = got.get(id);
+    return { id, missing: without(links, found).map(host), extra: without(found, links).map(host), unseen: unseen.slice(0, 3) };
+  }).filter(({ missing, extra, unseen }) => missing.length + extra.length + unseen.length);
+  check(`${name}: every section is unfolded and its content is seen`, got.size === seen.length && !closed.length && !unexpected.length && !lost.length, { closed, unexpected, lost });
+}
+/** Какое дело открыто при таком адресе: на широком экране до выбора – первое, в результатах поиска и на узком – никакое. */
+const taskAt = (tail, size) => (tail.startsWith("#") ? tail.slice(1) : !tail && isWide(size) ? MAIN[0] : "");
 const eachLang = run => Promise.all(scope.langs.map(run)); // две вкладки одного браузера
 async function eachSize(lang, run) { for (const size of scope.sizes) await run(size, `${lang} ${size.width}px`); }
 
@@ -228,7 +299,7 @@ const taskState = (page, id) => page.evaluate(task => {
     headingSeen: inside(list.querySelector("h3")) && (innerWidth <= 960 || inside(panel.querySelector(".p-name"))),
     firstSeen: inside(list.querySelector(".steps > li")), openSeen: inside(open) && onTop(open), href: open.href,
     others: others.length, othersSeen: others.filter(inside).length, sameHue: on.length === 1 && hue(on[0]) !== "" && hue(on[0]) === hue(panel),
-    focus: document.activeElement.id,
+    focus: document.activeElement.id, steps: seen(`.task[data-task="${task}"] .steps .btn`).map(el => el.getAttribute("href")),
   };
 }, id);
 const buttonFor = id => (MAIN.includes(id) ? id : "others");
@@ -244,6 +315,15 @@ async function pick(page, id) {
   }
   await settle(page);
 }
+
+// Все строки ответа, и скрытые тоже: что в строке и видна ли она. Кнопка «Показать ещё» и её подпись – отдельно: без подписи кнопка тоже видна.
+const resultRows = page => page.evaluate(() => {
+  const seen = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const rows = [...document.querySelectorAll("#resultList > li")], more = document.querySelector("#moreResults");
+  return { rows: rows.map(li => li.querySelector("a.btn")?.getAttribute("href") ?? li.className), shown: rows.map(seen), button: seen(more), label: more.textContent.replaceAll("\u00a0", " "), focus: rows.findIndex(li => li.contains(document.activeElement)) };
+});
+/** Чем ответ отличается от ожидаемого: чего нет, что лишнее. */
+const rowsGap = ({ rows, shown, ...rest }, want) => ({ rows: rows.length, shown: shown.filter(Boolean).length, missing: without(want, rows).map(host).slice(0, 5), extra: without(rows, want).map(host).slice(0, 5), ...rest });
 
 // Адреса ответа сверху вниз, как их видит человек.
 const answer = page => page.evaluate(() => [...document.querySelectorAll("#results a[href]")]
@@ -281,6 +361,30 @@ const CONTRAST = `(() => { ${COLOR}
       const best = Math.max(edge, fill ? Math.min(...fill.map(stop => worst(stop, back))) : 0);
       if (best < 3) bad.push(["edge", name, el.textContent.trim().slice(0, 24), best.toFixed(2)]); } }
   return { texts, controls, onGradient, bad: bad.slice(0, 6) }; })()`;
+const NAME_OF = `(item => item.id || "more " + item.closest(".task")?.dataset.task)`;
+// Раскрытые разделы, в которых что-то видно: links – адреса видимых ссылок, unseen – тексты и ссылки, которых человек не видит:
+// скрытые, прозрачные или обрезанные краем блока больше чем наполовину. У строки раздела (summary) свои подписи для узкого экрана и бумаги.
+const SECTIONS = `(() => {
+  const seen = (el, section) => {
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
+    const own = el.getBoundingClientRect(); let { top, bottom, left, right } = own;
+    for (let box = el.parentElement; box !== section; box = box.parentElement) if (getComputedStyle(box).overflow !== "visible") {
+      const edge = box.getBoundingClientRect();
+      top = Math.max(top, edge.top); bottom = Math.min(bottom, edge.bottom); left = Math.max(left, edge.left); right = Math.min(right, edge.right);
+    }
+    return own.width > 0 && own.height > 0 && bottom - top > own.height / 2 && right - left > own.width / 2;
+  };
+  return [...document.querySelectorAll("details[open]")].map(section => {
+    const inside = [...section.querySelectorAll(":scope > :not(summary), :scope > :not(summary) *")].filter(el => !el.closest(".vh, svg"));
+    const texts = inside.filter(el => el.matches("a, img") || [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()));
+    const shown = new Set(texts.filter(el => seen(el, section)));
+    return { id: ${NAME_OF}(section), links: [...shown].filter(el => el.matches('a[href]:not([href^="#"])')).map(el => el.getAttribute("href")), unseen: texts.filter(el => !shown.has(el)).map(el => el.textContent.trim().slice(0, 40)), any: shown.size > 0 };
+  }).filter(part => part.any); })()`;
+// Цвета, которые в разделах ещё меняются. Прежний и новый цвет могут читаться, а смесь на середине перехода – нет,
+// поэтому одного замера контраста мало. Стили вычисляются сразу, и начатый переход уже есть в списке.
+const FADING = `(() => { for (const el of document.querySelectorAll("details *")) getComputedStyle(el).color;
+  return document.getAnimations().filter(item => item.effect.target.closest("details") && item.effect.getKeyframes().some(frame => Object.keys(frame).some(name => /color$|^(?:opacity|filter)$/i.test(name))))
+    .map(item => [item.transitionProperty || item.animationName, item.effect.target.className || item.effect.target.tagName]); })()`;
 // На бумаге фон не печатается, поэтому каждый текст обязан быть тёмным сам по себе.
 const PRINT = `(() => { ${COLOR} let texts = 0; const pale = [];
   for (const el of visible) if (hasText(el)) { texts++; if (ratio(rgba(getComputedStyle(el).color), [255, 255, 255]) < 4.5) pale.push([el.className || el.tagName, el.textContent.trim().slice(0, 20)]); }
@@ -483,6 +587,7 @@ async function tasks() {
       const state = await taskState(page, id);
       check(`${n} ${id}: the chosen task, its heading and first material are in the window`, isChosen(state, id, lang), state);
       check(`${n} ${id}: focus moves to the list heading`, state.focus === id, state.focus);
+      check(`${n} ${id}: every step of the list is seen`, same(state.steps, taskMaterials(id).steps), state.steps.map(host));
       if (wide && MAIN.includes(id)) check(`${n} ${id}: the other tasks stay in the window`, state.othersSeen === 5, String(state.othersSeen));
       if (FIRST_OF_TASK[id]) check(`${n} ${id}: ${FIRST_OF_TASK[id]} comes first`, host(state.href) === FIRST_OF_TASK[id], state.href);
     }
@@ -531,23 +636,26 @@ async function tasks() {
 
     // Раскрытое остаётся раскрытым, а нажатая ссылка – на том же месте окна.
     const [block] = await page.evaluate(() => [...document.querySelectorAll("#lectures .fold")].filter(el => el.querySelectorAll(".mats > li").length > 3).slice(1, 2).map(el => el.id));
-    for (const [what, tail, unfold, link] of [
-      ["a catalogue section", "", `#${block} > summary`, `#${block} .mats > li:nth-child(4) .btn`],
-      ["“More on this topic”", "#implement", '.task[data-task="implement"] .more summary', '.task[data-task="implement"] .more li:last-child a'],
-      ["the full list of results", `?q=${encodeURIComponent(lang === "ru" ? "рбпо" : "secure development")}`, "#moreResults", "#resultList > li:nth-child(12) .btn"],
+    for (const [what, tail, unfold, link, list, want] of [
+      ["a catalogue section", "", `#${block} > summary`, `#${block} .mats > li:nth-child(4) .btn`, `#${block} .mats > li .btn`, sectionsOf(lang, "").get(block)],
+      ["“More on this topic”", "#implement", '.task[data-task="implement"] .more summary', '.task[data-task="implement"] .more li:last-child a', '.task[data-task="implement"] .more li a', taskMaterials("implement").more],
+      ["the full list of results", `?q=${encodeURIComponent(LONG_ANSWER[lang])}`, "#moreResults", "#resultList > li:nth-child(12) .btn", "#resultList > li .btn", expectedRows(lang, LONG_ANSWER[lang]).filter(row => row !== "answer")],
     ]) {
       await go(page, lang, tail);
       await page.click(unfold);
       await settle(page);
       const place = () => page.evaluate(selector => { const el = document.querySelector(selector); return el?.checkVisibility() ? Math.round(el.getBoundingClientRect().top) : null; }, link);
+      const seen = () => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(el => el.getAttribute("href")).sort(), list);
       await page.evaluate(selector => document.querySelector(selector).scrollIntoView({ block: "center", behavior: "instant" }), link);
       await settle(page);
-      const was = await place(), url = await page.getAttribute(link, "href");
+      const was = await place(), whole = await seen(), url = await page.getAttribute(link, "href");
       await Promise.all([page.waitForURL(address => normalize(address.href) === normalize(url)), page.click(link)]);
       await page.goBack();
       await settle(page);
       const now = await place();
       check(`${n}: Back keeps ${what} open and the link in its place`, was > 0 && now !== null && Math.abs(now - was) <= 2, { was, now });
+      const back = await seen();
+      check(`${n}: ${what} is complete before leaving and after Back`, same(whole, [...want].sort()) && same(back, whole), { want: want.length, before: whole.length, after: back.length });
     }
     await go(page, lang);
     check(`${n}: a new visit starts folded`, await page.evaluate(() => !document.querySelector("#lectures .fold[open], .more[open]")));
@@ -585,6 +693,21 @@ async function search() {
     await page.click(".brand");
     await settle(page);
     check(`${n}: the logo resets the search`, page.url() === start && await page.evaluate(() => document.querySelector("#results").hidden), page.url());
+
+    // Сначала видно шесть результатов, остальные – после нажатия на «Показать ещё».
+    // Какие это результаты, считает движок по реестру, поэтому потеря любой строки видна и до нажатия, и после него.
+    const many = expectedRows(lang, LONG_ANSWER[lang]), few = expectedRows(lang, SHORT_ANSWER);
+    if (many.length < 8 || !few.length || few.length > 6) cannot(`LONG_ANSWER и SHORT_ANSWER: в ответах ${many.length} и ${few.length} строк, а нужно не меньше восьми и от одной до шести`);
+    await go(page, lang, `?q=${encodeURIComponent(LONG_ANSWER[lang])}`);
+    const caption = TEXTS.pages[lang].script.more.replace("{n}", many.length - 6);
+    let list = await resultRows(page);
+    check(`${n}: six results at first, the button names how many are left`, same(list.rows, many) && list.shown.every((shown, i) => shown === i < 6) && list.button && list.label === caption, rowsGap(list, many));
+    await page.click("#moreResults");
+    list = await resultRows(page);
+    check(`${n}: the button shows the rest and moves on to the seventh result`, same(list.rows, many) && list.shown.every(Boolean) && !list.button && list.focus === 6, rowsGap(list, many));
+    await find(page, SHORT_ANSWER);
+    list = await resultRows(page);
+    check(`${n}: a short answer is shown whole, without the button`, same(list.rows, few) && list.shown.every(Boolean) && !list.button, rowsGap(list, few));
 
     await find(page, CERTIFY_QUERY[lang]);
     await settle(page);
@@ -638,6 +761,11 @@ async function search() {
     await page.click(".go");
     s = await now();
     check(`${n}: “Search” then shows every kind`, s.query === "SBOM" && !s.kind && new Set(s.rows).size > 1 && !s.note, s);
+    // Поле принимает 120 знаков, и запрос из адреса обрезается до них же.
+    const long = "sbom".repeat(50);
+    await go(page, lang, `?q=${long}`);
+    s = await now();
+    check(`${n}: a long query from the address is cut to 120 characters`, s.open && s.field === long.slice(0, 120) && !s.head.includes(long.slice(0, 121)), { field: s.field.length, head: s.head.length });
     await go(page, lang, `?q=${encodeURIComponent("курсы по гост 56939")}&kind=reference`);
     s = await now();
     check(`${n}: the study order is not an answer about references`, !(await page.locator('#resultList a[href="#learning-paths"]').count()) && s.rows.every(kind => kind === "reference") && !/\D1$/.test(s.head), s);
@@ -653,14 +781,14 @@ async function search() {
     if (size === scope.sizes[0]) { // порядок ответа от ширины окна не зависит
       await go(page, lang);
       for (const [query, want] of Object.entries(SEARCH[lang])) {
-        const got = await find(page, query);
+        const got = await find(page, query), all = await resultRows(page), rows = expectedRows(lang, query);
         check(`${lang}: “${query}” shows ${want} first`, want === COURSE_ROW ? got[0] === want : host(got[0] || "").startsWith(want), got.slice(0, 3));
+        check(`${lang}: “${query}” gets every material the search finds`, same(all.rows, rows) && all.shown.every((shown, i) => shown === i < 6) && all.button === rows.length > 6, rowsGap(all, rows));
       }
       for (const query of ["zzqq", lang === "ru" ? "курсы xyzzy" : "course xyzzy"]) {
         const got = await find(page, query);
         check(`${lang}: nonsense “${query}” finds nothing and offers the tasks`, got.length === 0 && await page.locator("#tasks").isVisible(), got.slice(0, 3));
       }
-      check(`${lang}: “dast” finds one material`, new Set(await find(page, "dast")).size === 1);
       await find(page, lang === "ru" ? "курсы" : "courses");
       const kinds = await page.evaluate(() => [...document.querySelectorAll("#resultList > li")].map(li => li.dataset.access || li.dataset.kind).filter(Boolean));
       check(`${lang}: the word “courses” puts programmes after open courses`, kinds.length === ofKind("course").length && programmesLast(kinds), kinds);
@@ -674,9 +802,36 @@ async function search() {
         const link = await page.evaluate(() => { const el = document.querySelector("#askRu"), url = new URL(el.href); return el.checkVisibility() ? [url.pathname, url.searchParams.get("q")].join(" ") : ""; });
         check("en: a Russian query offers the same search on the Russian page", link === "/ru/ категорирование кии", link);
       }
+      await labels(lang);
     }
     await page.context().close();
   }));
+}
+/** Подписи для app.js: каждая показывается в своём случае, и подставляются в неё ровно те слова, которые разрешает SCRIPT_LABELS. */
+async function labels(lang) {
+  const slots = ["q", "n", "word", "kind"], found = new Map();
+  // Вместо подписи – её имя и все слова сразу. Чего app.js в эту подпись не передаёт, то он показывает как undefined.
+  const probe = (_, start, json, end) => { const { kinds, ...said } = JSON.parse(json); return start + JSON.stringify({ kinds, ...Object.fromEntries(Object.keys(said).map(name => [name, `${name}: ${slots.map(slot => `${slot}=[{${slot}}]`).join(" ")}`])) }) + end; };
+  const page = await open(lang, { rewrite: html => html.replace(/(<script type="application\/json" id="texts">)([\s\S]*?)(<\/script>)/, probe) });
+  const read = async () => {
+    const said = await page.evaluate(() => [...["#resultHead", "#resultNote", "#moreResults", "#allBtn"].map(id => document.querySelector(id).textContent), document.querySelector("#themeBtn").getAttribute("aria-label")].join(" "));
+    for (const [, name, ...values] of said.matchAll(/(\w+): q=\[(.*?)\] n=\[(.*?)\] word=\[(.*?)\] kind=\[(.*?)\]/g)) {
+      const given = slots.filter((slot, i) => values[i] !== "undefined" && values[i] !== `{${slot}}`).join(" ");
+      found.set(name, (found.get(name) ?? new Set()).add(given));
+    }
+  };
+  // Найдено, найдено много, ничего на одно слово и на два, не все слова, опечатка, одна буква, вид без запроса и с запросом.
+  for (const tail of ["", "?q=sbom", `?q=${encodeURIComponent(LONG_ANSWER[lang])}`, "?q=zzqq", "?q=zzqq xyzzy", "?q=sbom xyzzy", "?q=statci analysis", "?q=s", "?kind=course", "?q=sbom&kind=course"]) {
+    await go(page, lang, tail);
+    await read();
+  }
+  await page.click("#allBtn");
+  await page.click("#themeBtn");
+  await read();
+  const wrong = [...new Set([...Object.keys(SCRIPT_LABELS), ...found.keys()])].filter(name => !same([...(found.get(name) ?? [])], [SCRIPT_LABELS[name]?.join(" ")])).map(name => ({ label: name, gets: [...(found.get(name) ?? ["never shown"])], allowed: SCRIPT_LABELS[name] }));
+  check(`${lang}: every label is shown and gets exactly the words it may use`, found.size > 0 && wrong.length === 0, wrong);
+  check(`${lang}: labels – no script errors`, page.noise.length === 0, page.noise.slice(0, 3));
+  await page.context().close();
 }
 
 /** Прежние адреса: сохранённые ссылки открывают то же место, чужие параметры не теряются. */
@@ -767,6 +922,20 @@ async function addresses() {
       const link = await page.evaluate(() => { const el = document.querySelector("#langLink"); return el.href.replace(location.origin, ""); });
       check(`${n}: the language link keeps ${tail}`, link === other + tail, link);
     }
+
+    // Посещение считается один раз, даже если прежняя ссылка ?lang= сразу уводит на страницу другого языка.
+    if (size === scope.sizes[0]) {
+      const visit = await open(lang, { size }), next = lang === "ru" ? "en" : "ru";
+      await visit.context().addInitScript(() => { window.ym = (id, action) => { if (action === "init") sessionStorage.visits = Number(sessionStorage.visits || 0) + 1; }; });
+      for (const [what, tail, target] of [["an ordinary visit", "?utm_source=mail", lang], [`?lang=${next}`, `?lang=${next}&utm_source=mail`, next]]) {
+        await visit.goto("about:blank");
+        await visit.goto(base + ROUTE[lang] + tail, { waitUntil: "commit" });
+        await visit.waitForURL(`${base}${ROUTE[target]}?utm_source=mail`, { waitUntil: "load" });
+        const visits = await visit.evaluate(() => { const count = Number(sessionStorage.visits || 0); sessionStorage.clear(); return count; });
+        check(`${lang}: ${what} is counted as one visit`, visits === 1, String(visits));
+      }
+      await visit.context().close();
+    }
     check(`${n}: no script errors and no requests outside the site`, page.noise.length === 0, page.noise.slice(0, 3));
     await page.context().close();
   }));
@@ -792,6 +961,27 @@ async function appearance() {
     await page.clock.setFixedTime(new Date("2026-12-28T12:00:00+03:00"));
     await page.reload();
     check(`${lang}: after the next change of day and night the clock decides again`, await theme() === "light", await theme());
+    // Выбор живёт до ближайших 07:00 или 20:00, дальше снова решают часы. [когда выбрана, какая, что потом]
+    for (const [when, chosen, later] of [
+      ["28 21:00", "light", [["29 06:59", "light"], ["29 12:00", "light"], ["29 20:00", "dark"]]],
+      ["28 21:00", "dark", [["29 06:59", "dark"], ["29 07:00", "light"], ["29 12:00", "light"]]],
+      ["28 03:00", "light", [["28 06:59", "light"], ["28 20:00", "dark"]]],
+      ["28 03:00", "dark", [["28 07:00", "light"]]],
+      ["28 12:00", "dark", [["28 19:59", "dark"], ["29 07:00", "light"]]],
+      ["28 12:00", "light", [["28 19:59", "light"], ["28 20:00", "dark"]]],
+    ]) {
+      const set = clock => page.clock.setFixedTime(new Date(`2026-12-${clock.replace(" ", "T")}:00+03:00`));
+      await page.evaluate(() => localStorage.clear());
+      await set(when);
+      await go(page, lang);
+      const clicks = await theme() === chosen ? 2 : 1; // та тема, что уже стоит по часам, выбирается двумя нажатиями
+      for (let click = 0; click < clicks; click++) await page.click("#themeBtn");
+      for (const [clock, want] of later) {
+        await set(clock);
+        await page.reload();
+        check(`${lang}: ${chosen} chosen on ${when}, on ${clock} the theme is ${want}`, await theme() === want, await theme());
+      }
+    }
     await page.context().close();
 
     const sheet = await open(lang);
@@ -802,24 +992,38 @@ async function appearance() {
           await go(sheet, lang, tail);
           await setTheme(sheet, value);
           await openDetails(sheet);
-          await sheet.waitForTimeout(220); // переход цвета у кнопок длится 150 мс
-          const r = await sheet.evaluate(CONTRAST);
-          check(`${lang} ${value} ${size.width}px ${tail || "start"}: text 4.5:1, control edges 3:1`, r.texts > 200 && r.controls > 20 && r.onGradient > 5 && r.bad.length === 0, r);
+          await still(sheet);
+          const r = await sheet.evaluate(CONTRAST), n = `${lang} ${value} ${size.width}px ${tail || "start"}`;
+          check(`${n}: text 4.5:1, control edges 3:1`, r.texts > 200 && r.controls > 20 && r.onGradient > 5 && r.bad.length === 0, r);
+          checkSections(n, await sheet.evaluate(SECTIONS), lang, taskAt(tail, size));
         }
       }
-      await sheet.setViewportSize(DESK);
-      await go(sheet, lang);
-      // Раздел раскрыли, свернули, сменили тему и раскрыли снова: у свёрнутого цвета меняются только при раскрытии.
-      // Раскрытие и измерение – одно действие, поэтому начатый переход цвета виден на любой машине.
-      await setTheme(sheet, value === "dark" ? "light" : "dark");
-      await openDetails(sheet);
-      await sheet.waitForTimeout(220);
-      await sheet.evaluate(() => document.querySelectorAll("details").forEach(item => { item.open = false; }));
-      await setTheme(sheet, value);
-      await sheet.waitForTimeout(220);
-      const r = await sheet.evaluate(`document.querySelectorAll("details").forEach(item => { item.open = true; }); ${CONTRAST}`);
-      check(`${lang} ${value}: labels are readable right after unfolding`, r.texts > 200 && r.bad.length === 0, r.bad);
     }
+    // Раздел раскрыли, свернули, сменили тему и раскрыли снова: у свёрнутого цвета меняются только при раскрытии.
+    // Раскрытие и измерение – одно действие, поэтому начатый переход цвета виден на любой машине.
+    // «Ещё по теме» видно только у выбранного дела, поэтому дела выбираются по очереди.
+    // Каталог и ответы раскрываются и тогда, когда «Ещё по теме» нет ни у одного дела.
+    await sheet.setViewportSize(DESK);
+    const measured = new Set(), withMore = [...MAIN, ...OTHER].filter(id => taskMaterials(id).more.length);
+    for (const task of withMore.length ? withMore : [MAIN[0]]) {
+      await go(sheet, lang, task === "start" ? "" : `#${task}`);
+      for (const value of ["light", "dark"]) {
+        await setTheme(sheet, value === "dark" ? "light" : "dark");
+        await openDetails(sheet);
+        await still(sheet);
+        await sheet.evaluate(() => document.querySelectorAll("details").forEach(item => { item.open = false; }));
+        await setTheme(sheet, value);
+        await still(sheet);
+        const r = await sheet.evaluate(`document.querySelectorAll("details").forEach(item => { item.open = true; }); ({ fading: ${FADING}, sections: ${SECTIONS}, ...${CONTRAST} })`);
+        check(`${lang} ${value} ${task}: labels are readable right after unfolding`, r.texts > 200 && r.bad.length === 0, r.bad);
+        check(`${lang} ${value} ${task}: no colour in a section is still changing`, r.fading.length === 0, [r.fading.length, ...r.fading.slice(0, 4)]);
+        checkSections(`${lang} ${value} ${task}`, r.sections, lang, task);
+        r.sections.forEach(({ id }) => measured.add(id));
+      }
+    }
+    const blocks = await sheet.evaluate(`[...document.querySelectorAll("details")].map(${NAME_OF})`);
+    check(`${lang}: every block that unfolds was measured right after unfolding`, measured.size > 0 && blocks.length === measured.size && blocks.every(id => measured.has(id)), { blocks: blocks.length, measured: measured.size, missed: blocks.filter(id => !measured.has(id)) });
+    notes.push(`${lang}: sections measured right after unfolding – ${measured.size} of ${blocks.length}`);
     const tokens = () => ["--bg", "--band", "--go", "--t1", "--hue"].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim());
     await setTheme(sheet, "dark");
     const byButton = await sheet.evaluate(tokens);
@@ -848,6 +1052,7 @@ async function appearance() {
     await paper.emulateMedia({ media: "print" });
     const ink = await paper.evaluate(PRINT);
     check(`${lang}: on paper every text is dark`, ink.texts > 200 && ink.pale.length === 0, ink);
+    checkSections(`${lang} on paper`, await paper.evaluate(SECTIONS), lang, "certify");
     check(`${lang}: on paper there is the list and no search field`, !(await paper.locator("#finder").isVisible()) && await paper.locator(".panel.on .steps").isVisible());
     await paper.context().close();
 
@@ -857,7 +1062,7 @@ async function appearance() {
       const vivid = await open(lang, { size });
       for (const value of ["light", "dark"]) {
         await setTheme(vivid, value);
-        await vivid.waitForTimeout(220);
+        await still(vivid);
         const r = await look(await vivid.screenshot(), vividness);
         check(`${lang} ${size.width}px ${value}: the first screen stays colourful`, r.share >= VIVID_SHARE[`${isWide(size) ? "wide" : "phone"} ${value}`] && r.hues >= 4, r);
       }
@@ -918,6 +1123,7 @@ async function widths() {
         const n = `${lang} ${width}px ${tail || "start"}`, side = await sideways(page), text = await brokenText(page);
         check(`${n}: nothing sticks out sideways`, fits(side), side);
         check(`${n}: words and labels are whole`, text.length === 0, text);
+        checkSections(n, await page.evaluate(SECTIONS), lang, taskAt(tail, { width }));
         if (width <= 960) { const small = await smallTargets(page); check(`${n}: touch targets are large enough`, small.length === 0, small); }
       }
     }
@@ -1066,8 +1272,11 @@ const late = code => html => html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `
 const swap = (from, to) => html => html.replaceAll(from, to);
 // Портит уже показанный ответ поиска: сразу и после каждого обновления списка.
 const onResults = code => late(`{ const list = document.querySelector("#resultList"), watch = new MutationObserver(spoil); function spoil() { watch.disconnect(); const rows = [...list.children]; ${code}; watch.observe(document.querySelector("#results"), { childList: true, subtree: true }); } spoil(); }`);
+// Раздел, который не раскрывается ни нажатием, ни из сценария.
+const stuck = selector => `Object.defineProperty(document.querySelector(${JSON.stringify(selector)}), "open", { get: () => false, set() {} });`;
 const DESKTOP = [DESK], HAND = [PHONE];
-// [что сломано, группа, какое нарушение ожидается, как сломать, размеры окна, язык]
+// Правила с :root.js действуют, только пока работают сценарии: проверка без JavaScript их не увидит.
+// [что сломано, группа, какое нарушение ожидается, как сломать, размеры окна, язык, какой взять реестр]
 const PLANTS = [
   ["a material is lost", "markup", /exactly one card/, swap("https://windows.pikov.expert/", "https://window.pikov.expert/")],
   ["two steps of a task are swapped", "markup", /certify: the list equals the registry/, late(`const steps = document.querySelector('.task[data-task="certify"] .steps'); steps.append(steps.firstElementChild);`)],
@@ -1089,8 +1298,25 @@ const PLANTS = [
   ["an empty Back step", "tasks", /empty Back step/, early(`const replace = history.replaceState.bind(history); history.replaceState = (...a) => (a[2] ? history.pushState(...a) : replace(...a));`), DESKTOP],
   ["no scrolling to the list", "tasks", /first material are in the window/, early(`window.scrollBy = () => {};`), HAND],
   ["the browser forgets what was open", "tasks", /Back keeps a catalogue section/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(null, ...rest);`), DESKTOP],
+  ["one step of a task is hidden", "tasks", /implement: every step of the list is seen/, css(`:root.js .task[data-task="implement"] .steps > li:nth-child(3) { display: none !important; }`), DESKTOP],
+  ["only twelve results return after Back", "tasks", /the full list of results is complete.*"after":1[12]\b/, swap("x.hidden = !all && i >= 6;", "x.hidden = i >= (all ? 12 : 6);"), DESKTOP],
   ["the untouched page is not remembered", "addresses", /Back returns the untouched page/, swap("JSON.stringify(v) !== JSON.stringify(kept())", "JSON.stringify(v) !== JSON.stringify(kept() || { open: [], all: false })"), DESKTOP],
   ["typing drops the chosen kind", "search", /typing keeps the chosen kind/, swap("go({ q: q, kind: state.kind, task: \"\" }, started)", "go({ q: q, kind: \"\", task: \"\" }, started)"), DESKTOP],
+  ["eight results at first", "search", /six results at first/, swap("!all && i >= 6;", "!all && i >= 8;"), DESKTOP],
+  ["the button names a wrong number", "search", /names how many are left/, swap("{ n: rows.length - 6 }", "{ n: rows.length }"), DESKTOP],
+  ["the button shows twelve results and drops the others", "search", /the button shows the rest.*"rows":12,"shown":12,"missing":\["/, swap("function(x){ x.hidden = false; }); moreBtn.hidden = true;", "function(x, i){ if(i < 6){ x.hidden = false; } else { x.remove(); } }); moreBtn.hidden = true;"), DESKTOP],
+  ["the pressed button stays without a caption", "search", /the button shows the rest.*"button":true,"label":""/, swap("function(x){ x.hidden = false; }); moreBtn.hidden = true;", `function(x){ x.hidden = false; }); moreBtn.textContent = "";`), DESKTOP],
+  ["the button has no caption at all", "search", /six results at first.*"button":true,"label":""/, swap("moreBtn.textContent = fill(T.more, { n: rows.length - 6 });", `moreBtn.textContent = "";`), DESKTOP],
+  ["a long answer loses its end", "search", /six results at first.*"missing":\["/, swap("var rows = r.list.map(", "var rows = r.list.slice(0, 20).map("), DESKTOP],
+  ["the seventh result is lost, the button is too", "search", /“SBOM это” gets every material|“sbom это” gets every material/, swap("var rows = r.list.map(", "var rows = (r.list.length < 12 ? r.list.slice(0, 6) : r.list).map("), DESKTOP],
+  ["the button asks for a word it does not get", "search", /names how many are left.*undefined/, html => html.replace(/("more":"[^"]*)\{n\}/, "$1{q}"), DESKTOP],
+  ["no words for an empty answer", "search", /no script errors|nonsense/, html => html.replace(/"hNone":"[^"]*",/, ""), DESKTOP],
+  ["a label no longer gets the kind", "search", /every label is shown and gets.*"label":"nKind","gets":\["n word"\]/, swap("{ n: n, word: o.word, kind: o.kind.toLowerCase() }", "{ n: n, word: o.word }"), DESKTOP],
+  ["the button gets a word nobody allowed", "search", /every label is shown and gets.*"label":"more","gets":\["q n"\]/, swap("fill(T.more, { n: rows.length - 6 })", "fill(T.more, { q: state.q, n: rows.length - 6 })"), DESKTOP],
+  ["one label is never shown", "search", /every label is shown and gets.*"label":"nSpell","gets":\["never shown"\]/, swap("? T.nNone : T.nSpell", "? T.nNone : T.nNone"), DESKTOP],
+  ["the button does not show the rest", "search", /button shows the rest/, swap("function(x){ x.hidden = false; }); moreBtn.hidden = true;", "function(){}); moreBtn.hidden = true;"), DESKTOP],
+  ["the button stays under a short answer", "search", /without the button/, swap("moreBtn.hidden = all || rows.length <= 6;", "moreBtn.hidden = all;"), DESKTOP],
+  ["a long query is not cut", "search", /cut to 120 characters/, swap(".slice(0, 120)", ""), DESKTOP],
   ["one letter is a query after all", "search", /one letter and Enter/, swap("return q.length === 1 ? \"\" : q;", "return q;"), DESKTOP],
   ["the place on the page is lost", "tasks", /Back keeps/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(state && { ...state, y: 0 }, ...rest);`), HAND],
   ["focus stays on the button", "tasks", /focus moves/, early(`const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (this.tagName !== "H3") focus.call(this, o); };`), DESKTOP],
@@ -1114,18 +1340,41 @@ const PLANTS = [
   ["an old section link does not unfold", "addresses", /#cat-reg is in the window/, late(`{ const fold = document.querySelector("#cat-reg"); fold.open = false; fold.addEventListener("toggle", () => { fold.open = false; }); }`), DESKTOP],
   ["a link to a group of sections opens none", "addresses", /#cat-rbpo is in the window/, late(`document.querySelectorAll("#cat-rbpo .fold").forEach(el => { el.open = false; el.addEventListener("toggle", () => { el.open = false; }); });`), DESKTOP],
   ["the anchor wins while the page loads", "addresses", /still loading/, early(`const add = window.addEventListener; window.addEventListener = function (type, ...rest) { if (type !== "load") add.call(window, type, ...rest); };`)],
+  // Chromium после location.replace остаток страницы не выполняет, поэтому переход здесь отложен. Переход без отсрочки проверяет test-root-locale-routes.mjs.
+  ["a visit is counted twice on the way to the other language", "addresses", /\?lang=en is counted as one visit: 2/, html => html.replace("window.ym = function(){};", "").replace("location.replace(target);", "setTimeout(function(){ location.replace(target); }, 50);"), DESKTOP],
+  ["every visit is counted twice", "addresses", /ordinary visit is counted as one visit: 2/, html => html.replace(/^ym\(\d+, "init".*$/m, "$&\n$&"), DESKTOP],
   ["programmes are lost from ?kind=course", "addresses", /\?kind=course/, onResults(`rows.filter(li => li.dataset.access === "programme").forEach(li => li.remove());`), DESKTOP],
   ["the dark theme starts at 21:00", "appearance", /at 20:00/, early(`const hours = Date.prototype.getHours; Date.prototype.getHours = function () { const h = hours.call(this); return h === 20 ? 19 : h; };`), DESKTOP],
+  ["an evening choice lasts until the next evening", "appearance", /dark chosen on 28 21:00, on 29 07:00/, swap("n.setDate(n.getDate() + 1); n.setHours(7);", "n.setDate(n.getDate() + 1); n.setHours(20);"), DESKTOP],
+  ["an evening choice is forgotten at once", "appearance", /light chosen on 28 21:00, on 29 06:59/, swap("n.setDate(n.getDate() + 1); n.setHours(7);", "n.setHours(7);"), DESKTOP],
+  ["a choice made after midnight lasts until the evening", "appearance", /dark chosen on 28 03:00, on 28 07:00/, swap("if(d.getHours() < 7){ n.setHours(7); }", "if(d.getHours() < 7){ n.setHours(20); }"), DESKTOP],
+  ["a daytime choice lasts into the night", "appearance", /light chosen on 28 12:00, on 28 20:00/, swap("else if(d.getHours() < 20){ n.setHours(20); }", "else if(d.getHours() < 20){ n.setHours(21); }"), DESKTOP],
   ["pale text on a gradient", "appearance", /text 4\.5:1/, css(`:root, :root[data-theme] { --t-ink: #c9b27c !important; }`), DESKTOP],
   ["a light bottom of a gradient", "appearance", /#certify: text 4\.5:1/, css(`.h-ochre, :root[data-theme] .h-ochre { --t2: #c98f4d !important; }`), DESKTOP],
   ["the edge of a tab cannot be seen", "appearance", /control edges/, css(`.tab:not([aria-current]) { border-color: var(--t2) !important; background: var(--t2) !important; }`), DESKTOP],
-  ["labels fade in after unfolding", "appearance", /right after unfolding/, css(`summary { transition: background-color 1s, color 1s; }`), DESKTOP],
+  ["labels fade in after unfolding", "appearance", /labels are readable right after unfolding/, css(`summary { transition: background-color 1s, color 1s; }`), DESKTOP],
+  // Прежние и новые цвета кнопки читаются, поэтому замер контраста сразу после раскрытия эту ошибку не видит.
+  ["a button in a section changes its colours gradually", "appearance", /no colour in a section is still changing/, css(`.btn { transition: color .15s ease, background-color .15s ease, border-color .15s ease; }`), DESKTOP],
+  ["one catalogue section stays closed", "appearance", /start: every section is unfolded.*"closed":\["cat-reg"\]/, late(stuck("#cat-reg")), DESKTOP],
+  ["“More on this topic” of a hidden task stays closed", "appearance", /ai: every section is unfolded.*"closed":\["more ai"\]/, late(stuck('.task[data-task="ai"] .more')), DESKTOP],
+  ["an unfolded answer is empty", "appearance", /every section is unfolded.*"closed":\["faq-sbom"\]/, css(`#faq-sbom .a { display: none !important; }`), DESKTOP],
+  ["one card of an open section is hidden", "appearance", /start: every section is unfolded.*"lost":\[\{"id":"cat-reg","missing":\["/, css(`:root.js #cat-reg .mats > li:nth-child(3) { display: none !important; }`), DESKTOP],
+  ["one link of “More on this topic” is hidden", "appearance", /#implement: every section is unfolded.*"lost":\[\{"id":"more implement","missing":\["/, css(`:root.js .task[data-task="implement"] .more li:nth-child(2) { display: none !important; }`), DESKTOP],
+  ["one card is transparent", "appearance", /start: every section is unfolded.*"id":"cat-os","missing":\["/, css(`:root.js #cat-os .mats > li:nth-child(2) { opacity: 0 !important; }`), DESKTOP],
+  ["the edge of a list cuts its last cards off", "appearance", /start: every section is unfolded.*"id":"cat-edu","missing":\["/, css(`:root.js #cat-edu .mats { max-height: 260px !important; overflow: hidden !important; }`), DESKTOP],
+  ["one description on a card is hidden", "appearance", /start: every section is unfolded.*"id":"cat-offense","missing":\[\],"extra":\[\],"unseen":\["/, css(`:root.js #cat-offense .mats > li:nth-child(2) .m-desc { visibility: hidden !important; }`), DESKTOP],
+  ["an answer loses a link", "appearance", /start: every section is unfolded.*"id":"faq-sbom","missing":\["/, css(`:root.js #faq-sbom .a a { display: none !important; }`), DESKTOP],
+  // У этого дела нет «Ещё по теме», поэтому список его в цикле не открывается и блок не виден ни разу.
+  ["a block that unfolds where none is expected", "appearance", /every block that unfolds was measured.*"missed":\["more team"\]/, late(`{ const extra = document.createElement("details"); extra.innerHTML = "<summary>?</summary><p>?</p>"; document.querySelector('.task[data-task="team"]').append(extra); }`), DESKTOP],
+  // «Ещё по теме» исчезло и из реестра, и со страницы, а подписи после раскрытия проявляются постепенно.
+  ["labels fade in when no task has “More on this topic”", "appearance", /start: labels are readable right after unfolding/, html => css(`summary { transition: background-color 1s, color 1s; }`)(html.replace(/<details class="more">[^]*?<\/details>/g, "")), DESKTOP, "ru", list => list.map(item => ({ ...item, tasks: item.tasks.filter(place => !place.more) }))],
   ["white text on paper", "appearance", /on paper every text/, css(`@media print { :root, :root[data-theme] { --t-ink: #fff !important; } }`), DESKTOP],
   ["motion in spite of the setting", "appearance", /nothing moves/, css(`html { scroll-behavior: smooth !important; }`), DESKTOP],
   ["no frames with system colours", "appearance", /frames keep the shapes/, css(`@media (forced-colors: active) { * { border: 0 !important; } }`), DESKTOP],
   ["colourless buttons", "appearance", /colourful|gradient/, css(`.tbtn { background: var(--surface) !important; }`), DESKTOP],
   ["an education group is lost", "about", /education groups/, late(`document.querySelector("#about .education-group").remove();`)],
   ["one column of cards on a wide screen", "about", /2 column/, css(`.about-grid { grid-template-columns: 1fr !important; }`)],
+  ["one card is hidden on tablets only", "widths", /768px start: every section is unfolded.*"id":"cat-reg","missing":\["/, css(`@media (min-width: 720px) and (max-width: 900px) { :root.js #cat-reg .mats > li:nth-child(3) { display: none !important; } }`)],
   ["a wide search field", "widths", /sticks out/, css(`.fld { min-width: 420px !important; }`)],
   ["small examples on a phone", "widths", /touch targets/, css(`.pill { min-height: 30px !important; }`)],
   ["words are torn", "widths", /words and labels/, css(`.t-name { word-break: break-all !important; }`)],
@@ -1153,9 +1402,12 @@ async function selfTest(only) {
     await GROUPS[group]();
     if (failures.length) { missed++; console.log(`NOT CLEAN before planting | ${group} | ${failures[0].slice(0, 300)}`); }
   }
-  for (const [name, group, expected, change, sizes = [DESK, PHONE], lang = "ru"] of list) {
+  const registry = lectures;
+  for (const [name, group, expected, change, sizes = [DESK, PHONE], lang = "ru", other = whole => whole] of list) {
     scope = { langs: [lang], sizes };
     failures = [];
+    lectures = other(registry);
+    finders = {};
     plant = (html, current) => { const next = change(html, current); if (next === html) throw new Error(`«${name}»: в странице нет места для замены`); return next; };
     let broken = null;
     try { await GROUPS[group](); } catch (error) {
@@ -1186,7 +1438,7 @@ async function main(args) {
       console.log(`FAIL ${name}: stopped after a failure – ${error.message.split("\n")[0]}`);
     }
     if (checks === before) cannot(`группа ${name} ничего не проверила`);
-    console.log(`${name}: ${checks - before} checks, ${failures.length - found} failed, ${((Date.now() - since) / 1000).toFixed(0)} s`);
+    console.log([`${name}: ${checks - before} checks, ${failures.length - found} failed, ${((Date.now() - since) / 1000).toFixed(0)} s`, ...notes.splice(0).sort()].join("; "));
   }
   console.log(`ROOT INDEX QA ${failures.length ? `FAILED (${failures.length})` : "OK"}: ${checks} checks, ${lectures.length} materials`);
   return failures.length ? 1 : 0;
