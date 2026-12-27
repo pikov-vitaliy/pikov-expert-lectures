@@ -42,6 +42,7 @@ from office import AUTHOR, beside, clean, run
 
 PDF = ('workbook', 'teacher-plan')                                        # бланки заполняют в Word, им PDF не нужен
 MONO = 'Consolas'
+WHOLE = 13                                                                # строк справочной таблицы, которые вместе с заголовком помещаются на лист
 make_docs.INK, make_docs.SOFT, make_docs.STAMP, make_docs.LINE, make_docs.PALE = '0F242B', '36505A', '0A5F73', '8BA0A7', 'E8EEF0'      # цвета КАПО, те же, что в презентациях
 make_docs.KIT = {name: dict(page=lambda i, s: i > 0, cards=True, toc=toc, sources=False, owner=False)      # раздел каждого занятия печатают отдельно, поэтому он с новой страницы
                  for name, toc in (('workbook', 2), ('blanks', 0), ('teacher-plan', 2))}
@@ -70,10 +71,10 @@ def picture(name):
 class Paper(make_docs.Paper):
     def styles(self):
         super().styles()
-        code = self.style('Код', 'Normal', size=8.5, after=8, line=1.05, new=True)
-        code.paragraph_format.left_indent = Mm(3)
+        code = self.style('Код', 'Normal', size=8.5, before=4, after=10, line=1.05, new=True)
+        code.paragraph_format.left_indent = code.paragraph_format.right_indent = Mm(2)
         code.paragraph_format.keep_together = True
-        make_docs.border(code.element.get_or_add_pPr(), left=(12, 7, make_docs.LINE))
+        make_docs.border(code.element.get_or_add_pPr(), **{side: (4, 4, make_docs.LINE) for side in ('top', 'left', 'bottom', 'right')})      # рамка целиком: одну линию слева Word тянет и на отступ после абзаца
         inline = self.style('Код в строке', kind=make_docs.WD_STYLE_TYPE.CHARACTER, new=True)
         for st in (code, inline):
             fonts = st.element.rPr.find(make_docs.qn('w:rFonts'))
@@ -83,6 +84,17 @@ class Paper(make_docs.Paper):
     def books(self, where, level=1):
         if self.used:
             super().books(where, level)
+
+    def table(self, widths, head, rows, answers=False, *rest, **named):
+        """Справочная таблица до WHOLE строк не рвётся между страницами."""
+        t = super().table(widths, head, rows, answers, *rest, **named)
+        if not answers and len(rows) <= WHOLE:
+            for p in (p for row in t.rows[:-1] for cell in row.cells for p in cell.paragraphs):
+                p.paragraph_format.keep_with_next = True
+        return t
+
+
+engine_widths = make_docs.Reader.widths
 
 
 class Reader(make_docs.Reader):
@@ -98,6 +110,18 @@ class Reader(make_docs.Reader):
         self.low = 'low' in t.get('class', [])
         super().table(t)
 
+    @staticmethod
+    def widths(heads, texts, blank):
+        """Ширина по движку, но слово внутри столбца не рвётся: недостающее отдают поля для ответа, а без них – столбцы с запасом."""
+        got = engine_widths(heads, texts, blank)
+        need = [max(len(w) for x in [h, *(r[c] for r in texts)] for w in x.split() or ['']) * 2.0 + 4.6 for c, h in enumerate(heads)]      # мм на букву и поля ячейки
+        lack = {c: min(need[c], 42.0) - got[c] for c in range(len(got)) if not blank[c] and min(need[c], 42.0) > got[c]}
+        spare = {c: got[c] - max(need[c], 18.0) for c in range(len(got)) if (blank[c] or not any(blank)) and got[c] > max(need[c], 18.0)}
+        if not lack or not spare:
+            return got
+        moved = min(sum(lack.values()), sum(spare.values()))
+        return [w + lack.get(c, 0) * moved / sum(lack.values()) - spare.get(c, 0) * moved / sum(spare.values()) for c, w in enumerate(got)]
+
     def inline(self, p, node, bold=None, state=None, lone=False):
         if getattr(node, 'name', None) == 'code':
             p.add_run(node.get_text(), style='Код в строке').bold = bold
@@ -110,7 +134,7 @@ class Reader(make_docs.Reader):
             self.before()
             p = self.p.para('Код')
             longest = max(map(len, text.split('\n')))
-            size = max(7.0, min(8.5, (make_docs.WIDTH - 6) * 72 / 25.4 / (longest * .55)))
+            size = max(7.0, min(8.5, (make_docs.WIDTH - 8) * 72 / 25.4 / (longest * .55)))
             for n, line in enumerate(text.split('\n')):
                 if n:
                     p.add_run().add_break()

@@ -96,6 +96,58 @@ test('Файлы для скачивания на месте и разрешен
   for (const name of downloads) assert.ok(statSync(join(site, 'lesson/files', name)).size > 10000, name);
 });
 
+test('План преподавателя, тетрадь и слайды говорят одно и то же: минуты, номера слайдов, задания, ответы на вопросы', () => {
+  const src = name => read(`lesson/_src/${name}`);
+  const plain = text => text.replace(/<ref\b[^>]*><\/ref>/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const part = (page, n) => page.split(`<section id="lesson-${n}">`)[1].split('</section>')[0];
+  const [plan, book, day] = [src('kit/teacher-plan.html'), src('kit/workbook.html'), JSON.parse(src('day.json'))];
+  const clock = minutes => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+  const start = { 1: 570, 2: 670, 3: 810, 4: 910 };
+  let asked = 0, answered = 0;
+  for (const n of four) {
+    const lesson = JSON.parse(src(`lessons/lesson-${n}.json`)), text = part(plan, n), own = part(book, n);
+    const list = numbers => `${numbers.slice(0, -1).join(', ')} и ${numbers.at(-1)}`;
+    const work = lesson.slides.filter(slide => slide.kind === 'task').reduce((sum, slide) => sum + slide.min, 0);
+    const row = read('lesson/teacher.html').split('</tr>').find(x => x.includes(`<a href="slides-${n}.html">`));
+    assert.ok(row.includes(`<td>${text.match(/<h3>Задание \d\. .*?\. Ответ<\/h3>/g).length} на ${work} мин</td>`), `занятие ${n}: число заданий на странице преподавателя`);
+    let from = 0, first = 1;
+    const rows = lesson.plan.map(block => {
+      const count = lesson.slides.filter(slide => slide.b === block.id).length, to = from + block.min;
+      const row = [`${from}–${to}`, `${clock(start[n] + from)}–${clock(start[n] + to)}`, `${first}–${first + count - 1}`];
+      [from, first] = [to, first + count];
+      return row;
+    });
+    const given = [...text.split('</table>')[0].matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><td>(.*?)<\/td>/g)].map(m => m.slice(1, 4));
+    assert.deepEqual(given, rows, `занятие ${n}: таблица по минутам`);
+    const { late, short } = day.lessons[n];
+    assert.ok(plain(text).includes(`пропустите слайды ${list(late.slides)}, освободится ${late.min} минут`), `занятие ${n}: что пропустить`);
+    assert.ok(plain(text).includes(`Есть только ${short.min} минут: слайды ${short.slides.join(', ')}.`), `занятие ${n}: короткий вариант`);
+    const taught = [...text.matchAll(/<h3>Задание (\d)\. (.*?)\. Ответ<\/h3>\s*<p>(.*?)<\/p>/g)].map(m => [m[1], plain(m[2]), plain(m[3])]);
+    const tasks = {};
+    lesson.slides.forEach((slide, i) => {
+      const m = slide.kind === 'task' && /^Задание (\d)(?:, шаг \d)?\. (.*)$/.exec(slide.title);
+      if (slide.kind === 'task') assert.ok(m, `занятие ${n}: заголовок «${slide.title}»`);
+      if (m) (tasks[m[1]] ??= []).push({ at: i + 1, min: slide.min });
+    });
+    assert.deepEqual(taught.map(x => x[0]), Object.keys(tasks), `занятие ${n}: ответы ко всем заданиям`);
+    for (const [number, title, lead] of taught) {
+      const steps = tasks[number], minutes = steps.map(s => s.min);
+      const said = steps.length === 1 ? `Слайд ${steps[0].at}, ${minutes[0]} минут` : `Слайды ${steps.map(s => s.at).join(' и ')}, ${minutes[0] === minutes[1] ? `по ${minutes[0]}` : minutes.join(' и ')} минут`;
+      assert.ok(lead.startsWith(said), `занятие ${n}, задание ${number}: «${lead.slice(0, 40)}», а по слайдам «${said}»`);
+      const sheet = own.split('<h3').find(x => plain(`<h3${x}`).startsWith(`Задание ${number}. ${title}`));
+      assert.ok(sheet, `занятие ${n}, задание ${number}: в тетради нет «${title}»`);
+      assert.ok(plain(`<h3${sheet}`).includes(` ${minutes.reduce((a, b) => a + b)} минут`), `занятие ${n}, задание ${number}: минуты в тетради`);
+      asked += 1;
+    }
+    const replies = [...text.split(`Ответы к занятию ${n}</h4>`)[1].split('</ol>')[0].matchAll(/<li>(.*?)<\/li>/g)].map(m => plain(m[1]));
+    assert.deepEqual(replies, lesson.questions.map(q => plain(q.a)), `занятие ${n}: ответы на вопросы`);
+    const printed = [...own.split(`Проверьте себя: занятие ${n}</h3>`)[1].matchAll(/<tr><td>\d\. (.*?)<\/td>/g)].map(m => plain(m[1]));
+    assert.deepEqual(printed, lesson.questions.map(q => plain(q.q)), `занятие ${n}: вопросы в тетради`);
+    answered += replies.length;
+  }
+  assert.deepEqual([asked, answered], [25, 20]);
+});
+
 test('Суфлёр из архива открывается без сайта', () => {
   const offline = readdirSync(join(site, 'lesson/files')).filter(name => /^prompter-\d\.html$/.test(name));
   assert.equal(offline.length, pages.filter(name => name.startsWith('prompter-')).length);

@@ -4,6 +4,7 @@
 
 Содержание настоящих занятий здесь не проверяется: его сверяют build-lesson.py --check и _PROJECT/test-kapo-lesson.mjs.
 """
+import functools
 import importlib.util
 import io
 import json
@@ -27,6 +28,14 @@ PRACTICE = ('calc/calc.py gate/bom.json gate/check.py gate/gate.sh gate/licenses
 
 def read(path):
     return path.read_text(encoding='utf-8')
+
+
+@functools.cache                                                          # сборщик подменяет классы движка, второй раз поверх себя его загружать нельзя
+def builder(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), HERE / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def tool(path, *keys, cwd=None):
@@ -462,6 +471,101 @@ class Lesson(unittest.TestCase):
         self.assertEqual(code, 3, said)
         self.assertIn('blanks.html', said)
         self.assertEqual((files / 'workbook.docx').read_bytes(), keep, 'при отказе готовые файлы не меняются')
+
+    def test_docs_tables(self):
+        """Таблицы раздатки: справочная до 13 строк остаётся на одном листе, слова в узких столбцах не рвутся, ширину отдают поля для ответа."""
+        from docx import Document
+        from docx.shared import Mm
+        path = self.src / 'kit/teacher-plan.html'
+        table = lambda head, rows: '<table class="t"><thead><tr>' + ''.join(f'<th>{x}</th>' for x in head) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td>{x}</td>' for x in r) + '</tr>' for r in rows) + '</tbody></table>'
+        long = 'слово ' * 40
+        tables = [table(('Что', 'Как'), [('Раз', 'Два')] * n) for n in (13, 14)] + [
+            table(('Минуты', 'Слайды', 'Что делать'), [('0–15', '1–7', long)]),
+            table(('Средство', 'Ключ сравнения', 'Верно', 'Лишнее', 'Пропущено', 'Точность', 'Полнота'), [('Средство 1', 'Имя и версия', '', '', '', '', '')]),
+            table(('Описание', 'Идентификаторы', 'Ответ'), [(long, 'а', '')]),
+            table(('Идентификатор',) * 8, [('а',) * 8])]
+        path.write_text(read(path).replace('</section>', '<p>Таблицы.</p>'.join(['', *tables]) + '<pre class="own">код</pre><pre class="own">' + 'а' * 100 + '</pre></section>'), encoding='utf-8')
+        code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
+        self.assertEqual(code, 0, said)
+        doc = Document(str(self.root / 'lesson/files/teacher-plan.docx'))
+        whole, long_one, plan, count, some, tight = doc.tables[-6:]
+        held = lambda t: [all(p.paragraph_format.keep_with_next for c in r.cells for p in c.paragraphs) for r in t.rows]
+        self.assertEqual(held(whole), [True] * 13 + [False])
+        self.assertFalse(all(held(long_one)[:-1]))
+        self.assertEqual(count.rows[1].cells[0].paragraphs[0].paragraph_format.keep_with_next, None)      # таблица для ответов переходит на следующий лист
+        wide = lambda t: [c.width / Mm(1) for c in t.rows[0].cells]
+        self.assertGreaterEqual(wide(plan)[1], 16.5)                          # «Слайды» целиком
+        self.assertGreaterEqual(wide(count)[1], 22.5)                         # «сравнения» целиком
+        self.assertGreaterEqual(min(wide(count)[2:]), 18)
+        self.assertGreaterEqual(wide(some)[1], 32.5)                          # «Идентификаторы» целиком
+        self.assertLess(max(wide(tight)) - min(wide(tight)), 0.5)             # свободного места нет, столбцы остаются как у движка
+        for t in (plan, count, some, tight):
+            self.assertAlmostEqual(sum(wide(t)), sum(wide(whole)), delta=1)
+        size = next(p.runs[0].font.size.pt for p in doc.paragraphs if p.text == 'а' * 100)
+        self.assertLessEqual(100 * size * .55, 160 * 72 / 25.4)               # строка кода входит между рамкой и отступами по 4 мм
+        self.assertGreater(size, 7)
+        self.assertEqual(len(doc.styles['Код'].element.pPr.find('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pBdr')), 4)
+
+    def test_answer_fields_give_width(self):
+        """Недостающую ширину отдают поля для ответа. Столбец с условием не сужается, даже если в нём есть запас, а поле остаётся не уже 18 мм."""
+        own = builder('lesson-docs')
+        heads, blank = ('Описание', 'Идентификаторы', 'Ответ', 'Да'), (False, False, True, True)
+        texts = [('слово ' * 60, 'а', '', '')]
+        was, now = own.engine_widths(heads, texts, blank), own.Reader.widths(heads, texts, blank)
+        self.assertLess(was[1], 32.5)
+        self.assertGreaterEqual(now[1], 32.5)
+        self.assertAlmostEqual(now[0], was[0], delta=.01)
+        self.assertGreaterEqual(min(now[2:]), min(18, *was[2:]) - .01)
+        self.assertAlmostEqual(sum(now), sum(was), delta=.01)
+        now = own.Reader.widths(('Идентификатор',) * 3 + ('Да',) * 4, [('Идентификаторы',) * 3 + ('',) * 4], (False,) * 3 + (True,) * 4)      # запаса на всех не хватает
+        self.assertEqual([round(x, 2) for x in now], [32.0] * 3 + [18.0] * 4)
+
+    def test_code_stays_in_its_frame(self):
+        """Строка кода на слайде презентации не переносится: кегль подобран по самой длинной, слишком длинная – отказ."""
+        own = builder('lesson-pptx')
+        e = own.engine
+
+        class Fake(e.Slide):
+            def __init__(self, code):
+                self.s, self.where, self.boxes = {'code': code, 'note': 'Вывод'}, 'слайд', []
+
+            title = strip = lambda self, *a: None
+            add = lambda self, make, name, x, y, w, h, body, **k: self.boxes.append((w, h, body))
+        for length, size in ((20, 18), (83, 18), (84, 17), (90, 16), (107, 14)):
+            slide = Fake('а' * length + '\n' + 'b')
+            slide.code()
+            (w, h, body), = slide.boxes
+            self.assertEqual({int(x) / 100 for x in re.findall(r'sz="(\d+)"', body)}, {size}, length)
+            self.assertLessEqual(length * size * .55, w - 36)
+            self.assertGreaterEqual(h, 2 * size * e.LINE + 28)
+        with self.assertRaisesRegex(own.BuildError, 'строка кода из 108 знаков не помещается'):
+            Fake('а' * 108).code()
+        rows = int((e.BOTTOM - e.TOP - 28) // (14 * e.LINE)) + 1           # на строку больше, чем входит даже кеглем 14
+        with self.assertRaisesRegex(own.BuildError, 'код не помещается'):
+            slide = Fake('\n'.join('а' * rows))
+            slide.s['note'] = None
+            slide.code()
+
+    def test_circles_are_not_cut(self):
+        """Окружность у края рисунка целиком попадает на картинку презентации."""
+        from PIL import Image
+        own = builder('lesson-pptx')
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 400" data-cut="400"><circle class="c-database" cx="190" cy="200" r="178" stroke-width="2"/>'
+               '<text class="t-primary" x="190" y="200" font-size="40" font-weight="700" text-anchor="middle">C</text><g class="node"><rect class="c-external" x="640" y="100" width="500" height="160" rx="5" stroke-width="2"/></g></svg>')
+        keep, own.context = own.context, lambda: type('Ctx', (), {'art': lambda self, name, where: ({'alt': 'Круг'}, svg)})()
+        try:
+            with own.Pictures() as pictures:
+                png, (w, h), _ = pictures.get('circle', (864, 370), 'слайд')
+        finally:
+            own.context = keep
+        self.assertAlmostEqual(w / h, 1128 / 356, delta=.12)              # от левого края круга до правого края рамки, по высоте круг целиком
+        shot = Image.open(io.BytesIO(png)).convert('RGB')
+        self.assertEqual(len({shot.getpixel((x, 0)) for x in range(shot.width)}), 1, 'верх круга срезан')
+
+    def test_letters_are_not_merged(self):
+        """Шрифты сайта сливают «--» и «<=» в один знак: в командах это другой текст."""
+        page = read(self.root / 'lesson/assets/lesson.css')
+        self.assertRegex(page, r'\.slide \*,[^{]*\bpre,code\{font-variant-ligatures:none!important\}')
 
     def test_engine_is_untouched(self):
         pairs = [(SITE / 'lesson/_build' / n, ENGINE / '_build' / n) for n in ('core.py', 'slides.py', 'schemes.py', 'make_pptx.py', 'make_docs.py', 'make_media.py', 'make_all.py', 'office.py', 'office.ps1')]

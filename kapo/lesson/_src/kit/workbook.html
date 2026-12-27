@@ -1,14 +1,777 @@
-<!--{"slug":"workbook","title":"Рабочая тетрадь: композиционный анализ","h1":"Рабочая тетрадь","lead":"Задания одного учебного дня. Пример учебный."}-->
+<!--{"slug":"workbook","title":"Рабочая тетрадь: композиционный анализ","h1":"Рабочая тетрадь","lead":"Исходные данные и место для ответа к 25 заданиям учебного дня по композиционному анализу."}-->
 <section id="how">
-<h2>Как пользоваться тетрадью</h2>
-<p>Здесь исходные данные и место для ответа. Ответы разбирают на занятии.</p>
+<h2>Как пользоваться</h2>
+<p>В тетради четыре раздела, по одному на занятие. В каждом есть исходные данные, место для ответа и пять вопросов в конце. Раздел можно распечатать отдельно: всё, что нужно для его заданий, лежит внутри.</p>
+<table class="t low">
+<thead><tr><th>Чья тетрадь</th><th>Какие программы есть на компьютере</th></tr></thead>
+<tbody><tr><td></td><td></td></tr></tbody>
+</table>
+<table class="t">
+<thead><tr><th>Занятие</th><th>Заданий</th><th>Минут на задания</th><th>Папки из «Практики»</th><th>Что сдать</th></tr></thead>
+<tbody>
+<tr><td>1. Что проверяем: SCA, OSA, SBOM и ППК</td><td>6</td><td>33</td><td><code>lab</code></td><td>Запрос поставщику</td></tr>
+<tr><td>2. SBOM своими руками</td><td>5</td><td>32</td><td><code>syft</code>, <code>calc</code>, <code>p23</code></td><td>Расчёт с дробями и таблицу библиотек</td></tr>
+<tr><td>3. Уязвимости, лицензии и политика</td><td>7</td><td>33</td><td><code>p35</code>, <code>gate</code>, <code>p30</code></td><td>Две строки статусов и решение по исключению R-1</td></tr>
+<tr><td>4. Два продукта, приёмка и нормативка</td><td>7</td><td>35</td><td><code>p41</code>, для работы дома</td><td>Сводный граф и строку матрицы</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Ответов в тетради нет. Запишите своё решение, потом смотрите разбор на слайде. Если занимаетесь сами, поступайте так же.</li>
+<li>В конце раздела для занятия 2 есть распечатка с результатами запусков. Откройте её, когда прогноз уже записан.</li>
+<li>Программы на компьютере нет или запуск запрещён – работайте по распечатке и пишите рядом «разобрано по распечатке».</li>
+<li>Команды <code>cp</code> рассчитаны на Bash и PowerShell, в <code>cmd.exe</code> вместо <code>cp</code> пишут <code>copy</code>. Python в Windows вызывают как <code>python</code>, в Linux – <code>python3</code>.</li>
+<li>Код завершения показывает <code>echo $?</code> в Bash и <code>$LASTEXITCODE</code> в PowerShell.</li>
+<li>Уязвимости, версии и статус документов приведены на 26.12.2026.</li>
+<li>Продукты в заданиях учебные и между собой не связаны. Настоящие в них только открытые пакеты и бюллетени об уязвимостях.</li>
+<li>Закрытые сведения своей организации сюда не вписывайте.</li>
+</ul>
 </section>
 <section id="lesson-1">
-<h2>Занятие 1. Таблица связей</h2>
-<p>Откройте bom.json и найдите формат, редакцию схемы, версию документа и версию приложения <ref s="П02" p="Прочитайте ведомость без сканера"></ref>.</p>
-<table class="t"><thead><tr><th>Кто</th><th>От кого зависит</th><th>Поле</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table>
-<p>Скрипт <code>check.py</code> целиком:</p>
-<pre p="lab/check.py"></pre>
-<p>Связи из этого файла на рисунке:</p>
+<h2>Занятие 1. Что проверяем: SCA, OSA, SBOM и ППК</h2>
+<p>После занятия вы прочтёте перечень CycloneDX без подсказки, отделите запись в файле от доказательства и напишете поставщику запрос, на который можно ответить документами. Полное название ППК – перечень программных компонентов.</p>
+<table class="t">
+<thead><tr><th>Слово</th><th>Что означает</th></tr></thead>
+<tbody>
+<tr><td>Манифест</td><td>Файл, где разработчик перечислил то, что выбрал сам</td></tr>
+<tr><td>Файл фиксации версий</td><td>Файл, в который менеджер пакетов записывает выбранные зависимости, например <code>package-lock.json</code></td></tr>
+<tr><td>Образ контейнера</td><td>Конфигурация и набор слоёв, из которых создают контейнер</td></tr>
+<tr><td>SBOM, ведомость, опись</td><td>Структурированный перечень компонентов и связей между ними</td></tr>
+<tr><td>PURL</td><td>Строка, которая называет пакет: тип, имя, версия</td></tr>
+<tr><td>Контрольная сумма, хеш</td><td>Значение, вычисленное по конкретной последовательности байтов</td></tr>
+</tbody>
+</table>
+<h3>Задание 1. Две сборки под одной версией</h3>
+<p>5 минут, в парах. Два архива имеют одну версию и разные контрольные суммы. Ведомость составлена для первого. В журнале второго появился шаг упаковки дополнительного модуля <ref s="М00 практика"></ref>.</p>
+<p>Заполните строку для каждого архива. Если что-то неизвестно, так и запишите.</p>
+<table class="t">
+<thead><tr><th>Объект</th><th>Наблюдение</th><th>Допустимый вывод</th><th>Что проверить дальше</th></tr></thead>
+<tbody>
+<tr><td>Первый архив</td><td></td><td></td><td></td></tr>
+<tr><td>Второй архив</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Можно ли приложить ведомость первого архива ко второму? Почему?</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 2. Прочитать bom.json</h3>
+<p>5 минут. Файл лежит в папке <code>lab</code>, ниже он напечатан целиком. Приложение <code>catalog-training</code> и его связи придуманы для занятия, библиотеки настоящие <ref s="Лаборатория"></ref>. Подчеркните в файле то, что понадобится для таблицы на следующей странице.</p>
+<pre p="lab/bom.json"></pre>
+<h3 class="page">Задание 2. Ответы и граф</h3>
+<table class="t">
+<thead><tr><th>Что найти</th><th>Значение</th><th>В каком поле файла</th></tr></thead>
+<tbody>
+<tr><td>Версия формата</td><td></td><td></td></tr>
+<tr><td>Версия документа</td><td></td><td></td></tr>
+<tr><td>Продукт и его версия</td><td></td><td></td></tr>
+<tr><td>Первая библиотека: имя, версия, PURL, bom-ref</td><td></td><td></td></tr>
+<tr><td>Вторая библиотека: имя, версия, PURL, bom-ref</td><td></td><td></td></tr>
+<tr><td>Что записано в <code>dependencies</code></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p>Подпишите рамки: где корень, где узлы библиотек. На линиях поставьте направление зависимости.</p>
 <figure data-scheme="graf"></figure>
+<h3 class="page">Задание 3. Предсказать и проверить</h3>
+<p>9 минут: 4 на прогноз и 5 на запуск. В <code>lab</code> лежат четыре готовые правки файла <code>bom.json</code>. Схема CycloneDX задаёт структуру документа. Скрипт <code>check.py</code> проверяет условия учебного договора: у каждого пакета есть имя, версия и PURL, ссылки в графе ведут к записям из файла, строки графа есть для всех узлов <ref s="Лаборатория"></ref>.</p>
+<ol>
+<li>Для каждой правки запишите прогноз: пройдёт ли она проверку по схеме и что ответит скрипт.</li>
+<li>Сделайте копию исходного файла и запустите скрипт на первой правке. Команды напечатаны под списком.</li>
+<li>Так же проверьте <code>pravka-4.json</code>, а если останется время, вторую и третью.</li>
+<li>Верните исходный файл: <code>cp bom.orig.json bom.json</code>.</li>
+</ol>
+<pre class="own">cp bom.json bom.orig.json
+cp pravka-1.json bom.json
+python check.py</pre>
+<table class="t">
+<thead><tr><th>№</th><th>Что изменено</th><th>Схема, прогноз</th><th>Скрипт, прогноз</th><th>Скрипт: ответ и код</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Удалён <code>purl</code> у <code>dep-b</code></td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td>В списке корня <code>dep-b</code> заменён на <code>dep-x</code></td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td>У <code>dep-b</code> в поле <code>type</code> стоит <code>unknown-kind</code></td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td>Удалён <code>dep-b</code>, его строка графа и ссылка на него</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Какой результат вы не угадали и чем его объясняете?</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 4. Вложенный компонент</h3>
+<p>5 минут. Перед вами учебная опись <code>course-demo</code>. Посчитайте записи и сформулируйте одно правило приёмки <ref s="М02 практика"></ref>.</p>
+<pre s="М02 практика">{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {"type": "application", "name": "course-demo", "version": "1.0"}
+  },
+  "components": [
+    {
+      "type": "library", "name": "lodash", "version": "4.17.19",
+      "purl": "pkg:npm/lodash@4.17.19"
+    },
+    {
+      "type": "library", "name": "course-kit", "version": "2.0",
+      "components": [{"type": "library", "name": "course-helper"}]
+    }
+  ]
+}</pre>
+<table class="t low">
+<thead><tr><th>Что считаем</th><th>Ответ</th></tr></thead>
+<tbody>
+<tr><td>Записей на верхнем уровне</td><td></td></tr>
+<tr><td>Всего записей о компонентах</td><td></td></tr>
+<tr><td>Сколько записей без PURL и у каких компонентов</td><td></td></tr>
+<tr><td>Доля записей без PURL, дробью и в процентах</td><td></td></tr>
+<tr><td>У какого компонента нет версии</td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Правило приёмки и что запросить у поставщика</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 5. Четыре номера</h3>
+<p>5 минут. Два сканера и словарь NVD по-разному ответили об одном пакете. Сведения на 26.12.2026 <ref s="М04 практика"></ref>.</p>
+<table class="t">
+<thead><tr><th>Источник</th><th>Что получено</th></tr></thead>
+<tbody>
+<tr><td>Ведомость проекта</td><td><code>pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1</code></td></tr>
+<tr><td>Отчёт первого сканера</td><td>CVE-2021-44228</td></tr>
+<tr><td>Отчёт второго сканера</td><td>GHSA-jfh8-c2jp-5v3q и GHSA-7rjr-3q55-vv33</td></tr>
+<tr><td>Поиск в словаре NVD</td><td>Запрос <code>cpe:2.3:a:apache:log4j-core:2.14.1:*:*:*:*:*:*:*</code>, найдено ноль записей</td></tr>
+</tbody>
+</table>
+<p>Выписка из двух бюллетеней GitHub о пакете <code>log4j-core</code>, верхние границы в диапазон не входят <ref s="М04 конспект"></ref>:</p>
+<table class="t">
+<thead><tr><th>Бюллетень</th><th>Номер CVE в бюллетене</th><th>Диапазон</th></tr></thead>
+<tbody>
+<tr><td>GHSA-jfh8-c2jp-5v3q</td><td>CVE-2021-44228</td><td>от 2.13.0 до 2.15.0</td></tr>
+<tr><td>GHSA-7rjr-3q55-vv33</td><td>CVE-2021-45046</td><td>от 2.13.0 до 2.16.0</td></tr>
+</tbody>
+</table>
+<p>На одну уязвимость нужна одна строка. Лишние строки оставьте пустыми.</p>
+<table class="t low">
+<thead><tr><th>№</th><th>Все идентификаторы</th><th>Диапазон</th><th>Входит ли 2.14.1</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Почему словарь NVD вернул ноль записей и какой запрос попробовать ещё?</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 6. Запрос поставщику</h3>
+<p>4 минуты. Поставщик прислал файл, из которого взят этот фрагмент. Напишите ему запрос из трёх предложений <ref s="М01 конспект"></ref>. Этот лист вы сдаёте.</p>
+<pre s="М01 конспект">  "components": [
+    {
+      "type": "library",
+      "bom-ref": "lib-1",
+      "name": "lodash",
+      "version": "4.17.19",
+      "purl": "pkg:npm/lodash@4.17.19"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2021-23337",
+      "affects": [{"ref": "lib-1"}],
+      "analysis": {"state": "in_triage"}
+    }
+  ]</pre>
+<table class="t">
+<thead><tr><th>О чём предложение</th><th>Ваш текст</th></tr></thead>
+<tbody>
+<tr><td>Что видно в файле</td><td></td></tr>
+<tr><td>Чего не хватает</td><td></td></tr>
+<tr><td>Что прислать и к какому сроку вернуться</td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Проверьте себя: занятие 1</h3>
+<table class="t">
+<thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>1. Различаются ли составы архивов, если у них разные контрольные суммы?</td><td></td></tr>
+<tr><td>2. Можно ли по PURL узнать, какой архив скачали?</td><td></td></tr>
+<tr><td>3. Проверка схемы прошла. Полон ли перечень?</td><td></td></tr>
+<tr><td>4. Как считать долю записей без PURL, если есть вложенные компоненты?</td><td></td></tr>
+<tr><td>5. В двух отчётах CVE и GHSA. Это две уязвимости?</td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section id="lesson-2">
+<h2>Занятие 2. SBOM своими руками</h2>
+<p>После занятия вы построите перечень генератором, посчитаете точность и полноту по эталону и покажете по карте компоновки, вошла ли библиотека в программу. Примеры трёх видов: каталог <code>demo</code> с пакетом semver, учебная программа <code>app</code> на C и записи о пакетах контейнерных образов. Они не связаны друг с другом.</p>
+<table class="t">
+<thead><tr><th>Слово</th><th>Что означает</th></tr></thead>
+<tbody>
+<tr><td>SBOM</td><td>Структурированный перечень компонентов и связей между ними</td></tr>
+<tr><td>Генератор</td><td>Программа, которая составляет такой перечень по каталогу или образу, здесь Syft</td></tr>
+<tr><td>Файл фиксации версий</td><td>Файл, в который менеджер пакетов записывает выбранные зависимости</td></tr>
+<tr><td>PURL</td><td>Строка, которая называет пакет: тип, имя, версия</td></tr>
+<tr><td>Статическая компоновка</td><td>Нужный объектный код библиотеки включают прямо в создаваемый файл</td></tr>
+</tbody>
+</table>
+<h3>Задание 1. Каталог до и после файла фиксации</h3>
+<p>10 минут, два шага по 5. Работайте в папке <code>syft</code>. В каталоге <code>demo</code> лежит один файл с описанием пакета, кода библиотеки в нём нет <ref s="П03"></ref>:</p>
+<pre p="syft/demo/node_modules/semver/package.json"></pre>
+<p>Шаг 1. Запишите прогноз в таблицу, затем выполните команды, откройте отчёт CycloneDX в редакторе и посчитайте записи в разделе <code>components</code>.</p>
+<pre s="П03">syft version
+syft dir:./demo -o cyclonedx-json=inventory.cdx.json -o spdx-json=inventory.spdx.json</pre>
+<p>Шаг 2. Снова запишите прогноз, скопируйте в каталог файл фиксации версий и повторите запуск с другими именами отчётов.</p>
+<pre class="own">cp package-lock.json demo/
+syft dir:./demo -o cyclonedx-json=with-lock.cdx.json -o spdx-json=with-lock.spdx.json</pre>
+<table class="t">
+<thead><tr><th>Запуск</th><th>Прогноз: сколько компонентов в CycloneDX</th><th>Что в CycloneDX</th><th>Что в SPDX</th></tr></thead>
+<tbody>
+<tr><td>Шаг 1, без <code>package-lock.json</code></td><td></td><td></td><td></td></tr>
+<tr><td>Шаг 2, с <code>package-lock.json</code></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Версия Syft и полная команда</th><th>Что изменилось между запусками, а что осталось прежним</th></tr></thead>
+<tbody><tr><td></td><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 2. Точность и полнота</h3>
+<p>9 минут: 5 на сравнение по имени, 4 на сравнение по паре «имя и версия». Два средства проверили один образ. Эталон составлен по журналу сборки, данные учебные <ref s="М05 практика"></ref>.</p>
+<table class="t">
+<thead><tr><th>Эталон</th><th>Средство 1</th><th>Средство 2</th></tr></thead>
+<tbody>
+<tr><td>libssl3 3.0.11</td><td>libssl3 3.0.11</td><td>libssl3 3.0.11</td></tr>
+<tr><td>zlib1g 1.2.13</td><td>zlib1g 1.2.13</td><td>zlib1g 1.2.13</td></tr>
+<tr><td>semver 7.3.7</td><td>semver 7.3.7</td><td>semver 7.3.7</td></tr>
+<tr><td>lodash 4.17.19</td><td>нет</td><td>lodash 4.17.21</td></tr>
+<tr><td>course-kit 2.0</td><td>нет</td><td>course-kit 2.0</td></tr>
+<tr><td>нет</td><td>demo-app 1.0.0</td><td>нет</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Точность – доля верных строк среди всех, что показало средство.</li>
+<li>Полнота – доля найденных строк среди всех, что есть в эталоне <ref s="М05 конспект"></ref>.</li>
+</ul>
+<table class="t low">
+<thead><tr><th>Средство</th><th>Ключ сравнения</th><th>Верно</th><th>Лишнее</th><th>Пропущено</th><th>Точность</th><th>Полнота</th></tr></thead>
+<tbody>
+<tr><td>Средство 1</td><td>Имя</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Средство 2</td><td>Имя</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Средство 1</td><td>Имя и версия</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Средство 2</td><td>Имя и версия</td><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Причина одного расхождения и файл, который её подтвердит</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<p>Проверить расчёт можно программой: <code>python calc.py</code> в папке <code>calc</code>. Сначала посчитайте вручную.</p>
+<h3 class="page">Задание 3. Вошла ли библиотека</h3>
+<p>5 минут, компилятор не нужен. Программа <code>app</code> собрана в Ubuntu 24.04. Библиотеки <code>pack</code>, <code>img</code> и <code>tinyhash</code> придуманы для занятия <ref s="М09 практика"></ref>. Известно следующее:</p>
+<ul>
+<li><code>main.c</code> вызывает функции <code>unpack_block</code> и <code>tinyhash</code>;</li>
+<li>в <code>third_party/pack.h</code> есть строка <code>#define PACK_VERSION "2.1"</code>;</li>
+<li><code>third_party/tinyhash.h</code> содержит реализацию функции целиком и строку <code>#define TINYHASH_VERSION "0.3"</code>;</li>
+<li>откуда взяты архивы, в каталоге не сказано.</li>
+</ul>
+<pre s="М09 практика"># команда компоновки
+gcc main.o third_party/libpack.a third_party/libimg.a -Wl,-Map=app.map -o app
+
+# содержимое архивов, ar t
+libpack.a: pack.o unpack.o
+libimg.a:  img.o
+
+# main.d, создан ключом -MMD
+main.o: main.c third_party/pack.h third_party/tinyhash.h
+
+# app.map, начало
+Archive member included to satisfy reference by file (symbol)
+
+third_party/libpack.a(unpack.o)
+                              main.o (unpack_block)
+
+# app.map, выдержка из перечня входных файлов
+LOAD main.o
+LOAD third_party/libpack.a
+LOAD third_party/libimg.a
+
+# readelf -dW app, только записи NEEDED
+(NEEDED)  Shared library: [libc.so.6]</pre>
+<table class="t">
+<thead><tr><th>Библиотека</th><th>Где она видна</th><th>Вошёл ли её код в app</th><th>Известна ли версия</th><th>Что запросить</th></tr></thead>
+<tbody>
+<tr><td>pack</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>img</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>tinyhash</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>libc.so.6</td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 4. Контрпример unused</h3>
+<p>4 минуты. В архиве <code>libdemo.a</code> лежит один объект <code>demo.o</code> с функцией <code>demo</code>. Архив передали компоновщику вместе с такой программой <ref s="П23"></ref>:</p>
+<pre class="own">int main(void) { return 0; }</pre>
+<pre s="П23">gcc unused.c ./libdemo.a -Wl,-Map=unused.map -o unused</pre>
+<p>Запишите прогноз. Потом в Linux с GCC и binutils выполните в папке <code>p23</code> сначала <code>bash run.sh</code>, затем <code>bash run2.sh</code>. Если Linux нет, сверьтесь с распечаткой в конце раздела.</p>
+<table class="t">
+<thead><tr><th>Вопрос о файле <code>unused.map</code></th><th>Прогноз и почему</th><th>Что оказалось</th></tr></thead>
+<tbody>
+<tr><td>Есть ли строка <code>LOAD ./libdemo.a</code>?</td><td></td><td></td></tr>
+<tr><td>Есть ли строка <code>libdemo.a(demo.o)</code>?</td><td></td><td></td></tr>
+<tr><td>Вошла ли библиотека в программу?</td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3>Задание 5. Одинаковые ли это пакеты</h3>
+<p>4 минуты. Первая ведомость записана так, как это делает Syft, вторая – как Trivy. Пары 1 и 2 сверены с выводом Syft 1.43.0 и Trivy 0.70.0, пара 3 придумана <ref s="П38"></ref>.</p>
+<pre class="own">Пара 1
+  Первая: pkg:apk/alpine/musl@1.2.2-r9?arch=x86_64&amp;distro=alpine-3.15.11
+  Вторая: pkg:apk/alpine/musl@1.2.2-r9?arch=x86_64&amp;distro=3.15.11
+Пара 2
+  Первая: pkg:deb/debian/libattr1@1%3A2.5.1-4?arch=amd64&amp;distro=debian-12&amp;upstream=attr
+  Вторая: pkg:deb/debian/libattr1@2.5.1-4?arch=amd64&amp;distro=debian-12.15&amp;epoch=1
+Пара 3
+  Первая: pkg:npm/semver@7.3.7
+  Вторая: записи нет</pre>
+<table class="t">
+<thead><tr><th>Пара</th><th>Один пакет или расхождение</th><th>Какая часть строки это показывает</th><th>Что проверить дальше</th></tr></thead>
+<tbody>
+<tr><td>1. musl</td><td></td><td></td><td></td></tr>
+<tr><td>2. libattr1</td><td></td><td></td><td></td></tr>
+<tr><td>3. semver</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Проверьте себя: занятие 2</h3>
+<table class="t">
+<thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>1. Почему объединение двух отчётов не заменяет эталон?</td><td></td></tr>
+<tr><td>2. Почему статической библиотеки может не быть в <code>NEEDED</code>?</td><td></td></tr>
+<tr><td>3. Как найти библиотеку, которая состоит из одних заголовков?</td><td></td></tr>
+<tr><td>4. База пакетов образа пуста. Библиотек нет?</td><td></td></tr>
+<tr><td>5. Веса обновлены под тем же тегом, дайджест образа прежний. Годится ли старый протокол качества?</td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Распечатка к заданиям 1 и 4. Откройте после прогноза</h3>
+<p>Задание 1. Что оказалось в отчётах Syft на том же каталоге <code>demo</code> <ref s="П03"></ref>. Найдите различия между столбцами и отметьте их.</p>
+<table class="t">
+<thead><tr><th>Отчёт</th><th>Шаг 1, без package-lock.json</th><th>Шаг 2, с package-lock.json</th></tr></thead>
+<tbody>
+<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.43.0</td><td>Ни одной записи, самого раздела в файле нет</td><td><p>demo 1.0.0, <code>pkg:npm/demo@1.0.0</code></p><p>semver 7.3.7, <code>pkg:npm/semver@7.3.7</code></p></td></tr>
+<tr><td>CycloneDX, раздел <code>components</code>, Syft 1.58.0</td><td>Ни одной записи</td><td><p>demo 1.0.0</p><p>semver 7.3.7</p><p><code>/package-lock.json</code>, без версии и PURL</p></td></tr>
+<tr><td>SPDX, раздел <code>packages</code>, обе версии</td><td><code>./demo</code></td><td><p>demo 1.0.0</p><p>semver 7.3.7</p><p><code>./demo</code></p></td></tr>
+</tbody>
+</table>
+<p>Файл, который добавили на шаге 2:</p>
+<pre p="syft/package-lock.json"></pre>
+<p>Задание 4. Вывод двух сценариев в Ubuntu 24.04. Оба завершились с кодом 0. Адрес в последней строке первого вывода у вас может быть другим.</p>
+<pre class="own">$ bash run.sh
+ 0x0000000000000001 (NEEDED)             Shared library: [libdemo.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdemo.so.1]
+./libdemo.a(demo.o)           main.o (demo)
+0000000000001141 T demo
+
+$ bash run2.sh
+LOAD ./libdemo.a
+nm: app_small: no symbols
+matches: 0</pre>
+<p>Второй сценарий, из которого получен этот вывод:</p>
+<pre p="p23/run2.sh"></pre>
+</section>
+<section id="lesson-3">
+<h2>Занятие 3. Уязвимости, лицензии и политика</h2>
+<p>После занятия вы превратите находку сканера в статус с основанием, составите лицензионное выражение и ограничите исключение сборкой и сроком.</p>
+<table class="t">
+<thead><tr><th>Слово</th><th>Что означает</th></tr></thead>
+<tbody>
+<tr><td>SBOM</td><td>Структурированный перечень компонентов и связей между ними</td></tr>
+<tr><td>PURL</td><td>Строка, которая называет пакет: тип, имя, версия</td></tr>
+<tr><td>CVE и GHSA</td><td>Номер уязвимости в общем каталоге и номер бюллетеня GitHub</td></tr>
+<tr><td>VEX</td><td>Машиночитаемое утверждение, затрагивает ли уязвимость указанные версии продукта</td></tr>
+<tr><td>Дайджест</td><td>Хеш, по которому сверяют полученный объект</td></tr>
+</tbody>
+</table>
+<p>Статусы OpenVEX понадобятся в заданиях 1 и 2 <ref s="М06 конспект"></ref>:</p>
+<table class="t">
+<thead><tr><th>Статус</th><th>Смысл</th><th>Что приложить</th></tr></thead>
+<tbody>
+<tr><td><code>under_investigation</code></td><td>Анализ продолжается</td><td>Срок следующего ответа</td></tr>
+<tr><td><code>affected</code></td><td>Уязвимость применима</td><td>Действие для получателя</td></tr>
+<tr><td><code>not_affected</code></td><td>Продукт не затронут</td><td>Обоснование</td></tr>
+<tr><td><code>fixed</code></td><td>Проблема устранена</td><td>Номер исправленного выпуска</td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 1. Среда сборки и сервер</h3>
+<p>5 минут. Получатель спрашивает о CVE-2022-25883 в продукте <code>course-server</code> 1.0.0. Случай учебный <ref s="М06 практика"></ref>.</p>
+<ol>
+<li>В <code>package-lock.json</code> сервера записан semver 7.3.7 с пометкой <code>"dev": true</code>.</li>
+<li>Инструмент сборки читает диапазоны версий из <code>package.json</code> и передаёт их в semver.</li>
+<li>Запрос на слияние может прислать внешний участник, сборка запускается до проверки кода.</li>
+<li>В описании поставки сказано: «инструменты сборки в дистрибутив не входят». Перечня файлов дистрибутива нет.</li>
+</ol>
+<p>Выписка из бюллетеней GitHub о пакете semver, ветка 7.x, на 26.12.2026. Верхняя граница в диапазон не входит <ref s="М06 конспект"></ref>.</p>
+<table class="t">
+<thead><tr><th>Уязвимость</th><th>Затронуты</th><th>Условие</th></tr></thead>
+<tbody>
+<tr><td>CVE-2022-25883, GHSA-c2qf-rxjj-qqgw</td><td>от 7.0.0 до 7.5.2</td><td>Недоверенные данные передаются как диапазон версий в <code>new Range</code>, разбор строки занимает слишком много времени</td></tr>
+<tr><td>CVE-2026-137201, GHSA-rfgr-cjwv-66j6</td><td>до 7.8.6</td><td>Разбор диапазона замедляет длинная последовательность знаков <code>v</code> или <code>=</code></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Объект</th><th>Есть ли пакет</th><th>Как проверено</th><th>Статус</th><th>Чего не хватает, что сделать</th></tr></thead>
+<tbody>
+<tr><td>Среда сборки</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Поставляемый сервер</td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 2. Четыре события</h3>
+<p>5 минут. Продукт <code>catalog-training</code> 1.0.0, сборка <code>demo-build-17</code>, платформа linux/amd64, дайджест <code>sha256:1111…1111</code> условный. В составе semver 7.3.7, уязвимость CVE-2022-25883. Данные учебные <ref s="П35"></ref>.</p>
+<table class="t">
+<thead><tr><th>Событие</th><th>Что стало известно</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Обнаружена потенциально затронутая версия</td></tr>
+<tr><td>2</td><td>Зависимость подтверждена только в сборочной стадии</td></tr>
+<tr><td>3</td><td>Появился новый путь загрузки во время работы</td></tr>
+<tr><td>4</td><td>Выпущена версия продукта 1.0.1 с патчем</td></tr>
+</tbody>
+</table>
+<p>Первая строка заполнена как образец. Условие пересмотра запишите хотя бы для одного события, остальные назовите вслух.</p>
+<table class="t">
+<thead><tr><th>Событие</th><th>Выпуск и статус</th><th>Основание</th><th>Когда пересмотреть</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1.0.0, <code>under_investigation</code></td><td>Версия входит в диапазон, способ использования неизвестен</td><td>После ответа разработчика</td></tr>
+<tr><td>2</td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p>Запись о первом событии лежит в <code>p35/openvex.json</code>:</p>
+<pre p="p35/openvex.json"></pre>
+<h3 class="page">Задание 3. Пакет course-chart 3.0</h3>
+<p>5 минут. Пакет учебный, организация поставляет его архивом в составе своего продукта <ref s="М07 практика"></ref>.</p>
+<table class="t">
+<thead><tr><th>Файл в архиве</th><th>Содержание</th></tr></thead>
+<tbody>
+<tr><td><code>package.json</code></td><td><code>"license": "MIT"</code></td></tr>
+<tr><td><code>LICENSE</code></td><td>Тексты MIT и Apache-2.0. Первая строка: «You may choose either license»</td></tr>
+<tr><td><code>lib/scale.js</code></td><td>В начале файла уведомление: «Copyright (c) Course Labs. Distributed under ISC»</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Файл</th><th>На что распространяется</th><th>Насколько подтверждено</th><th>Открытый вопрос</th></tr></thead>
+<tbody>
+<tr><td><code>package.json</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>LICENSE</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>lib/scale.js</code></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Что записать</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>Значение <code>licenseConcluded</code> до ответа авторов</td><td></td></tr>
+<tr><td>Выражение SPDX, если авторы подтвердят все три свидетельства</td><td></td></tr>
+<tr><td>Вопрос авторам пакета</td><td></td></tr>
+<tr><td>Какая роль в организации выбирает вариант по <code>OR</code></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 4. Пять строк лицензий</h3>
+<p>4 минуты. Решите, какие строки уже можно записать как выражение SPDX. Для каждой назовите следующий шаг <ref s="П26"></ref>.</p>
+<table class="t">
+<thead><tr><th>Значение в поставке</th><th>Годится или нет</th><th>Следующий шаг</th></tr></thead>
+<tbody>
+<tr><td><code>MIT OR Apache-2.0</code></td><td></td><td></td></tr>
+<tr><td><code>MIT AND BSD-3-Clause</code></td><td></td><td></td></tr>
+<tr><td><code>GPL-2.0-only WITH Classpath-exception-2.0</code></td><td></td><td></td></tr>
+<tr><td><code>BSD-like</code></td><td></td><td></td></tr>
+<tr><td><code>GPL</code></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 5. Где не сработало правило</h3>
+<p>4 минуты. По правилам команды пакеты берут только через прокси <code>packages.training.example</code>. Версия course-kit 2.0.0 разрешена, версия 1.9.0 запрещена. Случай учебный <ref s="М08 практика"></ref>.</p>
+<table class="t">
+<thead><tr><th>Сведения</th><th>Локальная сборка</th><th>CI</th></tr></thead>
+<tbody>
+<tr><td>Команда</td><td><code>npm ci</code></td><td><code>npm install --no-package-lock</code></td></tr>
+<tr><td>Откуда получен course-kit</td><td><code>packages.training.example</code></td><td><code>registry.npmjs.org</code></td></tr>
+<tr><td>Версия</td><td>2.0.0</td><td>2.0.0</td></tr>
+<tr><td>Файл фиксации версий</td><td>Есть, поле <code>integrity</code> заполнено</td><td>Не использован из-за ключа в команде</td></tr>
+<tr><td>Хеш полученного архива</td><td>Совпал с <code>integrity</code></td><td>Не записан</td></tr>
+<tr><td>Запрос course-kit 1.9.0</td><td>Прокси отказал, сборка остановлена</td><td>Не проверяли</td></tr>
+</tbody>
+</table>
+<p>Нарисуйте, каким путём пакет пришёл в CI на самом деле.</p>
+<figure data-scheme="put-paketa"></figure>
+<table class="t">
+<thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>Доказано ли, что обе сборки получили одинаковые файлы? Почему?</td><td></td></tr>
+<tr><td>Первая правка в настройке CI</td><td></td></tr>
+<tr><td>Вторая правка в настройке CI</td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 6. Остановить выпуск</h3>
+<p>5 минут. Сценарий <code>gate.sh</code> проводит выпуск через три проверки. <code>check.py</code> смотрит на состав: у каждого пакета должны быть имя, версия и PURL. <code>licenses.py</code> допускает только одну явно указанную лицензию MIT или ISC на компонент. Grype сравнивает версии с базой уязвимостей <ref s="П16"></ref>.</p>
+<pre p="gate/gate.sh"></pre>
+<p>Итоги прогонов с Grype на 26.12.2026: исходный <code>bom.json</code> остановлен порогом уязвимостей; набор lodash 4.17.21 и semver 7.5.2 тоже остановлен; набор lodash 4.18.1 и semver 7.8.6 проходит.</p>
+<p>Запишите прогноз, потом проверьте в папке <code>gate</code>:</p>
+<pre class="own">cp pravka-purl.json bom.json
+python check.py
+cp pravka-license.json bom.json
+python check.py
+python licenses.py
+cp ../lab/bom.json bom.json</pre>
+<table class="t">
+<thead><tr><th>Правка</th><th>Прогноз: какая проверка остановит</th><th>Ответ check.py и код</th><th>Ответ licenses.py и код</th></tr></thead>
+<tbody>
+<tr><td><code>pravka-purl.json</code>: нет <code>purl</code> у <code>dep-b</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>pravka-license.json</code>: нет <code>licenses</code> у <code>dep-a</code></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Grype не установлен, оболочка вернула код 127. Что напечатает gate.sh и можно ли выпускать?</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 7. Три момента</h3>
+<p>5 минут. Правило запрещает выпуск с неустранённой уязвимостью. Владелец учебного продукта согласовал одно исключение R-1 <ref s="М14 практика"></ref>:</p>
+<ul>
+<li>продукт версии 1.0, сборка с дайджестом A;</li>
+<li>уязвимость EX-001, она срабатывает при разборе большого входного файла;</li>
+<li>компенсирующая мера: сервис принимает файлы не больше 1 МБ;</li>
+<li>срок до 1 октября, 00:00 UTC, конец срока в интервал не входит.</li>
+</ul>
+<p>Позже собрали дайджест B той же версии 1.0. EX-001 в нём есть, отдельного решения по нему нет.</p>
+<table class="t">
+<thead><tr><th>Момент, UTC</th><th>Сборка</th><th>Выпуск разрешён?</th><th>Почему</th></tr></thead>
+<tbody>
+<tr><td>30 сентября, 23:59:59</td><td>A</td><td></td><td></td></tr>
+<tr><td>1 октября, 00:00:00</td><td>A</td><td></td><td></td></tr>
+<tr><td>30 сентября, 12:00:00</td><td>B</td><td></td><td></td></tr>
+</tbody>
+</table>
+<p>Теперь граница срока в программе. Откройте <code>p30/expiry.py</code>, там свои условные даты и сборки. Запустите <code>python expiry.py</code>, потом в копии замените <code>&lt;</code> на <code>&lt;=</code> перед <code>item["end"]</code> и запустите копию <ref s="П30"></ref>.</p>
+<table class="t">
+<thead><tr><th>Запуск</th><th>Прогноз</th><th>Что напечатано</th></tr></thead>
+<tbody>
+<tr><td>Исходный файл</td><td></td><td></td></tr>
+<tr><td>Копия с <code>&lt;=</code></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Проверьте себя: занятие 3</h3>
+<table class="t">
+<thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>1. Почему нельзя считать согласованный риск исправлением?</td><td></td></tr>
+<tr><td>2. В чём разница между <code>NONE</code> и <code>NOASSERTION</code>?</td><td></td></tr>
+<tr><td>3. Почему отсутствие запроса к прокси не доказывает, что компонента нет в поставке?</td><td></td></tr>
+<tr><td>4. Можно ли применить исключение к новой сборке с той же уязвимостью?</td><td></td></tr>
+<tr><td>5. Предупреждение пропало после добавления исключения. Как понять, исправлен ли код?</td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section id="lesson-4">
+<h2>Занятие 4. Два продукта, приёмка и нормативка</h2>
+<p>После занятия вы объедините две ведомости без потери происхождения, сравните средства по эталону и свяжете результат с пунктом ГОСТ Р 56939-2024.</p>
+<table class="t">
+<thead><tr><th>Слово</th><th>Что означает</th></tr></thead>
+<tbody>
+<tr><td>Ведомость состава, SBOM</td><td>Структурированный перечень компонентов и связей между ними</td></tr>
+<tr><td>PURL и хеш файла</td><td>PURL называет пакет, хеш относится к конкретным байтам</td></tr>
+<tr><td>OSA и SCA</td><td>Проверка стороннего компонента при получении и анализ состава продукта</td></tr>
+<tr><td>AppSec.Track и AppSec.Hub</td><td>Первый проверяет компоненты, во втором прослеживают происхождение и обработку результата</td></tr>
+<tr><td>Quality Gate</td><td>Проверка в AppSec.Hub, пройден ли профиль условий для выпуска</td></tr>
+</tbody>
+</table>
+<h3>Задание 1. Две ведомости в одном графе</h3>
+<p>9 минут: 5 на граф и 4 на второй шаг. Две команды прислали ведомости для одного продукта. Поставщики и хеши учебные <ref s="М10 практика"></ref>.</p>
+<table class="t">
+<thead><tr><th>Документ</th><th>Ссылка</th><th>Компонент</th><th>Хеш файла</th><th>Зависит от</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>app</td><td>Приложение A 1.0</td><td>A-0</td><td>lib-1</td></tr>
+<tr><td>A</td><td>lib-1</td><td><code>pkg:npm/semver@7.3.7</code></td><td>A-1</td><td>lib-2</td></tr>
+<tr><td>A</td><td>lib-2</td><td><code>pkg:npm/lru-cache@6.0.0</code></td><td>A-2</td><td>lib-3</td></tr>
+<tr><td>A</td><td>lib-3</td><td><code>pkg:npm/yallist@4.0.0</code></td><td>A-3</td><td>нет</td></tr>
+<tr><td>B</td><td>app</td><td>Приложение B 1.0</td><td>B-0</td><td>lib-1</td></tr>
+<tr><td>B</td><td>lib-1</td><td><code>pkg:npm/semver@7.3.7</code></td><td>B-1</td><td>не указано</td></tr>
+</tbody>
+</table>
+<p>Шаг 1. Дайте каждой записи ключ с буквой поставщика, добавьте корень продукта, который ссылается на оба приложения, и перепишите связи. Граф нарисуйте здесь, ключи и связи запишите на следующей странице.</p>
+<figure data-scheme="mesto"></figure>
+<h3 class="page">Задание 1. Новые ключи и второй шаг</h3>
+<p>Лишние строки оставьте пустыми.</p>
+<table class="t low">
+<thead><tr><th>Новый ключ</th><th>Компонент</th><th>Хеш файла</th><th>Зависит от</th></tr></thead>
+<tbody>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t low">
+<thead><tr><th>Узлов</th><th>Связей</th><th>Сколько строк о semver оставить и чем они различаются</th></tr></thead>
+<tbody><tr><td></td><td></td><td></td></tr></tbody>
+</table>
+<p>Шаг 2. При объединении кто-то записал связь B/app – A/lib-1. Счёт узлов и связей от этого не изменился <ref s="П28"></ref>.</p>
+<table class="t">
+<thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>Какая проверка найдёт эту ошибку?</td><td></td></tr>
+<tr><td>Один вопрос поставщику A или B, который следует из данных</td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 2. Четыре контроля</h3>
+<p>5 минут. Программа <code>app</code> вызывает функцию из системной библиотеки zlib и функцию из локального архива <code>libsample.a</code>. Архив <code>libunused.a</code> передан компоновщику, но его функции никто не вызывает. Правило прокси запрещает пакет <code>demo-blocked</code>, пакет <code>zlib1g-dev</code> разрешён <ref s="М12 практика"></ref>.</p>
+<p>Положительный контроль – случай, где средство обязано сработать. Отрицательный – случай, где срабатывать оно не должно <ref s="М12 конспект"></ref>. Столбец «На чём проверяем и чего ждём» заполните до того, как перевернёте страницу. Если данных нет, пишите «не проверялось».</p>
+<table class="t">
+<thead><tr><th>Проверка</th><th>Контроль</th><th>На чём проверяем и чего ждём</th><th>Наблюдение и файл</th></tr></thead>
+<tbody>
+<tr><td>Получение пакета</td><td>Положительный</td><td></td><td></td></tr>
+<tr><td>Получение пакета</td><td>Отрицательный</td><td></td><td></td></tr>
+<tr><td>Анализ сборки</td><td>Положительный</td><td></td><td></td></tr>
+<tr><td>Анализ сборки</td><td>Отрицательный</td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 2. Учебный комплект</h3>
+<p>Журнал сборки, карта и записи <code>NEEDED</code> получены в Ubuntu 24.04. Журнал прокси и обе ведомости составлены вручную. Это не выгрузка CodeScoring, судить по ней о продукте нельзя <ref s="М12 практика"></ref>.</p>
+<p><code>proxy.log</code>, журнал получения пакетов при пустом кеше:</p>
+<pre s="М12 практика">пакет                                      правило              решение
+zlib1g-dev 1:1.3.dfsg-3.1ubuntu2.3         разрешённые версии   загружен
+demo-blocked 0.1                           запрет по имени      отказ</pre>
+<p><code>build.log</code>, журнал сборки:</p>
+<pre s="М12 практика">gcc -c main.c -o main.o
+gcc -c lib/sample.c -o sample.o &amp;&amp; ar rcs libsample.a sample.o
+gcc -c lib/unused.c -o unused.o &amp;&amp; ar rcs libunused.a unused.o
+gcc main.o libsample.a libunused.a -lz -Wl,-Map=app.map -o app</pre>
+<p><code>app.map</code>, фрагменты карты компоновки:</p>
+<pre s="М12 практика">Archive member included to satisfy reference by file (symbol)
+
+libsample.a(sample.o)         main.o (sample_sum)
+
+As-needed library included to satisfy reference by file (symbol)
+
+libz.so.1                     main.o (zlibVersion)
+
+LOAD main.o
+LOAD libsample.a
+LOAD libunused.a</pre>
+<p><code>needed.txt</code>, записи <code>NEEDED</code>:</p>
+<pre s="М12 практика">(NEEDED)  Shared library: [libz.so.1]
+(NEEDED)  Shared library: [libc.so.6]</pre>
+<p>Две ведомости, выписка. В исходном дереве есть файл <code>lib/VERSION</code> со строкой <code>1.4.2</code>, он лежит рядом с <code>lib/sample.c</code>. Для <code>libunused</code> такого файла нет.</p>
+<table class="t">
+<thead><tr><th>Компонент</th><th><code>bom-first.json</code>, по параметрам компоновщика</th><th><code>bom-final.json</code>, после разбора</th></tr></thead>
+<tbody>
+<tr><td>zlib1g</td><td>1:1.3.dfsg-3.1ubuntu2.3</td><td>1:1.3.dfsg-3.1ubuntu2.3</td></tr>
+<tr><td>libsample</td><td>только имя</td><td>1.4.2, <code>pkg:generic/libsample@1.4.2</code></td></tr>
+<tr><td>libunused</td><td>только имя</td><td>записи нет</td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 3. Сколько строк дойдёт до Hub</h3>
+<p>5 минут. В источнике четыре компонента, на каждый приходится одно нарушение политики. Считайте, что источник доступен, передача завершилась и других условий отбора нет. Обозначения условные, стенд не нужен <ref s="П42"></ref>.</p>
+<table class="t">
+<thead><tr><th>Компонент</th><th>Blocking</th><th>Violated policy severity</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>Yes</td><td>High</td></tr>
+<tr><td>B</td><td>Yes</td><td>Low</td></tr>
+<tr><td>C</td><td>No</td><td>High</td></tr>
+<tr><td>D</td><td>No</td><td>Medium</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Режим</th><th>Фильтр Blocking</th><th>Фильтр по уровню политики</th><th>Какие компоненты дойдут</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Yes</td><td>выключен</td><td></td></tr>
+<tr><td>2</td><td>Yes</td><td>High</td><td></td></tr>
+<tr><td>3</td><td>выключен</td><td>High</td><td></td></tr>
+<tr><td>4</td><td>выключен</td><td>выключен</td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>В Hub виден только A</th><th>Ваш вывод и что проверить</th></tr></thead>
+<tbody>
+<tr><td>Настроен режим 2</td><td></td></tr>
+<tr><td>Настроен режим 4</td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Задание 4. Два ответа и один эталон</h3>
+<p>3 минуты. В эталоне четыре компонента. В ответе X пять строк, три точно совпали. В ответе Y две строки, обе верны. Дубликатов нет. Числа условные, буквы не обозначают продукты <ref s="Сравнение"></ref>.</p>
+<p>Точность – доля верных строк среди всех, что вернуло средство. Полнота – доля найденных строк среди всех, что есть в эталоне. Условия допуска: полнота не ниже 70 %, точность не ниже 90 %.</p>
+<table class="t">
+<thead><tr><th>Ответ</th><th>Точность, дробь и %</th><th>Полнота, дробь и %</th><th>Какие условия выполнены</th></tr></thead>
+<tbody>
+<tr><td>X</td><td></td><td></td><td></td></tr>
+<tr><td>Y</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h3>Задание 5. Записи четверга</h3>
+<p>4 минуты. Правило допуска P1: у выпуска нет неразобранных уязвимостей. Во вторник по снимку базы D1 выпуск допустили. В четверг пришёл снимок D2: новая запись EX-001 затрагивает <code>demo-lib</code> ниже 2.4. Архив и ведомость прежние. Используется ли уязвимая функция, пока не проверяли. Все обозначения учебные <ref s="М11 практика"></ref>.</p>
+<p>Допишите записи четверга, строки вторника не меняйте.</p>
+<table class="t low">
+<thead><tr><th>№</th><th>День</th><th>Объект</th><th>Содержание записи</th><th>На что ссылается</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Вторник</td><td>Дистрибутив и ведомость</td><td>Архив H1, ведомость S1</td><td>–</td></tr>
+<tr><td>2</td><td>Вторник</td><td>Наблюдение</td><td>В S1 указана <code>demo-lib</code> 2.3</td><td>1</td></tr>
+<tr><td>3</td><td>Вторник</td><td>Сопоставление</td><td>База D1, совпадений нет</td><td>2</td></tr>
+<tr><td>4</td><td>Вторник</td><td>Заключение</td><td>На дату D1 известных проблем нет</td><td>3</td></tr>
+<tr><td>5</td><td>Вторник</td><td>Допуск</td><td>По правилу P1 выпуск допущен</td><td>4</td></tr>
+<tr><td>6</td><td>Четверг</td><td></td><td></td><td></td></tr>
+<tr><td>7</td><td>Четверг</td><td></td><td></td><td></td></tr>
+<tr><td>8</td><td>Четверг</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t low">
+<thead><tr><th>Путь от допуска в четверг к хешу архива: номера записей по порядку</th></tr></thead>
+<tbody><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 6. Можно ли выпускать B</h3>
+<p>4 минуты. На рассмотрение подан выпуск B учебного приложения <code>lesson-catalog</code>. Ведомость подтверждена журналом сборки и относится к выданному артефакту. В Track для этой проверки есть завершённый отчёт. В Hub последний успешный импорт относится к выпуску A, для B подтверждения импорта нет <ref s="М17 практика"></ref>.</p>
+<p>Учебное правило перечисляет четыре условия. Неизвестный результат правилу не удовлетворяет.</p>
+<table class="t">
+<thead><tr><th>Условие правила</th><th>Выполнено для B?</th><th>Чем подтверждено или кто может подтвердить</th></tr></thead>
+<tbody>
+<tr><td>Есть SBOM, связанный с артефактом</td><td></td><td></td></tr>
+<tr><td>Проверка завершена</td><td></td><td></td></tr>
+<tr><td>Импорт в Hub актуален</td><td></td><td></td></tr>
+<tr><td>Quality Gate пройден</td><td></td><td></td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th>Решение о выпуске B и что должно появиться, чтобы его изменить</th></tr></thead>
+<tbody><tr><td></td></tr><tr><td></td></tr><tr><td></td></tr></tbody>
+</table>
+<h3 class="page">Задание 7. Одна строка матрицы</h3>
+<p>5 минут. Пункт 5.16.3.2 ГОСТ Р 56939-2024 включён в условия учебной приёмки выпуска R7. По нему показывают перечень заимствованных модулей с версиями и источником или поставщиком каждого <ref s="ГОСТ 56939"></ref>. В документации R7 указаны две заимствованные библиотеки. Перечень D7 содержит такие строки <ref s="М13 практика"></ref>:</p>
+<table class="t">
+<thead><tr><th>Компонент</th><th>Версия</th><th>Источник или поставщик</th></tr></thead>
+<tbody>
+<tr><td>course-kit</td><td>2.0</td><td>Учебный репозиторий A, выпуск 2.0</td></tr>
+<tr><td>course-parser</td><td>1.4</td><td>Поле не заполнено</td></tr>
+</tbody>
+</table>
+<p>Карточка поставки S7 содержит имя и версию <code>course-parser</code> и обозначение поставщика B. Она относится к R7. Ссылки на S7 в D7 нет. Этот лист вы сдаёте.</p>
+<table class="t">
+<thead><tr><th>Графа матрицы</th><th>Запись</th></tr></thead>
+<tbody>
+<tr><td>Основание: документ, редакция, пункт</td><td></td></tr>
+<tr><td>Наблюдение по D7</td><td></td></tr>
+<tr><td>Вывод по D7</td><td></td></tr>
+<tr><td>Исправление в D7.1 и на что оно опирается</td><td></td></tr>
+<tr><td>Повторная проверка</td><td></td></tr>
+<tr><td>Что осталось проверить отдельно</td><td></td></tr>
+</tbody>
+</table>
+<h3 class="page">Проверьте себя: занятие 4</h3>
+<table class="t">
+<thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
+<tbody>
+<tr><td>1. PURL совпал, суммы файлов разные. Сколько строк в сводке?</td><td></td></tr>
+<tr><td>2. От поставщика нет ведомости. Почему нельзя поставить ноль компонентов?</td><td></td></tr>
+<tr><td>3. База обновилась, архив прежний. Что меняют в журнале?</td><td></td></tr>
+<tr><td>4. Есть документация, но нет журнала испытания. Что писать в протоколе?</td><td></td></tr>
+<tr><td>5. Почему проверка структуры JSON не даёт заключения о полноте состава?</td><td></td></tr>
+</tbody>
+</table>
+<p>Для работы дома в папке <code>p41</code> лежат ведомости двух выпусков <code>lesson-catalog</code> с lodash 4.17.19 и 4.17.21. Условие и разбор – на странице <ref s="П41"></ref>.</p>
 </section>

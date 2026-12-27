@@ -319,7 +319,8 @@ def teacher_page(site, ctx, edition):
     for x in ctx.lessons:
         n, plan = x['n'], day['lessons'][str(x['n'])]
         work = [s['min'] for s in x['slides'] if s['kind'] == 'task']
-        rows.append([f'<a href="lesson-{n}.html">{n}. {e(x["title"])}</a>', '–'.join(TIMES[n]), str(len(x['slides'])), f'{len(work)} на {sum(work)} мин', f'<a href="slides-{n}.html">открыть</a>', f'<a href="prompter-{n}.html">открыть</a>'])
+        tasks = {re.split(r', шаг \d', s['title'])[0].split('. ')[0] for s in x['slides'] if s['kind'] == 'task'}      # два шага – одно задание, как в тетради
+        rows.append([f'<a href="lesson-{n}.html">{n}. {e(x["title"])}</a>', '–'.join(TIMES[n]), str(len(x['slides'])), f'{len(tasks)} на {sum(work)} мин', f'<a href="slides-{n}.html">открыть</a>', f'<a href="prompter-{n}.html">открыть</a>'])
         late.append([f'Занятие {n}', '<br>'.join(f'{link(x, i, i)}. {e(x["slides"][i - 1]["title"])}' for i in plan['late']['slides']), f'{plan["late"]["min"]} мин'])
         short += f'<h3>Занятие {n}</h3><p>Слайды {", ".join(link(x, i, i) for i in plan["short"]["slides"])}. Всего {plan["short"]["min"]} мин.</p><p>{rich(plan["short"]["t"])}</p>'
     files = downloads(('Всё для преподавателя', 'Презентации, суфлёр, план и полный комплект слушателя', [('teacher.zip', 'ZIP')]),
