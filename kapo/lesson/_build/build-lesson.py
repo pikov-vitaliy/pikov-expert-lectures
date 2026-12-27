@@ -185,7 +185,7 @@ class Ctx:
         self.cover_art = re.sub(r' id="unit"| role="img"| aria-labelledby="unit-t"|<title.*?</title>', '', module('hero_svg').draw(parts)).replace('<svg', '<svg class="cover-ring" aria-hidden="true"', 1)
         files = sorted((LESSONS / 'lessons').glob('lesson-*.json'))
         self.lessons, self.day = [load(p) for p in files], load(LESSONS / 'day.json')
-        self.shape = [f for p, x in zip(files, self.lessons) for f in content.shape(x, p.name)]
+        self.shape = [f for p, x in zip(files, self.lessons) for f in content.shape(x, p.name) or part_faults(x)]
         if not self.lessons:
             raise BuildError(f'{LESSONS / "lessons"}: нет ни одного файла lesson-N.json')
 
@@ -310,6 +310,12 @@ def questions(lesson, ctx):
 def told(s):
     """Абзацы рассказа для слушателя: ремарки в квадратных скобках видит только преподаватель."""
     return [t for t in s['say'] if t.strip() and not re.fullmatch(r'\[.*\]', t.strip(), re.S)]
+
+
+def part_faults(lesson):
+    """Дополнение к content.shape: код части – непустая строка и в плане, и у слайда. По нему слайды сводят к плану, число или список уронили бы сборку с трассировкой."""
+    codes = [(f'часть {i} плана, поле id', b.get('id')) for i, b in enumerate(lesson['plan'], 1)] + [(f'слайд {s["id"]}, поле b', s['b']) for s in lesson['slides']]
+    return [f'занятие {lesson["n"]}, {where}: нужен код части строкой, а записано {json.dumps(v, ensure_ascii=False)}' for where, v in codes if not isinstance(v, str) or not v]
 
 
 def lesson_faults(lesson):

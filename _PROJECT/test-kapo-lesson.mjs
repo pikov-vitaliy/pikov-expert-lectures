@@ -14,7 +14,16 @@ const hidden = name => /^(?:teacher|slides-\d|prompter-\d)\.html$/.test(name);
 const pages = readdirSync(join(site, 'lesson')).filter(name => name.endsWith('.html')).sort();
 const html = Object.fromEntries(pages.map(name => [name, read(`lesson/${name}`)]));
 const downloads = [...four.flatMap(n => [`slides-${n}.pdf`, `lesson-${n}.pptx`, `prompter-${n}.html`]), 'workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf'].sort();
+// абзацы для слушателя, как told() в build-lesson.py: пустые и целиком взятые в скобки ремарки не в счёт
+const told = box => [...box.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(p => p[1].trim()).filter(text => text && !/^\[[\s\S]*\]$/.test(text));
+const untold = boxes => boxes.flatMap((box, at) => (told(box).length ? [] : [at + 1]));     // номера слайдов без рассказа
 const archives = ['student.zip', 'teacher.zip'];                     // собирает lesson-all.py --zip, в git их нет
+
+test('Рассказом считается всё, кроме пустого абзаца и ремарки', () => {
+  for (const good of ['<p>Откройте файл.</p>', '<p> Откройте файл.</p>', '<p>[Пауза.] Откройте файл.</p>', '<p>[Показать.]</p><p>Откройте файл.</p>', '<p>Откройте\nфайл [bom.json]</p>']) assert.equal(told(good).length, 1, good);
+  for (const bad of ['', '<p></p>', '<p> \n</p>', '<p>[Показать\nсхему.] </p>', '<h3>Заголовок</h3><p class="from-lib">В справочнике: М01</p>']) assert.deepEqual(told(bad), [], bad);
+  assert.deepEqual(untold(['<p>Раз.</p>', '<p>[Пауза.]</p>', '<p> Два.</p>', '']), [2, 4]);
+});
 
 test('Учебный день из четырёх занятий: 133 слайда, у каждого есть рассказ', () => {
   assert.deepEqual(pages, ['index.html', 'teacher.html', ...four.flatMap(n => [`lesson-${n}.html`, `slides-${n}.html`, `prompter-${n}.html`])].sort());
@@ -22,7 +31,7 @@ test('Учебный день из четырёх занятий: 133 слайд
     assert.equal((html[`slides-${i + 1}.html`].match(/<article class="slide[ "]/g) || []).length, count, `слайды занятия ${i + 1}`);
     const boxes = html[`lesson-${i + 1}.html`].split('<div class="say-box"').slice(1).map(box => box.split('</div>')[0]);
     assert.equal(boxes.length, count, `рассказ занятия ${i + 1}`);
-    boxes.forEach((box, at) => assert.match(box, /<p>(?!\s*<\/p>)[^[\s]/, `занятие ${i + 1}, слайд ${at + 1}: нет рассказа для слушателя`));
+    assert.deepEqual(untold(boxes), [], `занятие ${i + 1}: слайды без рассказа для слушателя`);
   });
   for (const time of ['09:30', '11:00', '11:10', '12:40', '13:30', '15:00', '15:10', '16:40']) assert.ok(html['index.html'].includes(time), time);
 });

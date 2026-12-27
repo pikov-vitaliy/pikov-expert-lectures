@@ -155,6 +155,18 @@ class Lesson(unittest.TestCase):
         self.change(lambda d: d['slides'].insert(0, d['slides'].pop(1)))          # внутри части переставлять можно
         self.assertNotIn('части слайдов', self.run_it()[1])
 
+    def test_part_code_is_text(self):
+        """Код части числом, списком или без кавычек – отказ с названным местом, а не трассировка."""
+        good = json.loads(read(self.file))
+        for make, why in ((lambda d: d['slides'][1].update(b=1), 'занятие 1, слайд kod, поле b: нужен код части строкой, а записано 1'), (lambda d: d['slides'][1].update(b=None), 'слайд kod, поле b: нужен код части строкой, а записано null'),
+                          (lambda d: d['slides'][1].update(b=['a']), 'слайд kod, поле b: нужен код части строкой, а записано ["a"]'), (lambda d: d['slides'][1].update(b=''), 'слайд kod, поле b: нужен код части строкой, а записано ""'),
+                          (lambda d: d['plan'][1].update(id=2), 'занятие 1, часть 2 плана, поле id: нужен код части строкой, а записано 2'), (lambda d: d['plan'][0].pop('id'), 'часть 1 плана, поле id: нужен код части строкой, а записано null')):
+            with self.subTest(why):
+                self.refuse(make, 1, why)
+                self.change(lambda d: (d.clear(), d.update(good)))
+        self.change(lambda d: [x.update({k: '1'}) for k, group in (('id', d['plan']), ('b', d['slides'])) for x in group if x[k] == 'a'])      # цифра строкой – верный код
+        self.assertEqual(self.run_it()[0], 0)
+
     def test_words(self):
         for text, why in (('Состав — это', 'длинное тире'), ('пакет → сборка', 'стрелка'), ('приказ ФСТЭК № 240', '«ФСТЭК» без «России»'), ('Как в прошлой части', 'отсылка к другой паре'),
                           ('На следующем занятии разберём', 'отсылка к другой паре'), ('После обеда разберём', 'отсылка к другой паре'), ('Откройте C:\\\\work', 'путь к файлу'), ('файл /home/ivan/bom.json', 'путь к файлу'), ('Проверил Codex', 'след подготовки')):

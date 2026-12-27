@@ -277,7 +277,8 @@ python -m json.tool with-lock.cdx.json</pre>
 <li>в <code>third_party/pack.h</code> есть строка <code>#define PACK_VERSION "2.1"</code>;</li>
 <li><code>third_party/tinyhash.h</code> содержит реализацию функции целиком и строку <code>#define TINYHASH_VERSION "0.3"</code>;</li>
 <li>откуда взяты архивы, в каталоге не сказано;</li>
-<li>раздел карты о взятых объектах приведён целиком, ключа <code>--gc-sections</code>, который выбрасывает неиспользуемые секции, в команде нет.</li>
+<li>раздел карты о взятых объектах приведён целиком, ключа <code>--gc-sections</code>, который выбрасывает неиспользуемые секции, в команде нет;</li>
+<li>программа собрана без оптимизации. Команда <code>nm app</code>, которая показывает имена функций внутри файла, выводит среди прочих строку <code>0000000000001129 t tinyhash</code>. Буква <code>t</code> значит, что функция определена в самом <code>app</code>.</li>
 </ul>
 <pre s="М09 практика"># команда компоновки
 gcc main.o third_party/libpack.a third_party/libimg.a -Wl,-Map=app.map -o app
@@ -671,7 +672,7 @@ demo-blocked 0.1                           запрет по имени      о�
 gcc -c lib/sample.c -o sample.o &amp;&amp; ar rcs libsample.a sample.o
 gcc -c lib/unused.c -o unused.o &amp;&amp; ar rcs libunused.a unused.o
 gcc main.o libsample.a libunused.a -lz -Wl,-Map=app.map -o app</pre>
-<p><code>app.map</code>, фрагменты карты компоновки. Других архивов в разделе о взятых объектах нет:</p>
+<p><code>app.map</code>, фрагменты карты компоновки. Других архивов в разделе о взятых объектах нет, ключа <code>--gc-sections</code>, который выбрасывает неиспользуемые секции, в команде нет:</p>
 <pre s="М12 практика">Archive member included to satisfy reference by file (symbol)
 
 libsample.a(sample.o)         main.o (sample_sum)
