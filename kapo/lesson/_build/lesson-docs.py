@@ -125,12 +125,9 @@ class Reader(make_docs.Reader):
 
     def before(self):
         """Подводка не отрывается от листинга или рисунка."""
-        body = self.p.doc.element.body
-        if len(body) < 2 or body[-2].tag != make_docs.qn('w:p'):            # последний элемент – свойства раздела
-            return
-        last = Paragraph(body[-2], self.p.doc)
-        if last.style.name != 'Код':
-            last.paragraph_format.keep_with_next = True
+        last = self.p.doc.element.body[-2]                                  # последний элемент – свойства раздела
+        if last.tag == make_docs.qn('w:p') and Paragraph(last, self.p.doc).style.name != 'Код':
+            Paragraph(last, self.p.doc).paragraph_format.keep_with_next = True
 
 
 make_docs.Paper, make_docs.Reader = Paper, Reader

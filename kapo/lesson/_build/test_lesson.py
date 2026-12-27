@@ -7,6 +7,7 @@
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -35,12 +36,16 @@ def tool(path, *keys, cwd=None):
 
 def sample(root):
     """Копия сайта без лишних страниц справочника, занятие – пробное."""
-    skip = shutil.ignore_patterns('__pycache__', 'files', 'library', 'downloads', 'release', 'search-index.json', 'og.png', 'obsidian', 'test_*.py')
+    skip = shutil.ignore_patterns('__pycache__', 'files', 'library', 'downloads', 'release', 'search-index.json', 'og.png', 'obsidian', 'course-source', 'course-diagrams', 'test_*.py')
     shutil.copytree(SITE, root, ignore=skip)
     (root / 'library').mkdir()
     index = [x for x in json.loads(read(SITE / '_build/library-index.json')) if any(u in x['path'] for u in USED)]
     for x in index:
         shutil.copy(SITE / 'library' / x['href'], root / 'library')
+    notes = {x['path'] for x in index} | {x['note'] for x in json.loads(read(SITE / '_build/lab-files.json'))} | {'00 Карты/Файлы практикума.md'}
+    for name in (x for x in notes if (SITE / '_build/course-source' / x).is_file()):                    # остальные заметки пробному занятию не нужны, а копия на каждый тест
+        (root / '_build/course-source' / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(SITE / '_build/course-source' / name, root / '_build/course-source' / name)
     src, own = root / 'lesson/_src', root / 'lesson/_build/fixture'
     for name in ('lessons', 'kit'):
         shutil.rmtree(src / name)
@@ -263,6 +268,13 @@ class Lesson(unittest.TestCase):
             self.assertIn('<a href="../library/index.html">Справочник</a>', page)
             self.assertIn('<a class="find" href="../library/index.html" data-find>', page)
 
+    def test_second_window_only_from_the_lesson(self):
+        lesson, solo = read(self.root / 'lesson/lesson-1.html'), read(self.root / 'lesson/slides-1.html')
+        self.assertIn('data-act="window"', lesson)
+        self.assertNotIn('data-act="window"', solo)
+        self.assertIn('<a class="btn" href="lesson-1.html">К занятию</a>', solo)
+        self.assertNotIn('К занятию</a>', lesson)
+
     def test_question_source(self):
         self.refuse(lambda d: d['questions'][1].update(src='П02:Нет такого'), 3, 'занятие 1, вопрос 2: на странице')
 
@@ -329,7 +341,7 @@ class Lesson(unittest.TestCase):
     def test_practice(self):
         folder, found = self.src / 'practice', sorted(p.relative_to(SITE / 'lesson/_src/practice').as_posix() for p in (SITE / 'lesson/_src/practice').rglob('*') if p.is_file())
         self.assertEqual(found, sorted(PRACTICE))
-        for name, why in (('lab/check.py', 'расходится с кодом в заметке «03 Практикум/Лаборатория'), ('calc/calc.py', 'расходится с кодом в заметке «М05 практика»')):
+        for name, why in (('lab/check.py', 'расходится с кодом в заметке «03 Практикум/Лаборатория'), ('p30/expiry.py', 'расходится с кодом в заметке «03 Практикум/П30'), ('calc/calc.py', 'расходится с кодом в заметке «М05 практика»')):
             keep = (folder / name).read_bytes()
             (folder / name).write_bytes(keep.replace(b'if ', b'if  ', 1))
             self.stop(1, f'практика, {name}: {why}')
@@ -385,7 +397,24 @@ class Lesson(unittest.TestCase):
         shutil.rmtree(self.src / 'practice')
         code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
         self.assertEqual(code, 3)
-        self.assertIn('файлов «Практики» 0, собирать нечего', said)
+        self.assertRegex(said, r'^ОШИБКА: [^\n]*файлов «Практики» 0, собирать нечего[^\n]*\n$', 'после отказа сборка не продолжается')
+
+    def test_messages_in_any_console(self):
+        """Консоль Windows не в UTF-8: сообщения сборщиков всё равно читаются, а не роняют сборку."""
+        shutil.rmtree(self.src / 'practice')
+        for name, keys, text in (('build-lesson.py', (), 'папка «Практика»'), ('lesson-all.py', ('--zip',), 'собирать нечего'), ('lesson-docs.py', ('--no-office',), 'НЕ СОБРАНО')):
+            with self.subTest(name):
+                r = subprocess.run([sys.executable, '-B', str(self.root / 'lesson/_build' / name), *keys], capture_output=True, env={**os.environ, 'PYTHONUTF8': '0', 'PYTHONIOENCODING': 'ascii'})
+                self.assertEqual(r.returncode, 3)
+                self.assertRegex((r.stdout + r.stderr).decode('utf-8'), text if name != 'build-lesson.py' else 'практика|practice|Практика')
+
+    def test_scheme_notes_for_the_speaker(self):
+        self.change(lambda d: (d['slides'][0].update(notes=['Начните с приложения.', 'Затем библиотеки']), d['slides'][2].update(src=['П02'])))
+        self.assertEqual(self.run_it('--accept')[0], 0)
+        page = read(self.root / 'lesson/prompter-1.html').replace('\u00a0', ' ')
+        self.assertEqual(page.count('[На схеме показать. Начните с приложения. Затем библиотеки.]'), 1)
+        self.assertEqual(page.count('На схеме показать'), 1)
+        self.assertNotIn('На схеме показать', read(self.root / 'lesson/lesson-1.html').replace('\u00a0', ' '))
 
     def test_slides_pdf(self):
         """PDF слайдов: лист на слайд, свои свойства, фон ровный – линейка фона в PDF ложится полосами поверх строк."""
@@ -411,6 +440,14 @@ class Lesson(unittest.TestCase):
         self.assertEqual((doc.core_properties.author, doc.core_properties.last_modified_by), ('Виталий Пиков', 'Виталий Пиков'))
         code = [p.text for p in doc.paragraphs if p.style.name == 'Код']
         self.assertEqual(code[0], read(self.src / 'practice/lab/check.py').strip('\n'))
+        lead = {p.text: p.paragraph_format.keep_with_next for p in doc.paragraphs}
+        self.assertTrue(lead['Скрипт check.py целиком:'])                         # подводка остаётся на одном листе с листингом и с рисунком
+        self.assertTrue(lead['Связи из\u00a0этого файла на\u00a0рисунке:'])
+        self.assertFalse(any(p.paragraph_format.keep_with_next for p in doc.paragraphs if p.style.name == 'Код'))
+        self.assertEqual([[c.text.replace('\u00a0', ' ') for c in t.rows[0].cells] for t in doc.tables], [['Кто', 'От кого зависит', 'Поле']])
+        self.assertEqual([p.text.replace('\u00a0', ' ') for p in doc.paragraphs if p.style.name == 'Heading 1'], ['Как пользоваться тетрадью', 'Занятие 1. Таблица связей', 'Источники'])
+        low = Document(str(files / 'blanks.docx')).tables[0].rows[-1]
+        self.assertEqual((round(low.height.mm), round(doc.tables[0].rows[-1].height.mm)), (9, 16))
         self.assertEqual(len(doc.inline_shapes), 1)
         self.assertEqual(doc.inline_shapes[0]._inline.docPr.get('descr'), 'Приложение зависит от двух библиотек')
         self.assertTrue(any(r.style.name == 'Код в строке' and r.text == 'check.py' for p in doc.paragraphs for r in p.runs))

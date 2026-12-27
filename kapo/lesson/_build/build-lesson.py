@@ -390,7 +390,7 @@ def assemble(ctx):
 
 
 def write(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(exist_ok=True)
     tmp = path.with_name(f'{path.name}.{os.getpid()}.tmp')
     try:
         tmp.write_text(text, encoding='utf-8', newline='\n')
