@@ -101,20 +101,55 @@ async function inspect(page) {
   return bad;
 }
 
-async function open(browser, name, width, theme) {
+// Первый экран: со страницы, на которую пришли из поиска, выход ко всем материалам виден без прокрутки.
+const entrance = page => page.evaluate(() => {
+  const seen = [...document.querySelectorAll('a[href]')].filter(a => /^https:\/\/pikov\.expert\/(ru\/)?(#.*)?$/.test(a.href)).some(a => {
+    const box = a.getBoundingClientRect();
+    if (box.width < 8 || box.height < 8 || box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth) return false;
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return a.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && Boolean(top) && a.contains(top);
+  });
+  return seen ? [] : ['на первом экране нет ссылки «Все материалы»'];
+});
+
+// Без JavaScript страница остаётся страницей: заголовок, текст и блок «Что дальше» видны, вбок ничего не уезжает.
+// Собственный сценарий страницы выключен, поэтому evaluate здесь только читает разметку.
+const still = page => page.evaluate(() => {
+  const shown = node => Boolean(node) && node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && node.getBoundingClientRect().height > 8;
+  const out = [];
+  if (![...document.querySelectorAll('h1')].some(shown)) out.push('не виден h1');
+  const block = document.getElementById('rel-next');
+  if (!shown(block)) out.push('не виден блок «Что дальше»');
+  else {
+    const box = block.getBoundingClientRect(), bottom = box.bottom + scrollY;
+    if (bottom > document.documentElement.scrollHeight + 1) out.push('до блока не прокрутить');
+    for (let up = block.parentElement; up && up !== document.body; up = up.parentElement) {
+      const style = getComputedStyle(up);
+      if (style.overflowY !== 'visible' && up.scrollHeight > up.clientHeight + 2) { out.push(`блок обрезан: ${up.tagName.toLowerCase()}.${up.className}`); break; }
+    }
+  }
+  const slides = [...document.querySelectorAll('.slide')], hidden = slides.filter(x => !shown(x)).length;
+  if (hidden) out.push(`скрыто слайдов: ${hidden} из ${slides.length}`);
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('страница шире экрана');
+  return out;
+});
+
+async function open(browser, name, width, theme, script = true) {
   const [site, ...rest] = name.split('/');
   const { port } = (await serve(site)).address();
-  const context = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : 844 }, colorScheme: theme, reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : 844 }, colorScheme: theme, reducedMotion: 'reduce', javaScriptEnabled: Boolean(script) });
   await context.route('**/*', route => (/^(http:\/\/127\.0\.0\.1:|data:|blob:)/.test(route.request().url()) ? route.continue() : route.abort()));
   const page = await context.newPage();
   // Часть страниц выбирает тему по часам, часть – по настройке системы, остальные – по data-theme.
   await page.clock.setFixedTime(new Date(2026, 0, 15, theme === 'light' ? 12 : 23));
   await page.goto(`http://127.0.0.1:${port}/${rest.join('/')}`, { waitUntil: 'load' });
+  if (!script) return page;
   if (site === '27001') await page.waitForSelector('[data-smib-root] h1');
   await page.waitForTimeout(500);
   // 27001 всегда открывается тёмной, светлую включает кнопка.
   if (site === '27001' && theme === 'light') await page.getByText('Тема', { exact: true }).last().click();
   await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+  if (script === 'top') return page;
   if (DECKS.includes(site)) await page.keyboard.press('End');
   await page.waitForTimeout(site === 'pentest' ? 1500 : 700);
   return page;
@@ -136,15 +171,31 @@ try {
     if (!words.test(found)) unable(`испорченный образец не замечен (${words}): ${found || 'нарушений нет'}`);
     await page.context().close();
   }
-  const queue = names.flatMap(name => [1440, 390].flatMap(width => ['light', 'dark'].map(theme => [name, width, theme])));
+  for (const [name, script, css, check, words] of [
+    [names[0], 'top', 'a[href^="https://pikov.expert"]{display:none!important}', entrance, /первом экране/],
+    ['risk/index.html', false, '.slide:not(.is-current){display:none!important}', still, /не виден блок.*скрыто слайдов/],
+    ['tz/index.html', false, 'body .slide.slide{max-height:300px!important}', still, /блок обрезан/],
+  ]) {
+    const page = await open(browser, name, 1366, 'light', script);
+    const clean = await check(page);
+    if (clean.length) unable(`${name}: чистый образец не проходит: ${clean.join('; ')}`);
+    // addStyleTag ждёт события страницы, а без JavaScript оно не приходит.
+    await page.evaluate(text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })); }, css);
+    const found = (await check(page)).join('; ');
+    if (!words.test(found)) unable(`испорченный образец не замечен (${words}): ${found || 'нарушений нет'}`);
+    await page.context().close();
+  }
+  // Два вида сверх основных: первый экран на ноутбуке и чтение без JavaScript на ноутбуке и телефоне.
+  const extra = names.flatMap(name => [[name, 1366, 'light', 'top'], [name, 1366, 'light', false], [name, 390, 'light', false]]);
+  const queue = names.flatMap(name => [1440, 390].flatMap(width => ['light', 'dark'].map(theme => [name, width, theme]))).concat(extra);
   const total = queue.length;
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
       const page = await open(browser, ...job);
-      const bad = await inspect(page);
+      const bad = await (job[3] === 'top' ? entrance : job[3] === false ? still : inspect)(page);
       await page.context().close();
       done++;
-      if (bad.length) { failures++; console.log(`${job.join(' ')}: ${bad.join('; ')}`); }
+      if (bad.length) { failures++; console.log(`${job.slice(0, 3).join(' ')}${job[3] === 'top' ? ', первый экран' : job[3] === false ? ', без JavaScript' : ''}: ${bad.join('; ')}`); }
     }
   }));
   if (done !== total) unable(`проверено ${done} из ${total}`);

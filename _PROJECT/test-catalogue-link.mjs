@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { catalogueLinkProblem } from './catalogue-link.mjs';
+import { catalogueLinkProblem, courseMapLinkProblem } from './catalogue-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const page = (lang, links) => `<html lang="${lang}"><body>${links}</body></html>`;
@@ -34,4 +35,24 @@ test('Первые страницы всех поддоменов ведут в 
   for (const folder of frozen) assert.ok(folders.includes(folder), folder);
   for (const folder of folders.filter(x => !frozen.includes(x))) assert.equal(catalogueLinkProblem(readFileSync(resolve(root, folder, 'index.html'), 'utf8')), '', folder);
   assert.equal(catalogueLinkProblem(readFileSync(resolve(root, 'neural-network-digit-recognition/ru/index.html'), 'utf8')), '');
+});
+
+test('Карта курсов открывается на языке страницы', () => {
+  const link = href => `<a href="${href}">карта</a>`;
+  assert.equal(courseMapLinkProblem(page('ru', link('https://pikov.expert/ru/course-map.html#sast'))), '');
+  assert.equal(courseMapLinkProblem(page('en', link('https://pikov.expert/course-map.html'))), '');
+  assert.match(courseMapLinkProblem(page('ru', link('https://pikov.expert/course-map.html'))), /на другом языке/);
+  assert.match(courseMapLinkProblem(page('ru', link('https://pikov.expert/course-map.html#dast'))), /на другом языке/);
+  assert.match(courseMapLinkProblem(page('en', link('https://pikov.expert/ru/course-map.html'))), /на другом языке/);
+  const listed = spawnSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-z', '--', '*.html'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
+  assert.equal(listed.status, 0, listed.stderr);
+  const pages = listed.stdout.split('\0').filter(x => /^[^_/][^/]*\//.test(x) && !/\/(?:_[^/]+|release|node_modules)\//.test(x));
+  let linking = 0;
+  for (const name of pages) {
+    const html = readFileSync(resolve(root, name), 'utf8');
+    if (html.includes('pikov.expert/ru/course-map.html') || html.includes('pikov.expert/course-map.html')) linking++;
+    assert.equal(courseMapLinkProblem(html), '', name);
+  }
+  assert.ok(pages.length > 1500, `страниц ${pages.length}`);
+  assert.ok(linking >= 6, `страниц со ссылкой на карту ${linking}`);
 });

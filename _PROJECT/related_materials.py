@@ -43,6 +43,12 @@ CSS = '''#rel-next{box-sizing:border-box;width:100%;max-width:1120px;margin:56px
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}'''
+# Колода показывает по одному слайду и листает их сценарием. Без JavaScript видна была бы одна обложка, а блок – нет:
+# эти стили раскладывают все слайды подряд и убирают кнопки, которые без сценария не работают.
+PLAIN = '''html,body{height:auto!important;overflow:visible!important}
+main,.deck,.presentation{height:auto!important;overflow:visible!important}
+.slide{position:relative!important;inset:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:auto!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}
+.toolbar,.progress,.nav-controls,.nav-buttons,.nav-counter,.slide-nav,.nav,.click-zone,.click-zones,.clickzone,.cz,.pb{display:none!important}'''
 
 
 class RelatedError(Exception):
@@ -84,7 +90,7 @@ def links(page, lang, config):
     return out
 
 
-def insert(html, page, before, css, block):
+def insert(html, page, before, css, block, plain=None):
     """Стиль – в конец <head>, блок – перед указанным местом страницы."""
     html = PIECE.sub('', html)
     if START in html or END in html:
@@ -93,7 +99,10 @@ def insert(html, page, before, css, block):
         if html.count(place) != 1:
             raise RelatedError(f'{page}: место «{place}» встречается {html.count(place)} раз, нужен один')
     eol = '\r\n' if '\r\n' in html else '\n'
-    for place, piece in (('</head>', f'<style>\n{css}\n</style>'), (before, block)):
+    head = f'<style>\n{css}\n</style>'
+    if plain:
+        head += f'\n<noscript><style>\n{plain}\n</style></noscript>'
+    for place, piece in (('</head>', head), (before, block)):
         html = html.replace(place, f'{START}{piece}{END}\n'.replace('\n', eol) + place)
     return html
 
@@ -110,7 +119,8 @@ def apply(html, page, config=None):
     block = (f'<div id="rel-next" role="navigation" aria-labelledby="rel-next-title">\n<h2 id="rel-next-title">{word["head"]}</h2>\n'
              f'<ul class="n{len(items)}" role="list">\n{cards}\n</ul>\n<p><a href="{word["url"]}">{word["all"]}</a></p>\n</div>')
     def put(text, where):
-        return insert(text, page, where['before'], '\n'.join([CSS, *where.get('css', [])]), block)
+        plain = '\n'.join([PLAIN, *where['plain']]) if 'plain' in where else None
+        return insert(text, page, where['before'], '\n'.join([CSS, *where.get('css', [])]), block, plain)
 
     if 'template' not in place:
         return put(html, place)

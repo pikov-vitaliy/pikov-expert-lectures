@@ -1325,28 +1325,31 @@ const SEARCH_SYNONYMS = [
   { terms: ["astra", "астра", "astra linux", "астра линукс"] },
   { terms: ["пентест", "пентесты", "pentest", "pentesting", "тестирование на проникновение", "penetration testing"] },
   { terms: ["кии", "cii", "критическая информационная инфраструктура", "critical information infrastructure"] },
-  { terms: ["sbom", "sca", "капо", "композиционный анализ", "композиционный анализ по", "композиционный анализ кода", "композиционный анализ программного обеспечения", "software composition analysis", "sbom и sca", "sbom and sca"] },
-  { terms: ["sast", "статанализ", "статический анализ", "статический анализ кода", "static analysis", "static code analysis", "static application security testing"] },
+  { terms: ["sbom", "sca", "капо", "композиционный анализ", "композиционный анализ по", "композиционный анализ кода", "композиционный анализ программного обеспечения", "software composition analysis", "sbom и sca", "sbom and sca", "сбом", "software bill of materials"] },
+  { terms: ["sast", "статанализ", "статический анализ", "статический анализ кода", "static analysis", "static code analysis", "static application security testing", "статический анализатор", "статический анализатор кода", "анализатор кода", "static analyzer", "static code analyzer"] },
   { terms: ["тзи", "тзки", "техническая защита информации", "техническая защита конфиденциальной информации"] },
   { terms: ["сзи", "срзи", "средства защиты информации"] },
   { terms: ["hardening", "харденинг", "безопасная настройка"] },
-  { terms: ["фаззинг", "fuzzing", "fuzz", "libfuzzer", "afl"] },
+  { terms: ["фаззинг", "фазинг", "fuzzing", "fuzz", "libfuzzer", "afl"] },
   { terms: ["appsec", "безопасность приложений", "application security"] },
+  { terms: ["информационная безопасность", "кибербезопасность", "information security", "cybersecurity", "cyber security"] },
   { terms: ["комрад", "komrad"] },
   { terms: ["эльбрус", "elbrus"] },
   { terms: ["линукс", "linux"] },
   { terms: ["виндовс", "windows"] },
   { terms: ["вкр", "диплом", "выпускная работа", "graduation thesis"] },
-  { terms: ["приказ", "order"] },
+  { common: true, terms: ["приказ", "order"] },
   { terms: ["licence", "license", "licences", "licenses"] },
-  { terms: ["студент", "студенты", "студентам", "student", "students"] }
+  { common: true, terms: ["студент", "студенты", "студентам", "student", "students"] }
 ];
 /* Указатель «запрос – материалы»: какими словами человек называет тему и какой
-   материал открыть первым. to – адрес карточки без «.pikov.expert», первый в
-   списке стоит в выдаче выше; q – обороты, которыми ищут. Оборот срабатывает,
+   материал открыть первым. to – адрес карточки без «.pikov.expert»; первый в списке
+   стоит первым и на странице. Остальные выше прочих только внутри своего раздела:
+   карточки на странице не выходят из разделов, а разделы идут по лучшей карточке.
+   q – обороты, которыми ищут. Оборот срабатывает,
    когда в запросе есть все его слова в любом порядке и форме. Писать сюда только
    то, что на странице материала действительно есть. Чего на сайте нет, не
-   добавлять: пустой ответ честнее. Проверка – _PROJECT/test-root-search.mjs. */
+   добавлять: на такой запрос страница сама покажет близкое с пометкой или пустой ответ. Проверка – _PROJECT/test-root-search.mjs. */
 const SEARCH_KEYS = [
   { to: ["gost56939", "main-rbpo"], q: ["рбпо", "разработка безопасного программного обеспечения", "безопасная разработка программного обеспечения", "процессы рбпо", "гост рбпо"] },
   { to: ["gost56939", "gost56939-webinars", "56939-lections"], q: ["гост р 56939", "гост р 56939-2024"] },
@@ -1365,13 +1368,13 @@ const SEARCH_KEYS = [
   { to: ["sast", "new-courses/#pvsstat"], q: ["sast", "статический анализ", "sast dast sca", "гост р 71207", "гост р 71207-2024"] },
   { to: ["sast"], q: ["svace"] },
   { to: ["new-courses/#pvsstat"], q: ["pvs-studio", "курс статический анализ"] },
-  { to: ["dast"], q: ["dast", "динамический анализ", "динамический анализ кода", "dynamic analysis", "dynamic application security testing"] },
+  { to: ["dast"], q: ["dast", "динамический анализ", "динамический анализ кода", "динамический анализатор", "dynamic analysis", "dynamic application security testing"] },
   { to: ["new-courses/#fuzzing", "dast"], q: ["фаззинг", "фаззинг тестирование", "fuzz testing"] },
   { to: ["gost56939", "ppk"], q: ["поверхность атаки", "attack surface"] },
   { to: ["gost56939", "threats", "threats-kii"], q: ["моделирование угроз", "threat modeling", "threat modelling"] },
   { to: ["threats", "threats-kii"], q: ["модель угроз", "threat model", "угрозы", "каталог угроз", "банк данных угроз", "бду", "бду угрозы", "бду фстэк угрозы", "threat catalogue"] },
   { to: ["appsec-lections", "appsec-lections/practice.html"], q: ["appsec", "курсы appsec"] },
-  { to: ["appsec-lections/practice.html", "appsec-lections"], q: ["безопасность веб приложений", "веб приложения", "web application security", "owasp juice shop", "juice shop", "owasp", "owasp top 10"] },
+  { to: ["appsec-lections/practice.html", "appsec-lections"], q: ["безопасность веб приложений", "веб приложения", "web application security", "owasp juice shop", "juice shop", "owasp", "owasp top 10", "owasp top ten"] },
   { to: ["secure-sql"], q: ["sql инъекция", "sql injection", "secure coding"] },
   { to: ["secure-lifecycle"], q: ["sdlc", "безопасное программирование"] },
   { to: ["reverse"], q: ["реверс инжиниринг", "reverse engineering", "реверс", "декомпиляция"] },
@@ -1379,7 +1382,7 @@ const SEARCH_KEYS = [
   { to: ["cert"], q: ["уровни доверия", "сертификация сзи"] },
   { to: ["lic-tzi"], q: ["лицензия фстэк", "лицензия тзи", "лицензия фстэк тзи", "fstec licence"] },
   { to: ["tzi-dept", "lic-tzi"], q: ["тзи"] },
-  { to: ["tzi-dept"], q: ["подразделение по защите информации", "положение о подразделении по защите информации", "типовое положение о подразделении по защите информации"] },
+  { to: ["tzi-dept"], q: ["подразделение по защите информации"] },
   { to: ["risk", "threats-kii"], q: ["кии", "значимые объекты кии", "категорирование", "категорирование кии"] },
   { to: ["risk"], q: ["управление инцидентами", "управление инцидентами информационной безопасности", "incident response", "incident management", "оценка рисков", "оценка рисков информационной безопасности", "управление рисками", "risk management"] },
   { to: ["threats-kii"], q: ["приказ 239", "методика оценки угроз", "меры защиты кии"] },
@@ -1398,6 +1401,7 @@ const SEARCH_KEYS = [
   { to: ["obs", "mossecos-lessons"], q: ["obs", "курс obs"] },
   { to: ["astralinux01", "astra-intro"], q: ["astra linux", "уровни защищенности"] },
   { to: ["astra-intro", "astralinux01"], q: ["курсы astra linux"] },
+  { to: ["astra-intro"], q: ["установка astra linux", "установить astra linux", "install astra linux"] },
   { to: ["astra-hardening"], q: ["hardening", "linux hardening", "astra linux security", "безопасность astra linux", "настройка astra linux", "мандатный контроль целостности"] },
   { to: ["astralinux02"], q: ["модель белла лападулы", "мандатное управление доступом", "mandatory access control"] },
   { to: ["windows"], q: ["windows", "безопасность windows"] },
@@ -1464,7 +1468,8 @@ const UI = {
     materials: n => plural(n, ["материал", "материала", "материалов"]),
     lectureCount: n => plural(n, ["учебный материал", "учебных материала", "учебных материалов"]),
     searchPlaceholder: n => "ИИ, Рубин, Astra Linux, SBOM…",
-    shown: (shownCount, total) => "Показано " + shownCount + " из " + total
+    shown: (shownCount, total) => "Показано " + shownCount + " из " + total,
+    near: "Точного совпадения нет, показано близкое"
   },
   en: {
     htmlTitle: "Secure software development courses and lectures – Vitaliy Pikov",
@@ -1501,7 +1506,8 @@ const UI = {
     materials: n => (n === 1 ? "material" : "materials"),
     lectureCount: n => (n === 1 ? "teaching material" : "teaching materials"),
     searchPlaceholder: n => "AI, Rubin, Astra Linux, SBOM…",
-    shown: (shownCount, total) => "Showing " + shownCount + " of " + total
+    shown: (shownCount, total) => "Showing " + shownCount + " of " + total,
+    near: "No exact match, showing the closest"
   }
 };
 
@@ -1553,16 +1559,20 @@ function plural(n, forms){ // forms: ["материал","материала","�
   function createCatalogSearch(items, synonyms, keys = []){
     const STOP = new Set(["и","в","во","на","по","для","с","со","о","об","к","от","из","а","the","of","and","for","in","to","on","a","an","with"]);
     /* Служебные слова вопроса: на выдачу не влияют, если рядом есть слово темы. */
-    const SERVICE = new Set(["это","что","такое","как","чем","где","кто","когда","зачем","нужно","нужен","нужна","какой","какая","какие","образец","пример","примеры","написать","составить","кратко","скачать","получить","расшифровка","означает","значит","отличия","отличие","отличается","разница","простыми","понятными","словами","русском","русский","бесплатно","бесплатные","бесплатный","онлайн","свой","свою","what","is","are","how","why","vs","versus","difference","between","meaning","download","free","online","your","own","my"]);
+    const SERVICE = new Set(["это","что","такое","как","чем","где","кто","когда","зачем","нужно","нужен","нужна","какой","какая","какие","такой","такая","такие","про","образец","пример","примеры","написать","составить","кратко","скачать","получить","расшифровка","означает","значит","отличия","отличие","отличается","разница","простыми","понятными","словами","русском","русский","бесплатно","бесплатные","бесплатный","онлайн","свой","свою","what","is","are","how","why","vs","versus","difference","between","meaning","download","free","online","your","own","my"]);
+    /* Мягкие слова: стоят в названии карточки – учитываются («введение в Astra Linux»), иначе отбрасываются («основы РБПО»). */
+    const SOFT = new Set(["чего","начать","начинающий","начинающих","начинающим","начинающему","новичок","новичков","новичкам","основы","основ","введение","нуля","хочу","материал","материалы","разбор","обзор","подробно","пошагово","beginner","beginners","basics","intro","introduction","guide","guides","guideline","guidelines","start","started","getting"]);
     /* Слова о виде материала: сужают найденное по теме, но не обнуляют его. */
     const INTENTS = [
-      { kinds: ["course", "practice"], words: new Set(["курс","курсы","курса","курсов","курсам","курсе","обучение","обучения","обучению","обучении","учебный","учебная","учебное","учебные","учебных","учиться","изучить","course","courses","training","trainings","learn","learning","tutorial","tutorials"]) },
+      { kinds: ["course", "practice"], words: new Set(["курс","курсы","курса","курсов","курсам","курсе","обучение","обучения","обучению","обучении","учебный","учебная","учебное","учебные","учебных","учиться","научиться","изучить","изучение","изучения","course","courses","training","trainings","learn","learning","tutorial","tutorials"]) },
       { kinds: ["lecture"], words: new Set(["лекция","лекции","лекций","лекцию","лекциям","lecture","lectures"]) }
     ];
     const WHOLE = new Set(["кии","cii","бду","тзи","тзки","сзи","sca","osa","вкр","маи","mai","ппк","смиб","isms","sdl","sql","cwe","edr","soc","wmi","dac","mac","tpm","efs","lsa","srm","sam"]);
     const ENDINGS = ["ями","ами","ого","его","ему","ому","ыми","ими","ых","их","ым","им","ую","юю","ой","ей","ий","ый","ая","яя","ое","ее","ые","ие","ия","ья","ов","ев","ам","ям","ах","ях","ом","ем","а","я","ы","и","е","у","ю","о","ь","й"];
     const MAX_QUERY = 120;
     const normalize = text => String(text).normalize("NFKC").toLowerCase().replace(/ё/g, "е");
+    /* «ГОСТ56939», «Р56939-2024», «ISO27001» набирают слитно; адрес gost56939 не трогается. */
+    const splitNumber = text => String(text).replace(/(?<![\p{L}\p{N}])(гост|р|iso|исо)(?=\d{3})/giu, "$1 ");
     const words = text => normalize(text).match(/[\p{L}\p{N}]+(?:\+\+)?/gu) || [];
     const cyrillic = word => /[а-я]/.test(word);
     const stemCache = new Map();
@@ -1606,7 +1616,7 @@ function plural(n, forms){ // forms: ["материал","материала","�
     const FIELDS = [["title", 6], ["titleEn", 6], ["format", 3], ["formatEn", 3], ["description", 2], ["descriptionEn", 2]];
     const plainAddress = text => String(text).replace(/https?:\/\//gi, " ").replace(/\.pikov\.expert/gi, " ").replace(/\.html\b/gi, " ");
     const index = items.map(item => ({ item, fields: [...FIELDS.map(([field, weight]) => ({ weight, words: words(item[field] || "") })), { weight: 3, words: words(plainAddress(item.url)) }] }));
-    const groups = synonyms.map(group => ({ tag: group.tag, category: group.category, terms: group.terms.map(words) }));
+    const groups = synonyms.map(group => ({ tag: group.tag, category: group.category, common: group.common, terms: group.terms.map(words) }));
     /* Основа слова запроса, если она не совпадает с сокращением словаря (гость → не ГОСТ). */
     const termStem = term => { const base = stem(term); return base !== term && ABBREVIATIONS.has(base) ? term : base; };
     const modeOf = (term, shortPrefix) => term.length <= 2 ? (shortPrefix ? "prefix" : "whole") : (WHOLE.has(term) ? "whole" : "prefix");
@@ -1636,12 +1646,13 @@ function plural(n, forms){ // forms: ["материал","материала","�
         !(term.length === rest.length && sameWord(last, term[rest.length - 1]))));
       return found.length === 1 ? found[0] : null;
     }
-    function parse(query, whole){
+    function parse(query, whole, dropSoft){
       const all = words(query), conditions = [], intents = [];
       /* Один вопрос без темы («что это») ищется буквально, а не показывает весь каталог. */
-      const topical = all.filter(token => !SERVICE.has(token));
+      const topical = all.filter(token => !SERVICE.has(token) && !(dropSoft && SOFT.has(token)));
       const hasTopic = topical.some(token => !STOP.has(token));
       const tokens = hasTopic ? topical : all;
+      const hasSubject = topical.some(token => !STOP.has(token) && !SOFT.has(token));
       for(let i = 0; i < tokens.length;){
         let hit = null, length = 0;
         for(const group of groups) for(const term of group.terms){
@@ -1656,7 +1667,7 @@ function plural(n, forms){ // forms: ["материал","материала","�
         if(token.length < 2 && !/\d/.test(token)) continue;
         const intent = INTENTS.find(entry => entry.words.has(token));
         if(intent){ intents.push({ intent, term: [token] }); continue; }
-        conditions.push({ term: [token] });
+        conditions.push({ term: [token], soft: hasSubject && SOFT.has(token) });
       }
       return { conditions, intents, tokens: tokens.filter(token => !STOP.has(token)), raw: all.join(" ") };
     }
@@ -1724,6 +1735,56 @@ function plural(n, forms){ // forms: ["материал","материала","�
       }
       return bestField(entry, condition.term, shortPrefix);
     }
+    /* «Курс» без темы показывает только курсы; с темой, у которой курса нет, – саму тему. */
+    function narrow(found, intents, onlyKind){
+      const narrowed = found.filter(result => result.fits);
+      return intents.length && (narrowed.length || onlyKind) ? narrowed : found;
+    }
+    function kindFit(entry, intents, key){
+      const byKind = intents.some(({ intent }) => intent.kinds.includes(entry.item.kind));
+      return { fits: byKind || intents.some(have => (key && key.covered.has(have)) || bestField(entry, have.term, false)), bonus: (byKind ? 3 : 0) + (entry.item.featured ? 0.5 : 0) };
+    }
+    /* Карточки, где нашлось каждое слово запроса. */
+    function matching(parsed, pool){
+      const { conditions, intents } = parsed, keyed = pointed(parsed);
+      const run = shortPrefix => narrow(pool.map(entry => {
+        const key = keyed.get(entry);
+        let score = key ? key.bonus : 0;
+        for(const condition of conditions){
+          const value = scoreCondition(entry, condition, shortPrefix);
+          if((!value || (condition.soft && value < 6)) && !(key && key.covered.has(condition))) return null;
+          score += value;
+        }
+        const { fits, bonus } = kindFit(entry, intents, key);
+        return { item: entry.item, fits, score: score + bonus };
+      }).filter(Boolean), intents, !conditions.length);
+      const results = run(false);
+      return results.length ? results : run(true);
+    }
+    /* Каждого слова не нашлось нигде: карточки по той части запроса, которую каталог знает, –
+       по обороту указателя или группе словаря, а если их нет, по слову, которое есть не больше
+       чем у трёх карточек. Остаются те, где узнано больше всего, и те, на кого показывает указатель. */
+    function nearest(parsed, pool){
+      const { conditions, intents } = parsed;
+      if(conditions.length < 2) return [];
+      const keyed = pointed(parsed), named = new Set([...keyed.values()].flatMap(key => [...key.covered]));
+      const rare = condition => {
+        const count = index.filter(entry => scoreCondition(entry, condition, false)).length;
+        return count > 0 && count <= 3;
+      };
+      let known = conditions.filter(condition => named.has(condition) || (condition.group && !condition.plus && !condition.group.common));
+      if(!known.length) known = conditions.filter(condition => condition.term && (condition.term[0].length > 3 || WHOLE.has(condition.term[0])) && rare(condition));
+      const found = pool.map(entry => {
+        const key = keyed.get(entry);
+        const values = conditions.map(condition => scoreCondition(entry, condition, false) || (key && key.covered.has(condition) ? 1 : 0));
+        const hits = known.filter(condition => values[conditions.indexOf(condition)]);
+        if(!hits.length) return null;
+        const { fits, bonus } = kindFit(entry, intents, key);
+        return { item: entry.item, fits, key, hits: hits.length, score: 1e12 * hits.length - 1e10 * known.indexOf(hits[0]) + (key ? key.bonus : 0) + values.reduce((sum, value) => sum + value, 0) + bonus };
+      }).filter(Boolean);
+      const most = Math.max(0, ...found.map(result => result.hits));
+      return narrow(found.filter(result => result.key || result.hits === most), intents, false).map(({ item, score }) => ({ item, score }));
+    }
     /* Вставленный адрес материала: rubin.pikov.expert, https://tests.pikov.expert/. */
     function byAddress(query, pool){
       const match = String(query).match(/(?:^|\s)(?:https?:\/\/)?([a-z0-9-]+)\.pikov\.expert(?::\d+)?(?![^\s/?#])(\/[^\s?#]*)?(?:\?[^\s#]*)?(#\S*)?/i);
@@ -1741,31 +1802,18 @@ function plural(n, forms){ // forms: ["материал","материала","�
       /* Адрес ищется по всему каталогу, тип применяется к найденной карточке. */
       const address = byAddress(query, index);
       if(address) return { active: true, results: kind ? address.filter(result => result.item.kind === kind) : address };
-      const parsed = parse(plainAddress(query)), { conditions, intents } = parsed;
+      const text = splitNumber(plainAddress(query)), parsed = parse(text), { conditions, intents } = parsed;
       if(!conditions.length && !intents.length) return { active: false, results: pool.map(entry => ({ item: entry.item, score: 0 })) };
-      const keyed = pointed(parsed);
-      const run = shortPrefix => {
-        const found = pool.map(entry => {
-          const key = keyed.get(entry);
-          let score = key ? key.bonus : 0;
-          for(const condition of conditions){
-            const value = scoreCondition(entry, condition, shortPrefix);
-            if(!value && !(key && key.covered.has(condition))) return null;
-            score += value;
-          }
-          const byKind = intents.some(({ intent }) => intent.kinds.includes(entry.item.kind));
-          const fits = byKind || intents.some(have => (key && key.covered.has(have)) || bestField(entry, have.term, false));
-          return { item: entry.item, fits, score: score + (byKind ? 3 : 0) + (entry.item.featured ? 0.5 : 0) };
-        }).filter(Boolean);
-        const narrowed = found.filter(result => result.fits);
-        /* «Курс» без темы показывает только курсы; с темой, у которой курса нет, – саму тему. */
-        return intents.length && (narrowed.length || !conditions.length) ? narrowed : found;
-      };
-      let results = run(false);
-      if(!results.length) results = run(true);
+      let results = matching(parsed, pool);
       if(!results.length) results = unfinished(parsed, pool);
+      let near = false;
+      if(!results.length){
+        const loose = parse(text, false, true);
+        if(loose.tokens.length < parsed.tokens.length) results = matching(loose, pool);
+        if(!results.length){ results = nearest(loose, pool); near = results.length > 0; }
+      }
       results.sort((a, b) => b.score - a.score);
-      return { active: true, results };
+      return { active: true, results, near };
     }
     return { search, normalize, MAX_QUERY };
   }
@@ -1934,7 +1982,7 @@ function plural(n, forms){ // forms: ["материал","материала","�
   }
 
   function applyFilter(options = {}){
-    const { active, results } = engine.search(q.value, fmtSel.value);
+    const { active, results, near } = engine.search(q.value, fmtSel.value);
     const score = new Map(results.map(r => [r.item, r.score]));
     let shown = 0;
     cardEls.forEach(el => {
@@ -1976,7 +2024,7 @@ function plural(n, forms){ // forms: ["материал","материала","�
       if(item && counter) counter.textContent = String(engine.search(lang() === "en" ? item.nameEn : item.name, fmtSel.value).results.length);
     });
     clearTimeout(noteTimer);
-    const text = filtered ? t().shown(shown, n) + (topic ? " · " + t().topicNote(lang() === "en" ? topic.nameEn : topic.name) : "") : "";
+    const text = filtered ? (near ? t().near + " · " : "") + t().shown(shown, n) + (topic ? " · " + t().topicNote(lang() === "en" ? topic.nameEn : topic.name) : "") : "";
     if(!text || options.immediate) note.textContent = text; else noteTimer = setTimeout(() => { note.textContent = text; }, 350);
     clearTimeout(emptyTimer);
     if(shown) emptyNote.hidden = true; else emptyTimer = setTimeout(() => { emptyNote.hidden = false; }, 400);

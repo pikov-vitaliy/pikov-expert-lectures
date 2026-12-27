@@ -363,6 +363,24 @@ try {
     const first = await desktop.$$eval(".card", els => els.find(el => el.offsetParent !== null)?.getAttribute("href") || "");
     check(`search for "${query}" shows ${host} first`, first.startsWith(`https://${host}.pikov.expert/`), first);
   }
+  // Карточки не выходят из своих разделов, поэтому второй материал указателя – первый в следующем разделе.
+  await desktop.fill("#q", "sast");
+  const heads = await desktop.$$eval(".cat-section", els => els.filter(el => el.offsetParent !== null).map(el => [...el.querySelectorAll(".card")].find(card => card.offsetParent !== null).getAttribute("href")));
+  check('search for "sast" opens its sections with the two indexed materials', heads[0] === "https://sast.pikov.expert/" && heads[1] === "https://new-courses.pikov.expert/#pvsstat", heads.join(" | "));
+  // Полного совпадения нет: близкие карточки показаны, и страница говорит об этом на своём языке.
+  const noteAfter = async (path, query) => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${base}${path}?q=${encodeURIComponent(query)}`, { waitUntil: "domcontentloaded" });
+    const state = await page.evaluate(() => ({ note: document.getElementById("resultNote").textContent, cards: [...document.querySelectorAll(".card")].filter(el => el.offsetParent !== null).length }));
+    await page.close();
+    return state;
+  };
+  for (const [path, query, words] of [["/ru/", "рбпо xyzzy", /^Точного совпадения нет, показано близкое · Показано \d+ из \d+$/], ["/", "windows hardening", /^No exact match, showing the closest · Showing \d+ of \d+$/]]) {
+    const state = await noteAfter(path, query);
+    check(`"${query}" on ${path} shows the closest materials with a note`, state.cards > 0 && words.test(state.note), JSON.stringify(state));
+  }
+  const exact = await noteAfter("/ru/", "рбпо");
+  check("an exact match has no such note", exact.cards > 0 && !/близкое/.test(exact.note), JSON.stringify(exact));
   await desktop.fill("#q", "курсы xyzzy");
   check("a nonsense query stays empty", await desktop.$$eval(".card", els => els.every(el => el.offsetParent === null)));
   const chipLabels = await desktop.$$eval("#topicChips .chip", els => els.map(el => el.firstChild.textContent));

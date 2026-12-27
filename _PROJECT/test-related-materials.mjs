@@ -24,8 +24,15 @@ const EXTRA = ['appsec-lections/practice.html', 'neural-network-digit-recognitio
 // Расписание занятий: в каталоге главной его нет, поэтому и вести на него не нужно.
 const NOT_LISTED = ['mai'];
 
-const plain = html => html.replace(/<(style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ')
+// Текст самого материала: без блока «Что дальше» (слово из соседней карточки ничего не доказывает), стилей и сценариев.
+// Содержание 27001 лежит в шаблоне внутри сценария, поэтому шаблон раскрывается до их удаления.
+const plain = html => {
+  const template = html.match(/<script type="__bundler\/template">([\s\S]*?)<\/script>/);
+  return (html + (template ? JSON.parse(template[1]) : ''))
+  .replace(/<!-- related-materials:start -->[\s\S]*?<!-- related-materials:end -->/g, ' ')
+  .replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;|&#160;|\u00a0/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+};
 const fileOf = url => {
   const { hostname, pathname } = new URL(url);
   assert.ok(folderOf.has(hostname), `${url}: такого поддомена нет в lectures.json`);
@@ -114,16 +121,88 @@ test('На каждую карточку каталога ведёт хотя б
   for (const folder of NOT_LISTED) assert.ok(!catalogue.some(x => folderOf.get(new URL(x).hostname) === folder), folder);
 });
 
+// Связки между словами подписи: сами ничего не обещают.
+const LINKING = new Set('какие какой какого чем как почему зачем откуда потом сначала своём своего такой такие следующий последний сайт маршрута'.split(' '));
+/* Слова подписи, которых на странице нет ни в какой форме, – пересказ своими словами. Сверены с содержанием
+   27.12.2026. Меняешь подпись – либо слово есть на странице, либо оно добавляется сюда после сверки. */
+const OWN_WORDS = {
+  'astralinux01': ['отличаются'],
+  'pc-elbrus': ['берутся', 'нужны'],
+  'lic-tzi': ['отказывают'],
+  'tzi-dept': ['занимается'],
+  'fstec-sdlc': ['скачивания'],
+  'gost56939': ['устроены'],
+  '56939-lections': ['развивались'],
+  'main-rbpo': ['заменит'],
+  'seclab': ['сертификационным'],
+  'p19': ['глазами'],
+  'local-triage': ['настоящая'],
+  'mossecos-lessons': ['установочного'],
+  'spdx': ['открытого', 'пригодности'],
+  'sbom-audit': ['обрабатывает'],
+  'sbom-license': ['приводят'],
+  'tests': ['лежат', 'отдельно'],
+  'sast/index.html > local-triage': ['настоящая'],
+  'appsec-lections/index.html > p19': ['глазами'],
+};
+/* Английские подписи ведут на русские страницы, по словам их не сверить: текст записан буквально. */
+const ENGLISH = {
+  'local-triage': 'How to decide whether a finding is real, with hints from a local or cloud language model. In Russian.',
+  'kamaz-ai': 'Five days of practice with language models on engineering tasks, no programming. In Russian.',
+  'rubin': 'A seminar for managers: AI projects that worked, AI projects that failed and how to choose a process. In Russian.',
+};
+const missingProof = (text, proof) => proof.filter(word => !text.includes(word));
+/** Значимые слова подписи (длиннее четырёх букв, числа и латиница), которых нет в тексте даже по основе. */
+function missingWords(text, why) {
+  const low = text.toLowerCase();
+  const base = word => (/^[а-яё]+$/.test(word) ? word.slice(0, word.length > 7 ? word.length - 3 : Math.max(4, word.length - 2)) : word);
+  return (why.toLowerCase().match(/[\p{L}\p{N}#+]+/gu) || [])
+    .filter(word => (word.length > 4 || /[\da-z]/.test(word)) && !LINKING.has(word)).filter(word => !low.includes(base(word)));
+}
+
 test('Обещанное в подписи есть на странице, куда она ведёт', () => {
-  let checked = 0;
-  const verify = (url, proof, label) => {
+  let checked = 0, words = 0;
+  const own = {};
+  const verify = (url, proof, label, why) => {
     assert.ok(proof?.length, `${label}: нет слов для сверки`);
     const text = plain(read(fileOf(url)));
-    for (const word of proof) { checked++; assert.ok(text.includes(word), `${label}: на ${fileOf(url)} нет «${word}»`); }
+    checked += proof.length;
+    assert.deepEqual(missingProof(text, proof), [], `${label}: на ${fileOf(url)} нет слов из proof`);
+    if (!why) return;
+    words++;
+    const missing = missingWords(text, why);
+    if (missing.length) own[label] = missing;
   };
-  for (const [id, x] of Object.entries(config.materials)) verify(x.url, x.proof, id);
-  for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (item.why) verify(config.materials[item.to].url, item.proof, `${name}, ${item.to}`);
-  assert.ok(checked > 100, `сверено слов ${checked}`);
+  const english = {};
+  for (const [id, x] of Object.entries(config.materials)) {
+    verify(x.url, x.proof, id, x.why);
+    if (x.en) { verify(x.url, x.en.proof, `${id}, en`); english[id] = x.en.why; }
+  }
+  for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (item.why) verify(config.materials[item.to].url, item.proof, `${name} > ${item.to}`, item.why);
+  assert.deepEqual(own, OWN_WORDS, 'слова подписей, которых нет на странице, разошлись со списком OWN_WORDS');
+  assert.deepEqual(english, ENGLISH);
+  assert.ok(checked > 100 && words > 50, `сверено слов ${checked}, подписей ${words}`);
+});
+
+test('Слово из блока «Что дальше», стиля или сценария ничего не доказывает', () => {
+  const block = '<!-- related-materials:start --><div id="rel-next">каталог угроз</div><!-- related-materials:end -->';
+  const page = `<style>.угроз{}</style><script>const a = "угроз";</script><main>границы&nbsp;доверия</main>${block}`;
+  assert.deepEqual(missingProof(plain(page), ['границы доверия', 'угроз']), ['угроз']);
+  assert.deepEqual(missingProof(plain(page.replace('</main>', ' и модель угроз</main>')), ['границы доверия', 'угроз']), []);
+  assert.deepEqual(missingWords('Установка в VirtualBox, 12 работ', 'Установку в VirtualBox и 15 работ, ключ активации.'), ['15', 'активации']);
+  // Подпись с выдуманным обещанием не проходит, хотя слова proof на странице есть.
+  const intro = plain(read(fileOf(config.materials['astra-intro'].url)));
+  assert.ok(missingWords(intro, 'Готовые ответы на экзамен и ключ активации Astra Linux SE 1.7 бесплатно.').length >= 3);
+  assert.match(plain(read('27001/index.html')), /RACI/, 'шаблон 27001 раскрыт');
+});
+
+test('Страница, которая не описывает порядок курсов, не ссылается на «маршрут»', () => {
+  let routed = 0;
+  for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (/маршрут/.test(item.why ?? '')) {
+    routed++;
+    assert.match(plain(read(name)), /Весь порядок:|Дальше/, `${name}: читатель не знает, что за маршрут`);
+  }
+  assert.ok(routed > 3, `подписей ${routed}`);
 });
 
 test('Сценарий вставки замечает устаревший блок, чинит его и отказывается от неясного места', t => {

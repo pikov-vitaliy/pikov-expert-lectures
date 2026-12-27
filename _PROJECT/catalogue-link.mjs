@@ -2,6 +2,14 @@
 // Возвращает '' или описание нарушения. Образцы проверяет test-catalogue-link.mjs.
 export const catalogueUrl = lang => (lang === 'ru' ? 'https://pikov.expert/ru/' : 'https://pikov.expert/');
 
+// Карта курсов есть на двух языках. Русская страница ведёт на русскую, английская – на английскую.
+export function courseMapLinkProblem(html) {
+  const lang = html.match(/<html\b[^>]*\blang="([^"]+)"/i)?.[1];
+  const wrong = lang === 'ru' ? /^https:\/\/pikov\.expert\/course-map\.html/i : /^https:\/\/pikov\.expert\/ru\/course-map\.html/i;
+  const link = [...html.matchAll(/<a\b[^>]*\bhref=["']([^"']*)["']/gi)].map(m => m[1]).find(href => wrong.test(href));
+  return link ? `ссылка ${link} ведёт со страницы lang="${lang}" на карту курсов на другом языке` : '';
+}
+
 export function catalogueLinkProblem(html) {
   const lang = html.match(/<html\b[^>]*\blang="([^"]+)"/i)?.[1];
   if (!lang) return 'у страницы не указан язык';

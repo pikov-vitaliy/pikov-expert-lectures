@@ -89,7 +89,9 @@ test('typing letter by letter narrows without noise', () => {
 test('word forms, abbreviations and addresses', () => {
   const ai = ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin'];
   for (const q of ['нейросетями', 'нейросетей', 'искусственного интеллекта', 'языковыми моделями', 'neural networks']) assert.deepEqual(found(q), ai, q);
-  assert.ok(!found('ИИ ОС').includes('rubin'), 'ОС must not match «остановки» in the prefix fallback');
+  // причина: с 27.12.2026 частичное совпадение показывается с пометкой, поэтому «Рубин» виден по слову «ИИ».
+  // Если бы «ОС» совпало с «остановки», «Рубин» стал бы полным совпадением и пометки не было бы.
+  assert.equal(engine.search('ИИ ОС', '').near, true, 'ОС must not match «остановки» in the prefix fallback');
   assert.deepEqual(found('rubin.pikov.expert'), ['rubin']);
   assert.deepEqual(found('https://kamaz-ai.pikov.expert/'), ['kamaz-ai']);
   assert.deepEqual(found('ГОСТ'), found('GOST'));
@@ -188,7 +190,7 @@ const FIRST = {
   'scaner-vs': ['сканер вс 7', 'сканер уязвимостей фстэк'],
   'seclab': ['испытательная лаборатория фстэк'],
   'lic-tzi': ['лицензия фстэк', 'лицензия фстэк на тзки', 'как получить лицензию фстэк'],
-  'tzi-dept': ['техническая защита информации', 'типовое положение о подразделении по защите информации'],
+  'tzi-dept': ['техническая защита информации'],
   'risk': ['кии', 'значимые объекты кии', 'категорирование кии', 'управление инцидентами информационной безопасности', 'оценка рисков информационной безопасности'],
   'threats-kii': ['приказ 239 фстэк', 'методика оценки угроз фстэк'],
   '27001': ['iso 27001', 'смиб', 'iso 27001 course'],
@@ -214,7 +216,8 @@ test('what people type leads to the right material first', () => {
     assert.equal(order(query)[0], slug, `«${query}»`);
     checked++;
   }
-  assert.equal(checked, 159, 'every control query was checked');
+  // причина: на странице tzi-dept типового положения нет, запрос перенесён в NEAR – там он с пометкой.
+  assert.equal(checked, 158, 'every control query was checked');
 });
 
 test('the same question in other words gives the same first material', () => {
@@ -257,9 +260,67 @@ test('service words neither empty the results nor show the whole catalogue', () 
 });
 
 test('nonsense and topics the site does not have stay empty', () => {
-  for (const q of ['что такое xyzzy', 'курсы xyzzy', 'обучение кулинарии', 'xyzzy рбпо', 'рбпо xyzzy', 'как пройти', 'капуста', 'ссс', 'gost standards in english']) {
+  // причина: запросы, где часть слов каталогу знакома («рбпо xyzzy», «gost standards in english»), теперь дают близкое
+  // с пометкой – см. NEAR. Пусто остаётся там, где не узнано ничего.
+  for (const q of ['что такое xyzzy', 'курсы xyzzy', 'обучение кулинарии', 'как пройти', 'капуста', 'ссс', 'xyzzy qwerty', 'рецепт борща', 'погода в москве', 'order pizza online', 'курс валют', 'студент общежитие', 'система отопления']) {
     assert.deepEqual(found(q), [], q);
+    assert.equal(engine.search(q, '').near, false, q);
   }
+});
+
+/* Запросы не из указателя: набраны так, как спрашивает новичок или студент. Первый материал назван буквально. */
+const NEWCOMERS = {
+  'astra-intro': ['как установить astra linux', 'установка astra linux', 'введение в astra linux'],
+  'new-courses/#pvsstat': ['с чего начать изучение рбпо', 'хочу научиться безопасной разработке'],
+  'new-courses/pentest-02.html': ['курс пентест для начинающих'],
+  'sast': ['статический анализатор', 'static code analyzer', 'обзор sast'],
+  'dast': ['динамический анализатор'],
+  'gost56939': ['гост56939', 'ГОСТ Р56939-2024', 'рбпо для начинающих', 'основы рбпо', 'рбпо с нуля', 'введение в рбпо', 'разбор гост р 56939'],
+  'kapo': ['сбом', 'software bill of materials'],
+  'new-courses/#fuzzing': ['фазинг'],
+  '27001': ['кибербезопасность', 'cyber security course', 'основы информационной безопасности', 'iso27001'],
+  'astra-hardening': ['linux hardening guide'],
+  'appsec-lections/practice.html': ['owasp top ten'],
+  'appsec-lections': ['кто такой appsec'],
+  'neural-network-digit-recognition': ['neural networks for beginners'],
+  'risk': ['материалы по кии'],
+};
+test('questions from newcomers lead to a material without a note', () => {
+  for (const [slug, queries] of Object.entries(NEWCOMERS)) for (const query of queries) {
+    assert.equal(order(query)[0], slug, `«${query}»`);
+    assert.equal(engine.search(query, '').near, false, `«${query}»`);
+  }
+  assert.equal(found('рбпо для начинающих').length, found('рбпо').length);
+  // Мягкое слово в названии карточки учитывается, а само по себе ищется буквально.
+  assert.deepEqual(found('введение в astra linux'), ['astra-intro']);
+  assert.ok(found('материалы').length > 1);
+});
+
+/* Полного совпадения нет: показывается то, что узнано, и только с пометкой. */
+const NEAR = {
+  'gost56939': ['рбпо xyzzy', 'xyzzy рбпо'],
+  'windows': ['windows hardening', 'ремонт windows'],
+  'lic-tzi': ['документы для лицензии фстэк'],
+  'sbom-license-audit': ['sbom формат spdx'],
+  'astralinux01': ['лабораторная работа астра линукс'],
+  'secure-sql': ['практическая работа sql'],
+  'tzi-dept': ['типовое положение о подразделении по защите информации', 'положение о подразделении по защите информации'],
+  'gost56939-webinars': ['gost standards in english'],
+};
+test('a partly known query shows the closest materials and says so', () => {
+  for (const [slug, queries] of Object.entries(NEAR)) for (const query of queries) {
+    assert.equal(engine.search(query, '').near, true, `«${query}»`);
+    assert.equal(order(query)[0], slug, `«${query}»`);
+  }
+  // Остаётся узнанное лучше всего и названное указателем, а не всё, где встретилось одно из слов.
+  assert.deepEqual(order('документы для лицензии фстэк'), ['lic-tzi', 'fstec-sdlc']);
+  assert.deepEqual(order('sbom формат spdx'), ['sbom-license-audit', 'kapo', 'rbpo-audit', 'spdx']);
+  // Общие слова «приказ» и «студент» сами темой не считаются.
+  assert.deepEqual(found('приказ xyzzy'), []);
+  // Тип материала действует и здесь; полное совпадение другого типа близким не подменяется.
+  assert.deepEqual(found('windows xyzzy', 'course'), ['komrad']);
+  assert.deepEqual(found('рбпо xyzzy курсы'), found('рбпо курсы'));
+  for (const query of ['рбпо', 'sbom', 'ИИ', '', 'rubin.pikov.expert']) assert.ok(!engine.search(query, '').near, `«${query}»`);
 });
 
 test('an unfinished question already shows the material', () => {
