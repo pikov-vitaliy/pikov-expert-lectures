@@ -87,7 +87,8 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale });
     await context.route(url => url.origin !== base, route => route.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
     const page = await context.newPage(), visited = [], errors = [];
-    page.on("framenavigated", frame => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname); });
+    // причина: переход – это запрос новой страницы; запись состояния страницы в историю (replaceState) переходом не считается
+    page.on("request", request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) visited.push(new URL(request.url()).pathname); });
     page.on("pageerror", error => errors.push(error.message));
 
     await page.goto(`${base}/`, { waitUntil: "load" });
