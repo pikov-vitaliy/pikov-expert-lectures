@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 """Сборка лендинга gost56939-webinars.pikov.expert.
 
-python -X utf8 _build/build.py   (из папки gost56939-webinars)
+python -X utf8 _build/build.py           собрать страницу и карту сайта (из папки gost56939-webinars)
+python -X utf8 _build/build.py --check   ничего не менять, назвать файлы, которые разошлись с исходниками
 
 Данные:
 - _build/series1.json – темы и докладчики первой серии (по расписанию УЦ «МАСКОМ» на 30.10.2024);
 - _build/links_raw.json – даты, названия и ссылки на Яндекс Диск обеих серий (из файлов автора);
 - процессы ГОСТ Р 56939-2024 – список PROCESSES ниже (разделы 5.1–5.25 стандарта).
 Результат: index.html, sitemap.xml.
+Коды выхода: 0 – готово, 1 – файлы устарели (только --check), 2 – неверный вызов.
 """
 import html
 import json
@@ -21,7 +23,7 @@ sys.path.append(os.path.join(os.path.dirname(ROOT), '_PROJECT'))
 import related_materials
 
 SITE = 'https://gost56939-webinars.pikov.expert/'
-LASTMOD = '2026-12-17'  # дата последней правки содержимого страницы
+LASTMOD = '2026-12-27'  # дата последней правки содержимого страницы
 
 PROCESSES = [
     'Планирование процессов разработки безопасного программного обеспечения',
@@ -192,7 +194,10 @@ def jsonld(s1, s2):
     return json.dumps(data, ensure_ascii=False)
 
 
-def main():
+def main(args):
+    if args not in ([], ['--check']):
+        print(__doc__, file=sys.stderr)
+        return 2
     s1, s2 = load()
     tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
     out = (tpl.replace('{{S1_CARDS}}', '\n'.join(card_s1(w) for w in s1))
@@ -204,12 +209,25 @@ def main():
               .replace('{{COUNT_ALL}}', str(len(s1) + len(s2))))
     assert '{{' not in out, re.findall(r'\{\{\w+\}\}', out)
     out = related_materials.apply(out, 'gost56939-webinars/index.html')
-    open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(out)
     sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           f'  <url>\n    <loc>{SITE}</loc>\n    <lastmod>{LASTMOD}</lastmod>\n  </url>\n</urlset>\n')
-    open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n').write(sm)
-    print('index.html', len(out), 'webinars', len(s1), len(s2))
+    stale = []
+    for name, text in (('index.html', out), ('sitemap.xml', sm)):
+        path, data = os.path.join(ROOT, name), text.encode('utf-8')
+        if args:
+            if not os.path.exists(path):
+                stale.append(f'{name}: файла нет')
+            elif open(path, 'rb').read().replace(b'\r\n', b'\n') != data:
+                stale.append(f'{name}: не соответствует исходникам')
+            continue
+        with open(f'{path}.tmp', 'wb') as file:
+            file.write(data)
+        os.replace(f'{path}.tmp', path)
+    for line in stale:
+        print(f'{line}, запустите python -X utf8 _build/build.py')
+    print('index.html', len(out), 'webinars', len(s1), len(s2), *([f'устарело {len(stale)} из 2'] if args else []))
+    return 1 if stale else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main(sys.argv[1:]))

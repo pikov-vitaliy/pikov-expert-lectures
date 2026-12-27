@@ -16,7 +16,8 @@ const pages = files.filter(name => /^[^/]+\.html$/.test(name));
 const hidden = name => /^(?:teacher|slides-\d|prompter-\d)\.html$/.test(name);
 const html = Object.fromEntries(pages.map(name => [name, read(`${folder}/${name}`)]));
 const walk = (dir, prefix = '') => readdirSync(join(base, folder, dir), { withFileTypes: true }).flatMap(x => {
-  if (/^_/.test(x.name) || x.name.endsWith('.tmp')) return [];
+  // причина: release/ – архив выпуска, его кладёт сюда build-release.ps1, в git и в сам выпуск он не входит. Попади он в реестр, сверка его назовёт.
+  if (/^_/.test(x.name) || x.name.endsWith('.tmp') || (!prefix && x.name === 'release')) return [];
   return x.isDirectory() ? walk(join(dir, x.name), `${prefix}${x.name}/`) : [prefix + x.name];
 });
 

@@ -114,10 +114,6 @@ function Get-CatalogueGapProblem([hashtable]$Missing, [hashtable]$Expected) {
 
 Assert-CatalogueLinkCheckWorks
 
-# причина: три презентации кейса владелец запретил менять (27.11.2026), их хеши держит test-root-professional-profile.mjs.
-# Поэтому там остаётся прежняя ссылка на https://pikov.expert/; другая тоже считается ошибкой.
-$frozenDecks = @('rbpo-audit', 'rbpo-audit-start-result', 'sbom-license-audit')
-
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $projectPath = Join-Path $rootPath '_PROJECT'
 $lecturesPath = Join-Path $projectPath 'lectures.json'
@@ -475,7 +471,7 @@ foreach ($folder in $domainFolders) {
   }
   # The digit lab opens in English; its Russian pages live under /ru/.
   $pageLang = if ($folder -eq 'neural-network-digit-recognition') { 'en' } else { 'ru' }
-  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack ($folder -notin $frozenDecks) -ExpectedLang $pageLang
+  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true -ExpectedLang $pageLang
 }
 
 foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0].EndsWith('.html') })) {
@@ -503,7 +499,6 @@ $pagesWithoutCatalogueLink = @{
   'knowledge-tests' = 2
   'local-triage' = 3
   'pentest' = 2
-  'rubin' = 7
   'spdx' = 813
 }
 $catalogueLinkPages = 0
@@ -515,9 +510,7 @@ foreach ($folder in $catalogueLinkFolders) {
     $relative = $page.FullName.Substring($rootPath.TrimEnd('\').Length + 1).Replace('\', '/')
     if ($relative -match '/(?:_[^/]+|release|node_modules)/') { continue }
     $pageHtml = [System.IO.File]::ReadAllText($page.FullName, [System.Text.Encoding]::UTF8)
-    if ($folder -in $frozenDecks) {
-      $catalogueProblem = Get-CatalogueLinkProblem -Html $pageHtml -Lang 'en' -Required $true
-    } elseif ($pageHtml -notmatch '(?<![\w-])brand-back(?![\w-])[^"<>]*"[^>]*>') {
+    if ($pageHtml -notmatch '(?<![\w-])brand-back(?![\w-])[^"<>]*"[^>]*>') {
       $catalogueLinkGaps[$folder] = @($catalogueLinkGaps[$folder] | Where-Object { $_ }) + $relative
       continue
     } else {

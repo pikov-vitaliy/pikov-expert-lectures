@@ -12,19 +12,19 @@ window.RUBIN_MATERIALS = {
  },
  "prompter": {
   "href": "speaker/prompter-v005-2.html",
-  "bytes": 8730116
+  "bytes": 8730228
  },
  "prompter_video": {
   "href": "speaker/prompter-video-v005-2.html",
-  "bytes": 8747610
+  "bytes": 8747688
  },
  "script": {
   "href": "speaker/script-v005.html",
-  "bytes": 215497
+  "bytes": 215595
  },
  "timing": {
   "href": "speaker/timing-v005.html",
-  "bytes": 23920
+  "bytes": 24018
  },
  "pdf": {
   "href": "files/rubin-seminar-v005.pdf",
@@ -33,6 +33,6 @@ window.RUBIN_MATERIALS = {
  },
  "prompter_offline": {
   "href": "files/rubin-prompter-offline-v005-2.html",
-  "bytes": 8730343
+  "bytes": 8730455
  }
 };

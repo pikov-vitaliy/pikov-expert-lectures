@@ -16,6 +16,7 @@ import related_materials
 from kit import S
 
 UPDATED='2026-12-22'
+LASTMOD='2026-12-27'  # карта сайта: последнее изменение страницы; UPDATED – редакция содержания курса
 TITLE='Проектирование информационных систем: курсовая по шагам | РосНОУ'
 DESC='Как выполнить курсовую по проектированию информационных систем: предметная область, ER-модель, нормализация, транзакции, интерфейс, сквозной пример с SQL и свежие исследования 2024–2026 годов.'
 class Bad(Exception): pass
@@ -225,7 +226,7 @@ def main():
     need(set(sys.argv[1:])<={'--check'},'неизвестный ключ')
     check_sql(); p=related_materials.apply(page(),'is/index.html'); n=check_page(p)
     files={SITE/'index.html':p,SITE/'materials/avtoservis.txt':sql_file(),
-     SITE/'sitemap.xml':f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://is.pikov.expert/</loc>\n    <lastmod>{UPDATED}</lastmod>\n  </url>\n</urlset>\n'}
+     SITE/'sitemap.xml':f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://is.pikov.expert/</loc>\n    <lastmod>{LASTMOD}</lastmod>\n  </url>\n</urlset>\n'}
     for f,data in files.items():
         old=f.read_bytes().replace(b'\r\n',b'\n').decode('utf-8') if f.exists() else None
         if old==data: continue

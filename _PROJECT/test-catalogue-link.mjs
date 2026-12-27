@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { catalogueLinkProblem, courseMapLinkProblem } from './catalogue-link.mjs';
+import { catalogueLinkProblem, catalogueNameProblem, courseMapLinkProblem } from './catalogue-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const page = (lang, links) => `<html lang="${lang}"><body>${links}</body></html>`;
@@ -30,11 +30,58 @@ test('Ссылка в каталог на другом языке, без адр
 test('Первые страницы всех поддоменов ведут в каталог на своём языке', () => {
   const folders = [...new Set(JSON.parse(readFileSync(resolve(root, '_PROJECT/lectures.json'), 'utf8')).lectures.map(x => x.folder))];
   assert.ok(folders.length > 40, `поддоменов ${folders.length}`);
-  // причина: эти презентации владелец запретил менять (27.11.2026), их хеши держит test-root-professional-profile.mjs.
-  const frozen = ['rbpo-audit', 'rbpo-audit-start-result', 'sbom-license-audit'];
-  for (const folder of frozen) assert.ok(folders.includes(folder), folder);
-  for (const folder of folders.filter(x => !frozen.includes(x))) assert.equal(catalogueLinkProblem(readFileSync(resolve(root, folder, 'index.html'), 'utf8')), '', folder);
+  for (const folder of folders) assert.equal(catalogueLinkProblem(readFileSync(resolve(root, folder, 'index.html'), 'utf8')), '', folder);
   assert.equal(catalogueLinkProblem(readFileSync(resolve(root, 'neural-network-digit-recognition/ru/index.html'), 'utf8')), '');
+});
+
+// Страницы сайта из git: без корня, исходников и сборок.
+function sitePages() {
+  const listed = spawnSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-z', '--', '*.html'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
+  assert.equal(listed.status, 0, listed.stderr);
+  const pages = listed.stdout.split('\0').filter(x => /^[^_/][^/]*\//.test(x) && !/\/(?:_[^/]+|release|node_modules)\//.test(x));
+  assert.ok(pages.length > 1500, `страниц ${pages.length}`);
+  return pages;
+}
+
+test('Ссылка с названием «Все материалы» ведёт в каталог, а не в раздел курса', () => {
+  const link = (href, name, more = '') => `<a${more} href="${href}">${name}</a>`;
+  for (const [lang, links] of [
+    ['ru', link('https://pikov.expert/ru/', '← Все материалы')],
+    ['en', link('https://pikov.expert/', 'All materials')],
+    ['ru', link('../index.html#cockpit', '← К материалам семинара')],
+    ['ru', link('materials.zip', 'Все материалы одним архивом')],
+  ]) assert.equal(catalogueNameProblem(page(lang, links)), '', links);
+  for (const [lang, links] of [
+    ['ru', link('../index.html#cockpit', '← Все материалы', ' class="spk-home"')],
+    ['ru', link('https://pikov.expert/', '<svg></svg> Все&nbsp;<b>материалы</b>')],
+    ['en', link('https://pikov.expert/ru/', 'All materials')],
+    ['ru', '<a>Все материалы</a>'],
+    ['ru', link('https://pikov.expert/ru/', 'Все материалы') + link('#top', 'Все материалы')],
+  ]) assert.match(catalogueNameProblem(page(lang, links)), /ведёт на .*, со страницы lang=/, links);
+  let named = 0;
+  for (const name of sitePages()) {
+    const html = readFileSync(resolve(root, name), 'utf8');
+    if (/Все материалы|All materials/i.test(html)) named++;
+    assert.equal(catalogueNameProblem(html), '', name);
+  }
+  assert.ok(named > 100, `страниц со ссылкой «Все материалы» ${named}`);
+});
+
+test('Материалы докладчика «Рубина» ведут и к семинару, и в каталог, а размеры файлов на странице настоящие', () => {
+  const listed = readFileSync(resolve(root, 'rubin/assets/materials.js'), 'utf8');
+  const { video, ...materials } = JSON.parse(listed.replace(/^window\.RUBIN_MATERIALS = /, '').replace(/;\s*$/, ''));
+  assert.match(video.href, /\.mp4$/, 'видео лежит на хостинге, в git его нет');
+  const files = Object.values(materials).filter(x => x.href);
+  assert.equal(files.length, 7);
+  for (const { href, bytes } of files) assert.equal(bytes, statSync(resolve(root, 'rubin', href)).size, `materials.js: размер ${href}`);
+  const pages = sitePages().filter(x => /^rubin\/(?:speaker|files)\//.test(x));
+  assert.equal(pages.length, 7);
+  for (const name of pages) {
+    const html = readFileSync(resolve(root, name), 'utf8');
+    assert.equal(catalogueLinkProblem(html), '', name);
+    assert.match(html, /<a class="spk-home" href="(?:\.\.|https:\/\/rubin\.pikov\.expert)\/index\.html#cockpit">← К материалам семинара<\/a>/, name);
+  }
+  assert.match(readFileSync(resolve(root, 'rubin/index.html'), 'utf8'), /<section id="cockpit"/);
 });
 
 test('Карта курсов открывается на языке страницы', () => {
@@ -44,15 +91,12 @@ test('Карта курсов открывается на языке стран�
   assert.match(courseMapLinkProblem(page('ru', link('https://pikov.expert/course-map.html'))), /на другом языке/);
   assert.match(courseMapLinkProblem(page('ru', link('https://pikov.expert/course-map.html#dast'))), /на другом языке/);
   assert.match(courseMapLinkProblem(page('en', link('https://pikov.expert/ru/course-map.html'))), /на другом языке/);
-  const listed = spawnSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-z', '--', '*.html'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
-  assert.equal(listed.status, 0, listed.stderr);
-  const pages = listed.stdout.split('\0').filter(x => /^[^_/][^/]*\//.test(x) && !/\/(?:_[^/]+|release|node_modules)\//.test(x));
+  const pages = sitePages();
   let linking = 0;
   for (const name of pages) {
     const html = readFileSync(resolve(root, name), 'utf8');
     if (html.includes('pikov.expert/ru/course-map.html') || html.includes('pikov.expert/course-map.html')) linking++;
     assert.equal(courseMapLinkProblem(html), '', name);
   }
-  assert.ok(pages.length > 1500, `страниц ${pages.length}`);
   assert.ok(linking >= 6, `страниц со ссылкой на карту ${linking}`);
 });

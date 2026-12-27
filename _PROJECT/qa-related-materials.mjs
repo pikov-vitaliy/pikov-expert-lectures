@@ -39,6 +39,7 @@ async function serve(name) {
 const luminance = rgb => rgb.map(x => x / 255).map(x => (x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05); };
 
+let measured = 0;
 /** Список нарушений на открытой странице. */
 async function inspect(page) {
   const block = page.locator('#rel-next');
@@ -71,8 +72,11 @@ async function inspect(page) {
   }
   if (bad.length) return bad;
   // Контраст – по снимку фона под текстом: у страниц градиенты и фильтры, по стилям его не посчитать.
-  for (const selector of ['h2', 'li b', 'li span', 'p a']) {
-    const text = block.locator(selector).first();
+  // Меряется каждый заголовок и каждое пояснение: свой цвет может быть и у одной карточки.
+  const texts = await block.locator('h2, li b, li span, p a').all(), cards = await block.locator('li').count();
+  if (texts.length !== cards * 2 + 2) return [`текстов в блоке ${texts.length}, а карточек ${cards}`];
+  measured += texts.length;
+  for (const text of texts) {
     await text.scrollIntoViewIfNeeded();
     const shot = async () => {
       const box = await text.boundingBox();
@@ -93,7 +97,7 @@ async function inspect(page) {
     await text.evaluate(node => node.style.removeProperty('visibility'));
     let best = 0;
     for (let i = 0; i < inked.length; i += 4) best = Math.max(best, contrast(inked.slice(i, i + 3), clean.slice(i, i + 3)));
-    if (best < 4.5) bad.push(`${selector}: контраст ${best.toFixed(1)}`);
+    if (best < 4.5) bad.push(`«${(await text.textContent()).slice(0, 20)}»: контраст ${best.toFixed(1)}`);
   }
   await page.emulateMedia({ media: 'print' });
   if (await block.evaluate(node => getComputedStyle(node).display) !== 'none') bad.push('попадает в печать');
@@ -162,6 +166,9 @@ try {
   for (const [css, words] of [
     ['body::after{content:"";position:fixed;inset:0;z-index:2147483647}', /закрыто/],
     ['#rel-next b{color:color-mix(in srgb,currentColor 12%,transparent)!important}', /контраст/],
+    // Бледная только вторая карточка или только последнее пояснение.
+    ['#rel-next li:nth-child(2) b{color:color-mix(in srgb,currentColor 12%,transparent)!important}', /^«[^»]+»: контраст [\d.]+$/],
+    ['#rel-next li:last-child span{color:color-mix(in srgb,currentColor 12%,transparent)!important}', /^«[^»]+»: контраст [\d.]+$/],
     ['@media print{#rel-next{display:block!important}}', /печать/],
     ['#rel-next{margin-left:-40px!important}', /край|краю/],
   ]) {
@@ -189,6 +196,7 @@ try {
   const extra = names.flatMap(name => [[name, 1366, 'light', 'top'], [name, 1366, 'light', false], [name, 390, 'light', false]]);
   const queue = names.flatMap(name => [1440, 390].flatMap(width => ['light', 'dark'].map(theme => [name, width, theme]))).concat(extra);
   const total = queue.length;
+  measured = 0; // без надписей с испорченных образцов
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let job = queue.shift(); job; job = queue.shift()) {
       const page = await open(browser, ...job);
@@ -205,5 +213,5 @@ try {
   await browser.close();
   for (const server of servers.values()) server.close();
 }
-console.log(`Страниц: ${names.length}, проверено видов: ${done}, с нарушениями: ${failures}`);
+console.log(`Страниц: ${names.length}, проверено видов: ${done}, измерено надписей: ${measured}, с нарушениями: ${failures}`);
 process.exitCode = failures ? 1 : 0;
