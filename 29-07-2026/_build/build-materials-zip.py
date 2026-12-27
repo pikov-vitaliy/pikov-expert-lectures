@@ -1,12 +1,23 @@
-"""Build a deterministic, student-only materials.zip for secure-sql."""
+"""Build a deterministic, student-only materials.zip for secure-sql.
+
+    python -X utf8 29-07-2026/_build/build-materials-zip.py            собрать архив и опись
+    python -X utf8 29-07-2026/_build/build-materials-zip.py --check    ничего не менять, назвать устаревшее
+
+Коды выхода: 0 готово, 1 файл устарел или его нет, 2 незнакомый ключ, 3 собрать не удалось.
+"""
 
 from __future__ import annotations
 
 import hashlib
+import io
 import stat
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
+
+sys.dont_write_bytecode = True    # --check не оставляет в репозитории даже __pycache__
+sys.path.append(str(Path(__file__).resolve().parents[2] / "_PROJECT"))
+from builder_check import run  # после строки с путём: модуль лежит в _PROJECT
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,15 +138,12 @@ def validated_inputs() -> list[tuple[Path, str, bytes]]:
     return result
 
 
-def build() -> None:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+def build(settle) -> tuple[dict[Path, bytes], list[str]]:
     inputs = validated_inputs()
-    temporary = OUTPUT.with_suffix(".zip.tmp")
-    temporary.unlink(missing_ok=True)
+    buffer = io.BytesIO()
 
     with zipfile.ZipFile(
-        temporary,
+        buffer,
         mode="w",
         compression=zipfile.ZIP_DEFLATED,
         compresslevel=9,
@@ -151,7 +159,7 @@ def build() -> None:
             # Let zipfile flag non-ASCII names. Recent Python versions keep an explicit flag even for ASCII.
             archive.writestr(info, data, compresslevel=9)
 
-    with zipfile.ZipFile(temporary, mode="r") as archive:
+    with zipfile.ZipFile(buffer, mode="r") as archive:
         corrupted = archive.testzip()
         if corrupted is not None:
             raise RuntimeError(f"Повреждённый файл в архиве: {corrupted}")
@@ -160,8 +168,7 @@ def build() -> None:
         if actual != expected:
             raise RuntimeError("Состав ZIP не совпал с утверждённым списком")
 
-    temporary.replace(OUTPUT)
-    archive_data = OUTPUT.read_bytes()
+    archive_data = settle(OUTPUT, buffer.getvalue())
     lines = [
         "materials.zip",
         f"sha256 = {sha256(archive_data)}",
@@ -177,12 +184,13 @@ def build() -> None:
             f"{sha256(data)}  {archive_name}"
             f"  <-  {source.relative_to(ROOT).as_posix()}"
         )
-    MANIFEST.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-
-    print(f"Создан: {OUTPUT}")
-    print(f"Файлов: {len(inputs)}")
-    print(f"SHA-256: {sha256(archive_data)}")
+    manifest = ("\n".join(lines) + "\n").encode("utf-8")
+    return {OUTPUT: archive_data, MANIFEST: manifest}, [
+        f"Создан: {OUTPUT}",
+        f"Файлов: {len(inputs)}",
+        f"SHA-256: {sha256(archive_data)}",
+    ]
 
 
 if __name__ == "__main__":
-    build()
+    sys.exit(run(sys.argv[1:], __file__, build))

@@ -1,7 +1,19 @@
-"""Rebuild the two reviewed seclab ZIPs after editing course pages, before staging."""
-from pathlib import Path
+"""Rebuild the two reviewed seclab ZIPs after editing course pages, before staging.
+
+    python -X utf8 _PROJECT/build-seclab-bundles.py            собрать оба архива
+    python -X utf8 _PROJECT/build-seclab-bundles.py --check    ничего не менять, назвать устаревшие
+
+Коды выхода: 0 готово, 1 архив устарел, 2 незнакомый ключ, 3 собрать не удалось.
+"""
+import io
 import re
+import sys
+from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+sys.dont_write_bytecode = True    # --check не оставляет в репозитории даже __pycache__
+sys.path.append(str(Path(__file__).resolve().parents[1] / "_PROJECT"))
+from builder_check import run  # после строки с путём: модуль лежит в _PROJECT
 
 SITE = Path(__file__).resolve().parents[1] / "seclab"
 STUDENT = {
@@ -44,22 +56,29 @@ def payload(name):
     return text.encode("utf-8")
 
 
-def build(filename, entries):
-    archive = SITE / "files" / filename
-    temp = archive.with_suffix(".zip.tmp")
-    with ZipFile(temp, "w") as output:
-        for member, source in entries.items():
+def pack(filename, entries):
+    """entries: имя в архиве и содержимое файла."""
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as output:
+        for member, content in entries.items():
             info = ZipInfo(member, (1980, 1, 1, 0, 0, 0))  # neutral timestamp: no lesson date in archives
             info.compress_type = ZIP_DEFLATED
             info.create_system = 0
-            output.writestr(info, payload(source))
-    with ZipFile(temp) as check:
+            output.writestr(info, content)
+    with ZipFile(buffer) as check:
         if check.testzip() or check.namelist() != list(entries):
             raise ValueError(filename)
-    temp.replace(archive)
-    print(filename, len(entries), archive.stat().st_size)
+    return buffer.getvalue()
+
+
+def build(settle):
+    student, course = SITE / "files" / "student.zip", SITE / "files" / "course.zip"
+    outputs = {student: settle(student, pack("student.zip", {member: payload(name) for member, name in STUDENT.items()}))}
+    # Полный комплект содержит только что собранный student.zip, а не тот, что лежит на диске.
+    entries = {"seclab/" + name: outputs[student] if name == "files/student.zip" else payload(name) for name in COURSE}
+    outputs[course] = settle(course, pack("course.zip", entries))
+    return outputs, [f"{path.name} {count} {len(outputs[path])}" for path, count in ((student, len(STUDENT)), (course, len(COURSE)))]
 
 
 if __name__ == "__main__":
-    build("student.zip", STUDENT)
-    build("course.zip", {"seclab/" + name: name for name in COURSE})
+    sys.exit(run(sys.argv[1:], __file__, build))
