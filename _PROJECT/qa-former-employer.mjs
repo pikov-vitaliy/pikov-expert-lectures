@@ -500,7 +500,8 @@ const EXPECTED = {
   ru: {claim: /Единолично создал и ввёл в эксплуатацию сервис SCA\/SBOM/, size: /около 130 тыс\. строк кода/, estimate: /\(оценка поставщика сопоставимого on-prem-решения: порядка 18 млн ₽ в год\)/, digits: ['130', '18'], money: ['18 млн ₽'], code: ['130 тыс. строк']},
   en: {claim: /I independently built and deployed an SCA\/SBOM service/, size: /about 130,000 lines of code/, estimate: /\(about RUB 18 million a year, vendor's estimate\)/, digits: ['130,000', '18'], money: ['RUB 18 million'], code: ['130,000 lines of code']},
 };
-async function serviceProblems(page, label, scheme = 'light') {
+// pageLang – язык самой страницы: переключателя внутри неё нет, состояния data-lang и :lang её текст не меняют.
+async function serviceProblems(page, label, scheme, pageLang) {
   const problems = [];
   for (const state of statesFor(scheme)) {
     await setState(page, state);
@@ -519,9 +520,8 @@ async function serviceProblems(page, label, scheme = 'light') {
     await page.evaluate(() => document.querySelector('[data-qa-service]')?.removeAttribute('data-qa-service'));
     const section = await page.evaluate(collectLayers, '#about');
     const ptext = base(para?.visible ?? ''), pstrict = base(para?.visibleStrict ?? ''), stext = base(section?.visible ?? '');
-    // Исходный документ: язык – тот, что показан.
-    const lang = state.original ? (/Единолично создал/.test(pstrict) ? 'ru' : 'en') : state.lang;
-    const want = EXPECTED[lang];
+    // причина: русский и английский абзац теперь лежат на разных страницах, поэтому ожидается язык страницы, а не состояния
+    const want = EXPECTED[pageLang];
     const digits = [...ptext.matchAll(/\d[\d\s.,]*\d|\d/g)].map(m => m[0].replace(/\s+/g, '')).sort();
     const money = [...stext.matchAll(MONEY)].map(m => clean(m[0])), code = [...stext.matchAll(CODE)].map(m => clean(m[0]));
     if (!want.claim.test(pstrict)) problems.push(`${where}: achievement sentence is not in the visible paragraph`);
@@ -713,20 +713,25 @@ try {
     if (found.length) failures.push(`self-test: pseudonym «${name}» is a false positive: ${found[0]}`);
     cases++;
   }
-  // Абзац о сервисе: каждая подмена в копии index.html должна дать свою диагностику.
-  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const anchorRu = '<p><span data-l="ru">Выстраиваю РБПО';
-  assert.ok(index.includes(anchorRu), 'service paragraph anchor in index.html');
-  const extra = text => index.replace(anchorRu, `<p>${text}</p>` + anchorRu);
+  // Абзац о сервисе: каждая подмена в копии страницы своего языка должна дать свою диагностику.
+  const source = {ru: fs.readFileSync(path.join(root, 'ru', 'index.html'), 'utf8'), en: fs.readFileSync(path.join(root, 'index.html'), 'utf8')};
+  const anchor = {ru: '<p>Выстраиваю РБПО', en: '<p>I build a secure development lifecycle'};
+  for (const lang of ['ru', 'en']) assert.equal(source[lang].split(anchor[lang]).length, 2, `service paragraph anchor in the ${lang} page`);
+  const ru = change => ['ru', change(source.ru)], en = change => ['en', change(source.en)];
+  const styled = style => ru(html => html.replace(anchor.ru, anchor.ru.replace('<p>', `<p style="${style}">`)));
+  const beside = (html, lang, text) => html.replace(anchor[lang], `<p>${text}</p>` + anchor[lang]);
+  const extra = text => (/[а-я]/i.test(text) ? ru(html => beside(html, 'ru', text)) : en(html => beside(html, 'en', text)));
   const HIDDEN = /not rendered|not in the visible paragraph/;
   const serviceMutations = {
-    clipPath: [index.replace(anchorRu, '<p style="clip-path: inset(50%)"><span data-l="ru">Выстраиваю РБПО'), HIDDEN],
-    transparentFill: [index.replace(anchorRu, '<p style="-webkit-text-fill-color: transparent"><span data-l="ru">Выстраиваю РБПО'), HIDDEN],
-    filterOpacity: [index.replace(anchorRu, '<p style="filter: opacity(0)"><span data-l="ru">Выстраиваю РБПО'), /not rendered/],
-    darkHides: [index.replace('</head>', '<style>:root[data-theme="dark"] #about p:has(> [data-l]){display:none}</style></head>'), HIDDEN],
-    wrongCodeRu: [index.replace('около 130 тыс. строк кода', 'около 230 тыс. строк кода'), /code size is not in the visible paragraph/],
-    unitMovedOut: [index.replace('the service comprises about 130,000 lines of code', 'the service comprises about 130,000 tests'), /code size is not in the visible paragraph/],
-    duplicate: [index.replace(anchorRu, '<p><span data-l="ru">Единолично создал и ввёл в эксплуатацию сервис SCA/SBOM (дубль)</span></p>' + anchorRu), /paragraphs with the service claim = 2/],
+    clipPath: [styled('clip-path: inset(50%)'), HIDDEN],
+    transparentFill: [styled('-webkit-text-fill-color: transparent'), HIDDEN],
+    filterOpacity: [styled('filter: opacity(0)'), /not rendered/],
+    darkHides: [ru(html => html.replace('</head>', '<style>:root[data-theme="dark"] #about .about-block p{display:none}</style></head>')), HIDDEN],
+    darkHidesEn: [en(html => html.replace('</head>', '<style>:root[data-theme="dark"] #about .about-block p{display:none}</style></head>')), HIDDEN],
+    wrongCodeRu: [ru(html => html.replace('около 130 тыс. строк кода', 'около 230 тыс. строк кода')), /code size is not in the visible paragraph/],
+    unitMovedOut: [en(html => html.replace('the service comprises about 130,000 lines of code', 'the service comprises about 130,000 tests')), /code size is not in the visible paragraph/],
+    otherLanguage: [en(html => html.replace(/<p>I build a secure development lifecycle[\s\S]*?<\/p>/, source.ru.match(/<p>Выстраиваю РБПО[\s\S]*?<\/p>/)[0])), /achievement sentence is not in the visible paragraph/],
+    duplicate: [ru(html => beside(html, 'ru', 'Единолично создал и ввёл в эксплуатацию сервис SCA/SBOM (дубль)')), /paragraphs with the service claim = 2/],
     amountUsd: [extra('Annual cost: 28,000,000 USD.'), /amounts in the section/],
     amountDollarWords: [extra('Annual cost: 28 million dollars.'), /amounts in the section/],
     amountRubleWords: [extra('Экономия: 28 млн рублей в год.'), /amounts in the section/],
@@ -744,32 +749,36 @@ try {
     codeLinesLogic: [extra('Модуль содержит 252 строки логики обработки на C++.'), /code sizes in the section/],
     codeLinesFile: [extra('Реализация парсера на C++ занимает 252 строки в файле parser.cpp.'), /code sizes in the section/],
     codeLinesPython: [extra('Plus 25 lines of Python code.'), /code sizes in the section/],
-    maskedChildClaim: [index.replace('Единолично создал и ввёл в эксплуатацию', '<span style="-webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent)">Единолично создал и ввёл в эксплуатацию</span>'), /achievement sentence is not in the visible paragraph/],
+    maskedChildClaim: [ru(html => html.replace('Единолично создал и ввёл в эксплуатацию', '<span style="-webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent)">Единолично создал и ввёл в эксплуатацию</span>')), /achievement sentence is not in the visible paragraph/],
     amountUnderOpaqueMask: [extra('<span style="-webkit-mask-image: linear-gradient(black, black); mask-image: linear-gradient(black, black)">Цена: 28 млн рублей.</span>'), /amounts in the section/],
-    maskHides: [index.replace(anchorRu, '<p style="-webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent)"><span data-l="ru">Выстраиваю РБПО'), HIDDEN],
-    secondClaimLightRu: [index.replace('</body>', '<script>new MutationObserver(() => {}).observe(document.documentElement, {attributes: true}); const add = () => { const on = document.documentElement.dataset.theme === "light" && document.documentElement.dataset.lang === "ru"; const ex = document.getElementById("qa2"); if (on && !ex) { const p = document.createElement("p"); p.id = "qa2"; p.textContent = "Единолично создал и ввёл в эксплуатацию сервис SCA/SBOM (второй)"; document.getElementById("about").append(p); } if (!on && ex) ex.remove(); }; new MutationObserver(add).observe(document.documentElement, {attributes: true});</script></body>'), /paragraphs with the service claim = 2/],
+    maskHides: [styled('-webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent)'), HIDDEN],
+    secondClaimLightRu: [ru(html => html.replace(/<\/body>\s*<\/html>\s*$/, () => '<script>new MutationObserver(() => {}).observe(document.documentElement, {attributes: true}); const add = () => { const on = document.documentElement.dataset.theme === "light" && document.documentElement.dataset.lang === "ru"; const ex = document.getElementById("qa2"); if (on && !ex) { const p = document.createElement("p"); p.id = "qa2"; p.textContent = "Единолично создал и ввёл в эксплуатацию сервис SCA/SBOM (второй)"; document.getElementById("about").append(p); } if (!on && ex) ex.remove(); }; new MutationObserver(add).observe(document.documentElement, {attributes: true});</script></body></html>')), /paragraphs with the service claim = 2/],
   };
-  for (const [name, [html, expected]] of Object.entries(serviceMutations)) {
-    assert.notEqual(html, index, `service mutation ${name} applied`);
+  for (const [name, [[lang, html], expected]] of Object.entries(serviceMutations)) {
+    assert.notEqual(html, source[lang], `service mutation ${name} applied`);
     const found = [];
-    for (const scheme of SCHEMES) { current = `service ${name} [${scheme}]`; await load(page, html, true, scheme); found.push(...await serviceProblems(page, `service ${name}`, scheme)); }
+    for (const scheme of SCHEMES) { current = `service ${name} [${scheme}]`; await load(page, html, true, scheme); found.push(...await serviceProblems(page, `service ${name}`, scheme, lang)); }
     if (!found.some(f => expected.test(f))) failures.push(`self-test: service mutation «${name}» is not rejected with ${expected}: ${found[0] ?? 'no problems'}`);
     cases++;
     mutationCount++;
   }
   // Без JavaScript: стиль в noscript прячет абзац.
   {
-    const html = index.replace('</head>', '<noscript><style>#about p:has(> [data-l]){display:none}</style></noscript></head>');
+    const html = source.ru.replace('</head>', '<noscript><style>#about .about-block p{display:none}</style></noscript></head>');
     const found = [];
-    for (const scheme of SCHEMES) { current = `service noscriptHides [${scheme}]`; await load(pageNoJs, html, true, scheme); found.push(...await serviceProblems(pageNoJs, 'service noscriptHides', scheme)); }
+    for (const scheme of SCHEMES) { current = `service noscriptHides [${scheme}]`; await load(pageNoJs, html, true, scheme); found.push(...await serviceProblems(pageNoJs, 'service noscriptHides', scheme, 'ru')); }
     if (!found.some(f => HIDDEN.test(f))) failures.push(`self-test: service mutation «noscriptHides» is not rejected: ${found[0] ?? 'no problems'}`);
     cases++;
   }
   // Безобидные числа рядом с абзацем не тревожат.
   {
-    const html = extra('Processed 2 million records, 2 european records, 250 строк в таблице. Выгружены 2 строки таблицы, 3 строками данных.');
+    const harmless = {ru: '250 строк в таблице. Выгружены 2 строки таблицы, 3 строками данных.', en: 'Processed 2 million records, 2 european records.'};
     const found = [];
-    for (const scheme of SCHEMES) { current = `service harmlessNumbers [${scheme}]`; await load(page, html, true, scheme); found.push(...await serviceProblems(page, 'service harmlessNumbers', scheme)); }
+    for (const lang of ['ru', 'en']) for (const scheme of SCHEMES) {
+      current = `service harmlessNumbers ${lang} [${scheme}]`;
+      await load(page, beside(source[lang], lang, harmless[lang]), true, scheme);
+      found.push(...await serviceProblems(page, `service harmlessNumbers ${lang}`, scheme, lang));
+    }
     if (found.length) failures.push(`self-test: service «harmlessNumbers» is a false positive: ${found[0]}`);
     cases++;
   }
@@ -805,7 +814,7 @@ try {
           current = `${label} [${scheme}] reload for the service paragraph`;
           const again = await p.goto(origin + route, {waitUntil: 'load'});
           assert.equal(again?.status(), 200);
-          failures.push(...await serviceProblems(p, label, scheme));
+          failures.push(...await serviceProblems(p, label, scheme, route === '/ru/' ? 'ru' : 'en'));
         }
         await context.close();
         cases++;

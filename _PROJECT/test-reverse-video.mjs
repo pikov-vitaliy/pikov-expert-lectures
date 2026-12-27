@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
+import { catalogueLinkProblem } from './catalogue-link.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const read = name => readFileSync(resolve(base, name), 'utf8').replace(/\r\n/g, '\n');
@@ -89,7 +90,7 @@ test('one set of controls: no native video panel, no second player for the conso
 test('the page keeps the site invariants and carries no preparation traces', () => {
   assert.equal((page.match(/<h1(?: |>)/g) || []).length, 1);
   assert.match(page, /<link rel="canonical" href="https:\/\/reverse\.pikov\.expert\/materials\/video\.html">/);
-  assert.match(page, /brand-back/);
+  assert.equal(catalogueLinkProblem(page), '');
   assert.match(page, /webvisor\s*:\s*false/);
   assert.doesNotMatch(page + js + css, /[A-Z]:[\\/](?:tmp|Users|pikov)|file:\/\/|\u2014/);
   assert.doesNotMatch(js + css, /\b20\d\d-\d\d-\d\d\b|\b\d{1,2}\.\d{2}\.20\d\d\b/);

@@ -14,6 +14,8 @@ from pathlib import Path
 
 B = Path(__file__).resolve().parent
 ROOT = B.parent
+sys.path.append(str(ROOT.parent / '_PROJECT'))
+import related_materials
 SITE = json.loads((B / 'site.json').read_text(encoding='utf8'))
 SLIDES = {s['n']: s for s in json.loads((B / 'slides.json').read_text(encoding='utf8'))}
 URL = 'https://isprasopen-2026-day-01.pikov.expert/'
@@ -155,13 +157,13 @@ def page(name, title, desc, body, active=None, ld=None):
 <header class="bar"><div class="bar-in">
 <a class="brand" href="index.html"><img src="assets/mark.svg" width="30" height="30" alt=""><span>ИСП РАН Open 2026<small>день первый</small></span></a>
 <nav class="nav" aria-label="Выступления">{nav}</nav>
-<a class="brand-back" href="https://pikov.expert/" title="Сайт Виталия Пикова">pikov.expert</a>
+<a class="brand-back" href="https://pikov.expert/ru/" title="Все материалы на pikov.expert">Все материалы</a>
 <button id="theme" type="button" aria-label="Сменить тему">☾</button>
 </div></header>
 {body}
 <footer class="foot"><div>
 <p>Открытая конференция ИСП РАН им. В. П. Иванникова, 9–11 декабря 2026 года, НИТУ МИСИС. Официальный сайт – <a href="https://www.isprasopen.ru/" rel="noopener">www.isprasopen.ru</a>.</p>
-<p>Материал для студентов и специалистов подготовил <a href="https://pikov.expert/">Виталий Пиков</a>. Права на доклады и презентации принадлежат их авторам и организаторам конференции. Речь приведена в литературной обработке; официальная позиция ведомств и организаций – в их документах.</p>
+<p>Материал для студентов и специалистов подготовил <a href="https://pikov.expert/ru/">Виталий Пиков</a>. Права на доклады и презентации принадлежат их авторам и организаторам конференции. Речь приведена в литературной обработке; официальная позиция ведомств и организаций – в их документах.</p>
 </div></footer>
 <dialog id="box" aria-label="Слайд крупно"><div class="box-bar"><span id="box-t"></span><span class="box-b"><button type="button" data-d="-1" aria-label="Предыдущий слайд">‹</button><button type="button" data-d="1" aria-label="Следующий слайд">›</button><button type="button" data-x aria-label="Закрыть">×</button></span></div><div class="box-v"><img id="box-i" alt=""></div></dialog>
 <script src="assets/site.js?v={SITE['version']}"></script>
@@ -283,12 +285,13 @@ def render_index():
 <section id="ssylki"><h2>Документы и ссылки</h2><div class="links">{links}</div></section>
 </main>
 <script src="assets/search-data.js?v={SITE['version']}" defer></script>'''
-    page('index.html', f'{SITE["title"]} – ИСП РАН Open 2026, день первый', SITE['desc'], body)
+    page('index.html', f'{SITE["title"]} – Открытая конференция ИСП РАН 2026, день первый', SITE['desc'], body)
 
 
 def main():
     for i, t in enumerate(SITE['talks']): render_talk(t, i)
     render_index()
+    OUT['index.html'] = related_materials.apply(OUT['index.html'], 'isprasopen-2026-day-01/index.html')
     titles = {t['slug']: t['short'] for t in SITE['talks']}
     OUT['assets/search-data.js'] = 'window.ISPRAS=' + json.dumps({'t': titles, 'd': [[a, b, c, re.sub(r'\s+', ' ', d).strip()] for a, b, c, d in SEARCH]}, ensure_ascii=False, separators=(',', ':')) + ';\n'
     bad = []

@@ -36,23 +36,89 @@ function Assert-PublicHtmlMetadata([string]$Html, [string]$Label, [string]$Expec
   if ($Matches[1] -ne $ExpectedUrl) { Fail "$Label og:url $($Matches[1]) != $ExpectedUrl" }
   if ($Html -notmatch 'application/ld\+json') { Fail "$Label missing JSON-LD" }
   if ($RequireBrandBack) {
-    $brandBackLinks = @([regex]::Matches($Html, '<a\b[^>]*class="[^"]*\bbrand-back\b[^"]*"[^>]*>', 'IgnoreCase'))
-    if ($brandBackLinks.Count -eq 0) { Fail "$Label missing brand-back link" }
-    $hasCatalogLink = $false
-    foreach ($link in $brandBackLinks) {
-      if ($link.Value -match 'href="https://pikov\.expert/?"') {
-        $hasCatalogLink = $true
-        break
-      }
-    }
-    if (-not $hasCatalogLink) { Fail "$Label brand-back does not link to https://pikov.expert" }
+    $catalogueProblem = Get-CatalogueLinkProblem -Html $Html -Lang $ExpectedLang -Required $true
+    if ($catalogueProblem) { Fail "$Label $catalogueProblem" }
   }
 }
+
+# Требование от 27.12.2026: со страницы на русском возврат ведёт в русский каталог, с английской - в английский.
+# Раньше обе вели на https://pikov.expert/, и читатель русской лекции попадал на английскую главную.
+# На вложенной странице курса та же кнопка может вести к его программе: только '../' и только на страницах из $parentLinkPages.
+$parentLinkPages = @('scaner-vs/inspector/index.html', 'scaner-vs/scanner/index.html')
+function Get-CatalogueLinkProblem([string]$Html, [string]$Lang, [bool]$Required, [bool]$AllowParent = $false) {
+  $expected = if ($Lang -eq 'ru') { 'https://pikov.expert/ru/' } else { 'https://pikov.expert/' }
+  $links = @([regex]::Matches($Html, '<a\b[^>]*\bclass="[^"]*(?<![\w-])brand-back(?![\w-])[^"]*"[^>]*>', 'IgnoreCase'))
+  if ($links.Count -eq 0) {
+    if ($Required) { return 'missing brand-back link' }
+    return ''
+  }
+  foreach ($link in $links) {
+    $href = [regex]::Match($link.Value, '\bhref="([^"]*)"', 'IgnoreCase').Groups[1].Value
+    if ($AllowParent -and $href -ceq '../') { continue }
+    if ($href -cne $expected) { return "brand-back links to '$href', a lang=`"$Lang`" page must link to $expected" }
+  }
+  return ''
+}
+
+function Assert-CatalogueLinkCheckWorks {
+  $good = @(
+    @('ru', '<a class="brand-back" href="https://pikov.expert/ru/">x</a>'),
+    @('ru', '<a href="https://pikov.expert/ru/" class="brand brand-back">x</a>'),
+    @('en', '<a class="brand-back" href="https://pikov.expert/">x</a>')
+  )
+  $bad = @(
+    @('ru', '<a class="brand-back" href="https://pikov.expert/">x</a>'),
+    @('ru', '<a class="brand-back" href="https://pikov.expert">x</a>'),
+    @('ru', '<a class="brand-back" href="https://pikov.expert/ru">x</a>'),
+    @('en', '<a class="brand-back" href="https://pikov.expert/ru/">x</a>'),
+    @('ru', '<a class="brand-back" href="https://pikov.expert/ru/">x</a><a class="brand-back" href="https://pikov.expert/">x</a>'),
+    @('ru', '<a class="brand-back">x</a>'),
+    @('ru', '<a class="brand-back" href="../">x</a>'),
+    @('ru', '<a class="my-brand-back" href="https://pikov.expert/ru/">x</a>')
+  )
+  foreach ($sample in $good) {
+    $problem = Get-CatalogueLinkProblem -Html $sample[1] -Lang $sample[0] -Required $true
+    if ($problem) { Fail "catalogue link check rejects a good sample: $($sample[1]): $problem" }
+  }
+  foreach ($sample in $bad) {
+    if (-not (Get-CatalogueLinkProblem -Html $sample[1] -Lang $sample[0] -Required $true)) { Fail "catalogue link check accepts a bad sample: $($sample[0]) $($sample[1])" }
+  }
+  $parent = '<a class="brand-back" href="../">x</a>'
+  if (Get-CatalogueLinkProblem -Html $parent -Lang 'ru' -Required $true -AllowParent $true) { Fail 'catalogue link check rejects a link from a nested page to its course' }
+  if (-not (Get-CatalogueLinkProblem -Html ($parent + $bad[0][1]) -Lang 'ru' -Required $true -AllowParent $true)) { Fail 'catalogue link check accepts a wrong catalogue link next to a parent link' }
+  if (Get-CataloguePageProblem -Relative 'scaner-vs/inspector/index.html' -Html "<html lang=`"ru`">$parent") { Fail 'catalogue page check rejects the inspector page' }
+  if (-not (Get-CataloguePageProblem -Relative 'obs/arch/index.html' -Html "<html lang=`"ru`">$parent")) { Fail 'catalogue page check accepts a parent link outside the list' }
+  if (Get-CatalogueGapProblem -Missing @{ 'obs' = @('obs/a.html') } -Expected @{ 'obs' = 1 }) { Fail 'catalogue gap check rejects a known page without the link' }
+  if (-not (Get-CatalogueGapProblem -Missing @{ 'obs' = @('obs/arch/01-components.html') } -Expected @{})) { Fail 'catalogue gap check accepts a new page without the link' }
+  if (-not (Get-CatalogueGapProblem -Missing @{} -Expected @{ 'obs' = 1 })) { Fail 'catalogue gap check accepts an outdated list' }
+}
+
+# Нарушение на одной странице поддомена: '../' разрешено только страницам из списка.
+function Get-CataloguePageProblem([string]$Relative, [string]$Html) {
+  $lang = [regex]::Match($Html, '<html\b[^>]*\blang="([^"]+)"', 'IgnoreCase').Groups[1].Value
+  if (-not $lang) { return 'has a brand-back link but no lang' }
+  return Get-CatalogueLinkProblem -Html $Html -Lang $lang -Required $false -AllowParent ($Relative -cin $parentLinkPages)
+}
+
+# Страниц без brand-back должно быть ровно столько, сколько записано: новая страница без ссылки не проходит молча.
+function Get-CatalogueGapProblem([hashtable]$Missing, [hashtable]$Expected) {
+  foreach ($name in @(@($Missing.Keys) + @($Expected.Keys) | Sort-Object -Unique)) {
+    $found = @($Missing[$name] | Where-Object { $_ })
+    $known = [int]$Expected[$name]
+    if ($found.Count -ne $known) {
+      return "$name has $($found.Count) pages without a brand-back link, expected $known. Add the link or change the number in `$pagesWithoutCatalogueLink: $(($found | Select-Object -Last 5) -join ', ')"
+    }
+  }
+  return ''
+}
+
+Assert-CatalogueLinkCheckWorks
 
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $projectPath = Join-Path $rootPath '_PROJECT'
 $lecturesPath = Join-Path $projectPath 'lectures.json'
 $indexPath = Join-Path $rootPath 'index.html'
+$ruIndexPath = Join-Path (Join-Path $rootPath 'ru') 'index.html'
 $courseMapPath = Join-Path $rootPath 'course-map.html'
 $sitemapPath = Join-Path $rootPath 'sitemap.xml'
 $robotsPath = Join-Path $rootPath 'robots.txt'
@@ -60,6 +126,7 @@ $p19HtmlPath = Join-Path (Join-Path $rootPath 'p19') 'index.html'
 
 if (-not (Test-Path -LiteralPath $lecturesPath)) { Fail "Missing _PROJECT\lectures.json" }
 if (-not (Test-Path -LiteralPath $indexPath)) { Fail "Missing root index.html" }
+if (-not (Test-Path -LiteralPath $ruIndexPath)) { Fail "Missing ru/index.html" }
 if (-not (Test-Path -LiteralPath $courseMapPath)) { Fail "Missing root course-map.html" }
 if (-not (Test-Path -LiteralPath $sitemapPath)) { Fail "Missing root sitemap.xml" }
 if (-not (Test-Path -LiteralPath $robotsPath)) { Fail "Missing root robots.txt" }
@@ -86,6 +153,7 @@ if ($p19Html -notmatch '\u043F\u0440\u043E\u0446\u0435\u0441\u0441\s+\u2116\s*19
 $p19Title = Decode-Utf8Base64 '0J3QtdGE0YPQvdC60YbQuNC+0L3QsNC70YzQvdC+0LUg0YLQtdGB0YLQuNGA0L7QstCw0L3QuNC1INCx0LXQt9C+0L/QsNGB0L3QvtGB0YLQuCDQn9Ce'
 $obsoleteP19Title = Decode-Utf8Base64 '0J/RgNC+0LLQtdGA0LrQsCDQsdC10LfQvtC/0LDRgdC90L7RgdGC0Lgg0L/RgNC40LvQvtC20LXQvdC40Y8='
 $rootIndexHtml = Get-Content -LiteralPath $indexPath -Encoding UTF8 -Raw
+$ruIndexHtml = Get-Content -LiteralPath $ruIndexPath -Encoding UTF8 -Raw
 $courseMapHtml = Get-Content -LiteralPath $courseMapPath -Encoding UTF8 -Raw
 Assert-PublicHtmlMetadata -Html $courseMapHtml -Label 'course-map.html' -ExpectedUrl 'https://pikov.expert/course-map.html' -RequireBrandBack $true -ExpectedLang 'en'
 $ruCourseMapPath = Join-Path (Join-Path $rootPath 'ru') 'course-map.html'
@@ -93,9 +161,12 @@ if (-not (Test-Path -LiteralPath $ruCourseMapPath)) { Fail 'Missing ru/course-ma
 $ruCourseMapHtml = Get-Content -LiteralPath $ruCourseMapPath -Encoding UTF8 -Raw
 Assert-PublicHtmlMetadata -Html $ruCourseMapHtml -Label 'ru/course-map.html' -ExpectedUrl 'https://pikov.expert/ru/course-map.html' -RequireBrandBack $true -ExpectedLang 'ru'
 $lectureCatalogJson = Get-Content -LiteralPath $lecturesPath -Encoding UTF8 -Raw
+# причина: английская главная русских названий больше не содержит, исправленное
+# название ищется на ru/index.html; прежнее название запрещено на обеих страницах.
+if ($rootIndexHtml.IndexOf($obsoleteP19Title, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { Fail 'index.html contains obsolete p19 title' }
 foreach ($surface in @(
   [pscustomobject]@{ Label = 'p19'; Text = $p19Html },
-  [pscustomobject]@{ Label = 'root index'; Text = $rootIndexHtml },
+  [pscustomobject]@{ Label = 'ru/index.html'; Text = $ruIndexHtml },
   [pscustomobject]@{ Label = 'lecture catalog'; Text = $lectureCatalogJson }
 )) {
   if ($surface.Text.IndexOf($p19Title, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { Fail "$($surface.Label) missing corrected p19 title" }
@@ -268,47 +339,54 @@ if ($publishedSnapshot -ne [int]$data.summary.publishedSnapshot) {
   Fail "published-snapshot count $publishedSnapshot != summary.publishedSnapshot $($data.summary.publishedSnapshot)"
 }
 
-$html = Get-Content -LiteralPath $indexPath -Encoding UTF8 -Raw
-
-# The root catalog is rendered client-side from a `LECTURES` JS array (see
-# index.html) rather than static <a class="card"> markup, and its schema.org
-# ItemList is built and injected by that same script at runtime -- neither
-# exists in the raw file for a naive HTML scrape to find. Read the LECTURES
-# array itself (the single source of truth the page renders from) instead;
-# `url: "..."` only matches that JS array, not the quoted "url": "..." keys
-# inside the static Person/WebSite JSON-LD block that ships in <head>.
-$htmlNoComments = [regex]::Replace($html, '/\*[\s\S]*?\*/', '')
-$cardUrls = [regex]::Matches($htmlNoComments, 'url:\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
-if (@($cardUrls).Count -ne $listedLectures.Count) {
-  Fail "LECTURES array count $(@($cardUrls).Count) != lectures.json listed count $($listedLectures.Count)"
+# Both homepages are built from lectures.json by _PROJECT/home/build.py and carry
+# every card, the Person/WebSite block and the ItemList in the HTML itself, so
+# the built files are compared with the registry directly.
+function Get-JsonLd([string]$Html, [string]$Id, [string]$Label) {
+  $match = [regex]::Match($Html, '(?s)<script\b(?=[^>]*\btype="application/ld\+json")(?=[^>]*\bid="' + $Id + '")[^>]*>(.*?)</script>')
+  if (-not $match.Success) { Fail "$Label missing static JSON-LD block $Id" }
+  try { return $match.Groups[1].Value | ConvertFrom-Json } catch { Fail "$Label JSON-LD block $Id is not valid JSON: $($_.Exception.Message)" }
 }
-$cardUrlsNormalized = @($cardUrls | ForEach-Object { $_.TrimEnd('/') })
 
-foreach ($lecture in $listedLectures) {
-  if ($cardUrlsNormalized -notcontains $lecture.url.TrimEnd('/')) {
-    Fail "LECTURES array missing URL $($lecture.url)"
+$listedUrls = @($listedLectures | ForEach-Object { ([string]$_.url).TrimEnd('/') })
+foreach ($page in @(
+  [pscustomobject]@{ Label = 'index.html'; Text = $rootIndexHtml },
+  [pscustomobject]@{ Label = 'ru/index.html'; Text = $ruIndexHtml }
+)) {
+  # причина: массива LECTURES на странице больше нет, адреса читаются из карточек.
+  $cardCount = [regex]::Matches($page.Text, '<li data-id="').Count
+  $cardUrls = @([regex]::Matches($page.Text, '(?s)<li data-id="(?:(?!</li>).)*?<a class="btn[^"]*" href="([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+  if ($cardUrls.Count -ne $cardCount) { Fail "$($page.Label): $cardCount cards but $($cardUrls.Count) card links" }
+  if ($cardUrls.Count -ne $listedLectures.Count) {
+    Fail "$($page.Label) card count $($cardUrls.Count) != lectures.json listed count $($listedLectures.Count)"
   }
-}
+  $cardUrlsNormalized = @($cardUrls | ForEach-Object { $_.TrimEnd('/') })
+  foreach ($url in $listedUrls) {
+    if ($cardUrlsNormalized -notcontains $url) { Fail "$($page.Label) has no card for $url" }
+  }
+  foreach ($url in $cardUrlsNormalized) {
+    if ($listedUrls -notcontains $url) { Fail "$($page.Label) card is not in lectures.json: $url" }
+  }
+  if ($cardUrlsNormalized -notcontains 'https://spdx.pikov.expert') { Fail "$($page.Label) has no card for spdx.pikov.expert" }
 
-$jsonMatch = [regex]::Match(
-  $html,
-  '(?s)<script\b(?=[^>]*\btype="application/ld\+json")(?=[^>]*\bid="ld-profile")[^>]*>(.*?)</script>'
-)
-if (-not $jsonMatch.Success) { Fail "Missing static JSON-LD block (Person/WebSite)" }
-$jsonld = $jsonMatch.Groups[1].Value | ConvertFrom-Json
-if (@($jsonld.'@graph' | Where-Object { $_.'@type' -eq 'Person' }).Count -eq 0) {
-  Fail "Static JSON-LD missing Person"
+  $profile = Get-JsonLd -Html $page.Text -Id 'ld-profile' -Label $page.Label
+  if (@($profile.'@graph' | Where-Object { $_.'@type' -eq 'Person' }).Count -eq 0) { Fail "$($page.Label) static JSON-LD missing Person" }
+
+  # причина: раньше число обязано было быть переменной скрипта, чтобы не разойтись с каталогом.
+  # Теперь список собирается заранее, поэтому само число сверяется с карточками.
+  $list = Get-JsonLd -Html $page.Text -Id 'ld-lectures' -Label $page.Label
+  if ($list.'@type' -ne 'ItemList') { Fail "$($page.Label): ld-lectures is not an ItemList" }
+  if ($list.numberOfItems -isnot [int] -or $list.numberOfItems -ne $cardUrls.Count) {
+    Fail "$($page.Label): ItemList numberOfItems must be the JSON number $($cardUrls.Count), got $(ConvertTo-Json -InputObject $list.numberOfItems)"
+  }
+  $listItems = @($list.itemListElement)
+  if ($listItems.Count -ne $cardUrls.Count) { Fail "$($page.Label): ItemList has $($listItems.Count) items for $($cardUrls.Count) cards" }
+  for ($i = 0; $i -lt $listItems.Count; $i++) {
+    if ([int]$listItems[$i].position -ne $i + 1) { Fail "$($page.Label): ItemList position $($listItems[$i].position) at place $($i + 1)" }
+    if ($cardUrlsNormalized -notcontains ([string]$listItems[$i].item.url).TrimEnd('/')) { Fail "$($page.Label): ItemList names $($listItems[$i].item.url), which has no card" }
+  }
+  Write-Output "HOMEPAGE CHECK OK: $($page.Label), $($cardUrls.Count) cards"
 }
-if ($html -notmatch '"@type":\s*"ItemList"') { Fail "Root index script no longer builds an ItemList" }
-if ($html -notmatch '"numberOfItems":\s*[a-zA-Z_]\w*') {
-  Fail "Root index ItemList numberOfItems no longer derived from a variable (LECTURES.length) -- looks hardcoded"
-}
-if (-not ($cardUrls -contains 'https://spdx.pikov.expert/' -or $cardUrls -contains 'https://spdx.pikov.expert')) {
-  Fail "LECTURES array does not include spdx.pikov.expert"
-}
-# Deep structural validation of the *rendered* ItemList (position sequence,
-# exact item count matching lectures.json) now needs a live DOM and lives in
-# _PROJECT/qa-root-index.mjs (Playwright) rather than this static-text pass.
 
 [xml]$sitemap = Get-Content -LiteralPath $sitemapPath -Encoding UTF8 -Raw
 $ns = New-Object System.Xml.XmlNamespaceManager($sitemap.NameTable)
@@ -418,6 +496,47 @@ foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0]
   Assert-PublicHtmlMetadata -Html $pageHtml -Label "$($lecture.folder)/$fileName" -ExpectedUrl $cleanUrl -RequireBrandBack $true
 }
 
+# Обратная ссылка стоит не только на первых страницах: проверяются все страницы поддоменов, кроме исходников и сборок.
+# Раздатки, схемы, суфлёры, ответы к заданиям и тексты лицензий открываются со страницы своего курса, кнопки на них нет.
+$pagesWithoutCatalogueLink = @{
+  '27-07-2026' = 1
+  '27001' = 5
+  '5485-1' = 1
+  '56939-lections' = 3
+  'astra-hardening' = 4
+  'dast' = 3
+  'fstec-sdlc' = 12
+  'gost56939' = 11
+  'kamaz-ai' = 132
+  'kapo' = 14
+  'knowledge-tests' = 2
+  'local-triage' = 3
+  'pentest' = 2
+  'spdx' = 813
+}
+$catalogueLinkPages = 0
+$catalogueLinkGaps = @{}
+$catalogueLinkFolders = @($domainFolders + $additionalFolders | Select-Object -Unique)
+foreach ($folder in $catalogueLinkFolders) {
+  $folderPath = Join-Path $rootPath $folder
+  foreach ($page in @(Get-ChildItem -LiteralPath $folderPath -Recurse -File -Filter '*.html')) {
+    $relative = $page.FullName.Substring($rootPath.TrimEnd('\').Length + 1).Replace('\', '/')
+    if ($relative -match '/(?:_[^/]+|release|node_modules)/') { continue }
+    $pageHtml = [System.IO.File]::ReadAllText($page.FullName, [System.Text.Encoding]::UTF8)
+    if ($pageHtml -notmatch '(?<![\w-])brand-back(?![\w-])[^"<>]*"[^>]*>') {
+      $catalogueLinkGaps[$folder] = @($catalogueLinkGaps[$folder] | Where-Object { $_ }) + $relative
+      continue
+    } else {
+      $catalogueProblem = Get-CataloguePageProblem -Relative $relative -Html $pageHtml
+    }
+    if ($catalogueProblem) { Fail "$relative $catalogueProblem" }
+    $catalogueLinkPages++
+  }
+}
+$gapProblem = Get-CatalogueGapProblem -Missing $catalogueLinkGaps -Expected $pagesWithoutCatalogueLink
+if ($gapProblem) { Fail $gapProblem }
+if ($catalogueLinkPages -lt $domainFolders.Count) { Fail "catalogue link sweep read only $catalogueLinkPages pages" }
+
 foreach ($folder in @('main-rbpo', 'tz', 'fstec-sdlc', 'kapo', 'sast', 'p19', 'ppk')) {
   $lectureHtmlPath = Join-Path (Join-Path $rootPath $folder) 'index.html'
   $lectureHtml = Get-Content -LiteralPath $lectureHtmlPath -Encoding UTF8 -Raw
@@ -431,3 +550,5 @@ Write-Output "domainFolders=$($domainFolders.Count)"
 Write-Output "readyLocal=$readyLocal"
 Write-Output "publishedSnapshot=$publishedSnapshot"
 Write-Output "sitemapUrls=$($sitemapUrls.Count)"
+Write-Output "catalogueLinkPages=$catalogueLinkPages"
+Write-Output "pagesWithoutCatalogueLink=$(($catalogueLinkGaps.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum)"

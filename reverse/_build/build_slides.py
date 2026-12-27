@@ -657,7 +657,7 @@ def build_slides_html(data, ctx):
     desc = 'Обе лекции учебного дня одной колодой, %d слайдов: что требуют нормы, почему реверс – крайняя мера и что делать разработчику вместо него.' % len(slides)
     body = '\n'.join(render_slide(s, data, ctx) for s in slides)
     return ('<!DOCTYPE html>\n<html lang="ru"><head>%s<script>\n%s\n</script><style>\n%s</style>\n%s\n</head><body>'
-            '<div class="tools"><div class="bar"><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a>'
+            '<div class="tools"><div class="bar"><nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/ru/">Все материалы</a>'
             '<a href="../index.html">К занятию</a><a href="lecture-notes.html">Конспект</a><a href="?present#1">Показ слайдов</a></nav>'
             '<nav class="doc-route" aria-label="Разделы презентации"><a href="#1">Лекция 1</a><a href="#%d">Лекция 2</a></nav>'
             '<nav class="pager" aria-label="Управление показом"><button type="button" id="exit-show" title="К списку слайдов (Esc)" aria-label="К списку слайдов">Все слайды</button>'
@@ -846,7 +846,7 @@ def build_notes_html(data):
     route_js = ("document.addEventListener('DOMContentLoaded',()=>{const bar=document.querySelector('nav.doc-route');const m=()=>document.documentElement.style.setProperty('--route-height',bar.offsetHeight+'px');m();if(window.ResizeObserver)new ResizeObserver(m).observe(bar);"
                 "addEventListener('keydown',e=>{if(e.metaKey||e.altKey||e.ctrlKey||e.target.closest('input,textarea,select'))return;if(['t','T','е','Е'].includes(e.key)&&!e.repeat){document.getElementById('theme-toggle').click();}});});")
     return ('<!DOCTYPE html>\n<html lang="ru"><head>%s<script>\n%s\n</script><style>\n%s</style>\n%s\n</head><body>'
-            '<nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../index.html">К занятию</a>'
+            '<nav class="doc-route" aria-label="Навигация по курсу"><a class="brand-back" href="https://pikov.expert/ru/">Все материалы</a><a href="../index.html">К занятию</a>'
             '<a href="slides.html">Слайды</a><a href="slides.html?present#1">Показ</a>%s</nav>\n<main>\n%s\n</main><script>%s</script></body></html>\n') % (
         head_meta(title, desc, 'materials/lecture-notes.html', data['meta']['day']), THEME_HEAD.replace('BUTTON_ID', "'theme-toggle'"), NOTES_CSS, METRIKA,
         button, '\n'.join(parts), route_js)

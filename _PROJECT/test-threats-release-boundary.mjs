@@ -26,7 +26,7 @@ test('real release archives preserve both canonical threat CSV downloads and nor
     mkdirSync(fixtureProject);
     mkdirSync(site);
     mkdirSync(join(ordinarySite, 'nested'), { recursive: true });
-    for (const file of ['build-release.ps1', 'deterministic-archive.ps1']) {
+    for (const file of ['build-release.ps1', 'deterministic-archive.ps1', 'related-materials.mjs', 'related_materials.py', 'related-materials.json']) {
       copyFileSync(join(project, file), join(fixtureProject, file));
     }
     // Keep the real threats generator/checker, selection, staging, ZIP writer

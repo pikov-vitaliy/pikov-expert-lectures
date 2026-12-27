@@ -14,8 +14,8 @@
 
 ## Сопровождение
 
-- Общий каталог: `../index.html` и `../_PROJECT/lectures.json`; русскую и новую
-  главные генерируют `build-root-locales.mjs` и `build-new-site.mjs`.
+- Общий каталог: `../_PROJECT/lectures.json`; из него главные страницы собирает
+  `../_PROJECT/home/build.py`, а `/new/` – `build-new-site.mjs`.
 - `node dast/_build/render-pdfs.mjs` печатает четыре авторских HTML-документа
   через Chromium с публичными HTTPS-адресами в ссылках PDF. После рендеринга
   нужно просмотреть документы и обновить их точные хеши в public-independence gate.

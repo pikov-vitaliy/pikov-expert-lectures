@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {labels,pageConfigs,softwareThemes,exclusionThemes,csvColumns,createCsv} from './catalog-config.mjs';
 import {renderThreatRecord} from './catalog-render.mjs';
+import {withRelated} from '../../_PROJECT/related-materials.mjs';
 const base=path.dirname(fileURLToPath(import.meta.url)),root=path.dirname(base);
 const args=process.argv.slice(2);
 assert(args.every(arg=>arg==='--check')&&args.length<=1,'Usage: node threats/_build/build.mjs [--check]');
@@ -66,7 +67,7 @@ for(const page of pageConfigs){
  const methodCounts=`Оба каталога используют один набор решений: <strong>${software.length}</strong> угроз для ПО (${manifest.direct} с прямой применимостью и ${manifest.conditional} для отдельных классов) и <strong>${excluded.length}</strong> вне области ПО. Вместе — <strong>${data.length}</strong> записей, без пересечений и пропусков. Обоснования на страницах и в выгрузках совпадают.`;
  const rendered=replace(template,{'__PAGE_TITLE__':escapeHtml(title),'__META_DESCRIPTION__':escapeHtml(description),'__PUBLICATION_META__':publicMeta,'__SECTION_URL__':escapeHtml(publication.sectionUrl),'__MAIN_URL__':escapeHtml(publication.mainUrl),'__STATIC_RECORDS__':pageData.map(t=>renderThreatRecord(t,{excluded:page.kind==='excluded',pageFile:page.file,labels})).join(''),'__STATIC_TOTALS__':`${count} ${page.kind==='excluded'?'вне области ПО':'в выборке ПО'}`,'__METHOD_COUNTS__':methodCounts,'__CSV_FILE__':page.csvFile,'__PAGE_SUBTITLE__':page.subtitle,'__PAGE_KIND__':page.kind,'__PAGE_HEADING__':page.heading,'__PAGE_NOTE__':page.note,'__SWITCHER__':switches,'__CATALOG_TITLE__':page.catalogTitle,'__CATALOG_SUBTITLE__':page.catalogSubtitle,'__OTHER_FILE__':page.otherFile,'__OTHER_LABEL__':page.otherLabel,'__THIRD_COLUMN__':page.thirdColumn,'__THREAT_DATA__':encode(data),'__APP_SCRIPT__':script});
  const html=rendered.replace('</body>',`<script id="catalog-manifest" type="application/json">${encode({...manifest,kind:page.kind,count})}</script>\n</body>`);
- outputs.set(page.file,html);outputs.set(page.csvFile,createCsv(page.kind==='excluded'?excluded:software,csvColumns,labels));
+ outputs.set(page.file,page.file==='index.html'?withRelated(html,'threats/index.html'):html);outputs.set(page.csvFile,createCsv(page.kind==='excluded'?excluded:software,csvColumns,labels));
 }
 outputs.set('_build/decisions.json',JSON.stringify(data,null,2)+'\n');
 outputs.set('_build/catalog-manifest.json',JSON.stringify(manifest,null,2)+'\n');

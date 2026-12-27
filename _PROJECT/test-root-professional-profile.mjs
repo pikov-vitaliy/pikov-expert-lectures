@@ -7,26 +7,22 @@ import { fileURLToPath } from "node:url";
 // Названия прежнего работодателя в файле не записаны: они раскодируются из
 // former-employer-terms.mjs (слово владельца 28.11.2026).
 import { TERMS, DOMAIN_TOKEN, LOGO_TOKEN, MAIN_PARITY_SOURCE, MAIN_PARITY_VISIBLE, escapeRe, fixtureHelpers } from "./former-employer-terms.mjs";
+import { readPage, textOf } from "./root-page.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
-const rawRoot = readFileSync(resolve(projectDir, "..", "index.html"), "utf8");
+// причина: главная больше не двуязычная, у каждого языка своя собранная страница. Русские
+// утверждения о биографии проверяются на ru/index.html, английские – на index.html, а запреты –
+// на обеих сразу.
+const english = readPage("en"), russian = readPage("ru");
+const rawRoot = `${english.html}\n${russian.html}`;
 
-// Страница двуязычная: парные <span data-l="ru"> / <span data-l="en">.
-// Проверки биографии касаются русского варианта, поэтому английская ветка
-// удаляется, а русская разворачивается обратно в голый текст — так все
-// утверждения ниже работают ровно на той разметке, на которую писались,
-// включая точный подсчёт вхождений.
-const stripEnglish = html => html
-  .replace(/<span data-l="en">[\s\S]*?<\/span>/g, "")
-  .replace(/<(p|li|div)\b[^>]*\bdata-l="en"[^>]*>[\s\S]*?<\/\1>/g, "");
-const unwrapRussian = html => html.replace(/<span data-l="ru">([\s\S]*?)<\/span>/g, "$1");
-const root = unwrapRussian(stripEnglish(rawRoot));
-
-test("bilingual markup keeps both language branches present", () => {
-  assert.match(rawRoot, /data-l="ru"/);
-  assert.match(rawRoot, /data-l="en"/);
-  // Вложенный <span> внутри пары сломал бы нежадные регулярки выше.
-  assert.doesNotMatch(rawRoot, /<span data-l="(?:ru|en)">(?:(?!<\/span>)[\s\S])*<span\b/);
+test("each page carries the biography in its own language only", () => {
+  for (const [page, own, other] of [[english, /I work in secure software development/, /Я занимаюсь безопасной разработкой/], [russian, /Я занимаюсь безопасной разработкой/, /I work in secure software development/]]) {
+    const section = page.byId("about");
+    assert.match(section, own, `${page.file}: biography in the page language`);
+    assert.doesNotMatch(section, other, `${page.file}: biography in the other language`);
+    assert.doesNotMatch(page.html, /data-l="/, `${page.file}: language pairs belong to the source, not to the page`);
+  }
 });
 
 // Функция из main – дословно, для паритета с исходной проверкой (ветка ловит не меньше main).
@@ -152,44 +148,49 @@ function joinStockCompanies(html) {
 
 const HIDDEN_ATTR = /\shidden(?=[\s=>/]|$)|\sinert(?=[\s=>/]|$)|aria-hidden\s*=\s*["']?true|display\s*:\s*none|visibility\s*:\s*hidden|content-visibility\s*:\s*hidden/i;
 
-// Абзац о сервисе SCA/SBOM в «Обо мне»: виден, на обоих языках и с согласованными цифрами.
-function serviceParagraph(html) {
+// Абзац о сервисе SCA/SBOM в «Обо мне»: виден, на языке страницы и с согласованными цифрами.
+const SERVICE_SENTENCE = { ru: /Единолично создал/, en: /I independently built/ };
+function serviceParagraph(html, lang) {
+  const sentence = SERVICE_SENTENCE[lang];
   const section = removeComments(html).replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, " ").match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
   if (!section) return { error: "about section not found" };
   if (HIDDEN_ATTR.test(section[0].match(/^<section\b[^>]*>/i)[0])) return { error: "about section is hidden" };
   const articles = [...section[1].matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/gi)];
-  const article = articles.find(a => /SCA\/SBOM/.test(a[2]) && /Единолично создал/.test(a[2]));
+  const article = articles.find(a => /SCA\/SBOM/.test(a[2]) && sentence.test(a[2]));
   if (!article) return { error: "service article not found" };
   if (HIDDEN_ATTR.test(article[1])) return { error: "service article is hidden" };
-  const paragraph = [...article[2].matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)].find(p => /Единолично создал/.test(p[2]));
+  const paragraph = [...article[2].matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)].find(p => sentence.test(p[2]));
   if (!paragraph) return { error: "service paragraph not found" };
   if (HIDDEN_ATTR.test(paragraph[1])) return { error: "service paragraph is hidden" };
-  const branch = lang => [...paragraph[2].matchAll(new RegExp(`<span\\b([^>]*)data-l="${lang}"([^>]*)>([\\s\\S]*?)</span>`, "g"))]
-    .filter(m => !HIDDEN_ATTR.test(m[1] + m[2])).map(m => textLayers(m[3]).visible).join(" ");
-  return { ru: branch("ru"), en: branch("en") };
+  // Скрытая часть абзаца не считается: фраза и числа должны быть видны.
+  const shown = paragraph[2].replace(/<([a-z]+)\b([^>]*)>[\s\S]*?<\/\1>/gi, (all, _, attrs) => HIDDEN_ATTR.test(attrs) ? " " : all);
+  return { text: textLayers(shown).visible };
 }
 
-function serviceClaimProblems(html) {
-  const p = serviceParagraph(html);
+function serviceClaimProblems(html, lang) {
+  const p = serviceParagraph(html, lang);
   if (p.error) return [p.error];
   const problems = [];
   const expect = (cond, msg) => { if (!cond) problems.push(msg); };
-  expect(/Единолично создал и ввёл в эксплуатацию сервис SCA\/SBOM/.test(p.ru), "ru: achievement sentence");
-  expect(/I independently built and deployed an SCA\/SBOM service/.test(p.en), "en: achievement sentence");
-  const ruMoney = p.ru.match(/\d[\d\s,.]*\s*млн[^.,;)]*/g) ?? [];
-  const enMoney = p.en.match(/RUB\s*\d[\d\s,.]*\s*million[^.,;)]*/gi) ?? [];
-  const ruCode = p.ru.match(/\d[\d\s,.]*\s*тыс\.\s*строк[^.;)]*/g) ?? [];
-  const enCode = p.en.match(/\d[\d\s,.]*\s*lines of code/gi) ?? [];
-  expect(ruMoney.length === 1 && /^18 млн ₽ в год$/.test(ruMoney[0].trim()), `ru: one amount «18 млн ₽ в год» (got ${JSON.stringify(ruMoney)})`);
-  expect(enMoney.length === 1 && /^RUB 18 million a year$/.test(enMoney[0].trim()), `en: one amount «RUB 18 million a year» (got ${JSON.stringify(enMoney)})`);
-  expect(ruCode.length === 1 && /^130 тыс\. строк кода$/.test(ruCode[0].trim()), `ru: one code size «130 тыс. строк кода» (got ${JSON.stringify(ruCode)})`);
-  expect(enCode.length === 1 && /^130,000 lines of code$/.test(enCode[0].trim()), `en: one code size «130,000 lines of code» (got ${JSON.stringify(enCode)})`);
-  expect(/оценка поставщика сопоставимого on-prem-решения: порядка 18 млн ₽ в год/.test(p.ru), "ru: amount is the vendor's estimate");
-  expect(/about RUB 18 million a year, vendor's estimate/.test(p.en), "en: amount is the vendor's estimate");
+  if (lang === "ru") {
+    expect(/Единолично создал и ввёл в эксплуатацию сервис SCA\/SBOM/.test(p.text), "ru: achievement sentence");
+    const money = p.text.match(/\d[\d\s,.]*\s*млн[^.,;)]*/g) ?? [];
+    const code = p.text.match(/\d[\d\s,.]*\s*тыс\.\s*строк[^.;)]*/g) ?? [];
+    expect(money.length === 1 && /^18 млн ₽ в год$/.test(money[0].trim()), `ru: one amount «18 млн ₽ в год» (got ${JSON.stringify(money)})`);
+    expect(code.length === 1 && /^130 тыс\. строк кода$/.test(code[0].trim()), `ru: one code size «130 тыс. строк кода» (got ${JSON.stringify(code)})`);
+    expect(/оценка поставщика сопоставимого on-prem-решения: порядка 18 млн ₽ в год/.test(p.text), "ru: amount is the vendor's estimate");
+  } else {
+    expect(/I independently built and deployed an SCA\/SBOM service/.test(p.text), "en: achievement sentence");
+    const money = p.text.match(/RUB\s*\d[\d\s,.]*\s*million[^.,;)]*/gi) ?? [];
+    const code = p.text.match(/\d[\d\s,.]*\s*lines of code/gi) ?? [];
+    expect(money.length === 1 && /^RUB 18 million a year$/.test(money[0].trim()), `en: one amount «RUB 18 million a year» (got ${JSON.stringify(money)})`);
+    expect(code.length === 1 && /^130,000 lines of code$/.test(code[0].trim()), `en: one code size «130,000 lines of code» (got ${JSON.stringify(code)})`);
+    expect(/about RUB 18 million a year, vendor's estimate/.test(p.text), "en: amount is the vendor's estimate");
+  }
   return problems;
 }
 
-const about = root.match(/<section class="about" id="about">([\s\S]*?)<\/section>/i)?.[1] ?? "";
+const about = russian.byId("about");
 const aboutText = about
   .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
   .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
@@ -208,11 +209,15 @@ test("public biography uses the approved neutral state-sector wording", () => {
   // компания, без «места службы» и испытательной лаборатории.
   assert.match(aboutText, /С 2001 по 2022 год работал в государственной компании/i);
   assert.match(rawRoot, /From 2001 to 2022 I worked at a state-owned company/);
-  assert.doesNotMatch(rawRoot, /мест[оа] службы|После службы|public service|testing laboratory|испытательной лаборатории/i);
+  // причина: в данных поиска лежат запросы читателей, среди них «testing laboratory» у курса
+  // для испытательных лабораторий; биографии там нет, остальная страница проверяется целиком.
+  const outsideSearch = [english, russian].map(page => page.html.replace(page.byId("materials"), "")).join("\n");
+  assert.ok(outsideSearch.length > 200000);
+  assert.doesNotMatch(outsideSearch, /мест[оа] службы|После службы|public service|testing laboratory|испытательной лаборатории/i, "biography: wording about the former service or a testing laboratory");
   // Запрет на Минобороны — только в биографии. Раньше он стоял на весь файл,
   // и из-за этого из описания лекции по сертификации вырезали регулятора,
   // хотя вся лекция построена вокруг систем ФСТЭК, ФСБ и Минобороны.
-  assert.doesNotMatch(aboutText, /Министерств[ао]\s+обороны|Минобороны|ЦНИИ\s+ВВС|Ministry of Defen/i);
+  for (const text of [aboutText, textOf(english.byId("about"))]) assert.doesNotMatch(text, /Министерств[ао]\s+обороны|Минобороны|ЦНИИ\s+ВВС|Ministry of Defen/i);
   assert.doesNotMatch(rawRoot, /Тамбовск|ЦНИИ\s+ВВС/i);
   // Минобороны как ЛИЧНАЯ регалия запрещено где угодно на странице.
   assert.doesNotMatch(rawRoot, /(?:награды|звания)[^<]{0,40}Минобороны/i);
@@ -316,8 +321,7 @@ test("credentials are accurate and the personal site is explicitly independent",
   assert.match(aboutText, /независимо от прежних работодателей и учебных центров/i);
   // Слово владельца 27.11.2026: про сервис SCA/SBOM – «как в резюме, с цифрами», но как достижение,
   // без названия работодателя; сумма – только как оценка поставщика сопоставимого решения.
-  assert.deepEqual(serviceClaimProblems(rawRoot), [], "service paragraph in index.html");
-  assert.deepEqual(serviceClaimProblems(readFileSync(resolve(projectDir, "..", "ru", "index.html"), "utf8")), [], "service paragraph in ru/index.html");
+  for (const page of [english, russian]) assert.deepEqual(serviceClaimProblems(page.html, page.lang), [], `service paragraph in ${page.file}`);
 });
 
 test("every public page lists the same Microsoft certifications", () => {
@@ -325,7 +329,8 @@ test("every public page lists the same Microsoft certifications", () => {
   // остались с прежним списком, и сайт сам себе противоречил.
   const expected = ["MCT", "MCITP", "MCPS", "MCSA", "MCTS"];
   const sources = [
-    ["index.html", rawRoot],
+    [english.file, english.html],
+    [russian.file, russian.html],
     ...["astralinux01", "astralinux02"].map(folder => [
       `${folder}/index.html`,
       readFileSync(resolve(projectDir, "..", folder, "index.html"), "utf8"),
@@ -344,24 +349,18 @@ test("hero and Person schema use language-consistent professional positioning", 
   const roleRu = "Архитектор информационной безопасности<br>• РБПО • DevSecOps • AppSec<br>Лектор и автор образовательных программ по ИБ и РБПО";
   const roleEn = "Information security architect<br>• SSDLC • DevSecOps • AppSec<br>Lecturer and author of educational programmes in information security and SSDLC";
   const jobEn = "Information security architect";
-  assert.match(rawRoot, new RegExp(`<span data-l="ru">${roleRu.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/span>`));
-  assert.match(rawRoot, new RegExp(`<span data-l="en">${roleEn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/span>`));
-  const profileSource = rawRoot.match(/<script[^>]*id="ld-profile"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-  assert.ok(profileSource, "static profile JSON-LD is missing");
-  const profile = JSON.parse(profileSource);
-  const person = profile["@graph"].find(node => node["@type"] === "Person");
-  assert.equal(person.jobTitle, jobEn, "the English default document must ship English static JSON-LD");
+  const personOf = page => page.json("ld-profile")["@graph"].find(node => node["@type"] === "Person");
+  for (const [page, role] of [[russian, roleRu], [english, roleEn]]) {
+    const shown = [...page.html.matchAll(/<p class="role">([\s\S]*?)<\/p>/g)].map(match => match[1]);
+    assert.deepEqual(shown, [role], `${page.file}: role under the name`);
+  }
+  assert.equal(personOf(english).jobTitle, jobEn, "the English default document must ship English static JSON-LD");
   const universities = {
     en: ["Moscow Aviation Institute (MAI)", "Moscow Polytechnic University", "Russian New University (RosNOU)"],
     ru: ["Московский авиационный институт (МАИ)", "Московский политехнический университет", "Российский новый университет (РосНОУ)"],
   };
-  const affiliationOf = html => {
-    const source = html.match(/<script[^>]*id="ld-profile"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-    const node = JSON.parse(source)["@graph"].find(item => item["@type"] === "Person");
-    return node.affiliation;
-  };
-  for (const [lang, html] of [["en", rawRoot], ["ru", readFileSync(resolve(projectDir, "..", "ru", "index.html"), "utf8")]]) {
-    const list = affiliationOf(html);
+  for (const page of [english, russian]) {
+    const { lang } = page, list = personOf(page).affiliation;
     assert.ok(Array.isArray(list), `${lang}: affiliation must be a list`);
     assert.ok(list.every(item => item["@type"] === "CollegeOrUniversity"), `${lang}: every affiliation is a university`);
     assert.deepEqual(list.map(item => item.name), universities[lang], `${lang}: MAI, Moscow Polytech and RosNOU`);
@@ -418,22 +417,23 @@ test("former-employer guard catches disguised names and ignores look-alikes", ()
 });
 
 test("service paragraph guard rejects hidden, commented and contradictory variants", () => {
-  const good = rawRoot;
-  assert.deepEqual(serviceClaimProblems(good), [], "the published index.html passes");
-  const paragraphStart = good.indexOf("<p><span data-l=\"ru\">Выстраиваю РБПО");
-  assert.ok(paragraphStart > 0, "service paragraph anchor");
+  const good = { ru: russian.html, en: english.html };
+  for (const lang of ["ru", "en"]) assert.deepEqual(serviceClaimProblems(good[lang], lang), [], `the published ${lang} page passes`);
+  const ruStart = "<p>Выстраиваю РБПО", enStart = "<p>I build a secure development lifecycle";
   const variants = {
-    commentedEnglish: good.replace(/(<span data-l="en">I build a secure development lifecycle[\s\S]*?<\/span>)/, "<!-- $1 -->"),
-    hiddenParagraph: good.replace("<p><span data-l=\"ru\">Выстраиваю РБПО", "<p hidden><span data-l=\"ru\">Выстраиваю РБПО"),
-    hiddenEnglish: good.replace("<span data-l=\"en\">I build a secure development lifecycle", "<span aria-hidden=\"true\" data-l=\"en\">I build a secure development lifecycle"),
-    wrongAmountTooRu: good.replace("порядка 18 млн ₽ в год)", "порядка 18 млн ₽ в год; позже 118 млн ₽ в месяц)"),
-    wrongAmountEn: good.replace("about RUB 18 million a year", "about RUB 118 million a month"),
-    extraCodeSize: good.replace("около 130 тыс. строк кода", "около 130 тыс. строк кода, позже 230 тыс. строк кода"),
-    wrongCodeEn: good.replace("about 130,000 lines of code", "about 13,000 lines of code"),
+    commentedEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<!-- $& -->"],
+    hiddenParagraph: ["ru", ruStart, "<p hidden>Выстраиваю РБПО"],
+    hiddenEnglish: ["en", enStart, "<p aria-hidden=\"true\">I build a secure development lifecycle"],
+    hiddenAmount: ["ru", "порядка 18 млн ₽ в год", "<span hidden>порядка 18 млн ₽ в год</span>"],
+    wrongAmountTooRu: ["ru", "порядка 18 млн ₽ в год)", "порядка 18 млн ₽ в год; позже 118 млн ₽ в месяц)"],
+    wrongAmountEn: ["en", "about RUB 18 million a year", "about RUB 118 million a month"],
+    extraCodeSize: ["ru", "около 130 тыс. строк кода", "около 130 тыс. строк кода, позже 230 тыс. строк кода"],
+    wrongCodeEn: ["en", "about 130,000 lines of code", "about 13,000 lines of code"],
   };
-  for (const [name, html] of Object.entries(variants)) {
-    assert.notEqual(html, good, `${name}: mutation applied`);
-    assert.ok(serviceClaimProblems(html).length > 0, `${name} must be rejected`);
+  for (const [name, [lang, from, to]] of Object.entries(variants)) {
+    const html = good[lang].replace(from, to);
+    assert.notEqual(html, good[lang], `${name}: mutation applied`);
+    assert.ok(serviceClaimProblems(html, lang).length > 0, `${name} must be rejected`);
   }
 });
 
@@ -472,17 +472,18 @@ test("the former employer is not named on any page of the SCA/SBOM case", () => 
 });
 
 // Три презентации кейса – исторические, по слову владельца 27.11.2026 их не трогаем.
+// 27.12.2026 по его же слову исправлен только адрес кнопки возврата: русская страница ведёт на русскую главную.
 // Любое изменение файлов делает тест красным; хеш обновляется только по его слову.
 // Переводы строк нормализуются: CI работает на Windows.
 test("the three case decks are frozen by the owner's word", () => {
   const FROZEN = {
-    "rbpo-audit/index.html": "9b8cd06ef575a72eca49d4c1f41aa1296ef0c33d9e954f30aeec872d7fcdbfa5",
+    "rbpo-audit/index.html": "c2938724ace4e2106bfc97f0aa9dc6aabca71bcf74ed1d27ca79e3555de54253",
     "rbpo-audit/styles.css": "6596453a1d15a30bc633283631a5412956302e55b04be89c9b4f8b8f84a4a0d3",
     "rbpo-audit/deck-stage.js": "3ae7ee68eac3c14d3a8c4f26550b57f98d54ceb63ac0322c60c4c6e9a8532f76",
-    "rbpo-audit-start-result/index.html": "955f7c623b32908b5ea5ba8b70f44678e8872e07c71e3b6cb778ae90b3529b81",
+    "rbpo-audit-start-result/index.html": "a37fa18d7e83c9a62f81006ed158d81bb19a6b40a920d842d13b3300e38cdd43",
     "rbpo-audit-start-result/styles.css": "138284a07bd696f5baed91dbabf9cbbf4e93a9d681f91ef208f70901643324d0",
     "rbpo-audit-start-result/deck-stage.js": "3ae7ee68eac3c14d3a8c4f26550b57f98d54ceb63ac0322c60c4c6e9a8532f76",
-    "sbom-license-audit/index.html": "ae9493a61bf5bdc5ad6822e58055be5f4cdc139bee2422b51d82857887b821c7",
+    "sbom-license-audit/index.html": "65c1d33fd468b1d38198292eba846694bd121933fdf0d63d2ce0403c9c0fe44c",
     "sbom-license-audit/styles.css": "b3af530a245457c4fd2dbfb031c890fc13cfc3e818566a57fa7bf9f0b169e2d4",
     "sbom-license-audit/deck-stage.js": "3ae7ee68eac3c14d3a8c4f26550b57f98d54ceb63ac0322c60c4c6e9a8532f76",
   };

@@ -78,7 +78,7 @@ def skeleton(html, canonical):
     need('og', all(meta(property=f'og:{key}') for key in ('title', 'description', 'url')))
     need('og:image', meta(property='og:image') == SITE + 'assets/og.png')
     need('метрика', "ym(109116119, 'init'" in html and 'webvisor:false' in html and 'https://mc.yandex.ru/watch/109116119' in html)
-    need('brand-back', (soup.select_one('a.brand-back') or {}).get('href') == 'https://pikov.expert/')
+    need('brand-back', (soup.select_one('a.brand-back') or {}).get('href') == 'https://pikov.expert/ru/')
     skip = soup.select_one('a.skip')
     need('skip', skip and soup.find(id=skip['href'][1:]))
     need('тема', soup.select_one('header button.theme[data-theme-toggle]'))
@@ -135,6 +135,10 @@ class Clone:
             shutil.copy(HERE / name, self.root / '_build' / name)
         shutil.copytree(ROOT / 'assets/course-diagrams', self.root / 'assets/course-diagrams')
         (self.root / 'downloads').mkdir()
+        # Блок «Что дальше» главная берёт из общего сценария сайта.
+        (Path(self.box.name) / '_PROJECT').mkdir()
+        for name in ('related_materials.py', 'related-materials.json'):
+            shutil.copy(ROOT.parent / '_PROJECT' / name, Path(self.box.name) / '_PROJECT' / name)
         return self
 
     def __exit__(self, *_):
@@ -166,14 +170,14 @@ class Page(unittest.TestCase):
         self.assertEqual(skeleton(self.html, SITE), [])
         self.assertEqual(skeleton(self.lost, SITE), [])
         spoil = {'один h1': ('<h1>', '<h1>Лишний</h1><h1>'), 'метрика': ('webvisor:false', 'webvisor:true'), 'canonical': ('rel="canonical" href="https://kapo.', 'rel="canonical" href="https://x.'),
-                 'brand-back': ('class="brand-back"', 'class="back"'), 'без onclick': ('<h1>', '<h1 onclick="x()">'), 'skip': ('id="content"', 'id="main"'),
+                 'brand-back': ('class="brand-back"', 'class="back"'), 'brand-back ': ('class="brand-back" href="https://pikov.expert/ru/"', 'class="brand-back" href="https://pikov.expert/"'), 'без onclick': ('<h1>', '<h1 onclick="x()">'), 'skip': ('id="content"', 'id="main"'),
                  'og:image': ('/assets/og.png', '/photo.jpg'), 'без сторонних файлов': ('<link rel="stylesheet" href="assets/home.css">', '<link rel="stylesheet" href="//cdn.example/x.css">'),
                  'author': ('name="author" content="Виталий Пиков"', 'name="author" content=""'), 'меню': ('>Нормативка</a>', '>Документы</a>'), 'уникальные id': ('id="start"', 'id="course"'),
                  'порядок заголовков': ('<h3>Прислали', '<h5>Прислали'), 'тема': ('data-theme-toggle', 'data-x'), 'lang': ('lang="ru"', 'lang="en"')}
         for name, (old, new) in spoil.items():
             with self.subTest(name):
                 self.assertIn(old, self.html)
-                self.assertIn(name, skeleton(self.html.replace(old, new), SITE))
+                self.assertIn(name.strip(), skeleton(self.html.replace(old, new), SITE))
 
     def test_words(self):
         texts = {'index.html': words(self.html), '404.html': words(self.lost)}
@@ -212,8 +216,10 @@ class Page(unittest.TestCase):
         works, terms = kinds('practice'), kinds('term')
         self.assertEqual((modules, works, kinds('lab')), (18, 42, 1))
         head = f'{modules} {plural(modules, ("модуль", "модуля", "модулей"))}, {works} {plural(works, ("практика", "практики", "практик"))} и лаборатория, SCA/OSA, SBOM/ППК и C/C++'
-        self.assertTrue(self.soup.find('meta', attrs={'name': 'description'})['content'].startswith(head))
-        self.assertTrue(self.soup.find('meta', attrs={'property': 'og:description'})['content'].startswith(head))
+        # причина: описание теперь начинается словами, по которым курс ищут, а числа стоят после них; сверяется вся строка.
+        about = f'Курс и справочник по композиционному анализу ПО (КАПО): {head}.'
+        self.assertEqual(self.soup.find('meta', attrs={'name': 'description'})['content'], about)
+        self.assertEqual(self.soup.find('meta', attrs={'property': 'og:description'})['content'], about)
         self.assertEqual(json.loads(self.soup.find('script', type='application/ld+json').string)['description'], head)
         self.assertEqual(self.soup.select_one('#course h2').get_text(), f'{modules} модулей – от ориентации до аттестации')
         self.assertEqual([b.get_text() for b in self.soup.select('.tally b')], [str(modules), str(works), str(terms), str(kinds('template'))])

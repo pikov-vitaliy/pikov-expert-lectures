@@ -72,6 +72,7 @@ test('KAPO keeps every address of the previous edition',()=>{
 test('GOST retains the exact eight original teaching screens and exposes nine current landings and preserves the original map privately',()=>{
  const html=read('gost56939/index.html');
  const screens=[...html.matchAll(/<section class="screen"[\s\S]*?<\/section>/g)].map(m=>hash(m[0].replace(/\r\n/g,'\n')));
+ // причина: на титуле в h1 вынесен номер стандарта, на последнем экране ссылка ведёт в русский каталог; хеши этих двух экранов новые, шесть учебных прежние.
  assert.equal(screens.length,8);assert.deepEqual(screens,JSON.parse(read('gost56939/_build/original-screen-hashes.json')));
  assert.match(html,/class="materials-link"[^>]+target="_blank"[^>]+rel="noopener noreferrer"/);
  const sources=JSON.parse(read('gost56939/_build/materials-provenance.json'));

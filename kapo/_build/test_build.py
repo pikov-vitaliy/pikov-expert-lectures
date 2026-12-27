@@ -567,7 +567,7 @@ class Pages(unittest.TestCase):
         self.assertEqual([(li['data-done'], li.get_text()) for li in module.select('.menu li[data-done]')], [('М11', 'Карта модуля')])
         self.assertEqual(page.title.get_text(), 'П01. Стенд · Справочник КАПО')
         self.assertEqual(page.find('link', rel='canonical')['href'], 'https://kapo.pikov.expert/library/' + self.site.index['03 Практикум/П01. Стенд.md']['href'])
-        self.assertEqual(page.select_one('a.brand-back')['href'], 'https://pikov.expert/')
+        self.assertEqual(page.select_one('a.brand-back')['href'], 'https://pikov.expert/ru/')
         self.assertNotIn('onclick', str(page))
         self.assertIn('Редакция от 20 декабря 2026 года', page.footer.get_text())
 

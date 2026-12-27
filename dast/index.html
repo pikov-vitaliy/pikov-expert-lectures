@@ -15,8 +15,8 @@
     document.documentElement.setAttribute('data-theme', theme);
   })();
 </script>
-<title>Технологии динамического анализа ПО — проект национального стандарта (ТК 362)</title>
-<meta name="description" content="Разбор проекта национального стандарта ГОСТ Р «Защита информации. Разработка безопасного программного обеспечения. Технологии динамического анализа программного обеспечения. Общие требования»: область применения, три уровня тестирования, восемь технологий динамического анализа, требования к инструментам и специалистам.">
+<title>Динамический анализ ПО (DAST) и фаззинг: проект ГОСТ Р, разбор</title>
+<meta name="description" content="Разбор проекта ГОСТ Р о динамическом анализе ПО: область применения, три уровня тестирования, восемь технологий, фаззинг, требования к инструментам и специалистам.">
 <style>
 :root{
   --bg:#f5f7fb; --card:#ffffff; --ink:#0f1e2e; --ink2:#4a5c70; --ink3:#5b6b80;
@@ -327,14 +327,33 @@ h3.h-sub{font-size:16px;margin:18px 0 6px;color:var(--brand2)}
 <meta name="author" content="Пиков Виталий Александрович">
 <link rel="canonical" href="https://dast.pikov.expert/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta property="og:title" content="Динамический анализ ПО: проект стандарта и практика">
-<meta property="og:description" content="Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.">
+<meta property="og:title" content="Динамический анализ ПО (DAST) и фаззинг: проект ГОСТ Р, разбор">
+<meta property="og:description" content="Разбор проекта ГОСТ Р о динамическом анализе ПО: область применения, три уровня тестирования, восемь технологий, фаззинг, требования к инструментам и специалистам.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://dast.pikov.expert/">
 <meta property="og:image" content="https://pikov.expert/photo.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Динамический анализ ПО: проект стандарта и практика", "description": "Авторские материалы Виталия Пикова: технологии динамического анализа ПО, разбор первой редакции проекта национального стандарта, практикумы AFL++ и libFuzzer, исправление дефекта и повторная проверка.", "url": "https://dast.pikov.expert/", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script></head>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Динамический анализ ПО: проект стандарта и практика", "description": "Разбор проекта ГОСТ Р о динамическом анализе ПО: область применения, три уровня тестирования, восемь технологий, фаззинг, требования к инструментам и специалистам.", "url": "https://dast.pikov.expert/", "inLanguage": "ru", "author": {"@type": "Person", "name": "Пиков Виталий Александрович", "url": "https://pikov.expert/"}}</script><!-- related-materials:start --><style>
+#rel-next{box-sizing:border-box;width:100%;max-width:1120px;margin:56px auto 48px;padding:0;color:inherit;text-align:left;container-type:inline-size;scroll-margin:90px}
+#rel-next :is(h2,ul,li,a,b,span,p){all:unset;box-sizing:border-box;display:block}
+#rel-next :is(h2,ul,li,a,b,span,p)::before,#rel-next :is(h2,ul,li,a,b,span,p)::after{content:none}
+#rel-next h2{margin:0 0 18px;font-size:26px;font-weight:700;line-height:1.25}
+#rel-next ul{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#rel-next li a{height:100%;padding:16px 18px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:12px;background:color-mix(in srgb,currentColor 4%,transparent);cursor:pointer;overflow-wrap:break-word}
+#rel-next b{font-size:17px;font-weight:700;line-height:1.35;color:var(--rel-accent,inherit)}
+#rel-next span{margin-top:6px;font-size:15px;line-height:1.5}
+#rel-next p{margin-top:18px;font-size:16px;line-height:1.5}
+#rel-next p a{display:inline-block;padding:4px 0;color:var(--rel-accent,inherit);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#rel-next li a:hover{border-color:currentColor}
+#rel-next li a:hover b{text-decoration:underline;text-underline-offset:3px}
+#rel-next a:focus-visible{outline:3px solid var(--rel-accent,currentColor);outline-offset:2px}
+@container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media print{#rel-next{display:none!important}}
+#rel-next{--rel-accent:var(--brand2);width:min(1076px,calc(100% - 44px));max-width:none;}
+</style><!-- related-materials:end -->
+</head>
 <body>
-<a class="skip-link" href="#main-content">Перейти к содержанию</a><div class="publication-nav"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">← pikov.expert · каталог материалов</a><span>Авторские материалы · Виталий Пиков</span><a href="practice.html">Практика для студентов →</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button></div></div>
+<a class="skip-link" href="#main-content">Перейти к содержанию</a><div class="publication-nav"><div class="wrap"><a class="brand-back" href="https://pikov.expert/ru/">← pikov.expert · все материалы</a><span>Авторские материалы · Виталий Пиков</span><a href="practice.html">Практика для студентов →</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">☾</button></div></div>
 
 <div class="topbar">
   <div class="wrap">
@@ -407,7 +426,7 @@ h3.h-sub{font-size:16px;margin:18px 0 6px;color:var(--brand2)}
     <dt>Готово, когда</dt><dd>Вы воспроизвели сбой, нашли строку по отчёту ASan, исправили её, и повторный запуск проходит без ошибки. Ответы на контрольные вопросы есть в конце каждой из двух методичек.</dd>
     <dt>Дальше</dt><dd><a href="https://ppk.pikov.expert/">ppk.pikov.expert</a> – перечень программных компонентов и поверхность атаки.</dd>
   </dl>
-  <p class="solo-route">Весь порядок: <a href="https://sast.pikov.expert/">sast</a>, <a href="https://local-triage.pikov.expert/">local-triage</a>, <a href="https://kapo.pikov.expert/">kapo</a>, <span aria-current="page">dast</span>, <a href="https://ppk.pikov.expert/">ppk</a>, <a href="https://appsec-lections.pikov.expert/">appsec-lections</a>, <a href="https://p19.pikov.expert/">p19</a>. Все курсы – на <a href="https://pikov.expert/course-map.html">карте</a>.</p>
+  <p class="solo-route">Весь порядок: <a href="https://sast.pikov.expert/">sast</a>, <a href="https://local-triage.pikov.expert/">local-triage</a>, <a href="https://kapo.pikov.expert/">kapo</a>, <span aria-current="page">dast</span>, <a href="https://ppk.pikov.expert/">ppk</a>, <a href="https://appsec-lections.pikov.expert/">appsec-lections</a>, <a href="https://p19.pikov.expert/">p19</a>. Все курсы – на <a href="https://pikov.expert/ru/course-map.html">карте</a>.</p>
 </section>
 
 <!-- ============ ТЕРМИНЫ (расширенный глоссарий) ============ -->
@@ -2105,11 +2124,21 @@ h3.h-sub{font-size:16px;margin:18px 0 6px;color:var(--brand2)}
 
 </main>
 
+<!-- related-materials:start --><div id="rel-next" role="navigation" aria-labelledby="rel-next-title">
+<h2 id="rel-next-title">Что дальше</h2>
+<ul class="n4" role="list">
+<li><a href="https://ppk.pikov.expert/"><b>Архитектурный анализ и перечень компонентов (ППК)</b><span>Следующий сайт маршрута: поверхность атаки и перечень программных компонентов.</span></a></li>
+<li><a href="https://new-courses.pikov.expert/#fuzzing"><b>Курс: фаззинг-тестирование</b><span>Программа занятий с AFL++, libFuzzer и Sydr-Fuzz.</span></a></li>
+<li><a href="https://isprasopen-2026-day-02.pikov.expert/"><b>Конференция ИСП РАН 2026, день второй</b><span>Доклады о фаззинге JVM, аудите кода с ИИ, цепочках поставок и зрелости РБПО.</span></a></li>
+<li><a href="https://reverse.pikov.expert/"><b>Декомпиляция и реверс-инжиниринг</b><span>Почему реверс не заменяет безопасную разработку; лабораторные работают прямо в браузере.</span></a></li>
+</ul>
+<p><a href="https://pikov.expert/ru/">Все материалы</a></p>
+</div><!-- related-materials:end -->
 <footer>
   <div class="wrap">
     <div>
       <b>Технологии динамического анализа ПО</b> — разбор проекта национального стандарта.<br>
-      Автор учебного разбора: <b>Пиков Виталий Александрович</b>.<br><a href="https://pikov.expert/">pikov.expert</a> · <a href="mailto:vitaly@pikov.expert">vitaly@pikov.expert</a> · <a href="https://t.me/UnderLineSecurity">Telegram</a>
+      Автор учебного разбора: <b>Пиков Виталий Александрович</b>.<br><a href="https://pikov.expert/ru/">pikov.expert</a> · <a href="mailto:vitaly@pikov.expert">vitaly@pikov.expert</a> · <a href="https://t.me/UnderLineSecurity">Telegram</a>
     </div>
     <div>
       Разработчики проекта: ФСТЭК России, ИСП РАН · Внесён ТК 362 «Защита информации»<br>

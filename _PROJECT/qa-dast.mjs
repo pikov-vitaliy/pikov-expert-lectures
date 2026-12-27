@@ -60,13 +60,17 @@ try {
       check(`${width} ${route} locale`,await page.locator('html').getAttribute('lang')===(route.includes('ru')?'ru':'en'));
       const search=page.locator('input[type="search"]');
       await search.fill(route.includes('ru')?'динамический':'dynamic');
-      const link=page.locator(`a[href="${dastBase}/"]:visible`).last();
+      // На главной ссылка на лекцию есть и вне ответа поиска, поэтому ищем её только в ответе.
+      const isNew=route.startsWith('/new/');
+      const link=page.locator(`${isNew?'':'#resultList '}a[href="${dastBase}/"]:visible`).last();
       await link.waitFor({state:'visible'});
       check(`${width} ${route} DAST search result`,await link.count()>0);
-      const theme=page.locator(route.startsWith('/new/')?'[data-theme-toggle]':'#themeToggle');
+      const theme=page.locator(isNew?'[data-theme-toggle]':'#themeBtn');
+      const before=await page.locator('html').getAttribute('data-theme');
       await theme.click();
-      check(`${width} ${route} theme`,!!await page.locator('html').getAttribute('data-theme'));
-      const locale=page.locator(route.startsWith('/new/')?'[data-locale-switch]':'#langToggle');
+      const after=await page.locator('html').getAttribute('data-theme');
+      check(`${width} ${route} theme`,/^(light|dark)$/.test(after)&&after!==before);
+      const locale=page.locator(isNew?'[data-locale-switch]':'#langLink');
       const destination=await locale.getAttribute('href');
       check(`${width} ${route} language link`,new URL(destination,'https://pikov.expert').pathname===(route==='/new/'?'/new/ru/':route==='/new/ru/'?'/new/':route==='/'?'/ru/':'/'));
       check(`${width} ${route} reflow`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

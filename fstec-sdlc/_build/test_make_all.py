@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -42,6 +43,9 @@ INSIDE = {'student': FOR_ALL,
                       'Суфлёр/Занятие 1.html': 'prompter-1.html', 'Суфлёр/Занятие 2.html': 'prompter-2.html', 'Суфлёр/Занятие 3.html': 'prompter-3.html', 'Суфлёр/Занятие 4.html': 'prompter-4.html', **{f'Слушателям/{k}': v for k, v in FOR_ALL.items()}}}
 FAKE = '''import sys, os, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
+if '--ready' in sys.argv:
+    with open(root / 'ready.txt', 'a', encoding='utf-8') as f: f.write(' '.join(sys.argv[2:]) + '\\n')
+    sys.exit(int((root / 'unfit.txt').read_text()) if (root / 'unfit.txt').exists() else 0)
 with open(root / 'runs.txt', 'a', encoding='utf-8') as f: f.write({name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')
 fail = (root / 'fail.txt').read_text().split() if (root / 'fail.txt').exists() else ['']
 if fail[0] == {name!r}: sys.exit(int(fail[1]))
@@ -78,7 +82,11 @@ class Site(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix='make-all-')
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name) / 'fstec-sdlc'
+        self.shared = Path(tmp.name) / '_PROJECT'            # блок «Что дальше» берётся из общих файлов сайта
+        self.shared.mkdir()
+        for name in ('related_materials.py', 'related-materials.json'):
+            shutil.copy(REAL.parent / '_PROJECT' / name, self.shared / name)
         for name in SOURCES:
             self.write(name, f'{name}\nвторая строка\n')
         self.write('_build/core.py', "VERSION = '2027-01-05'\n")
@@ -122,6 +130,9 @@ class Order(Site):
         code, out = self.call()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.runs(), ['build.py --draft', 'make_media.py', 'make_pptx.py', 'make_files.py', 'build.py --draft', 'build.py'])
+        # причина: требование изменилось – до первого шага сборка один раз спрашивает build.py --ready, годятся ли данные к выпуску; сам отчёт об этом пишет заглушка
+        self.assertEqual((self.root / 'ready.txt').read_text(encoding='utf-8').splitlines(), [' '.join([*SLIDES[:4], *DECKS, *KIT, 'files/student.zip', 'files/teacher.zip', *PROMPTER])])
+        (self.root / 'ready.txt').unlink()
         made = {p.relative_to(self.root).as_posix() for p in self.root.rglob('*') if p.is_file()} - {*SOURCES} - {f'_build/{n}.py' for n in ('core', 'build', 'make_media', 'make_pptx', 'make_files')}
         self.assertEqual(made, {*SLIDES, *DECKS, *KIT, *PROMPTER, *PAGES, 'files/student.zip', 'files/teacher.zip', '_build/files.json'})
         self.says()
@@ -131,6 +142,7 @@ class Order(Site):
         before = {p: p.stat().st_mtime_ns for p in self.root.rglob('*') if p.is_file()}
         code, out = self.call()
         self.assertEqual((code, self.runs(), out.count(': свежие')), (0, [], 5))
+        self.assertEqual(len((self.root / 'ready.txt').read_text(encoding='utf-8').splitlines()), 1, 'собирать нечего – и данные проверять незачем')
         self.assertEqual({p: p.stat().st_mtime_ns for p in self.root.rglob('*') if p.is_file()}, before)
 
     def test_force(self):
@@ -177,6 +189,51 @@ class Order(Site):
                 self.says(*[f'{step}: после сборки изменился {name}' for step in steps])
                 (self.root / name).write_bytes(good)
         self.says()
+
+    def test_block_from_the_shared_files(self):
+        """Поменялась только подпись соседнего материала: страница устарела. Чужая страница – нет."""
+        self.built()
+        path = self.shared / 'related-materials.json'
+        good = path.read_text(encoding='utf-8')
+        config = json.loads(good)
+        first = config['pages']['fstec-sdlc/index.html']['next'][0]
+        save = lambda: path.write_text(json.dumps(config, ensure_ascii=False), encoding='utf-8')
+        save()
+        self.says()                                        # другая запись того же самого ничего не меняет
+        stranger = next(x for x in config['materials'] if x not in config['pages']['fstec-sdlc/index.html']['next'])
+        config['materials'][stranger]['why'] += ' Правка.'
+        save()
+        self.says()
+        config['materials'][first]['why'] += ' Правка.'
+        save()
+        why = f'страницы: после сборки изменился {make_all.BLOCK}'
+        self.says(why)
+        code, out = self.call()
+        self.assertEqual((code, self.runs()), (0, ['build.py']), out)
+        self.says()
+        script = self.shared / 'related_materials.py'
+        text = script.read_text(encoding='utf-8')
+        self.assertIn("'head': 'Что дальше'", text)
+        script.write_text(text.replace("'head': 'Что дальше'", "'head': 'Куда дальше'"), encoding='utf-8')
+        self.says(why)
+
+    def test_block_that_cannot_be_read(self):
+        self.built()
+        path = self.shared / 'related-materials.json'
+        good = path.read_text(encoding='utf-8')
+        config = json.loads(good)
+        del config['pages']['fstec-sdlc/index.html']
+        for text, words in (('{', 'не прочитать'), (json.dumps(config), "нет записи 'fstec-sdlc/index.html'")):
+            path.write_text(text, encoding='utf-8')
+            for argv in (['--check'], []):
+                code, out = self.call(*argv)
+                self.assertEqual((code, self.runs()), (3, []), out)
+                self.assertIn(words, out)
+        path.write_text(good, encoding='utf-8')
+        (self.shared / 'related_materials.py').unlink()
+        code, out = self.call('--check')
+        self.assertEqual(code, 3)
+        self.assertIn('related_materials.py', out)
 
     def test_only_the_prompter_changed(self):
         """Один запуск – и в архиве преподавателя уже новый суфлёр."""
@@ -259,6 +316,51 @@ class Spoiled(Site):
         self.assertIn('blanks.docx', out)
         self.assertEqual((self.root / 'files/student.zip').read_bytes(), first, 'прежний архив цел')
 
+    def zips(self):
+        return {kind: ((self.root / f'files/{kind}.zip').read_bytes(), (self.root / f'files/{kind}.zip').stat().st_ino) for kind in ('student', 'teacher')}
+
+    def test_archives_alone_only_from_fresh_files(self):
+        """--zip сверяет остальные шаги с записью: устаревшее, подменённое и не собранное до конца в архив не попадает."""
+        self.built()
+        before, record = self.zips(), (self.root / '_build/files.json').read_text(encoding='utf-8')
+        data = json.loads(record)
+        cut = lambda *steps: self.write('_build/files.json', json.dumps({k: v for k, v in data.items() if k not in steps}, ensure_ascii=False))
+        for name, spoil, told in (('исходник', lambda: self.write('_src/lessons/lesson-2.json', 'новый текст\n'), 'презентации: после сборки изменился _src/lessons/lesson-2.json'),
+                                  ('черновик', lambda: self.write('files/prompter-all.html', 'пробная страница'), 'страницы: files/prompter-all.html не тот, что собрали'),
+                                  ('страница', lambda: self.write('guide.html', 'пробная страница'), 'страницы: guide.html не тот, что собрали'),
+                                  ('без страниц', lambda: cut('страницы'), 'страницы: ещё не собирали'), ('без записи', (self.root / '_build/files.json').unlink, 'слайды PDF: ещё не собирали')):
+            with self.subTest(name):
+                keep = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+                spoil()
+                code, out = self.call('--zip')
+                self.assertEqual((code, self.zips(), self.runs()), (3, before, []), out)
+                self.assertRegex(out, r'^ОШИБКА: архивы не собраны: ')
+                self.assertIn(told, out)
+                self.assertIn('Запустите python _build/make_all.py', out)
+                for p, old in keep.items():
+                    p.write_bytes(old)
+        cut('архивы')                                            # о самих архивах запись не нужна: их и собирают
+        self.write('files/student.zip', 'не архив')
+        self.assertEqual(self.call('--zip')[0], 0)
+        self.assertEqual({k: v[0] for k, v in self.zips().items()}, {k: v[0] for k, v in before.items()})
+
+    def test_site_without_drafts(self):
+        """Тот же движок ведёт сайт, где перед шагами нет --draft: там его сборщик строг всегда, --ready он не знает. Без записи о сборке архивы собираются, но об этом сказано."""
+        steps = {k: ((['build.py'] if before else None), *rest) for k, (before, *rest) in make_all.STEPS.items()}
+        with mock.patch.object(make_all, 'STEPS', steps):
+            code, out = self.call()
+            self.assertEqual((code, (self.root / 'ready.txt').exists()), (0, False), out)
+            self.assertNotIn('ВНИМАНИЕ', self.call('--zip')[1])
+            first = json.loads((self.root / '_build/files.json').read_text(encoding='utf-8'))['слайды PDF']
+            (self.root / '_build/files.json').unlink()
+            code, out = self.call('--zip')
+            self.assertEqual(code, 0)
+            self.assertIn('ВНИМАНИЕ: записи _build/files.json нет, свежесть файлов не проверена', out)
+            self.write('_build/files.json', json.dumps({'слайды PDF': first}, ensure_ascii=False))
+            code, out = self.call('--zip')
+            self.assertEqual(code, 3)
+            self.assertIn('презентации: ещё не собирали', out)
+
     def test_other_compression_is_the_same_archive(self):
         self.built()
         path = self.root / 'files/teacher.zip'
@@ -313,6 +415,24 @@ class Digest(unittest.TestCase):
 
 
 class Refusals(Site):
+    def test_unfit_data_change_nothing(self):
+        """Данные не годятся к выпуску: отказ до первого шага, готовые файлы те же. С --force – даже когда всё свежее."""
+        self.write('_src/lessons/lesson-1.json', 'прежний\n')
+        self.built()
+        for unfit in (1, 3):
+            for argv, lesson in ((['--force'], 'прежний\n'), ([], 'proba\n'), (['--force'], 'proba\n')):
+                with self.subTest(unfit, argv=argv, lesson=lesson):
+                    self.write('_src/lessons/lesson-1.json', lesson)
+                    self.write('unfit.txt', str(unfit))
+                    before = {p: (p.read_bytes(), p.stat().st_ino) for p in self.root.rglob('*') if p.is_file() and p.name != 'ready.txt'}
+                    code, out = self.call(*argv)
+                    self.assertEqual((code, self.runs()), (3, []), out)
+                    self.assertIn('ОШИБКА: данные не годятся к выпуску, готовые файлы не тронуты. Исправьте названное выше и повторите', out)
+                    self.assertEqual({p: (p.read_bytes(), p.stat().st_ino) for p in self.root.rglob('*') if p.is_file() and p.name != 'ready.txt'}, before)
+        (self.root / 'unfit.txt').unlink()
+        self.built()
+        self.says()
+
     def test_builder_failed(self):
         self.built()
         self.write('_src/lessons/lesson-1.json', 'новый текст\n')
@@ -512,6 +632,66 @@ class RealSite(unittest.TestCase):
                 count = lambda name: len(re.findall('<article class="slide ', z.read(f'Суфлёр/{name}.html').decode('utf-8')))
                 each = [len(json.loads((REAL / f'_src/lessons/lesson-{n}.json').read_text(encoding='utf-8'))['slides']) for n in (1, 2, 3, 4)]
                 self.assertEqual((count('Все занятия'), [count(f'Занятие {n}') for n in (1, 2, 3, 4)]), (148, each))
+
+    def test_from_nothing_with_the_real_pages(self):
+        """Сборка с нуля настоящим build.py: ни записи, ни готовых файлов. Word, PowerPoint и браузер заменены готовыми файлами сайта."""
+        with tempfile.TemporaryDirectory(prefix='make-all-') as tmp:
+            root, shared = Path(tmp) / 'fstec-sdlc', Path(tmp) / '_PROJECT'
+            shutil.copytree(REAL, root, ignore=lambda folder, names: [n for n in names if n in ('__pycache__', 'files', 'files.json', 'og.png', 'make_all.lock') or n.endswith('.tmp') or (Path(folder) == REAL and n.endswith('.html'))])
+            shared.mkdir()
+            for name in ('related_materials.py', 'related-materials.json'):
+                shutil.copy(REAL.parent / '_PROJECT' / name, shared / name)
+            for name, files in {'make_media.py': SLIDES, 'make_pptx.py': DECKS, 'make_files.py': KIT}.items():
+                (root / '_build' / name).write_text(f'import os, pathlib, shutil\nroot = pathlib.Path(__file__).resolve().parents[1]\n(root / "files").mkdir(exist_ok=True)\nfor n in {files!r}:\n    shutil.copy({str(REAL)!r} + "/" + n, root / (n + ".tmp"))\n    os.replace(root / (n + ".tmp"), root / n)\n', encoding='utf-8')
+
+            def call(name, *keys):
+                p = subprocess.run([sys.executable, '-X', 'utf8', str(root / '_build' / name), *keys], capture_output=True, text=True, encoding='utf-8')
+                self.assertNotIn('Traceback', p.stdout + p.stderr)
+                return p.returncode, p.stdout + p.stderr
+
+            def ready():
+                return {p.relative_to(root).as_posix(): (p.read_bytes(), p.stat().st_ino) for p in root.rglob('*') if p.is_file() and (p.parent in (root, root / 'files') or p.name in ('og.png', 'files.json'))}
+
+            made = {*SLIDES, *DECKS, *KIT, *PROMPTER, *PAGES, 'files/student.zip', 'files/teacher.zip', '_build/files.json'}
+            self.assertEqual(set(ready()) & made, set(), 'проба начинается с пустого места')
+            lesson, qa = root / '_src/lessons/lesson-1.json', root / '_src/data/qa.json'
+            good = lesson.read_bytes()
+            lesson.write_bytes(good.replace(b'"files/workbook.docx"', b'"files/workbok.docx"', 1))
+            self.assertNotEqual(lesson.read_bytes(), good)
+            code, out = call('make_all.py')
+            self.assertEqual((code, set(ready()) & made), (3, set()), out)
+            self.assertIn("файла 'files/workbok.docx' нет в перечне", out)
+            lesson.write_bytes(good)
+
+            code, out = call('make_all.py')
+            self.assertEqual(code, 0, out)
+            self.assertLessEqual(made, set(ready()))
+            self.assertEqual(call('build.py', '--check')[0], 0)
+            code, out = call('make_all.py', '--check')
+            self.assertEqual((code, 'файлов 46, замечаний 0' in out), (0, True), out)
+            (root / '_build/files.json').write_text('{', encoding='utf-8')       # повреждённую запись удаляют по подсказке сборщика
+            self.assertIn('Удалите его и запустите python _build/make_all.py --force', call('make_all.py')[1])
+            (root / '_build/files.json').unlink()
+            code, out = call('make_all.py', '--force')
+            self.assertEqual(code, 0, out)
+
+            good, before = qa.read_bytes(), ready()
+            rows = json.loads(good)
+            rows[0].update(id='proba-1', q='Пробный вопрос?')
+            qa.write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
+            for keys in ((), ('--force',), ('--zip',)):
+                with self.subTest('пробная строка', keys=keys):
+                    code, out = call('make_all.py', *keys)
+                    self.assertEqual(code, 3, out)
+                    self.assertIn('_src/data/qa.json' if keys == ('--zip',) else 'пробных строк 1: proba-1', out)
+                    self.assertTrue(ready() == before, 'готовые файлы изменились')
+            self.assertEqual(call('build.py', '--draft')[0], 0)
+            qa.write_bytes(good)                                                 # данные вернули, а страницы на диске от черновика
+            pages = ready()
+            self.assertIn('Пробный вопрос?', pages['files/prompter-all.html'][0].decode('utf-8'))
+            code, out = call('make_all.py', '--zip')
+            self.assertEqual((code, ready() == pages), (3, True), out)
+            self.assertIn('files/prompter-all.html не тот, что собрали', out)
 
     def test_lists_name_every_page(self):
         self.assertEqual({p.name for p in REAL.glob('*.html')}, {*PAGES})

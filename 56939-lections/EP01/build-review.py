@@ -231,9 +231,9 @@ def shell(title: str, description: str, body: str, date_label: str, *, reader: b
 <title>{esc(title)}</title><meta name="description" content="{esc(description)}"><meta name="author" content="{esc(author)}"><meta name="color-scheme" content="light">
 <style>{CSS}</style></head><body>
 <a class="skip" href="#main">Перейти к материалам</a>
-<header class="masthead wrap"><a class="brand" href="https://pikov.expert">pikov.expert</a><span>{masthead}</span></header>
+<header class="masthead wrap"><a class="brand" href="https://pikov.expert/ru/">pikov.expert</a><span>{masthead}</span></header>
 {body}
-<footer class="site-footer wrap"><strong>{esc(author)} · <a href="https://pikov.expert">pikov.expert</a></strong><br>{footer}</footer>
+<footer class="site-footer wrap"><strong>{esc(author)} · <a href="https://pikov.expert/ru/">pikov.expert</a></strong><br>{footer}</footer>
 <script>{JS}</script></body></html>'''
 
 
@@ -353,7 +353,7 @@ def build_review(data: dict, paths: list[Path], qa_text: str, date_label: str) -
 <section id="schedule"><span class="section-label">Обновлённый сценарий</span><h2>План выпуска · {duration(total_seconds)}</h2>
 <p class="section-intro">Интервалы ниже — план для репетиции. Фактическая длительность зависит от темпа речи, пауз и монтажа. При 120 словах в минуту чтение текста займёт около {duration(round(total_words / 120 * 60))}; при 125 — около {duration(round(total_words / 125 * 60))}.</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="План и хронометраж слайдов"><table class="schedule"><thead><tr><th>Слайд</th><th>Интервал</th><th>Название</th><th>Тема</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<div class="note"><h3>Подготовка к записи</h3><p>Сначала прочитайте речь с таймером и отметьте места для пауз. Учебная лекция даёт развёрнутое объяснение темы, а англоязычный сценарий помогает выстроить последовательное выступление для выбранной аудитории.</p><p>Финал выпуска содержит имя Vitaliy Pikov, сайт <a href="https://pikov.expert">pikov.expert</a> и анонс второго эпизода.</p></div></section>
+<div class="note"><h3>Подготовка к записи</h3><p>Сначала прочитайте речь с таймером и отметьте места для пауз. Учебная лекция даёт развёрнутое объяснение темы, а англоязычный сценарий помогает выстроить последовательное выступление для выбранной аудитории.</p><p>Финал выпуска содержит имя Vitaliy Pikov, сайт <a href="https://pikov.expert/ru/">pikov.expert</a> и анонс второго эпизода.</p></div></section>
 <section id="sources"><span class="section-label">Проверочные материалы</span><h2>Источники и границы интерпретации</h2><p class="section-intro">Источники связаны со слайдами через короткие идентификаторы. Полные исследовательские заметки и ссылки также сохранены в Markdown-архиве.</p><div class="source-grid">{''.join(source_cards)}</div></section>
 <section id="speech"><span class="section-label">Сценарий докладчика / English</span><h2>Полная речь для {len(slides)} слайдов</h2><p class="section-intro">Текст каждого слайда приведён целиком, без сокращений. Заголовок раскрывает плановый интервал, объём речи и тему.</p>
 <div class="actions"><button class="action" data-toggle-group=".speech-entry" data-open-label="Раскрыть всю речь" data-close-label="Свернуть всю речь" aria-expanded="false">Раскрыть всю речь</button></div><div class="speech-list">{speech_block(data)}</div></section>
