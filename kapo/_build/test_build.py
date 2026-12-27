@@ -95,7 +95,7 @@ class Site:
         for name in ('a', 'b'):
             self.put(f'assets/course-diagrams/{name}.svg', SVG)
         self.put('index.html', '<h1>КАПО</h1>' + ''.join(f'<p id="{i}"></p>' for i in ('course', 'practice', 'norms', 'downloads')))
-        for name in ('diagrams/big.html', 'assets/theme.js', 'assets/library.js', 'assets/tokens.css', 'assets/library.css', 'downloads/sca-osa-course.zip'):
+        for name in ('diagrams/big.html', 'assets/theme.js', 'assets/library.js', 'assets/tokens.css', 'assets/library.css', 'downloads/sca-osa-course.zip', 'lesson/index.html'):
             self.put(name, ' ')
         for name in SETTINGS:
             self.put(f'_build/obsidian/{name}', '{}\n')
@@ -255,6 +255,7 @@ class Stops(unittest.TestCase):
 
     def test_titles_ids_and_home(self):
         self.stop('одинаковое название вкладки', '04 Инструменты/Второй.md', note('Syft'))
+        self.stop('нет файла lesson/index.html', change=lambda s: (s.root / 'lesson/index.html').unlink())
         self.stop('якоря «#norms» нет в index.html', change=lambda s: s.put('index.html', '<p id="course"></p><p id="practice"></p><p id="downloads"></p>'))
         site = Site(self).build()
         name = 'library/' + site.index['08 Шаблоны/Форма.md']['href']
