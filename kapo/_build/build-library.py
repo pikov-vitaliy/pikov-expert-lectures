@@ -90,7 +90,7 @@ AFTER_COURSE = '10 Оценивание/Итоговый проект.md'
 SOURCE_MAP = '00 Карты/Карта источников.md'
 MODULE_PARTS = ('Карта модуля', 'Конспект', 'План занятия', 'Практическая работа', 'Контрольные вопросы', 'Что проверять на проекте')
 MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
-NAV = (('Справочник', 'index.html'), ('Курс', '../index.html#course'), ('Практика', '../index.html#practice'),
+NAV = (('Справочник', 'index.html'), ('Курс', '../index.html#course'), ('Занятия', '../lesson/index.html'), ('Практика', '../index.html#practice'),
        ('Нормативка', '../index.html#norms'), ('Скачать', '../index.html#downloads'))
 FULL_MENU = 70          # раздел крупнее показывает в меню только текущую группу
 BACKLINKS = 8
@@ -830,22 +830,23 @@ ICON = ("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=
         "<path d=%22M20 50h60M50 20v60%22 stroke=%22white%22 stroke-width=%224%22 stroke-dasharray=%2216 5 4 5%22/></svg>")
 
 
-def shell(title, description, address, content, edition):
-    nav = ''.join(f'<a href="{href}"{" aria-current=" + chr(34) + "true" + chr(34) if label == "Справочник" else ""}>{label}</a>' for label, href in NAV)
+def shell(title, description, address, content, edition, folder='library', current='Справочник', styles='../assets/library.css', extra=''):
+    home = 'index.html' if folder == 'library' else '../library/index.html'
+    nav = ''.join(f'<a href="{home if href == "index.html" else href}"{" aria-current=" + chr(34) + "true" + chr(34) if label == current else ""}>{label}</a>' for label, href in NAV)
     return f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="../assets/theme.js"></script>
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}"><meta name="author" content="Виталий Пиков">
-<link rel="canonical" href="{SITE}library/{address}">
+<link rel="canonical" href="{SITE}{folder}/{address}">
 <meta property="og:type" content="article"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(description)}">
-<meta property="og:url" content="{SITE}library/{address}"><meta property="og:image" content="{SITE}assets/og.png">
+<meta property="og:url" content="{SITE}{folder}/{address}"><meta property="og:image" content="{SITE}assets/og.png">
 <link rel="icon" href="{ICON}">
-<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/library.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="{styles}">{extra}
 <script defer src="../assets/library.js"></script>
 {METRIKA}
 </head><body><a class="skip" href="#content">К содержимому</a>
-<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта">{nav}</nav><a class="find" href="index.html" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
+<header class="top"><div class="wrap"><a class="brand-back" href="https://pikov.expert/">Пиков / expert</a><a class="brand" href="../index.html">КАПО</a><nav aria-label="Разделы сайта">{nav}</nav><a class="find" href="{home}" data-find><span aria-hidden="true" class="find-ico"></span><span class="find-text">Поиск</span></a><button class="theme" type="button" data-theme-toggle aria-label="Переключить тему">☾</button></div></header>
 {content}
 <footer class="foot"><div class="wrap"><span>Виталий Пиков</span><a href="https://pikov.expert/">Все курсы</a><a href="https://dast.pikov.expert/">Динамический анализ</a><a href="https://sast.pikov.expert/">Статический анализ</a><a href="https://spdx.pikov.expert/">Лицензии SPDX</a><span>Редакция от {date_ru(edition)}</span></div></footer>
 </body></html>
