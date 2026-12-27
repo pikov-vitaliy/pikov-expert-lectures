@@ -43,7 +43,8 @@ function Assert-PublicHtmlMetadata([string]$Html, [string]$Label, [string]$Expec
 
 # Требование от 27.12.2026: со страницы на русском возврат ведёт в русский каталог, с английской - в английский.
 # Раньше обе вели на https://pikov.expert/, и читатель русской лекции попадал на английскую главную.
-# На вложенной странице курса (scaner-vs/inspector) та же кнопка может вести к его программе: только '../' и только с AllowParent.
+# На вложенной странице курса та же кнопка может вести к его программе: только '../' и только на страницах из $parentLinkPages.
+$parentLinkPages = @('scaner-vs/inspector/index.html', 'scaner-vs/scanner/index.html')
 function Get-CatalogueLinkProblem([string]$Html, [string]$Lang, [bool]$Required, [bool]$AllowParent = $false) {
   $expected = if ($Lang -eq 'ru') { 'https://pikov.expert/ru/' } else { 'https://pikov.expert/' }
   $links = @([regex]::Matches($Html, '<a\b[^>]*\bclass="[^"]*(?<![\w-])brand-back(?![\w-])[^"]*"[^>]*>', 'IgnoreCase'))
@@ -85,13 +86,33 @@ function Assert-CatalogueLinkCheckWorks {
   $parent = '<a class="brand-back" href="../">x</a>'
   if (Get-CatalogueLinkProblem -Html $parent -Lang 'ru' -Required $true -AllowParent $true) { Fail 'catalogue link check rejects a link from a nested page to its course' }
   if (-not (Get-CatalogueLinkProblem -Html ($parent + $bad[0][1]) -Lang 'ru' -Required $true -AllowParent $true)) { Fail 'catalogue link check accepts a wrong catalogue link next to a parent link' }
+  if (Get-CataloguePageProblem -Relative 'scaner-vs/inspector/index.html' -Html "<html lang=`"ru`">$parent") { Fail 'catalogue page check rejects the inspector page' }
+  if (-not (Get-CataloguePageProblem -Relative 'obs/arch/index.html' -Html "<html lang=`"ru`">$parent")) { Fail 'catalogue page check accepts a parent link outside the list' }
+  if (Get-CatalogueGapProblem -Missing @{ 'obs' = @('obs/a.html') } -Expected @{ 'obs' = 1 }) { Fail 'catalogue gap check rejects a known page without the link' }
+  if (-not (Get-CatalogueGapProblem -Missing @{ 'obs' = @('obs/arch/01-components.html') } -Expected @{})) { Fail 'catalogue gap check accepts a new page without the link' }
+  if (-not (Get-CatalogueGapProblem -Missing @{} -Expected @{ 'obs' = 1 })) { Fail 'catalogue gap check accepts an outdated list' }
+}
+
+# Нарушение на одной странице поддомена: '../' разрешено только страницам из списка.
+function Get-CataloguePageProblem([string]$Relative, [string]$Html) {
+  $lang = [regex]::Match($Html, '<html\b[^>]*\blang="([^"]+)"', 'IgnoreCase').Groups[1].Value
+  if (-not $lang) { return 'has a brand-back link but no lang' }
+  return Get-CatalogueLinkProblem -Html $Html -Lang $lang -Required $false -AllowParent ($Relative -cin $parentLinkPages)
+}
+
+# Страниц без brand-back должно быть ровно столько, сколько записано: новая страница без ссылки не проходит молча.
+function Get-CatalogueGapProblem([hashtable]$Missing, [hashtable]$Expected) {
+  foreach ($name in @(@($Missing.Keys) + @($Expected.Keys) | Sort-Object -Unique)) {
+    $found = @($Missing[$name] | Where-Object { $_ })
+    $known = [int]$Expected[$name]
+    if ($found.Count -ne $known) {
+      return "$name has $($found.Count) pages without a brand-back link, expected $known. Add the link or change the number in `$pagesWithoutCatalogueLink: $(($found | Select-Object -Last 5) -join ', ')"
+    }
+  }
+  return ''
 }
 
 Assert-CatalogueLinkCheckWorks
-
-# причина: три презентации кейса владелец запретил менять (27.11.2026), их хеши держит test-root-professional-profile.mjs.
-# Поэтому там остаётся прежняя ссылка на https://pikov.expert/; другая тоже считается ошибкой.
-$frozenDecks = @('rbpo-audit', 'rbpo-audit-start-result', 'sbom-license-audit')
 
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $projectPath = Join-Path $rootPath '_PROJECT'
@@ -463,7 +484,7 @@ foreach ($folder in $domainFolders) {
   }
   # The digit lab opens in English; its Russian pages live under /ru/.
   $pageLang = if ($folder -eq 'neural-network-digit-recognition') { 'en' } else { 'ru' }
-  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack ($folder -notin $frozenDecks) -ExpectedLang $pageLang
+  Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true -ExpectedLang $pageLang
 }
 
 foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0].EndsWith('.html') })) {
@@ -476,7 +497,25 @@ foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0]
 }
 
 # Обратная ссылка стоит не только на первых страницах: проверяются все страницы поддоменов, кроме исходников и сборок.
+# Раздатки, схемы, суфлёры, ответы к заданиям и тексты лицензий открываются со страницы своего курса, кнопки на них нет.
+$pagesWithoutCatalogueLink = @{
+  '27-07-2026' = 1
+  '27001' = 5
+  '5485-1' = 1
+  '56939-lections' = 3
+  'astra-hardening' = 4
+  'dast' = 3
+  'fstec-sdlc' = 12
+  'gost56939' = 11
+  'kamaz-ai' = 132
+  'kapo' = 14
+  'knowledge-tests' = 2
+  'local-triage' = 3
+  'pentest' = 2
+  'spdx' = 813
+}
 $catalogueLinkPages = 0
+$catalogueLinkGaps = @{}
 $catalogueLinkFolders = @($domainFolders + $additionalFolders | Select-Object -Unique)
 foreach ($folder in $catalogueLinkFolders) {
   $folderPath = Join-Path $rootPath $folder
@@ -484,15 +523,18 @@ foreach ($folder in $catalogueLinkFolders) {
     $relative = $page.FullName.Substring($rootPath.TrimEnd('\').Length + 1).Replace('\', '/')
     if ($relative -match '/(?:_[^/]+|release|node_modules)/') { continue }
     $pageHtml = [System.IO.File]::ReadAllText($page.FullName, [System.Text.Encoding]::UTF8)
-    if ($folder -notin $frozenDecks -and $pageHtml.IndexOf('brand-back', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
-    $pageLang = [regex]::Match($pageHtml, '<html\b[^>]*\blang="([^"]+)"', 'IgnoreCase').Groups[1].Value
-    if (-not $pageLang) { Fail "$relative has a brand-back link but no lang" }
-    if ($folder -in $frozenDecks) { $pageLang = 'en' }
-    $catalogueProblem = Get-CatalogueLinkProblem -Html $pageHtml -Lang $pageLang -Required ($folder -in $frozenDecks) -AllowParent ($relative -match '^[^/]+/[^/]+/index\.html$')
+    if ($pageHtml -notmatch '(?<![\w-])brand-back(?![\w-])[^"<>]*"[^>]*>') {
+      $catalogueLinkGaps[$folder] = @($catalogueLinkGaps[$folder] | Where-Object { $_ }) + $relative
+      continue
+    } else {
+      $catalogueProblem = Get-CataloguePageProblem -Relative $relative -Html $pageHtml
+    }
     if ($catalogueProblem) { Fail "$relative $catalogueProblem" }
     $catalogueLinkPages++
   }
 }
+$gapProblem = Get-CatalogueGapProblem -Missing $catalogueLinkGaps -Expected $pagesWithoutCatalogueLink
+if ($gapProblem) { Fail $gapProblem }
 if ($catalogueLinkPages -lt $domainFolders.Count) { Fail "catalogue link sweep read only $catalogueLinkPages pages" }
 
 foreach ($folder in @('main-rbpo', 'tz', 'fstec-sdlc', 'kapo', 'sast', 'p19', 'ppk')) {
@@ -509,3 +551,4 @@ Write-Output "readyLocal=$readyLocal"
 Write-Output "publishedSnapshot=$publishedSnapshot"
 Write-Output "sitemapUrls=$($sitemapUrls.Count)"
 Write-Output "catalogueLinkPages=$catalogueLinkPages"
+Write-Output "pagesWithoutCatalogueLink=$(($catalogueLinkGaps.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum)"

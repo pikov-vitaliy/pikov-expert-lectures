@@ -166,6 +166,7 @@ def hero(ctx, meta):
     picture = re.sub(r'<a class="st" data-p="([\d.]+)"', lambda m: f'<a class="st{" done" if m.group(1) in done else ""}{" cur" if m.group(1) in s["p"] else ""}" data-p="{m.group(1)}"', ctx.hero)
     return f'''<header class="hero"><div class="wrap">
 <div class="hero-text">
+<p style="margin:0 0 14px"><a class="brand-back" href="https://pikov.expert/ru/">Все материалы</a></p>
 <dl class="form"><div><dt>что проверяют</dt><dd>процессы</dd></div><div><dt>порядок</dt><dd>приказ № 240</dd></div><div><dt>требования</dt><dd>ГОСТ Р 56939-2024</dd></div><div><dt>сертификат</dt><dd>до 5 лет</dd></div></dl>
 <h1>{e(meta['h1'])}</h1>
 <p class="lead">{e(meta['lead'])}</p>

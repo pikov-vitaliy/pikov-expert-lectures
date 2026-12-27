@@ -10,6 +10,7 @@
 От build.py --draft принимаются только коды 0 – собрано и 4 – страницы записаны, не хватает файлов для скачивания, которые ещё предстоит сделать.
 """
 import hashlib
+import importlib.util
 import io
 import json
 import lzma
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORD, LOCK = '_build/files.json', '_build/make_all.lock'
 FOUR = (1, 2, 3, 4)
 SITE = 'https://fstec-sdlc.pikov.expert/'
+BLOCK = 'блок «Что дальше» из _PROJECT/related-materials.json'        # исходник лежит вне папки сайта, см. block()
 
 STUDENT = {'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Бланки.docx': 'blanks.docx',
            '25 процессов, 118 требований, 51 документ.xlsx': 'processes.xlsx', 'Самопроверка.pdf': 'selfcheck.pdf',
@@ -100,7 +102,7 @@ STEPS = {
     'презентации': (None, ['make_pptx.py'], ['_src/lessons/*', '_src/schemes/*', '_src/data/sources.json', '_src/data/route.json', 'assets/fonts/*', *COMMON, '_build/make_pptx.py'], PPTX),
     'раздатки': (None, ['make_files.py'], ['_src/kit/*', '_src/data/*', '_src/pages/prepare.html', '_build/core.py', '_build/tables.py', '_build/make_files.py', '_build/make_docs.py', '_build/make_xlsx.py', '_build/office.py', '_build/office.ps1'], DOCS),
     'архивы': (['build.py', '--draft'], make_zips, [*PDF[:4], *PPTX, *DOCS, *PROMPTER, *DECK, '_src/pages/*', '_build/make_all.py'], ZIPS),
-    'страницы': (None, ['build.py'], ['_src/*/*', 'assets/*.css', 'assets/*.js', 'assets/fonts/*', *BUILD, *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
+    'страницы': (None, ['build.py'], ['_src/*/*', 'assets/*.css', 'assets/*.js', 'assets/fonts/*', *BUILD, *PDF, *PPTX, *DOCS, *ZIPS, BLOCK], HTML + PROMPTER),
 }
 TEXT = {'.json', '.html', '.svg', '.css', '.js', '.py', '.ps1', '.txt'}
 
@@ -132,10 +134,30 @@ def digest(path):
     return short(plain(path)) if inside is None else short(repr([(name, date, short(data)) for name, date, data in inside]).encode('utf-8'))
 
 
+def block(root):
+    """Сумма того, что общий сценарий сайта вставит в первую страницу. Файлы целиком не сравниваются: в них подписи
+    всех материалов, и правка чужой подписи не должна требовать пересборки этого сайта."""
+    shared, page = root.parent / '_PROJECT', 'fstec-sdlc/index.html'
+    spec = importlib.util.spec_from_file_location('related_materials_now', shared / 'related_materials.py')
+    related = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(related)
+    try:
+        config = related.load(root.parent)
+        before = config['pages'][page]['before']
+        return short(related.apply(f'<html lang="ru"><head></head>{before}', page, config).encode('utf-8'))
+    except KeyError as x:
+        raise SystemExit(f'ОШИБКА: _PROJECT/related-materials.json: для {page} нет записи {x}') from None
+    except related.RelatedError as x:
+        raise SystemExit(f'ОШИБКА: блок «Что дальше»: {x}') from None
+
+
 def sums(root, patterns):
     """Суммы файлов по образцам. Образец, под который ничего не попало, – потерянный исходник, а не пустое место."""
     out = {}
     for p in patterns:
+        if p == BLOCK:
+            out[p] = block(root)
+            continue
         found = sorted(f for f in root.glob(p) if f.is_file() and f.suffix != '.tmp')
         if not found:
             out[p] = None

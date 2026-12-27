@@ -24,8 +24,15 @@ const EXTRA = ['appsec-lections/practice.html', 'neural-network-digit-recognitio
 // Расписание занятий: в каталоге главной его нет, поэтому и вести на него не нужно.
 const NOT_LISTED = ['mai'];
 
-const plain = html => html.replace(/<(style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ')
+// Текст самого материала: без блока «Что дальше» (слово из соседней карточки ничего не доказывает), стилей и сценариев.
+// Содержание 27001 лежит в шаблоне внутри сценария, поэтому шаблон раскрывается до их удаления.
+const plain = html => {
+  const template = html.match(/<script type="__bundler\/template">([\s\S]*?)<\/script>/);
+  return (html + (template ? JSON.parse(template[1]) : ''))
+  .replace(/<!-- related-materials:start -->[\s\S]*?<!-- related-materials:end -->/g, ' ')
+  .replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;|&#160;|\u00a0/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+};
 const fileOf = url => {
   const { hostname, pathname } = new URL(url);
   assert.ok(folderOf.has(hostname), `${url}: такого поддомена нет в lectures.json`);
@@ -114,16 +121,146 @@ test('На каждую карточку каталога ведёт хотя б
   for (const folder of NOT_LISTED) assert.ok(!catalogue.some(x => folderOf.get(new URL(x).hostname) === folder), folder);
 });
 
+// Связки между словами подписи: сами ничего не обещают.
+const LINKING = new Set('какие какой какого чем как почему зачем откуда потом сначала своём своего такой такие следующий последний сайт маршрута'.split(' '));
+/* Слова подписи, которых на странице нет ни в какой форме, – пересказ своими словами. Сверены с содержанием
+   27.12.2026. Меняешь подпись – либо слово есть на странице, либо оно добавляется сюда после сверки. */
+const OWN_WORDS = {
+  'astralinux01': ['отличаются'],
+  'pc-elbrus': ['берутся', 'нужны'],
+  'lic-tzi': ['отказывают'],
+  'tzi-dept': ['занимается'],
+  'fstec-sdlc': ['скачивания'],
+  'gost56939': ['устроены'],
+  '56939-lections': ['развивались'],
+  'main-rbpo': ['заменит'],
+  'seclab': ['сертификационным'],
+  'p19': ['глазами'],
+  'local-triage': ['настоящая'],
+  'mossecos-lessons': ['установочного'],
+  // Сверено по самим разделам страницы программ: аудитория – кто встраивает анализ в процесс, занятия – пять дней курса.
+  'pvs-stat': ['внедряет'],
+  'fuzzing': ['занятий'],
+  'spdx': ['открытого', 'пригодности'],
+  'sbom-audit': ['обрабатывает'],
+  'sbom-license': ['приводят'],
+  'tests': ['лежат', 'отдельно'],
+  'sast/index.html > local-triage': ['настоящая'],
+  'appsec-lections/index.html > p19': ['глазами'],
+};
+/* Английские подписи ведут на русские страницы, по словам их не сверить: текст записан буквально. */
+const ENGLISH = {
+  'local-triage': 'How to decide whether a finding is real, with hints from a local or cloud language model. In Russian.',
+  'kamaz-ai': 'Five days of practice with language models on engineering tasks, no programming. In Russian.',
+  'rubin': 'A seminar for managers: AI projects that worked, AI projects that failed and how to choose a process. In Russian.',
+};
+/** Текст, который увидит читатель по ссылке: вся страница, а у адреса с якорем – только этот раздел. */
+function target(url, html = read(fileOf(url))) {
+  const id = new URL(url).hash.slice(1);
+  if (!id) return plain(html);
+  const open = html.match(new RegExp(`<(\\w+)\\b[^>]*\\sid="${id}"[^>]*>`));
+  assert.ok(open, `${url}: такого раздела нет`);
+  let depth = 0;
+  for (const tag of html.slice(open.index).matchAll(new RegExp(`<(/?)${open[1]}\\b[^>]*>`, 'g'))) {
+    depth += tag[1] ? -1 : 1;
+    if (!depth) return plain(html.slice(open.index, open.index + tag.index));
+  }
+  throw new Error(`${url}: раздел <${open[1]}> не закрыт`);
+}
+const NUMBERS = { два: 2, две: 2, три: 3, четыре: 4, четырёх: 4, пять: 5, шесть: 6, восемь: 8, десять: 10 };
+/** Число вместе с тем, что посчитано («пять ролей», «25 процессов»): рядом стоят и в подписи, и на странице, словом или цифрой. */
+function missingCounts(text, why) {
+  const low = text.toLowerCase();
+  return [...why.toLowerCase().matchAll(/(?<![\p{L}\d.,№-])(\p{L}+|\d+)(?= (\p{L}{3,}))/gu)].filter(([, number]) => /^\d/.test(number) || Object.hasOwn(NUMBERS, number)).filter(([, number, noun]) => {
+    const value = NUMBERS[number] ?? Number(number);
+    const same = [String(value), ...Object.keys(NUMBERS).filter(x => NUMBERS[x] === value)].join('|');
+    return !new RegExp(`(?<![\\p{L}\\d.,-])(?:${same}) ${noun.slice(0, Math.max(3, noun.length - 2))}`, 'u').test(low);
+  }).map(([, number, noun]) => `${number} ${noun}`);
+}
+const EVERY = /(?<!\p{L})(?:кажд|все(?!\p{L})|всех|всеми|всем(?!\p{L})|люб(?:ой|ая|ое|ые|ого|ых|ую))/iu;
+/* Подпись говорит обо всех или о каждом: одного слова на странице мало, пересчитывается сама страница. */
+const ALL_OF_THEM = {
+  'gost56939-webinars': html => {
+    const cards = html.match(/<article class="card[\s\S]*?<\/article>/g) ?? [];
+    assert.equal(new Set(cards.map(x => x.match(/data-proc="(5\.\d+)"/)?.[1]).filter(Boolean)).size, 25, 'разобраны не все 25 процессов');
+    assert.equal(cards.length, 41);
+    assert.deepEqual(cards.filter(x => !/<a\b[^>]*href="https:\/\/disk\.yandex\.ru\/[^"]+"/.test(x)).map(x => x.slice(0, 80)), [], 'у вебинара нет ссылки на материалы');
+  },
+};
+const missingProof = (text, proof) => proof.filter(word => !text.includes(word));
+/** Значимые слова подписи (длиннее четырёх букв, числа и латиница), которых нет в тексте даже по основе. */
+function missingWords(text, why) {
+  const low = text.toLowerCase();
+  const base = word => (/^[а-яё]+$/.test(word) ? word.slice(0, word.length > 7 ? word.length - 3 : Math.max(4, word.length - 2)) : word);
+  return (why.toLowerCase().match(/[\p{L}\p{N}#+]+/gu) || [])
+    .filter(word => (word.length > 4 || /[\da-z]/.test(word)) && !LINKING.has(word)).filter(word => !low.includes(base(word)));
+}
+
 test('Обещанное в подписи есть на странице, куда она ведёт', () => {
-  let checked = 0;
-  const verify = (url, proof, label) => {
+  let checked = 0, words = 0, anchored = 0;
+  const own = {}, every = [];
+  const verify = (url, proof, label, why, title) => {
     assert.ok(proof?.length, `${label}: нет слов для сверки`);
-    const text = plain(read(fileOf(url)));
-    for (const word of proof) { checked++; assert.ok(text.includes(word), `${label}: на ${fileOf(url)} нет «${word}»`); }
+    const text = target(url);
+    checked += proof.length;
+    assert.deepEqual(missingProof(text, proof), [], `${label}: на ${url} нет слов из proof`);
+    // На странице с несколькими материалами и название должно быть из того раздела, куда ведёт ссылка.
+    if (new URL(url).hash) { anchored++; assert.deepEqual(missingWords(text, title), [], `${label}: в разделе ${url} нет слов названия «${title}»`); }
+    if (!why) return;
+    assert.deepEqual(missingCounts(text, why), [], `${label}: на ${url} нет такого числа`);
+    if (EVERY.test(why)) { every.push(label); assert.ok(ALL_OF_THEM[label], `${label}: «${why}» обещает что-то обо всех, а проверки в ALL_OF_THEM нет`); ALL_OF_THEM[label](read(fileOf(url))); }
+    words++;
+    const missing = missingWords(text, why);
+    if (missing.length) own[label] = missing;
   };
-  for (const [id, x] of Object.entries(config.materials)) verify(x.url, x.proof, id);
-  for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (item.why) verify(config.materials[item.to].url, item.proof, `${name}, ${item.to}`);
-  assert.ok(checked > 100, `сверено слов ${checked}`);
+  const english = {};
+  for (const [id, x] of Object.entries(config.materials)) {
+    verify(x.url, x.proof, id, x.why, x.title);
+    if (x.en) { verify(x.url, x.en.proof, `${id}, en`); english[id] = x.en.why; }
+  }
+  for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (item.why) verify(config.materials[item.to].url, item.proof, `${name} > ${item.to}`, item.why, config.materials[item.to].title);
+  assert.deepEqual(own, OWN_WORDS, 'слова подписей, которых нет на странице, разошлись со списком OWN_WORDS');
+  assert.deepEqual(english, ENGLISH);
+  assert.deepEqual(every.sort(), Object.keys(ALL_OF_THEM).sort(), 'подписи со словами «все» и «каждый» разошлись со списком ALL_OF_THEM');
+  assert.ok(checked > 100 && words > 50 && anchored >= 3, `сверено слов ${checked}, подписей ${words}, разделов ${anchored}`);
+});
+
+test('Слово из блока «Что дальше», стиля или сценария ничего не доказывает', () => {
+  const block = '<!-- related-materials:start --><div id="rel-next">каталог угроз</div><!-- related-materials:end -->';
+  const page = `<style>.угроз{}</style><script>const a = "угроз";</script><main>границы&nbsp;доверия</main>${block}`;
+  assert.deepEqual(missingProof(plain(page), ['границы доверия', 'угроз']), ['угроз']);
+  assert.deepEqual(missingProof(plain(page.replace('</main>', ' и модель угроз</main>')), ['границы доверия', 'угроз']), []);
+  assert.deepEqual(missingWords('Установка в VirtualBox, 12 работ', 'Установку в VirtualBox и 15 работ, ключ активации.'), ['15', 'активации']);
+  // Подпись с выдуманным обещанием не проходит, хотя слова proof на странице есть.
+  const intro = plain(read(fileOf(config.materials['astra-intro'].url)));
+  assert.ok(missingWords(intro, 'Готовые ответы на экзамен и ключ активации Astra Linux SE 1.7 бесплатно.').length >= 3);
+  assert.match(plain(read('27001/index.html')), /RACI/, 'шаблон 27001 раскрыт');
+});
+
+test('Перепутанные разделы одной страницы, чужое число и слово «каждый» замечаются', () => {
+  const { 'pvs-stat': pvs, fuzzing } = config.materials;
+  const gaps = (x, url) => [...missingProof(target(url), x.proof), ...missingWords(target(url), x.title)];
+  assert.deepEqual([gaps(pvs, pvs.url), gaps(fuzzing, fuzzing.url)], [[], []]);
+  for (const [x, url] of [[pvs, fuzzing.url], [fuzzing, pvs.url]]) {
+    assert.ok(missingProof(target(url), x.proof).length && missingWords(target(url), x.title).length, `«${x.title}» принято в чужом разделе ${url}`);
+    assert.deepEqual(missingProof(plain(read(fileOf(url))), x.proof), [], 'на странице целиком слова есть, поэтому сверяется раздел');
+  }
+  const page = '<section id="a"><section>вложенный</section> хвост</section><section id="b">чужой</section>';
+  assert.equal(target('https://x.pikov.expert/#a', page).trim().replace(/ +/g, ' '), 'вложенный хвост');
+  assert.throws(() => target('https://x.pikov.expert/#c', page), /такого раздела нет/);
+  assert.deepEqual(missingCounts('шесть стадий и 5 ролей', 'Шесть стадий и пять ролей.'), []);
+  assert.deepEqual(missingCounts('шесть стадий и 15 ролей, пять лет', 'Семинар: 7 стадий и пять ролей.'), ['7 стадий', 'пять ролей']);
+  for (const why of ['У каждого шага свои документы.', 'Все ответы внутри.', 'Разбор всех процессов.', 'Подходит любому и любой программе.']) assert.match(why, EVERY);
+  for (const why of ['Всего 25 процессов.', 'Любителям кода.', 'Всесторонний разбор.']) assert.doesNotMatch(why, EVERY);
+});
+
+test('Страница, которая не описывает порядок курсов, не ссылается на «маршрут»', () => {
+  let routed = 0;
+  for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (/маршрут/.test(item.why ?? '')) {
+    routed++;
+    assert.match(plain(read(name)), /Весь порядок:|Дальше/, `${name}: читатель не знает, что за маршрут`);
+  }
+  assert.ok(routed > 3, `подписей ${routed}`);
 });
 
 test('Сценарий вставки замечает устаревший блок, чинит его и отказывается от неясного места', t => {
@@ -191,6 +328,49 @@ test('Сценарий вставки замечает устаревший бл
   out = run(['--apply', 'vkr/index.html'], bare);
   assert.equal(out.status, 3);
   assert.match(out.stderr, /vkr\/index\.html: страницы нет/);
+});
+
+test('Сборщик вебинаров с --check ничего не пишет и называет разошедшийся файл', t => {
+  const box = mkdtempSync(join(tmpdir(), 'webinars-'));
+  t.after(() => rmSync(box, { recursive: true, force: true }));
+  const site = join(box, 'gost56939-webinars');
+  mkdirSync(join(box, '_PROJECT'));
+  for (const name of ['related_materials.py', 'related-materials.json']) cpSync(join(root, '_PROJECT', name), join(box, '_PROJECT', name));
+  cpSync(join(root, 'gost56939-webinars/_build'), join(site, '_build'), { recursive: true });
+  const names = ['index.html', 'sitemap.xml'];
+  for (const name of names) cpSync(join(root, 'gost56939-webinars', name), join(site, name));
+  const run = (...args) => spawnSync('python', ['-X', 'utf8', join(site, '_build/build.py'), ...args], { encoding: 'utf8', windowsHide: true, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  const text = name => readFileSync(join(site, name), 'utf8');
+  const good = Object.fromEntries(names.map(name => [name, text(name)]));
+  let out = run('--check');
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  assert.match(out.stdout, /устарело 0 из 2/);
+  for (const name of names) {
+    const spoiled = good[name].replace('gost56939', 'gost56938');
+    assert.notEqual(spoiled, good[name]);
+    writeFileSync(join(site, name), spoiled);
+    out = run('--check');
+    assert.equal(out.status, 1, out.stderr);
+    assert.match(out.stdout, new RegExp(`^${name.replace('.', '\\.')}: не соответствует исходникам`));
+    assert.equal(text(name), spoiled, 'проверка не должна менять файл');
+    out = run('--chek');
+    assert.equal(out.status, 2);
+    assert.equal(text(name), spoiled, 'неверный вызов не должен менять файл');
+    assert.equal(run().status, 0);
+    assert.equal(text(name), good[name]);
+  }
+  rmSync(join(site, 'sitemap.xml'));
+  out = run('--check');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout, /sitemap\.xml: файла нет/);
+  assert.ok(!existsSync(join(site, 'sitemap.xml')));
+  // Подпись соседнего материала поменялась – страница устарела.
+  assert.equal(run().status, 0);
+  const shared = join(box, '_PROJECT/related-materials.json');
+  writeFileSync(shared, readFileSync(shared, 'utf8').replace(config.materials.gost56939.why, 'Другая подпись.'));
+  out = run('--check');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout, /^index\.html: не соответствует/);
 });
 
 test('Сборщики на Node получают блок или понятный отказ', () => {
