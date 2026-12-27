@@ -11,7 +11,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
+from pypdf.annotations import Link
 from pypdf.generic import IndirectObject
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,15 +54,31 @@ def local_paths(name, data):
 
 def self_test():
     """Проверка обязана замечать плохой образец и пропускать хороший."""
-    def office(target):
+    def office(target, prop='Образец'):
         out = io.BytesIO()
         with zipfile.ZipFile(out, 'w') as box:
             box.writestr('word/_rels/document.xml.rels', f'<Relationships><Relationship Target="{target}"/></Relationships>')
+            box.writestr('docProps/core.xml', f'<p xmlns:dc="http://purl.org/dc/"><dc:title>{prop}</dc:title></p>')
+        return out.getvalue()
+    def pdf(uri='https://pikov.expert/', title='Образец'):
+        writer, out = PdfWriter(), io.BytesIO()
+        writer.add_blank_page(200, 200)
+        writer.add_annotation(0, Link(rect=(10, 10, 90, 30), url=uri))
+        writer.add_metadata({'/Title': title})
+        writer.write(out)
         return out.getvalue()
     disk = 'Q' + ':'
+    if local_paths('образец.pdf', pdf()):
+        return 'лишнее срабатывание на хорошем PDF'
+    if not local_paths('образец.pdf', pdf(uri=f'file:///{disk}/work/a.pdf')):
+        return 'не замечена плохая ссылка в PDF'
+    if not local_paths('образец.pdf', pdf(title=f'{disk}/work/a.docx')):
+        return 'не замечено плохое свойство PDF'
     for bad in (f'file:///{disk}/work/a.pdf', 'file:a.pdf', f'/{disk}/site/a.pdf', f'{disk}\\work\\a.docx', r'\\server\share\a.docx'):
         if not local_paths('образец.docx', office(bad)):
             return f'не замечен плохой образец {bad}'
+    if not local_paths('образец.docx', office('media/image1.png', prop=f'{disk}/work/a.docx')):
+        return 'не замечено плохое свойство DOCX'
     for good in ('https://pikov.expert/a.pdf', 'media/image1.png', 'mailto:a@example.org'):
         if local_paths('образец.docx', office(good)):
             return f'лишнее срабатывание на {good}'
