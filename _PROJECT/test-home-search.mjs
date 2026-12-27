@@ -205,6 +205,13 @@ const READERS = {
 };
 const oneOf = (answer, want, name) => assert.ok(want.split('|').includes(answer.list[0]), `${name}: ждали ${want}, вышло ${answer.mode} ${answer.list.slice(0, 3)}`);
 test('questions written before the search was run', () => eachQuery(OWN, 40, oneOf));
+test('different spellings of one topic give the same workshops', () => {
+  const want = ['tests', 'appsec-lections/practice.html', 'reverse', 'seclab', 'astra-hardening'];
+  for (const query of ['практикум по кибербезопасности', 'cybersecurity workshop', 'cyber security workshop', 'infosec workshop']) for (const lang of LANGS) {
+    assert.deepEqual(ask(query, lang).list.slice(0, 5), want, `${lang}: «${query}»`);
+    assert.deepEqual(ask(query, lang, 'practice').list.filter(url => want.includes(url)), want, `${lang}, практикумы: «${query}»`);
+  }
+});
 test('questions of five different readers', () => eachQuery(READERS, 62, oneOf));
 
 test('a material is among the first three for every phrase of its own card', () => {
@@ -226,6 +233,9 @@ test('a question about a secure development course asks for the study order', ()
   for (const query of ['secure development course', 'secure software development course', 'secure development training']) assert.deepEqual([ask(query, 'en').course, ask(query, 'en').list[0]], [true, '56939-lections'], query);
   assert.deepEqual([ask('sdlc course', 'en').course, ask('sdlc course', 'en').list[0]], [true, 'secure-lifecycle']);
   for (const query of ['secure development', 'sdlc', 'secure coding course', 'fuzzing course', 'devsecops course', 'course', 'xyzzy course']) assert.equal(ask(query, 'en').course, false, query);
+  // Служебное слово среди окружения темы ничего не значит и поиск не останавливает.
+  const odd = createHomeSearch(materials, { ...words, course: { ...words.course, around: ['для', ...words.course.around] } }, 'ru');
+  assert.equal(odd.search('курс рбпо гост', '').course, true);
 });
 
 test('the task behind the words is recognised', () => {
@@ -282,8 +292,10 @@ test('typing mistakes are repaired and the repaired query is named', () => {
     'статичесий аналз': ['статический анализ', 'sast'], 'статический анлиз': ['статический анализ', 'sast'], 'рпбо': ['рбпо', 'gost56939'], 'пинтест': ['пентест', 'pentest'],
     'пентсет': ['пентест', 'pentest'], 'фаззниг': ['фаззинг', 'dast'], 'фсэтк': ['фстэк', 'fstec-sdlc'], 'рбоп': ['рбпо', 'gost56939'], 'fuzing': ['fuzzing', 'dast'],
     'сертефикация': ['сертификация', 'fstec-sdlc'], 'реверс инжинириг': ['реверс инжиниринг', 'reverse'], 'каталог угорз': ['каталог угроз', 'threats'], 'statci analysis': ['static analysis', 'sast'], 'reverse enginering': ['reverse engineering', 'reverse'],
-    'sasst': ['sast', 'sast'], 'питнест': ['пентест', 'pentest'], 'рббпо': ['рбпо', 'gost56939'], 'sertification': ['certification', 'fstec-sdlc'], 'static analisys': ['static analysis', 'sast'],
-    'softwear composition': ['software composition', 'kapo'], 'кибербезопастность': ['кибербезопасность', '27001'], 'cybersecurty': ['cybersecurity', '27001']
+    'sasst': ['sast', 'sast'], 'питнест': ['пентест', 'pentest'], 'рббпо': ['рбпо', 'gost56939'], 'static analisys': ['static analysis', 'sast'],
+    'softwear composition': ['software composition', 'kapo'], 'кибербезопастность': ['кибербезопасность', '27001'], 'cybersecurty': ['cybersecurity', '27001'],
+    // удвоение в сокращении из трёх букв
+    'scaa': ['sca', 'kapo'], 'ssca': ['sca', 'kapo'], 'sqll': ['sql', 'secure-sql'], 'киии': ['кии', 'risk'], 'бдду': ['бду', 'threats'], 'пппк': ['ппк', 'ppk']
   };
   for (const [query, [word, first]] of Object.entries(typos)) for (const lang of LANGS) {
     const answer = ask(query, lang);
@@ -295,8 +307,8 @@ test('typing mistakes are repaired and the repaired query is named', () => {
     assert.deepEqual([typed.mode, typed.word, typed.list], ['fixed', 'композиционный анализ', right.list], lang);
     assert.ok(right.list.length > 5, lang);
   }
-  // Слово, на которое сайт отвечает и так, похожим не заменяется: modes – не model, manages – не managers.
-  for (const query of ['modes', 'manages', 'слоеем', 'защие']) for (const lang of LANGS) {
+  // Слово, на которое сайт отвечает и так, похожим не заменяется, если исправленное ничего не добавляет (аудио – аудит) или теряет найденное (открывая – открытая).
+  for (const query of ['modes', 'manages', 'слоеем', 'защие', 'аудио', 'открывая']) for (const lang of LANGS) {
     const answer = ask(query, lang);
     assert.deepEqual([answer.mode, answer.word, answer.list.length > 1], ['exact', '', true], `${lang}: «${query}»`);
   }
@@ -304,38 +316,146 @@ test('typing mistakes are repaired and the repaired query is named', () => {
   for (const query of ['кротко рбпо', 'рбпо кротко']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
   // Верное слово и чужое слово не правятся.
   for (const query of ['рбпо', 'анализ зависимостей']) assert.deepEqual([ask(query).mode, ask(query).word], ['exact', ''], query);
-  for (const query of ['гость', 'гостями', 'капая', 'капот', 'гостиница', 'капуста', 'cooking', 'сертолово', 'criticism', 'пинцет', 'пастель']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
+  // Те же буквы в другом порядке, фамилии, сокращения и другая первая буква – это другие слова.
+  for (const query of ['гость', 'гостями', 'капая', 'капот', 'гостиница', 'капуста', 'cooking', 'сертолово', 'criticism', 'пинцет', 'пастель', 'мета', 'смеха', 'Бурин', 'Сирков', 'SADT', 'TASS', 'Typhon', 'нормальные', 'recompilation']) for (const lang of LANGS) {
+    assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
+  }
 });
 
-/* Одна и та же клавиша в двух раскладках: таблица записана отдельно от поиска. */
-const KEYBOARD = { q: 'й', w: 'ц', e: 'у', r: 'к', t: 'е', y: 'н', u: 'г', i: 'ш', o: 'щ', p: 'з', '[': 'х', ']': 'ъ', a: 'ф', s: 'ы', d: 'в', f: 'а', g: 'п', h: 'р', j: 'о', k: 'л', l: 'д', ';': 'ж', "'": 'э', z: 'я', x: 'ч', c: 'с', v: 'м', b: 'и', n: 'т', m: 'ь', ',': 'б', '.': 'ю', '`': 'ё' };
+/* Настоящие слова, похожие на слова сайта: программы, фамилии, обычные слова. Перечень записан отдельно от словаря, чтобы пропажу слова из него было видно. */
+const APART = [
+  'activex', 'analytics', 'attach', 'audio', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'format', 'incidental', 'isso', 'kb', 'later',
+  'locking', 'older', 'processor', 'produces', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'samm', 'space', 'stdio', 'systemd',
+  'thread', 'unity', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'контейнер', 'надстройка',
+  'поверить', 'поверка', 'поколение', 'понижение', 'предложений', 'представление', 'приостановление', 'проектора', 'профессор', 'процентов', 'рабин', 'реакции', 'робин',
+  'рубан', 'рубен', 'рудин', 'русин', 'рябин', 'сетки', 'среза', 'упражнение', 'форматирование', 'частота', 'эргономика'
+];
+test('a real word that looks like a word of the site is not taken for a mistake', () => {
+  // Каждое слово списка без него исправлялось бы, а с ним остаётся самим собой – и в другой форме тоже.
+  const without = createHomeSearch(materials, { ...words, apart: [] }, 'ru');
+  assert.deepEqual([...words.apart].sort(), [...APART].sort());
+  for (const word of APART) {
+    assert.ok(without.search(word, '').word || without.search(`sast ${word}`, '').word, `«${word}» и так не исправляется: в списке лишнее`);
+    for (const lang of LANGS) assert.deepEqual([ask(word, lang).mode, ask(word, lang).word], ['none', ''], `${lang}: «${word}»`);
+  }
+  for (const query of ['контейнеры', 'безопасность контейнеров', 'threads', 'предложения', 'owasp samm', 'Windows RRAS', 'Рудину', 'sast ещё', 'защита беру', 'astra xfce', 'windows dc']) assert.equal(ask(query).word, '', query);
+});
+
+/* Одна и та же клавиша в двух раскладках, без Shift и с ним: таблица записана отдельно от поиска. */
+const KEYBOARD = { q: 'й', w: 'ц', e: 'у', r: 'к', t: 'е', y: 'н', u: 'г', i: 'ш', o: 'щ', p: 'з', '[': 'х', ']': 'ъ', a: 'ф', s: 'ы', d: 'в', f: 'а', g: 'п', h: 'р', j: 'о', k: 'л', l: 'д', ';': 'ж', "'": 'э', z: 'я', x: 'ч', c: 'с', v: 'м', b: 'и', n: 'т', m: 'ь', ',': 'б', '.': 'ю', '`': 'ё',
+  Q: 'Й', W: 'Ц', E: 'У', R: 'К', T: 'Е', Y: 'Н', U: 'Г', I: 'Ш', O: 'Щ', P: 'З', '{': 'Х', '}': 'Ъ', A: 'Ф', S: 'Ы', D: 'В', F: 'А', G: 'П', H: 'Р', J: 'О', K: 'Л', L: 'Д', ':': 'Ж', '"': 'Э', Z: 'Я', X: 'Ч', C: 'С', V: 'М', B: 'И', N: 'Т', M: 'Ь', '<': 'Б', '>': 'Ю', '~': 'Ё' };
+const LATIN = Object.fromEntries(Object.entries(KEYBOARD).map(([en, ru]) => [ru, en]));
+/* Запрос, набранный без переключения раскладки. Знаки препинания в русских словах остаются знаками. */
+const mistyped = query => query.split(' ').map(word => /[а-яё]/i.test(word) ? [...word].map(sign => LATIN[sign] || sign).join('') : [...word].map(sign => /[a-z]/i.test(sign) ? KEYBOARD[sign] : sign).join('')).join(' ');
+
+test('every letter key is known in both layouts, with Shift and without', () => {
+  const lines = { ru: 'широкая электрификация южных губерний даст мощный толчок подъёму сельского хозяйства', en: 'crazy fredrick bought many very exquisite opal jewels' };
+  assert.deepEqual([new Set(lines.ru.replace(/ /g, '')).size, new Set(lines.en.replace(/ /g, '')).size], [33, 26]);
+  const card = { ...materials[0], url: 'https://keys.pikov.expert/', title: lines.ru, titleEn: lines.en, queries: { ru: ['клавиши'], en: ['keys'] } };
+  const finder = createHomeSearch([card], words, 'ru');
+  for (const word of `${lines.ru} ${lines.en}`.split(' ')) for (const typed of [word, word.toUpperCase()]) {
+    const { mode, list, word: said } = finder.search(mistyped(typed), '');
+    assert.deepEqual([mode, list.length, said], ['fixed', 1, word.replace(/ё/g, 'е')], `«${mistyped(typed)}» – «${typed}»`);
+  }
+});
+
 test('a query typed in the other keyboard layout is understood', () => {
   const typed = {
     'h,gj': ['рбпо', 'gost56939'], 'H<GJ': ['рбпо', 'gost56939'], 'H,GJ': ['рбпо', 'gost56939'], 'ыищь': ['sbom', 'kapo'], 'агяяштп': ['fuzzing', 'dast'], 'cnfnbxtcrbq fyfkbp': ['статический анализ', 'sast'],
-    'ujcn 56939': ['гост 56939', 'gost56939'], 'ghbrfp 240': ['приказ 240', 'fstec-sdlc'], 'gtyntcn': ['пентест', 'pentest'], 'rbb': ['кии', 'risk'], 'зутеуые': ['pentest', 'pentest']
+    'ujcn 56939': ['гост 56939', 'gost56939'], 'ghbrfp 240': ['приказ 240', 'fstec-sdlc'], 'gtyntcn': ['пентест', 'pentest'], 'rbb': ['кии', 'risk'], 'зутеуые': ['pentest', 'pentest'],
+    // короткое слово со знаком на клавише буквы; обрывок «le» или «n» ответом не считается
+    'b,': ['иб', '27001'], 'B<': ['иб', '27001'], ',le': ['бду', 'threats'], '<LE': ['бду', 'threats'], 'ex`n': ['учет', 'rbpo-audit-start-result'], 'EX~N': ['учет', 'rbpo-audit-start-result'], '187-ap': ['187 фз', 'risk'], 'bcg': ['исп', 'isprasopen-2026-day-01'], 'bcg hfy': ['исп ран', 'isprasopen-2026-day-01'],
+    // в чужой раскладке только часть запроса
+    "SBOM acn'r": ['sbom фстэк', 'ppk'], 'ыищь фстэк': ['sbom фстэк', 'ppk'], "ыищь acn'r": ['sbom фстэк', 'ppk'], 'xnj nfrjt ыищь': ['что такое sbom', 'kapo'], 'r cthnbabrfwbb': ['к сертификации', 'fstec-sdlc'], 'h,gj фс': ['рбпо фс', 'gost56939'],
+    // «уче» – ещё не слово, а «ext» в наборе похоже на начало extended: правится вслед за соседом
+    'h,gj ext': ['рбпо уче', 'gost56939'],
+    // слово есть только в описании; раскладка и опечатка вместе
+    'еуфср': ['teach', 'risk'], 'увк': ['edr', 'new-courses/pentest-02.html'], 'ыщс': ['soc', 'new-courses/pentest-02.html'], 'цьш': ['wmi', 'komrad'], 'vfb': ['маи', 'sast'], 'лицензия ьше': ['лицензия mit', 'spdx'],
+    // слова через косую черту и дефис; служебное слово рядом с понятным; «бесплатно» – тоже условие
+    'ыищь/фстэк': ['sbom фстэк', 'ppk'], "sbom/acn'r": ['sbom фстэк', 'ppk'], "SBOM-acn'r": ['sbom фстэк', 'ppk'], 'rfr внедрить рбпо': ['как внедрить рбпо', 'main-rbpo'], "sbom 'nj": ['sbom это', 'kapo'], 'gost gj rbpo': ['gost по rbpo', 'gost56939'], 'рщц to implement secure development': ['how to implement secure development', 'main-rbpo'],
+    'акуу pentest': ['free pentest', 'pentest'], ',tcgkfnysq курс пентест': ['бесплатный курс пентест', 'pentest'],
+ ',tp ghjuhfvvbhjdfybz': ['без программирования', 'kamaz-ai'], 'цшерщге зкщпкфььштп': ['without programming', 'kamaz-ai'], 'cnfnbxtcbq fyfkp': ['статический анализ', 'sast'], 'hg,j': ['рбпо', 'gost56939']
   };
   for (const [query, [word, first]] of Object.entries(typed)) for (const lang of LANGS) {
     const answer = ask(query, lang);
     assert.deepEqual([answer.mode, answer.word, answer.list[0]], ['fixed', word, first], `${lang}: «${query}»`);
   }
-  // Контрольные запросы, набранные на той же клавиатуре без переключения, отвечают тем же материалом.
-  const back = Object.fromEntries(Object.entries(KEYBOARD).map(([en, ru]) => [ru, en]));
+  // Ответ целиком тот же, что на запрос, набранный верно: и на вид материала, и на «бесплатно», и на тему, которой на сайте нет.
+  const more = ['курс', 'course', 'лекции', 'практикум', 'free courses', 'бесплатные курсы', 'бесплатный курс пентест', 'free fuzzing course', 'курс рбпо гост', 'гост на английском', 'gost standards in english', 'безопасная разработка борща'];
   let checked = 0;
-  for (const [first, queries] of Object.entries(FIRST)) for (const query of queries) {
-    const russian = /[а-яё]/.test(query);
-    if (russian && /[a-z]/.test(query)) continue;
-    const wrong = [...query].map(sign => (russian ? back : KEYBOARD)[sign] || sign).join('');
-    for (const lang of LANGS) assert.equal(ask(wrong, lang).list[0], first, `${lang}: «${wrong}» – «${query}»`);
+  for (const query of [...Object.values(FIRST).flat(), ...more]) for (const right of [query, query.toUpperCase()]) {
+    const wrong = mistyped(right);
+    if (wrong === right) continue;
+    for (const lang of LANGS) for (const kind of ['', 'course']) {
+      const want = ask(right, lang, kind), answer = ask(wrong, lang, kind);
+      assert.deepEqual([answer.list, answer.task, answer.course], [want.list, want.task, want.course], `${lang} ${kind}: «${wrong}» – «${right}»`);
+      if (want.list.length) assert.equal(answer.mode, want.mode === 'exact' ? 'fixed' : want.mode, `${lang} ${kind}: «${wrong}»`);
+    }
     checked++;
   }
-  assert.ok(checked > 100, `проверено ${checked}`);
-  // После смены раскладки чужое слово остаётся чужим, а начало слова из трёх букв ничего не значит: ble – не «иду», cbc – не «сис».
-  for (const query of ['ghbdtn', 'gjujlf pfdnhf', 'йцукен', 'asdf', 'css', 'js', 'jpg', 'php', 'ddos', 'nmap', 'rjhjkm', 'руддщ', 'ble', 'cbc', 'bcc', 'acn']) for (const lang of LANGS) {
+  assert.ok(checked > 300, `проверено ${checked}`);
+  /* То же, когда раскладку забыли сменить только на одном слове: весь список, задача, порядок изучения, отказ по условию и подпись «Исправлено на …».
+     Одна буква («гост h 56939») и так ничего не значит, а «мы» и vs – одни клавиши и оба служебные: исправлять нечего.
+     Две буквы, если это не служебное слово и не слово словаря, остаются набранными: dc – скорее DC, чем «ВС». */
+  const short2 = word => word.length === 2 && ![...words.service.ru, ...words.service.en, ...words.abbreviations.whole, ...words.abbreviations.names, ...words.synonyms.flatMap(({ terms }) => terms)].includes(word), kept = new Set();
+  const shown = text => text.toLowerCase().replace(/[^\p{L}\p{N}+ ]+/gu, ' ').replace(/ +/g, ' ').trim();
+  let single = 0, captions = 0;
+  for (const right of [...Object.values(FIRST).flat(), ...more, 'курс git', 'пентест soc', 'sast python', 'free course pentest', 'бесплатный pvs-studio']) {
+    const parts = right.split(' ');
+    if (parts.length < 2) continue;
+    for (let i = 0; i < parts.length; i++) {
+      const wrong = parts.map((word, k) => k === i ? mistyped(word) : word).join(' ');
+      if (wrong === right) continue;
+      if (short2(parts[i])) { kept.add(parts[i]); continue; }
+      for (const lang of LANGS) for (const kind of ['', 'programme']) {
+        const want = ask(right, lang, kind), answer = ask(wrong, lang, kind);
+        const mends = parts[i].length > 1 && parts[i] !== 'vs';
+        assert.deepEqual([answer.mode, answer.list, answer.task, answer.course], [want.mode === 'exact' && mends ? 'fixed' : want.mode, want.list, want.task, want.course], `${lang} ${kind}: «${wrong}» – «${right}»`);
+        if (answer.mode !== 'fixed') continue;
+        assert.equal(answer.word, want.word || shown(right), `${lang} ${kind}: подпись к «${wrong}»`);
+        captions++;
+      }
+      single++;
+    }
+  }
+  assert.ok(single > 300 && captions > 1000, `проверено ${single}, подписей ${captions}`);
+  assert.deepEqual([...kept].sort(), ['вс']);
+  for (const [query, word] of [['sast екшфпу', 'sast triage'], ['rehc C++', 'курс c++'], ['Курс, gj sbom!', 'курс по sbom']]) for (const lang of LANGS) assert.equal(ask(query, lang).word, word, `${lang}: «${query}»`);
+  // Короткое слово рядом с понятным остаётся собой: KB – не «ли», DC – не «ВС», DS – не «вы», «мы» – не vs.
+  for (const [query, first, count] of [['Windows 10 KB', 'windows', 1], ['защита Windows DC', 'windows', 1], ['Мы и ИИ', 'kamaz-ai', 6], ['как мы внедряем SAST', 'sast', 4]]) for (const lang of LANGS) {
+    const { word, list } = ask(query, lang);
+    assert.deepEqual([word, list[0], list.length], ['', first, count], `${lang}: «${query}»`);
+  }
+  for (const query of ['курс по DC', 'курс по DS', 'курс по dc']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
+  // Знак после слова – знак, а не буква, и на «бесплатно» это не влияет. Но «b,» – иб, а «,le,» – бду с запятой.
+  for (const [query, right] of [[',tcgkfnyj, пентест', 'бесплатно, пентест'], [',tcgkfnysq, пентест', 'бесплатный, пентест'], ['gtyntcn, бесплатно', 'пентест, бесплатно'], ['pfobnf; rbb', 'защита; кии'], [',le, угрозы', 'бду, угрозы'], ['b, гост', 'иб гост'], ['nt[yjkjub. фстэк', 'технологию фстэк']]) {
+    for (const lang of LANGS) for (const kind of ['', 'programme', 'course']) assert.deepEqual(ask(query, lang, kind).list, ask(right, lang, kind).list, `${lang} ${kind}: «${query}»`);
+    assert.ok(ask(query).list.length > 0, query);
+  }
+  assert.ok(!ask(',tcgkfnyj, пентест').list.some(url => url.startsWith('new-courses/')) && ask('пентест').list.some(url => url.startsWith('new-courses/')));
+  // Материалов нет и у верного запроса, а дело под ним то же. Одно «бесплатно» – это ещё не вопрос.
+  for (const [right, mode, task] of [['внедрить маркетинг', 'none', 'implement'], ['free', 'start', ''], ['бесплатно', 'start', '']]) for (const lang of LANGS) for (const query of [right, mistyped(right)]) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.list, answer.task], [mode, [], task], `${lang}: «${query}»`);
+  }
+  // Бесплатного по этой теме нет: платное вместо него не показывается, как бы запрос ни набрали.
+  const paid = createHomeSearch(materials.filter(item => item.access === 'programme'), words, 'ru');
+  assert.ok(paid.search('pvs-studio', '').list.length > 0);
+  for (const query of ['бесплатный pvs-studio', ',tcgkfnysq pvs-studio', 'акуу pvs-studio']) assert.deepEqual(paid.search(query, '').list, [], query);
+  // Пока слово набирают, найденное не пропадает.
+  for (const whole of ["h,gj acn'r", 'cnfnbxtcrbq fyfkbp']) for (let k = whole.indexOf(' '); k <= whole.length; k++) for (const lang of LANGS) assert.ok(ask(whole.slice(0, k), lang).list.length > 0, `${lang}: «${whole.slice(0, k)}»`);
+  // После смены раскладки чужое слово остаётся чужим, а начало слова из трёх букв ничего не значит: ble – не «иду», cbc – не «сис», щту – не one.
+  for (const query of ['ghbdtn', 'gjujlf pfdnhf', 'йцукен', 'asdf', 'css', 'js', 'jpg', 'php', 'ddos', 'nmap', 'rjhjkm', 'руддщ', 'ble', 'cbc', 'bcc', 'acn', 'щту', 'берут', 'кэш', 'raas', 'gj', "h,gj ,jhof"]) for (const lang of LANGS) {
     assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
   }
 });
 
 test('nonsense and topics the site does not have stay empty', () => {
+  // О чём на сайте не пишут, того нет и у запроса с опечаткой, и у набранного в другой раскладке.
+  for (const query of ['гост на английском', 'Гост на англиском', 'гост на fyukbcrjv', 'ujcn yf fyukbcrjv', 'gost standards in english', 'gost standards in englsh', 'gost standarts in english']) for (const lang of LANGS) {
+    assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
+  }
+  assert.ok(ask('гост на англиском сайте').list.length === 0 && ask('гост на русском').list.length > 0);
   const queries = ['xyzzy', 'что такое xyzzy', 'курсы xyzzy', 'обучение кулинарии', 'xyzzy рбпо', 'рбпо xyzzy', 'как пройти', 'капуста', 'ссс', 'gost standards in english', 'english text of gost standards',
     'ghbdtn', 'рецепт борща', 'расписание электричек', 'weather tomorrow', 'погода завтра', 'купить слона', 'курс доллара', 'ремонт холодильника', 'права на машину', 'работа москва', 'курсы вождения',
     'йцукен', 'asdf', '12345', 'привет', 'hello', 'football', '<img src=x onerror=alert(1)>', 'xyzzy 7', 'безопасная разработка борща',
@@ -466,11 +586,27 @@ test('a pasted address opens its material and a foreign one does not', () => {
 
 test('word forms, abbreviations and synonyms', () => {
   const same = [['нейросеть', 'нейросетями', 'нейронными сетями', 'нейронных сетей', 'машинным обучением', 'искусственного интеллекта', 'языковыми моделями', 'neural networks', 'LLM', 'ИИ'],
-    ['ФСТЭК', 'FSTEC', 'ФСТЭК России', 'FSTEC of Russia'], ['astra', 'астра', 'Astra Linux'], ['пентест', 'Pentesting', 'тестирование на проникновение'], ['КИИ', 'CII'], ['ГОСТ', 'GOST'], ['license', 'licenses'], ['facility', 'facilities']];
+    ['ФСТЭК', 'FSTEC', 'ФСТЭК России', 'FSTEC of Russia'], ['astra', 'астра', 'Astra Linux'], ['пентест', 'Pentesting', 'тестирование на проникновение'], ['КИИ', 'CII'], ['ГОСТ', 'GOST'], ['license', 'licenses'], ['facility', 'facilities'],
+    ['devsecops', 'девсекопс'], ['фаззинг', 'фузинг', 'fuzzing'], ['кибербезопасность', 'cybersecurity', 'cyber security', 'infosec'], ['certification', 'sertification', 'сертификация']];
   for (const [first, ...rest] of same) {
     const want = [...ask(first).list].sort();
     assert.ok(want.length > 1, first);
     for (const query of rest) assert.deepEqual([...ask(query).list].sort(), want, `${query} = ${first}`);
+  }
+  // C++ набирают и с русской «с».
+  for (const query of ['c++', 'C++', 'с++', 'С++']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', ['kapo']], `${lang}: «${query}»`);
+  // Кто спросил о практикуме, видит сначала практикумы.
+  for (const query of ['практикум по кибербезопасности', 'cybersecurity workshop']) for (const lang of LANGS) {
+    const { list } = ask(query, lang);
+    assert.deepEqual([list[0], ...list.slice(0, 5).map(slug => materials.find(item => short(item.url) === slug).kind)], ['tests', ...Array(5).fill('practice')], `${lang}: «${query}»`);
+  }
+  // У новых слов тот же первый материал и точный ответ, а «информационная безопасность» рядом с уточнением отвечает по словам, а не одной темой.
+  for (const [query, first, size] of [['девсекопс', 'new-courses/pentest-02.html', 2], ['фузинг', 'dast', 5], ['infosec', '27001', 8], ['cyber security', '27001', 8], ['sertification', 'fstec-sdlc', 9]]) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.list[0], answer.list.length], ['exact', first, size], `${lang}: «${query}»`);
+  }
+  for (const [query, list] of [['information security certification', ['cert']], ['information security threats', ['threats-kii']], ['information security vulnerabilities', ['threats-kii']], ['информационная безопасность сертификация', ['tests']]]) for (const lang of LANGS) {
+    assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], `${lang}: «${query}»`);
   }
   assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
   assert.deepEqual(ask('dast').list, ['dast']);
@@ -486,6 +622,15 @@ test('word forms, abbreviations and synonyms', () => {
   assert.ok(!ask('studies').list.includes('new-courses/#pvsstat') && !ask('grades').list.includes('vkr'));
   assert.deepEqual(ask('ИИ' + ' '.repeat(130) + 'xyzzy').list, ask('ИИ').list, 'queries are cut to MAX_QUERY');
   assert.equal(finders.ru.MAX_QUERY, 120);
+  // Что стоит за границей, на ответ не влияет: краткая «й» из двух знаков не собирается, если второй уже за ней.
+  const long = ' '.repeat(118) + 'ии\u0306';
+  assert.equal(long.length, 121);
+  assert.deepEqual(ask(long).list, ask('ии').list);
+  assert.notDeepEqual(ask('ии\u0306').list, ask('ии').list);
+  // Один знак бывает записью целой фразы (U+FDFA – 18 знаков): длина считается после её разворота, иначе поиск разбирает две тысячи знаков.
+  assert.ok(ask('\uFDFA'.repeat(5) + ' sbom').list.length > 0);
+  assert.deepEqual(ask('\uFDFA'.repeat(7) + ' sbom').list, []);
+  assert.deepEqual(ask('приказ №240').list, ask('приказ 240').list);
 });
 
 test('typing letter by letter narrows without noise', () => {
@@ -494,17 +639,22 @@ test('typing letter by letter narrows without noise', () => {
   assert.deepEqual(ask('гриф дс').list, ['5485-1']);
   assert.deepEqual(ask('мандатное управ').list, ['astralinux02']);
   assert.ok(ask('FSTEC of ru', 'ru', 'lecture').list.length > 0);
+  // Пока набирают любой термин словаря или оборот указателя, найденное не пропадает. Пусты только начала вопроса, где темы ещё нет.
+  const empty = new Set();
   let checked = 0;
-  for (const { terms } of words.synonyms) for (const term of terms) {
-    if (!term.includes(' ') || !ask(term).list.length) continue;
+  for (const term of [...words.synonyms.flatMap(({ terms }) => terms), ...words.keys.flatMap(({ q }) => q)]) {
+    if (!ask(term).list.length) continue;
     for (let k = 4; k <= term.length; k++) {
       const prefix = term.slice(0, k);
       if (prefix.endsWith(' ')) continue;
-      assert.ok(ask(prefix).list.length > 0, `«${prefix}» from «${term}» gives nothing`);
+      if (!ask(prefix).list.length) empty.add(prefix);
       checked++;
     }
   }
-  assert.ok(checked > 500, `prefixes checked: ${checked}`);
+  assert.ok(checked > 5000, `prefixes checked: ${checked}`);
+  assert.deepEqual([...empty].sort(), ['in e', 'как р', 'как работа', 'на а', 'что т', 'что такое', 'что такое б']);
+  // Одна буква в конце к уже найденному ничего не добавляет.
+  for (const [prefix, whole] of [['гост р', 'гост'], ['sast s', 'sast']]) for (const lang of LANGS) assert.deepEqual(ask(prefix, lang).list, ask(whole, lang).list, `${lang}: «${prefix}»`);
 });
 
 test('the question index points at existing cards and has no dead or repeated phrases', () => {

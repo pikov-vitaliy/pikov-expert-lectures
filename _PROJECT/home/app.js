@@ -87,7 +87,9 @@ function showResults(){
 
 /* ---------- Показать результат действия: выбранное и первый материал должны быть в окне ---------- */
 function scrollBy_(dy, smooth){ if(Math.abs(dy) > 1){ window.scrollBy({ top: dy, behavior: smooth && Math.abs(dy) < 2 * innerHeight && !reduce.matches ? "smooth" : "instant" }); } }
-function reveal(top, need){ var a = top.getBoundingClientRect().top, b = need.getBoundingClientRect().bottom; if(a < 14 || b > innerHeight - 8){ scrollBy_(a - 14, true); } }
+/* Верх окна закрыт шапкой, поэтому место – то же, что у якорей: ниже неё, с отступом для отметки «Выбрано». */
+function edge(){ return parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop); }
+function reveal(top, need){ var a = top.getBoundingClientRect().top, b = need.getBoundingClientRect().bottom; if(a < edge() || b > innerHeight - 8){ scrollBy_(a - edge(), true); } }
 /* Сверху должно остаться: на узком экране нажатая кнопка, на широком – название списка рядом с кнопками. */
 function anchorOf(id){ return wide.matches ? panelOf(id) : buttonOf(id); }
 function choose(id, from){
@@ -105,6 +107,7 @@ document.addEventListener("click", function(e){
     if(act === "task"){ choose(b.dataset.task); }
     if(act === "back"){ leave(shown()); }
     if(act === "example"){ input.value = b.dataset.q || b.textContent; submit(); }
+    if(act === "find"){ input.focus({ preventScroll: true }); input.select(); reveal(form, form); }
     if(act === "tasks"){ input.value = ""; go({ q: "", kind: "", task: "" }); $("#ask").focus({ preventScroll: true }); reveal($("#ask"), buttons[0]); }
     if(act === "more"){ var next = $("li[hidden]", listBox); $$("li[hidden]", listBox).forEach(function(x){ x.hidden = false; }); moreBtn.hidden = true; $(".btn", next).focus(); remember(true); }
     if(act === "all"){ var all = $$("#lectures .fold"), open = all.some(function(x){ return !x.open; }); all.forEach(function(x){ x.open = open; }); foldLabel(); }
@@ -126,7 +129,7 @@ function toResults(focusHead){ if(focusHead){ (box.hidden ? $("#ask") : head).fo
 form.addEventListener("submit", function(e){ e.preventDefault(); clearTimeout(timer); submit(); });
 var timer = 0;
 input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = typed(); if(q === state.q){ return; } var started = !!state.q; go({ q: q, kind: state.kind, task: "" }, started); /* вид остаётся, во всех ищет «Найти» */
-  if(q && innerWidth <= 700){ var y = form.getBoundingClientRect().top; if(y > 12){ scrollBy_(y - 8, false); } } }, 140); });
+  if(q && innerWidth <= 700){ var y = form.getBoundingClientRect().top; if(y > edge()){ scrollBy_(y - edge() + 6, false); } } }, 140); });
 input.addEventListener("keydown", function(e){ if(e.key === "Escape" && input.value){ e.preventDefault(); clearTimeout(timer); input.value = ""; if(state.q){ go({ q: "", kind: "", task: "" }); } } });
 document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } var nav = $(".site-nav"); if(nav.classList.contains("open")){ nav.classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
 /* «/» ставит курсор в поиск. */
@@ -142,6 +145,8 @@ function themeLabel(){ $("#themeBtn").setAttribute("aria-label", document.docume
 $("#themeBtn").addEventListener("click", function(){ peTheme.toggle(); themeLabel(); });
 (function tick(){ setTimeout(function(){ peTheme.apply(); themeLabel(); tick(); }, peTheme.wait()); })();
 document.addEventListener("visibilitychange", function(){ if(!document.hidden){ peTheme.apply(); themeLabel(); } });
+/* Поле поиска ушло за верх окна – в шапке появляется кнопка, которая к нему возвращает. */
+new IntersectionObserver(function(seen){ var last = seen[seen.length - 1]; $(".site-header").classList.toggle("past", !last.isIntersecting && last.boundingClientRect.top < 0); }, { rootMargin: "-56px 0px 0px" }).observe(form);
 $("#menuBtn").addEventListener("click", function(){ var o = $(".site-nav").classList.toggle("open"); this.setAttribute("aria-expanded", o); });
 var ruLine = $("#ruLine"); if(ruLine && /^ru\b/i.test(navigator.language || "")){ ruLine.hidden = false; }
 $("#year").textContent = new Date().getFullYear();
@@ -160,7 +165,7 @@ function hold(place){
 /* Ссылка сразу на дело. */
 function land(){
   var id = state.task;
-  hold(function(){ if(state.task !== id){ return; } if(wide.matches){ scrollTo({ top: 0, behavior: "instant" }); reveal(anchorOf(id), first(id)); } else { scrollBy_(buttonOf(id).getBoundingClientRect().top - 14, false); } });
+  hold(function(){ if(state.task !== id){ return; } if(wide.matches){ scrollTo({ top: 0, behavior: "instant" }); reveal(anchorOf(id), first(id)); } else { scrollBy_(buttonOf(id).getBoundingClientRect().top - edge(), false); } });
 }
 /* В разметке каталог раскрыт для чтения без сценария. Здесь он свёрнут, а после «Назад» такой, каким его оставили. */
 var before = kept();

@@ -63,6 +63,7 @@ SEARCH = {
     "abbreviations": {"whole": [WORD, ...], "names": [WORD, ...]},
     "whole": [WORD, ...],
     "absent": [WORD, ...],
+    "apart": [WORD, ...],
     "course": {"ru": [WORD, ...], "en": [WORD, ...], "around": [WORD, ...]},
     "tasks": dict.fromkeys(PAGES, {f"{task}?": [WORD, ...] for task in TASKS}),
 }
@@ -215,6 +216,21 @@ def misfits(value, shape, place=""):
             yield f"{where} нужно целое число"
     elif not is_text(value) or shape is WORD and not WORD.search(value):
         yield f"{where} нет текста"
+
+
+def search_faults(words):
+    """Чем словарь поиска не годится. Тема порядка изучения обязана дать поиску условие: пустая подошла бы к одному слову «курс»."""
+    faults = list(misfits(words, SEARCH))
+    if faults:
+        return faults
+    # Этих слов search.js в условия не берёт. Другую форму («курсов») узнаёт только он сам, поэтому темы словаря проверяет ещё и test-home-build.mjs.
+    empty = {*words["service"]["ru"], *words["service"]["en"], *(word for intent in words["intents"] for word in intent["words"])}
+    for name, texts in words["course"].items():
+        for n, text in enumerate(texts):
+            said = re.findall(r"[cс]\+\+|[^\W_]+", text.lower().replace("ё", "е"))  # C++ набирают и с русской «с»
+            if not any(word not in empty and (len(word) > 1 or word.isdigit()) for word in said):
+                faults.append(f"в поле course.{name}.{n} нет темы: «{text}» не даёт условия поиска. Служебные слова, отдельные буквы и слова о виде материала («курс», «лекция») темой не считаются")
+    return faults
 
 
 def entry_faults(entry):
@@ -391,8 +407,7 @@ class Sources:
         self.by_slug = {slug_of(m["url"]): m for m in self.materials}
         self.texts, self.faq, self.profile = (read_texts(name) for name in ("texts.json", "faq.json", "profile.json"))
         self.search_words = read_json(HOME / "search.json")
-        for name, data, shape in (("faq.json", self.faq, FAQ), ("search.json", self.search_words, SEARCH)):
-            faults = list(misfits(data, shape))
+        for name, faults in (("faq.json", list(misfits(self.faq, FAQ))), ("search.json", search_faults(self.search_words))):
             if faults:
                 raise BuildError(f"{name}: записи заполнены с ошибками\n  " + "\n  ".join(faults))
         self.about = read(HOME / "about.html")
@@ -478,7 +493,7 @@ class Page:
 
     # ---------- Слова ----------
     def numbers(self, text):
-        return fill(text, cards=self.cards, open=self.open)
+        return fill(text, cards=self.cards, open=self.open, kinds=self.count(self.cards, "kinds"))
 
     def tidy(self, text):
         """Без длинного тире; полное наименование регулятора."""
@@ -729,6 +744,7 @@ class Page:
 <a class="skip" href="#sections">{esc(t["skip"])}</a>
 {ru_line}<header class="site-header"><div class="wrap">
 <a class="brand" href="{home}">{s.mark}<span class="brand-name">{t["brand"]}</span></a>
+<button class="hbtn find-btn needs-js" type="button" data-act="find" aria-label="{esc(find_["go"])}">{LENS}<span class="txt">{esc(find_["short"])}</span></button>
 <button class="hbtn menu-btn needs-js" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">{esc(t["menu"])}</button>
 <nav class="site-nav" id="nav" aria-label="{esc(t["navLabel"])}">{nav}</nav>
 <a class="hbtn" id="langLink" href="{language["href"]}" data-href="{language["href"]}" hreflang="{language["code"]}" aria-label="{esc(language["label"])}"><span class="lang-full" lang="{language["code"]}">{esc(language["full"])}</span><span class="lang-short" aria-hidden="true">{esc(language["short"])}</span></a>

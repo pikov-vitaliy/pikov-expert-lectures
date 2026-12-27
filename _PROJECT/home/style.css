@@ -39,7 +39,11 @@
 :root[data-theme="dark"] .h-slate{--t1:#446482;--t2:#2c455c;--edge:#15263a;--well:#1e3245;--ln:#86a5c0;--i2:#a8c1d6;--soft:#1d2f40;--hue:#a9c6df;--rim:#86a5c0;--b-ink:#0f2030;--b-edge:#6886a0}
 /* dark:end */
 *{ box-sizing: border-box; }
-html{ overflow-anchor: none; scroll-padding-top: 12px; -webkit-text-size-adjust: 100%; }
+/* --bar – сколько сверху закрывает шапка. Она закреплена, пока окно не ниже 460 точек: при большом увеличении страницы место нужнее тексту. */
+:root{ --bar: 0px; }
+@media (min-height: 460px){ :root.js{ --bar: 56px; } }
+@media (min-height: 460px) and (max-width: 700px){ :root.js{ --bar: 54px; } }
+html{ overflow-anchor: none; scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: no-preference){ html{ scroll-behavior: smooth; } a:hover, button:hover{ transition: background-color .15s ease, border-color .15s ease, color .15s ease; } .chev{ transition: transform .18s ease; } }
 body{ margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4{ margin: 0; font-weight: 750; letter-spacing: -.015em; line-height: 1.2; text-wrap: balance; }
@@ -60,6 +64,8 @@ button{ cursor: pointer; }
 :root:not(.js) .needs-js{ display: none !important; }
 
 /* Шапка */
+.site-header{ background: var(--bg); }
+@media (min-height: 460px){ :root.js .site-header{ position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 0 var(--line); } }
 .site-header .wrap{ display: flex; align-items: center; gap: 10px; min-height: 56px; flex-wrap: wrap; }
 .brand{ display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: 18.5px; color: var(--ink); text-decoration: none; margin-right: auto; white-space: nowrap; }
 .brand:hover{ color: var(--accent); }
@@ -71,6 +77,8 @@ button{ cursor: pointer; }
 .hbtn{ display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid var(--ctl); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 15px; text-decoration: none; white-space: nowrap; }
 .hbtn:hover{ border-color: var(--accent); color: var(--accent); }
 .menu-btn, .lang-short{ display: none; }
+/* Кнопка поиска видна, когда само поле ушло за верх окна (past). */
+.find-btn{ display: none; gap: 8px; } .find-btn svg{ width: 18px; height: 18px; } .site-header.past .find-btn{ display: inline-flex; }
 .icon-sun{ display: none; }
 :root[data-theme="dark"] .icon-sun{ display: block; } :root[data-theme="dark"] .icon-moon{ display: none; }
 .ru-line{ background: var(--note); color: var(--on-note); font-size: 15px; text-align: center; }
@@ -255,7 +263,7 @@ button{ cursor: pointer; }
 @media (min-width: 1700px){ .wrap{ max-width: 1420px; } }
 @media (min-width: 961px) and (max-width: 1240px){
   .intro .wrap{ grid-template-columns: 64px minmax(0, 1fr); } .intro img{ width: 64px; height: 64px; } .intro h1{ font-size: 26px; } .intro .what{ grid-column: 1 / -1; margin-top: 4px; }
-  .site-nav a{ padding: 0 8px; font-size: 15px; }
+  .site-nav a{ padding: 0 8px; font-size: 15px; } .find-btn .txt{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .band .wrap, .tgrid{ grid-template-columns: minmax(0, 372px) minmax(0, 1fr); column-gap: 26px; }
   .band h2.q, :lang(en) .band h2.q{ font-size: 44px; } :lang(en) .band h2.q{ font-size: 41px; }
   .tbtn{ grid-template-columns: 50px minmax(0, 1fr) auto; } .tbtn svg.ic{ width: 50px; height: 50px; } .t-name{ font-size: 17px; }
@@ -277,6 +285,7 @@ button{ cursor: pointer; }
 @media (max-width: 700px){
   .wrap{ padding: 0 16px; } .ru-line a{ min-height: 44px; }
   .site-header .wrap{ gap: 8px; min-height: 54px; } .brand{ font-size: 16.5px; gap: 8px; }
+  .site-header.past .brand-name{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* место занимает кнопка поиска */
   .lang-full, .wide{ display: none; } .lang-short{ display: inline; }
   .intro{ padding: 3px 0 11px; } .intro .wrap{ grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; } .intro img{ width: 56px; height: 56px; border-radius: 12px; } .intro h1{ font-size: 18.5px; } .intro .who{ font-size: 13.5px; margin-top: 2px; line-height: 1.3; } .intro .what{ font-size: 14.5px; line-height: 1.4; margin-top: 3px; }
   .band{ padding: 9px 0 12px; } .band .wrap{ gap: 6px; } .band h2.q, :lang(en) .band h2.q{ font-size: 36px; } .band .lbl{ font-size: 15.5px; }
@@ -301,7 +310,8 @@ button{ cursor: pointer; }
   .me{ grid-template-columns: 1fr; gap: 14px; } .me img{ width: 128px; height: 128px; } .about-block, .about-intro, .about-independent{ padding: 18px 16px; }
   :root:not(.js) .tgrid{ grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 370px){ .site-header .brand-name{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .go{ padding: 0 13px 4px; } .tbtn.on{ padding-top: 13px; } .band h2.q, :lang(en) .band h2.q{ font-size: 33px; } .about-block ul.qualification-list > li{ grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 379px){ .site-header .brand-name, .find-btn .txt{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* иначе русская шапка встаёт в две строки */
+@media (max-width: 370px){ .go{ padding: 0 13px 4px; } .tbtn.on{ padding-top: 13px; } .band h2.q, :lang(en) .band h2.q{ font-size: 33px; } .about-block ul.qualification-list > li{ grid-template-columns: minmax(0, 1fr); gap: 0; } }
 @media (prefers-reduced-motion: reduce){ *, *::before, *::after{ transition: none !important; animation: none !important; } }
 /* Системные цвета повышенного контраста: перелив пропадает, форму кнопок держат рамки. */
 @media (forced-colors: active){
@@ -312,6 +322,7 @@ button{ cursor: pointer; }
 }
 /* На бумаге фон не печатается: текст чёрный, цветное становится рамкой. */
 @media print{
+  :root.js .site-header{ position: static; box-shadow: none; }
   *, *::before, *::after{ transition: none !important; }
   :root, :root[data-theme]{ --bg:#fff; --surface:#fff; --ink:#000; --muted:#333; --accent:#000; --t-ink:#000; --band-ink:#000; --band-muted:#333; --soft:#fff; --hue:#000; --note:#fff; --on-note:#000; --go-ink:#000; color-scheme: light; }
   :root[data-theme] :is(.h-green, .h-blue, .h-ochre, .h-wine, .h-violet, .h-slate){ --hue:#000; --soft:#fff; --b-ink:#000; }

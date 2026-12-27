@@ -124,7 +124,7 @@ import importlib.util, json, sys
 spec = importlib.util.spec_from_file_location("build", sys.argv[1])
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
-RULES = {"registry": build.materials_of, "search": lambda data: list(build.misfits(data, build.SEARCH)), "script": lambda data: list(build.script_faults(data, "script"))}
+RULES = {"registry": build.materials_of, "search": build.search_faults, "script": lambda data: list(build.script_faults(data, "script"))}
 
 def judge(rule, line):
     try:
@@ -269,12 +269,12 @@ const WORDS = {
   synonyms: [{ terms: ['перечень', 'опись'] }, { terms: ['sbom', 'спецификация'], tag: 'sbom' }, { terms: ['операционная система', 'ос'], category: 'os' }],
   service: { ru: ['как', 'на'], en: ['how', 'of'] },
   intents: [{ id: 'course', kinds: ['course'], also: ['lecture'], words: ['курс', 'course'] }, { id: 'practice', kinds: ['practice'], also: ['lecture'], words: ['практикум', 'workshop'] }],
-  abbreviations: { whole: ['кии'], names: ['гост'] }, whole: ['sast dast'], absent: ['гост на английском'],
+  abbreviations: { whole: ['кии'], names: ['гост'] }, whole: ['sast dast'], absent: ['гост на английском'], apart: ['widows'],
   course: { ru: ['разработка'], en: ['development'], around: ['гост'] },
   tasks: { ru: { start: ['прочит', '=с нуля'] }, en: { start: ['read'], law: ['law$'] } },
 };
 const QUERIES = ['главный документ', 'первая тема', 'опись', 'спецификация', 'sbom', 'ос', 'операционная система', 'первая тема windows', 'фазинг', 'dast', 'dast фаззинг', 'как', 'how', 'как защита', 'кии', 'гостями', 'гост', 'гост на английском', 'курс', 'курс windows', 'курс защита', 'практикум', 'практикум программ',
-  'курс гост разработка', 'course development', 'прочитать', 'с нуля', 'read', 'law', 'linux.pikov.expert', 'xyzzy', ''];
+  'курс гост разработка', 'course development', 'прочитать', 'с нуля', 'read', 'law', 'widows', 'linux.pikov.expert', 'xyzzy', ''];
 const createHomeSearch = createRequire(import.meta.url)(at(HOME('search.js')));
 /** Ответы настоящего поиска с таким словарём; если он остановился с ошибкой – её текст. */
 function answersOf(words) {
@@ -283,7 +283,7 @@ function answersOf(words) {
     return JSON.stringify(['ru', 'en'].map(lang => { const finder = createHomeSearch(FOUND, words, lang, lists); return QUERIES.flatMap(query => ['', 'course'].map(kind => finder.search(query, kind))); }));
   } catch (error) { return `остановился: ${error.message}`; }
 }
-// Чем словарь портят: пропал раздел, строка вместо списка, пустое слово, опечатка в имени.
+// Чем словарь портят: пропал раздел, строка вместо списка, пустое слово, опечатка в имени, тема без значащего слова.
 const BROKEN_WORDS = [
   ...placesOf(WORDS).filter(place => !/\d/.test(place.join()) && !(place[0] === 'tasks' && place.length === 3)).map(place => [place, undefined]),
   ...['to', 'q'].flatMap(field => [undefined, 'standard'].map(odd => [['keys', '0', field], odd])),
@@ -291,10 +291,12 @@ const BROKEN_WORDS = [
   [['synonyms', '1', 'tag'], ['sbom']], [['synonyms', '1'], { terms: ['sbom', 'спецификация'], tags: 'sbom' }], [['synonyms', '2', 'category'], 'oss'], [['synonyms', '2'], { terms: ['операционная система', 'ос'], section: 'os' }],
   ...['id', 'kinds', 'also', 'words'].map(field => [['intents', '0', field], undefined]), [['intents', '0', 'kinds'], ['courses']], [['intents', '1', 'also'], ['courses']], [['intents', '0', 'words'], 'курс'],
   [['service', 'ru'], 'как'], [['service', 'en'], ['']], [['course', 'ru'], 'разработка'], [['course', 'around'], ['–']], [['course', 'around'], [null]],
+  ...['ru', 'en', 'around'].flatMap(name => ['как', 'of', 'курс', 'я', 'как на практикум'].map(odd => [['course', name], [odd]])),
+  [['apart'], 'widows'], [['apart'], ['']], [['apart'], ['–']], [['apart'], [null]],
   [['tasks', 'ru', 'start'], 'прочит'], [['tasks', 'en', 'start', '0'], 7], [['tasks', 'ru'], { begin: WORDS.tasks.ru.start }],
 ];
-// Разделы, которые бывают пустыми: сравнений, отсутствующих тем и сокращений в словаре может не быть.
-const EMPTY_WORDS = [['whole'], ['absent'], ['abbreviations', 'whole'], ['abbreviations', 'names'], ['course', 'ru'], ['course', 'en'], ['course', 'around'], ['intents', '0', 'also'], ['tasks', 'ru', 'start']];
+// Разделы, которые бывают пустыми: сравнений, отсутствующих тем, похожих слов и сокращений в словаре может не быть.
+const EMPTY_WORDS = [['whole'], ['absent'], ['apart'], ['abbreviations', 'whole'], ['abbreviations', 'names'], ['course', 'ru'], ['course', 'en'], ['course', 'around'], ['intents', '0', 'also'], ['tasks', 'ru', 'start']];
 
 test('every part of search.json that the search reads is required in its form', t => {
   assert.deepEqual(judged('search', [WORDS, data(HOME('search.json')), ...EMPTY_WORDS.map(place => changed(WORDS, place, []))]).filter(Boolean), [], 'верный словарь не принят');
@@ -316,6 +318,25 @@ test('every part of search.json that the search reads is required in its form', 
   for (const { label, value } of passed) assert.doesNotMatch(answersOf(value), /^остановился/, label);
   assert.ok(passed.length > 50 && samples.length - passed.length > 500, `принято ${passed.length} из ${samples.length}`);
   t.diagnostic(`испорченных словарей ${broken.length}, поиск остановился на ${stopped}; странных значений ${samples.length}, принято ${passed.length}`);
+});
+
+test('every topic of the study order gives the search a condition', t => {
+  // Тема без условия подходит к любому запросу: на одно слово «курс» поиск ответил бы порядком изучения.
+  const hollow = (words, text) => createHomeSearch(FOUND, { ...words, course: { ru: [text], en: [text], around: [] } }, 'ru').search('курс').course;
+  const empty = [...Object.values(WORDS.service).flat(), ...WORDS.intents.flatMap(({ words }) => words), 'Как', 'я', 'x', 'курс на практикум', 'я – how'];
+  const full = ['гост', 'ГОСТ', '2024', '7', 'c++', 'С++', 'ещё', 'курс разработки', 'как писать', 'учебник', 'курсовая', 'laboratory'];
+  for (const [texts, want] of [[empty, true], [full, false]]) for (const name of ['ru', 'en', 'around']) {
+    const answers = judged('search', texts.map(text => changed(WORDS, ['course', name], [text])));
+    for (const [n, text] of texts.entries()) {
+      assert.equal(hollow(WORDS, text), want, `поиск: «${text}»`);
+      assert.match(answers[n], want ? new RegExp(`^в поле course\\.${name}\\.0 нет темы: «`) : /^$/, `сборщик: «${text}»`);
+    }
+  }
+  // Другую форму слова узнаёт только сам поиск, поэтому темы настоящего словаря проверяет он.
+  const real = data(HOME('search.json')), topics = Object.values(real.course).flat();
+  assert.deepEqual(['для', 'курсов', 'лекций', 'trained'].filter(text => !hollow(real, text)), [], 'пустая тема не замечена');
+  assert.deepEqual(topics.filter(text => hollow(real, text)), [], 'тема не даёт условия поиска');
+  t.diagnostic(`тем в словаре ${topics.length}, образцов ${empty.length + full.length}`);
 });
 
 test('a label for app.js may contain only what app.js puts into it, and none may be lost', t => {
@@ -394,6 +415,7 @@ const SOURCE_FAULTS = [
   ['строка вместо записи об авторе', HOME('profile.json'), json(x => { x.en['@graph'] = 'Person'; }), /profile\.json: запись не того вида/],
   ['нет синонимов поиска', HOME('search.json'), json(x => { delete x.synonyms; }), ['search.json', 'нет поля synonyms']],
   ['нет английских слов вопроса', HOME('search.json'), json(x => { delete x.service.en; }), ['search.json', 'нет поля service.en']],
+  ['тема из одного служебного слова', HOME('search.json'), json(x => { x.course.around.push('для'); }), /search\.json: [^]*в поле course\.around\.\d+ нет темы: «для» не даёт условия поиска/],
   ['текст без перевода', HOME('about.html'), pair(0, (a, ru, b) => a + ru + b), /about\.html, строка \d+: у текста нет пары на другом языке: <span data-l="ru">/],
   ['два текста потеряли перевод на разных языках', HOME('about.html'), source => pair(0, (a, ru, b) => a + ru + b)(pair(3, (a, ru, b, gap, c, en, d) => c + en + d)(source)), /about\.html, строка \d+: у текста нет пары на другом языке: <span data-l="ru">/],
   ['пустой перевод', HOME('about.html'), pair(2, (a, ru, b, gap, c, en, d) => `${a}${ru}${b}${gap}${c}&nbsp;<b></b>${d}`), /about\.html, строка \d+: у текста нет пары/],
@@ -544,29 +566,37 @@ test('when the first page cannot return either, its copy stays and is named', ()
 
 test('optional texts of a card appear on both pages and disappear from them', t => {
   // Сначала у карточки нет ни одной необязательной пары, потом есть все: что стоит в реестре сейчас, неважно.
-  const value = registry(), entry = firstOf(value), pairs = { short: ['Новое короткое описание.', 'A new short description.'], time: ['7 часов', '7 hours'], languageNote: ['на двух языках', 'in two languages'] };
-  Object.assign(entry.card, { access: 'open', titleEn: 'A new title', description: 'Первое предложение. Второе предложение.', descriptionEn: 'The first sentence. The second sentence.' });
-  const shown = () => {
-    assert.doesNotThrow(() => catalogueFromRegistry(value));
-    return replaced({ [REGISTRY]: JSON.stringify(value), ...OLD }, () => {
-      const files = Object.keys(everything()), { code, errors } = build();
-      assert.equal(code, 0, errors);
-      assert.deepEqual(Object.keys(everything()), files, 'после сборки остались лишние файлы');
-      return ['ru', 'en'].map(lang => pageOf(text(PAGE_FILES[lang]), lang).cards().find(item => item.url === entry.url));
-    });
-  };
-  for (const field of Object.keys(pairs)) { delete entry.card[field]; delete entry.card[`${field}En`]; }
-  const without = shown();
-  Object.assign(entry.card, Object.fromEntries(Object.entries(pairs).flatMap(([field, [ru, en]]) => [[field, ru], [`${field}En`, en]])));
-  const filled = shown();
-  assert.equal(filled[1].title, 'A new title');
-  assert.deepEqual(without.map(item => item.description), ['Первое предложение.', 'The first sentence.']);
-  assert.deepEqual(filled.map(item => item.description), pairs.short);
-  for (const [n, item] of filled.entries()) for (const field of ['time', 'languageNote']) {
-    assert.ok(item.meta.includes(pairs[field][n]), `${field}: ${item.meta}`);
-    assert.ok(!without[n].meta.includes(pairs[field][n]), `${field}: ${without[n].meta}`);
+  // Берётся по карточке каждого вида доступа, какая бы ни стояла в реестре первой. Сам доступ остаётся: число программ записано и в текстах страницы.
+  const pairs = { short: ['Новое короткое описание.', 'A new short description.'], time: ['7 часов', '7 hours'], languageNote: ['на русском и немецком', 'in Russian and German'] };
+  const kinds = [...new Set(listed(registry()).map(entry => entry.card.access))];
+  for (const access of kinds) {
+    const value = registry(), entry = listed(value).find(item => item.card.access === access);
+    Object.assign(entry.card, { titleEn: 'A new title', description: 'Первое предложение. Второе предложение.', descriptionEn: 'The first sentence. The second sentence.' });
+    const shown = () => {
+      assert.doesNotThrow(() => catalogueFromRegistry(value));
+      return replaced({ [REGISTRY]: JSON.stringify(value), ...OLD }, () => {
+        const files = Object.keys(everything()), { code, errors } = build();
+        assert.equal(code, 0, errors);
+        assert.deepEqual(Object.keys(everything()), files, 'после сборки остались лишние файлы');
+        return ['ru', 'en'].map(lang => pageOf(text(PAGE_FILES[lang]), lang).cards().find(item => item.url === entry.url));
+      });
+    };
+    // Без своей подписи язык называет общая: она есть у русского и нет у русского вместе с немецким.
+    for (const field of Object.keys(pairs)) { delete entry.card[field]; delete entry.card[`${field}En`]; }
+    entry.card.languages = ['ru'];
+    const without = shown();
+    entry.card.languages = ['ru', 'de'];
+    Object.assign(entry.card, Object.fromEntries(Object.entries(pairs).flatMap(([field, [ru, en]]) => [[field, ru], [`${field}En`, en]])));
+    const filled = shown();
+    assert.equal(filled[1].title, 'A new title');
+    assert.deepEqual(without.map(item => item.description), ['Первое предложение.', 'The first sentence.']);
+    assert.deepEqual(filled.map(item => item.description), pairs.short);
+    for (const [n, item] of filled.entries()) for (const field of ['time', 'languageNote']) {
+      assert.ok(item.meta.includes(pairs[field][n]), `${access}, ${field}: ${item.meta}`);
+      assert.ok(!without[n].meta.includes(pairs[field][n]), `${access}, ${field}: ${without[n].meta}`);
+    }
   }
-  t.diagnostic(`необязательных пар ${Object.keys(pairs).length}, страниц ${without.length}`);
+  t.diagnostic(`необязательных пар ${Object.keys(pairs).length}, видов доступа ${kinds.join(' и ')}`);
 });
 
 // Всё, чем текст может выйти из своего места: конец блока, кавычки, амперсанд, угловые скобки, комментарий.

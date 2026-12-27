@@ -26,6 +26,8 @@
                   словами;
      absent       о чём спрашивают, а на сайте этого нет: ответ пустой, даже если
                   все слова по отдельности где-то встречаются;
+     apart        слова, похожие на слова сайта, но о другом: опечаткой не считаются
+                  (контейнер – не конвейер, thread – не threat);
      course       темы, на которые вместе со словом «курс» отвечает порядок изучения;
      tasks        слова, по которым узнаётся задача: начала слов, «=» – запрос
                   целиком, «$» – слово целиком.
@@ -51,9 +53,12 @@ function createHomeSearch(materials, words, lang, lists = []) {
   const ABBREVIATIONS = new Set([...words.abbreviations.whole, ...words.abbreviations.names]);
   const SERVICE = new Set([...words.service.ru, ...words.service.en]);
   const WHOLE = new Set(words.whole);
+  /* «Бесплатные курсы»: программы по договорённости сюда не подходят. */
+  const FREE = /^(бесплатн|free$)/;
 
   /* ---------- Слова ---------- */
-  const normalize = text => String(text).replace(/№/g, ' ').normalize('NFKC').toLowerCase().replace(/ё/g, 'е');
+  /* C++ набирают и с русской «с»: клавиша та же. */
+  const normalize = text => String(text).replace(/№/g, ' ').normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/с\+\+/g, 'c++');
   /* Плюсы – часть названия только у C++; AFL++ спрашивают и без них. */
   /* «Без программирования» – не о программировании: отрицание и слово после него – одно слово. */
   const split = text => (normalize(text).match(/c\+\+|[\p{L}\p{N}]+/gu) || []).reduce((all, word) => {
@@ -225,10 +230,11 @@ function createHomeSearch(materials, words, lang, lists = []) {
     }
     return found;
   }
-  /* Оборот указателя ещё набирают: «категориров», «гриф дс». */
-  function unfinished(query, pool) {
+  /* Оборот указателя ещё набирают: «категориров», «гриф дс». Законченное слово началом другого не считается,
+     если по нему что-то нашлось (whole): cyber само ничего не находит, а cyber security – есть. */
+  function unfinished(query, pool, whole) {
     const last = query.tokens[query.tokens.length - 1] || '';
-    if (last.length < (query.tokens.length === 1 ? 4 : 2) || vocabulary.some(term => same(term, last))) return [];
+    if (last.length < (query.tokens.length === 1 ? 4 : whole ? 2 : 1) || whole && vocabulary.some(term => same(term, last))) return [];
     const found = new Map();
     for (const phrase of [...keys, ...own]) {
       if (!query.tokens.slice(0, -1).every(token => phrase.tokens.some(word => same(token, word))) || !phrase.tokens.some(word => word.startsWith(last))) continue;
@@ -239,8 +245,6 @@ function createHomeSearch(materials, words, lang, lists = []) {
 
   /* ---------- Выдача ---------- */
   const programme = entry => entry.item.access === 'programme';
-  /* «Бесплатные курсы»: программы по договорённости сюда не подходят. */
-  const FREE = /^(бесплатн|free$)/;
   const suits = (entry, kind) => !kind || (kind === 'programme' ? programme(entry) : entry.item.kind === kind);
   /* Программы по договорённости – после того, что можно открыть сразу. */
   const late = entry => programme(entry) ? 1 : 0;
@@ -295,7 +299,9 @@ function createHomeSearch(materials, words, lang, lists = []) {
     ...keys.flatMap(phrase => phrase.tokens), ...groups.flatMap(group => group.terms.flat())
   ]);
   const vocabulary = [...terms].filter(word => word.length >= 4 && !SERVICE.has(word)).sort();
-  const known = word => SERVICE.has(word) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+  /* Слова, которые что-то значат и поодиночке, даже короткие: сокращения, термины и обороты из одного слова. */
+  const alone = new Set([...ABBREVIATIONS, ...[...groups.flatMap(group => group.terms), ...[...keys, ...own].map(phrase => phrase.tokens)].filter(term => term.length === 1).flat()]);
+  const known = word => SERVICE.has(word) || words.apart.some(term => same(word, term)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
     vocabulary.some(term => term.startsWith(word) || same(term, word)) || entries.some(entry => entry.body.some(text => text.some(term => term.startsWith(word) || same(term, word))));
   /* Число правок: замена, вставка, пропуск, перестановка соседних букв (без swap она идёт за две). */
   function distance(a, b, swap = true) {
@@ -311,22 +317,26 @@ function createHomeSearch(materials, words, lang, lists = []) {
   }
   /* Если вся разница в удвоении, это то же слово: фазинг – фаззинг, sasst – sast. */
   const single = text => text.replace(/(.)\1+/gu, '$1');
-  function repair(word) {
+  const repair = memo(word => {
     if (word.length < 4 || /\d/.test(word) || known(word)) return word;
-    /* В коротком слове правятся только перестановка и удвоение (рпбо – рбпо): гость – не ГОСТ.
-       В первой букве ошибаются редко (cooking – не looking), в длинном слове её можно исправить: sertification.
-       Две правки в слове из 7–8 букв – только перестановка и ещё одна буква: питнест – пентест. */
-    const letters = text => [...text].sort().join(), bare = single(word);
+    /* В коротком слове правятся только соседние буквы, поменявшиеся местами, и удвоение (рпбо – рбпо,
+       scaa – sca): гость – не ГОСТ, мета – не тема. В первой букве ошибаются редко: cooking – не looking,
+       нормальные – не «формальные». Две правки в слове из 7–8 букв – только перестановка и ещё одна
+       буква: питнест – пентест. */
+    const letters = text => [...text].sort().join(), bare = single(word), twin = [...alone].find(term => term.length === 3 && single(term) === bare);
+    if (twin) return twin;
     let best = word, least = 3;
     for (const term of vocabulary) {
       if (Math.abs(term.length - word.length) > 3) continue;
       const mixed = letters(term) === letters(word), steps = single(term) === bare ? 0 : distance(word, term);
-      const limit = mixed ? 2 : Math.min(term.length, word.length) < 5 ? 0 : term[0] !== word[0] ? (word.length >= 9 ? 1 : 0) : word.length >= 9 || word.length >= 7 && steps === 2 && distance(word, term, false) === 3 ? 2 : 1;
+      const limit = mixed ? (word.length >= 7 ? 2 : 1) : Math.min(term.length, word.length) < 5 || term[0] !== word[0] ? 0 : word.length >= 9 || word.length >= 7 && steps === 2 && distance(word, term, false) === 3 ? 2 : 1;
       if (steps <= limit && steps < least) { best = term; least = steps; }
     }
     return best;
-  }
-  /* Набрано в другой раскладке: h,gj – рбпо, ыифь – sbom. Одинаковые места – одна клавиша. */
+  });
+
+  /* ---------- Раскладка ---------- */
+  /* Набрано в другой раскладке: h,gj – рбпо, ыищь – sbom. Одинаковые места – одна клавиша. */
   const KEYS = ["`qwertyuiop[]asdfghjkl;'zxcvbnm,.", 'ёйцукенгшщзхъфывапролджэячсмитьбю'];
   const SHIFTED = ['~{}:"<>', "`[];',."];
   function otherLayout(text) {
@@ -336,9 +346,35 @@ function createHomeSearch(materials, words, lang, lists = []) {
       return place < 0 ? sign : KEYS[1 - from][place];
     }).join('');
   }
-  /* Слово знакомо целиком: начало чужого слова после смены раскладки ничего не значит. */
-  const familiar = word => /\d/.test(word) || SERVICE.has(word) || terms.has(word) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
-    vocabulary.some(term => same(term, word) || (word.length >= 4 && term.startsWith(word)));
+  /* Слово понятно: стоит в каталоге или словаре (в том числе среди чужих слов, KB) либо чинится как опечатка. Начало чужого слова после смены
+     раскладки ничего не значит: ble – не «иду». */
+  const written = new Set([...terms, ...entries.flatMap(entry => entry.body.flat())]);
+  const clear = memo(word => /^\d+$/.test(word) || SERVICE.has(word) || words.apart.includes(word) || (word.length > 1 && written.has(word)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+    (word.length >= 4 && (known(word) || repair(word) !== word)));
+  /* Слова смотрятся по одному: «SBOM acn'r» – sbom фстэк, «sbom/acn'r» – тоже. Меняется то, что непонятно как
+     набрано и понятно в другой раскладке, а рядом с ним и недописанное: «h,gj ac» – рбпо фс. Одни короткие и
+     служебные слова (gj – по, щту – one) ничего не доказывают, кроме сокращений и «бесплатно»: rbb – кии. Но
+     рядом с понятным словом меняются и они: «rfr внедрить» – как внедрить, «курс пше» – курс git. Одна
+     буква сама не меняется (gost r), из двух – только служебные слова: «gost gj rbpo» – по, а DC в «курс
+     по DC» – не «ВС». «Ещё» – не to: ё в английском слове нет. Менять нечего – пустая строка. */
+  /* Знак после слова – это знак, а не буква: «,tcgkfnyj, пентест». Но «b,» – иб: понятное целиком, без исправления опечатки, важнее. */
+  function turn(typed) {
+    const whole = otherLayout(typed), word = typed.replace(/[,.;:]+$/, ''), cut = otherLayout(word);
+    return word && word !== typed && !split(whole).every(word => clear(word) && repair(word) === word) && split(cut).every(clear) ? cut : whole;
+  }
+  function retype(text) {
+    const parts = text.split(/([\s/-]+)/).map(typed => ({ typed, plain: split(typed).every(clear), from: cyrillic(normalize(typed)) }));
+    const spoken = new Set(parts.filter(({ typed, plain }) => plain && /\p{L}/u.test(typed)).map(({ from }) => from)), sure = new Set();
+    for (const part of parts) if (!part.plain) {
+      part.turned = turn(part.typed);
+      const read = split(part.turned), said = read.join('');
+      part.whole = said.length > 1 && read.every(clear);
+      part.fits = part.whole && spoken.size > 0 && said === normalize(part.turned) && (said.length > 2 || read.every(word => SERVICE.has(word)));
+      if (part.whole && read.some(word => (word.length > 3 && !SERVICE.has(word)) || alone.has(word) || FREE.test(word))) sure.add(part.from);
+    }
+    if (!sure.size && !parts.some(({ fits }) => fits)) return '';
+    return parts.map(({ typed, turned, plain, from, whole, fits }) => !plain && (fits || (sure.size && whole) || sure.has(from)) ? turned : typed).join('');
+  }
 
   /* ---------- Задача, порядок изучения, адрес ---------- */
   const goals = [...Object.entries(words.tasks.ru), ...Object.entries(words.tasks.en)];
@@ -353,7 +389,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
     return best;
   }
   const courseTopics = words.course[lang].map(text => parse(text, true).conditions);
-  const courseAround = words.course.around.map(text => parse(text, true).conditions[0]);
+  const courseAround = words.course.around.flatMap(text => parse(text, true).conditions);
   function isCourse(query) {
     const among = (condition, list) => list.some(need => meets(condition, need));
     return query.intents.some(intent => intent.id === 'course') && courseTopics.some(topic => topic.every(need => query.conditions.some(have => meets(have, need)))) &&
@@ -374,10 +410,23 @@ function createHomeSearch(materials, words, lang, lists = []) {
   const named = new Map(lists.flatMap(list => list.names.map(name => [plainWords(name), list])));
   const byUrl = new Map(entries.map(entry => [entry.item.url, entry]));
 
+  /* Восстановленный запрос отвечает так же, как набранный верно: с теми же условиями и видами. Если по нему
+     ничего нет, остаётся набранное: «static ap» – начало слова application, а не «static фз». Отказ остаётся
+     отказом: такого вида или бесплатного нет, о такой теме на сайте не пишут. */
   function search(text, kind) {
-    text = String(text).slice(0, MAX_QUERY).trim();
+    const typed = String(text).slice(0, MAX_QUERY).replace(/№/g, ' ').normalize('NFKC').slice(0, MAX_QUERY).trim(), turned = retype(typed);
+    if (!turned) return answerTo(typed, kind);
+    const found = answerTo(turned, kind);
+    if (!found.list.length && !found.refused && !split(turned).some(word => FREE.test(word))) {
+      const plain = answerTo(typed, kind);
+      return plain.list.length ? plain : found;
+    }
+    return { ...found, mode: found.mode === 'exact' ? 'fixed' : found.mode, word: found.word || plainWords(turned).replace(/_/g, ' ') };
+  }
+  function answerTo(text, kind) {
     const free = split(text).some(word => FREE.test(word)), pool = entries.filter(entry => suits(entry, kind) && !(free && programme(entry)));
     const answer = (mode, list, more) => ({ mode: list.length || mode !== 'exact' ? mode : 'none', list, word: '', task: '', course: false, ...more });
+    const refuse = more => answer('none', [], { ...more, refused: true });
     if (split(text).join('').length < 2) return kind ? answer('kind', [...pool].sort((a, b) => late(a) - late(b)).map(entry => entry.item)) : answer('empty', []);
     const address = byAddress(text);
     if (address) return answer('exact', address.filter(entry => pool.includes(entry)).map(entry => entry.item));
@@ -390,25 +439,22 @@ function createHomeSearch(materials, words, lang, lists = []) {
       const wanted = query.intents.map(intent => intent.kinds[0]);
       return answer('exact', pool.filter(entry => wanted.includes(entry.item.kind)).sort((a, b) => late(a) - late(b)).map(entry => entry.item), more);
     }
-    if (absent.some(phrase => covered(phrase, query))) return answer('none', [], more);
+    if (absent.some(phrase => covered(phrase, query))) return refuse(more);
     let found = exact(query, pool);
     if (!found.length) found = exact(query, pool, true);
     /* Пока последнее слово не дописано, в конец встаёт и то, к чему оно ведёт. */
-    const started = unfinished(query, pool);
+    const started = unfinished(query, pool, found.length > 0);
     const mended = split(plain).map(repair).join(' '), changed = mended !== split(plain).join(' '), fixed = parse(mended, true);
+    /* «Гост на англиском» – тот же вопрос, на который на сайте ответа нет. */
+    if (changed && absent.some(phrase => covered(phrase, fixed))) return refuse(more);
     const again = changed && fixed.conditions.length ? exact(fixed, pool) : [];
     const repaired = () => answer('fixed', listOf(again), { word: mended.replace(/_/g, ' '), task: taskOf(mended), course: isCourse(fixed) });
-    /* «Композиционый анализ» находит тексты по началу слова, а исправленный запрос – всю тему. */
-    if (found.length && again.length > found.length + started.length) return repaired();
+    /* «Композиционый анализ» находит тексты по началу слова, а исправленный запрос – их же и всю тему. */
+    if (found.length && again.length > found.length + started.length && found.every(row => again.some(({ entry }) => entry === row.entry))) return repaired();
     if (found.length) return answer('exact', [...new Set([...listOf(found), ...started])], more);
     /* Точный ответ есть, но другого вида: ослаблять запрос незачем. */
-    if (kind && exact(query, entries).length) return answer('none', [], more);
+    if (kind && exact(query, entries).length) return refuse(more);
     if (started.length) return answer('exact', started, more);
-    const turned = split(plainAddress(otherLayout(text)));
-    if (turned.every(familiar)) {
-      const typed = turned.join(' '), other = parse(typed, true), right = other.conditions.length ? exact(other, pool) : [];
-      if (right.length) return answer('fixed', listOf(right), { word: typed.replace(/_/g, ' '), task: taskOf(typed), course: isCourse(other) });
-    }
     if (again.length) return repaired();
     if (changed) {
       const near = partial(fixed, pool);

@@ -202,6 +202,7 @@ async function start() {
 async function open(lang, { size = DESK, tail = "", locale = "en-US", rewrite, ...options } = {}) {
   const context = await browser.newContext({ viewport: size, locale, timezoneId: "Europe/Moscow", ...options });
   context.setDefaultTimeout(10_000);
+  await context.addInitScript(`window.seenByReader = ${seenByReader}; window.underHeader = ${underHeader};`);
   const noise = [];
   await context.route(url => url.origin !== base, route => {
     const url = route.request().url();
@@ -285,11 +286,28 @@ async function eachSize(lang, run) { for (const size of scope.sizes) await run(s
 
 // ---------------------------------------------------------------- измерения внутри страницы
 
+/** Видит ли элемент человек: он не скрыт, не прозрачен и не обрезан больше чем наполовину краем любого блока вокруг – списка, раздела, всего каталога.
+    Обрезка у body относится к окну, а не к тексту. Функция работает на странице: туда её добавляет open(). */
+function seenByReader(el) {
+  if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
+  const own = el.getBoundingClientRect();
+  let { top, bottom, left, right } = own;
+  for (let box = el.parentElement; box !== document.body; box = box.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(box), edge = box.getBoundingClientRect();
+    if (overflowY !== "visible") { top = Math.max(top, edge.top); bottom = Math.min(bottom, edge.bottom); }
+    if (overflowX !== "visible") { left = Math.max(left, edge.left); right = Math.min(right, edge.right); }
+  }
+  return own.width > 0 && own.height > 0 && bottom - top >= own.height / 2 && right - left >= own.width / 2;
+}
+
+/** Где в окне начинается страница: верх закрывает закреплённая шапка. Тоже работает на странице. */
+function underHeader() { return Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom); }
+
 // Что видно в окне после выбора дела: какой список открыт, его название, первый материал с кнопкой, отметка, остальные дела.
 const taskState = (page, id) => page.evaluate(task => {
-  const inside = el => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight + .5 && b.left >= 0 && b.right <= innerWidth + .5; };
+  const inside = el => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top >= underHeader() && b.bottom <= innerHeight + .5 && b.left >= 0 && b.right <= innerWidth + .5; };
   const onTop = el => { const b = el.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!x && (el === x || el.contains(x)); };
-  const seen = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  const seen = selector => [...document.querySelectorAll(selector)].filter(seenByReader);
   const list = document.querySelector(`.task[data-task="${task}"]`), panel = list.closest(".panel");
   const on = seen(".tbtn.on"), marks = seen(".t-sel"), others = seen(".tbtn:not(.on)"), open = list.querySelector(".steps .btn");
   const hue = el => getComputedStyle(el).getPropertyValue("--t1").trim();
@@ -316,11 +334,11 @@ async function pick(page, id) {
   await settle(page);
 }
 
-// Все строки ответа, и скрытые тоже: что в строке и видна ли она. Кнопка «Показать ещё» и её подпись – отдельно: без подписи кнопка тоже видна.
+// Все строки ответа, и скрытые тоже: что в строке и видна ли она. Кнопка «Показать ещё» и её подпись – отдельно: без подписи кнопка
+// сжимается до нуля, но остаётся на странице, и это ошибка, поэтому размер у неё не спрашивается.
 const resultRows = page => page.evaluate(() => {
-  const seen = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const rows = [...document.querySelectorAll("#resultList > li")], more = document.querySelector("#moreResults");
-  return { rows: rows.map(li => li.querySelector("a.btn")?.getAttribute("href") ?? li.className), shown: rows.map(seen), button: seen(more), label: more.textContent.replaceAll("\u00a0", " "), focus: rows.findIndex(li => li.contains(document.activeElement)) };
+  return { rows: rows.map(li => li.querySelector("a.btn")?.getAttribute("href") ?? li.className), shown: rows.map(seenByReader), button: more.checkVisibility({ opacityProperty: true, visibilityProperty: true }), label: more.textContent.replaceAll("\u00a0", " "), focus: rows.findIndex(li => li.contains(document.activeElement)) };
 });
 /** Чем ответ отличается от ожидаемого: чего нет, что лишнее. */
 const rowsGap = ({ rows, shown, ...rest }, want) => ({ rows: rows.length, shown: shown.filter(Boolean).length, missing: without(want, rows).map(host).slice(0, 5), extra: without(rows, want).map(host).slice(0, 5), ...rest });
@@ -362,24 +380,14 @@ const CONTRAST = `(() => { ${COLOR}
       if (best < 3) bad.push(["edge", name, el.textContent.trim().slice(0, 24), best.toFixed(2)]); } }
   return { texts, controls, onGradient, bad: bad.slice(0, 6) }; })()`;
 const NAME_OF = `(item => item.id || "more " + item.closest(".task")?.dataset.task)`;
-// Раскрытые разделы, в которых что-то видно: links – адреса видимых ссылок, unseen – тексты и ссылки, которых человек не видит:
-// скрытые, прозрачные или обрезанные краем блока больше чем наполовину. У строки раздела (summary) свои подписи для узкого экрана и бумаги.
-const SECTIONS = `(() => {
-  const seen = (el, section) => {
-    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
-    const own = el.getBoundingClientRect(); let { top, bottom, left, right } = own;
-    for (let box = el.parentElement; box !== section; box = box.parentElement) if (getComputedStyle(box).overflow !== "visible") {
-      const edge = box.getBoundingClientRect();
-      top = Math.max(top, edge.top); bottom = Math.min(bottom, edge.bottom); left = Math.max(left, edge.left); right = Math.min(right, edge.right);
-    }
-    return own.width > 0 && own.height > 0 && bottom - top > own.height / 2 && right - left > own.width / 2;
-  };
-  return [...document.querySelectorAll("details[open]")].map(section => {
-    const inside = [...section.querySelectorAll(":scope > :not(summary), :scope > :not(summary) *")].filter(el => !el.closest(".vh, svg"));
-    const texts = inside.filter(el => el.matches("a, img") || [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()));
-    const shown = new Set(texts.filter(el => seen(el, section)));
-    return { id: ${NAME_OF}(section), links: [...shown].filter(el => el.matches('a[href]:not([href^="#"])')).map(el => el.getAttribute("href")), unseen: texts.filter(el => !shown.has(el)).map(el => el.textContent.trim().slice(0, 40)), any: shown.size > 0 };
-  }).filter(part => part.any); })()`;
+// Раскрытые разделы, в которых что-то видно: links – адреса видимых ссылок, unseen – тексты и ссылки, которых человек не видит.
+// У строки раздела (summary) свои подписи для узкого экрана и бумаги.
+const SECTIONS = `[...document.querySelectorAll("details[open]")].map(section => {
+  const inside = [...section.querySelectorAll(":scope > :not(summary), :scope > :not(summary) *")].filter(el => !el.closest(".vh, svg"));
+  const texts = inside.filter(el => el.matches("a, img") || [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()));
+  const shown = new Set(texts.filter(seenByReader));
+  return { id: ${NAME_OF}(section), links: [...shown].filter(el => el.matches('a[href]:not([href^="#"])')).map(el => el.getAttribute("href")), unseen: texts.filter(el => !shown.has(el)).map(el => el.textContent.trim().slice(0, 40)), any: shown.size > 0 };
+}).filter(part => part.any)`;
 // Цвета, которые в разделах ещё меняются. Прежний и новый цвет могут читаться, а смесь на середине перехода – нет,
 // поэтому одного замера контраста мало. Стили вычисляются сразу, и начатый переход уже есть в списке.
 const FADING = `(() => { for (const el of document.querySelectorAll("details *")) getComputedStyle(el).color;
@@ -645,7 +653,7 @@ async function tasks() {
       await page.click(unfold);
       await settle(page);
       const place = () => page.evaluate(selector => { const el = document.querySelector(selector); return el?.checkVisibility() ? Math.round(el.getBoundingClientRect().top) : null; }, link);
-      const seen = () => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(el => el.getAttribute("href")).sort(), list);
+      const seen = () => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(seenByReader).map(el => el.getAttribute("href")).sort(), list);
       await page.evaluate(selector => document.querySelector(selector).scrollIntoView({ block: "center", behavior: "instant" }), link);
       await settle(page);
       const was = await place(), whole = await seen(), url = await page.getAttribute(link, "href");
@@ -677,7 +685,7 @@ async function search() {
     await page.keyboard.type("SBOM", { delay: 30 });
     await page.waitForFunction(() => !document.querySelector("#results").hidden && document.querySelector("#q").value === "SBOM" && document.querySelector("#resultHead").textContent.includes("SBOM"), null, { timeout: 5000 }).catch(error => check(`${n}: results appear while typing`, false, error.message));
     await settle(page);
-    let r = await page.evaluate(() => ({ title: document.querySelector("#resultList .m-title")?.getBoundingClientRect().bottom, head: document.querySelector("#resultHead").textContent, live: document.querySelector("#live").textContent, polite: document.querySelector("#live").getAttribute("aria-live"), field: document.querySelector("#q").getBoundingClientRect().top }));
+    let r = await page.evaluate(() => ({ title: document.querySelector("#resultList .m-title")?.getBoundingClientRect().bottom, head: document.querySelector("#resultHead").textContent, live: document.querySelector("#live").textContent, polite: document.querySelector("#live").getAttribute("aria-live"), field: document.querySelector("#q").getBoundingClientRect().top - underHeader() }));
     // на телефоне нижнюю половину окна закрывает клавиатура: остаются верхние 420 px
     check(`${n}: typing shows the number and the first title`, /\d/.test(r.head) && r.live === r.head && r.polite === "polite" && r.field >= 0 && r.title <= (wide ? size.height : 420), r);
     await page.click(".go");
@@ -726,7 +734,7 @@ async function search() {
     await go(page, lang);
     await page.click('a[data-only="lecture"]');
     await settle(page);
-    r = await page.evaluate(() => ({ kinds: [...document.querySelectorAll("#resultList > li")].map(li => li.dataset.kind), head: document.querySelector("#resultHead").getBoundingClientRect().top }));
+    r = await page.evaluate(() => ({ kinds: [...document.querySelectorAll("#resultList > li")].map(li => li.dataset.kind), head: document.querySelector("#resultHead").getBoundingClientRect().top - underHeader() }));
     check(`${n}: “Show only: lectures”`, r.kinds.length === ofKind("lecture").length && r.kinds.every(kind => kind === "lecture") && r.head >= 0 && r.head < size.height, { shown: r.kinds.length, head: r.head });
     // Ответ на странице всегда о том, что сейчас в поле.
     const now = () => page.evaluate(() => ({ field: document.querySelector("#q").value, query: new URLSearchParams(location.search).get("q") || "", kind: new URLSearchParams(location.search).get("kind") || "", open: !document.querySelector("#results").hidden, rows: [...document.querySelectorAll("#resultList > li[data-kind]")].map(li => li.dataset.access || li.dataset.kind), head: document.querySelector("#resultHead").textContent, note: document.querySelector("#resultNote").checkVisibility() ? document.querySelector("#resultNote").textContent : "", answer: document.querySelector("#resultList .answer")?.textContent || "" }));
@@ -846,12 +854,12 @@ async function addresses() {
     }
     for (const id of OLD_SECTIONS) {
       await go(page, lang, `#${id}`);
-      const r = await page.evaluate(name => { const el = document.getElementById(name); return el && { top: Math.round(el.getBoundingClientRect().top), cards: [...el.querySelectorAll(".mats > li")].filter(li => li.checkVisibility()).length, folded: el.matches("details") && !el.open }; }, id);
+      const r = await page.evaluate(name => { const el = document.getElementById(name); return el && { top: Math.round(el.getBoundingClientRect().top - underHeader()), cards: [...el.querySelectorAll(".mats > li")].filter(li => li.checkVisibility()).length, folded: el.matches("details") && !el.open }; }, id);
       check(`${n}: #${id} is in the window and unfolded`, !!r && r.top >= 0 && r.top < 220 && !r.folded && r.cards > 0, r);
     }
     for (const id of OLD_ANCHORS) {
       await go(page, lang, `#${id}`);
-      const top = await page.evaluate(name => document.getElementById(name)?.getBoundingClientRect().top, id);
+      const top = await page.evaluate(name => document.getElementById(name)?.getBoundingClientRect().top - underHeader(), id);
       // контакты – последние на странице, ниже листать некуда, поэтому на высоком экране они стоят в нижней половине
       check(`${n}: #${id} is in the window`, top >= -2 && top < (id === "contacts" ? .8 : .5) * size.height, String(top));
     }
@@ -1093,7 +1101,7 @@ async function about() {
             groups: groups.length, groupsDrawn: drawn(groups), groupColumns: columnsOf(groups),
             labelled: groups.every(el => el.getAttribute("role") === "group" && document.getElementById(el.getAttribute("aria-labelledby"))?.textContent.trim()),
             chips: chips.length, chipsInside: chips.every(el => { const b = el.getBoundingClientRect(), p = el.parentElement.getBoundingClientRect(); return b.left >= p.left - 1 && b.right <= p.right + 1; }),
-            photo: document.querySelector("#about img")?.naturalWidth > 0 || document.querySelector("#about img")?.loading === "lazy", contacts: [...document.querySelectorAll("#contacts a")].map(el => el.getAttribute("href")),
+            photo: document.querySelector("#about img")?.naturalWidth > 0 || document.querySelector("#about img")?.loading === "lazy", contacts: ["about", "contacts"].map(id => [...document.querySelectorAll(`#${id} a`)].filter(el => seenByReader(el) && !el.closest("[inert]")).map(el => el.getAttribute("href"))),
           };
         });
         const n = `${lang} ${size.width}px ${theme}: about`;
@@ -1102,7 +1110,7 @@ async function about() {
         check(`${n} – ${columns} column(s) of cards and education`, r.columns === columns && r.groupColumns === columns, [r.columns, r.groupColumns]);
         check(`${n} – four labelled education groups`, r.groups === 4 && r.groupsDrawn && r.labelled, r.groups);
         check(`${n} – profile chips stay inside their lists`, r.chips >= 15 && r.chipsInside, r.chips);
-        check(`${n} – e-mail and Telegram`, r.contacts.includes("mailto:vitaly@pikov.expert") && r.contacts.includes("https://t.me/UnderLineSecurity"), r.contacts);
+        check(`${n} – e-mail and Telegram`, ["mailto:vitaly@pikov.expert", "https://t.me/UnderLineSecurity"].every(href => r.contacts.every(links => links.includes(href))), r.contacts);
       }
     }
     await page.context().close();
@@ -1133,7 +1141,7 @@ async function widths() {
       const header = () => page.evaluate(() => {
         const inside = el => { const b = el.getBoundingClientRect(); return el.checkVisibility() && b.width > 0 && b.left >= -1 && b.right <= innerWidth + 1; };
         const link = document.querySelector("#langLink");
-        return { controls: [...document.querySelectorAll(".site-header .hbtn")].map(inside), label: [...link.querySelectorAll("span")].filter(el => el.checkVisibility()).map(el => el.textContent).join(""), aria: link.getAttribute("aria-label"), nav: [...document.querySelectorAll(".site-nav a")].filter(inside).length };
+        return { controls: [...document.querySelectorAll(".site-header .hbtn:not(.find-btn)")].map(inside), label: [...link.querySelectorAll("span")].filter(el => el.checkVisibility()).map(el => el.textContent).join(""), aria: link.getAttribute("aria-label"), nav: [...document.querySelectorAll(".site-nav a")].filter(inside).length };
       });
       const closed = await header();
       check(`${lang} ${width}px: menu, language and theme are inside the header`, closed.controls.length === 3 && closed.controls.every(Boolean), closed);
@@ -1145,7 +1153,7 @@ async function widths() {
       check(`${lang} ${width}px: Tab goes from the menu button into the menu`, await page.evaluate(() => document.activeElement === document.querySelector(".site-nav a")));
       await page.click('.site-nav a[href="#about"]');
       await settle(page);
-      check(`${lang} ${width}px: a phone reaches “About”`, await page.evaluate(() => { const top = document.querySelector("#about").getBoundingClientRect().top; return top >= -2 && top < innerHeight / 2; }));
+      check(`${lang} ${width}px: a phone reaches “About”`, await page.evaluate(() => { const top = document.querySelector("#about").getBoundingClientRect().top - underHeader(); return top >= -2 && top < innerHeight / 2; }));
     }
     await page.setViewportSize({ width: 1366, height: 768 });
     await go(page, lang);
@@ -1163,6 +1171,82 @@ async function widths() {
   });
 }
 
+/** Шапка: остаётся сверху и ничего под собой не прячет, а кнопка поиска в ней появляется, когда поле ушло с экрана. */
+async function header() {
+  const LAPTOP = { width: 1366, height: 768 };
+  const sizes = scope.sizes.flatMap(size => (size === DESK ? [DESK, LAPTOP] : [size]));
+  const state = page => page.evaluate(() => {
+    const bar = document.querySelector(".site-header"), box = bar.getBoundingClientRect(), find = document.querySelector(".find-btn");
+    const controls = [...bar.querySelectorAll("a, button")].filter(el => el.checkVisibility({ visibilityProperty: true }));
+    const hit = el => { const b = el.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!x && (el === x || el.contains(x)); };
+    return { top: box.top, height: box.height, solid: !/^rgba\(.*, 0?\.?\d*\)$|transparent/.test(getComputedStyle(bar).backgroundColor), find: controls.includes(find), menu: Math.round(document.querySelector(".site-nav").getBoundingClientRect().left),
+      controls: controls.length, dead: controls.filter(el => !hit(el)).map(el => el.textContent.trim() || el.id || el.className) };
+  });
+  const scroll = async (page, top) => { await page.evaluate(y => scrollTo({ top: y, behavior: "instant" }), top); await settle(page); };
+  await eachLang(async lang => {
+    for (const size of sizes) for (const theme of ["light", "dark"]) {
+      const page = await open(lang, { size }), n = `${lang} ${size.width}px ${theme} header`, wide = isWide(size);
+      await setTheme(page, theme);
+      const before = await state(page);
+      check(`${n}: no search button beside the field itself`, !before.find && before.dead.length === 0, before);
+      for (const top of [2500, 1e6]) {
+        await scroll(page, top);
+        const now = await state(page);
+        check(`${n}: stays at the top, solid and of the same height (${top})`, now.top === 0 && now.solid && now.height === before.height && now.height <= 60, now);
+        check(`${n}: every control of the header can be pressed (${top})`, now.controls >= (wide ? 9 : 4) && now.dead.length === 0, now);
+        check(`${n}: offers the search when the field is above the window (${top})`, now.find, now);
+        if (wide) check(`${n}: the menu stays in its place (${top})`, now.menu === before.menu, [before.menu, now.menu]);
+      }
+      await page.click(".find-btn");
+      await settle(page);
+      const field = await page.evaluate(() => { const b = document.querySelector("#q").getBoundingClientRect(); return { focus: document.activeElement.id, top: b.top - underHeader(), bottom: b.bottom }; });
+      check(`${n}: the search button puts the cursor into the field in the window`, field.focus === "q" && field.top >= 0 && field.bottom <= size.height, field);
+      check(`${n}: the search button leaves when the field is back`, !(await state(page)).find);
+      await page.context().close();
+    }
+    const page = await open(lang, { tail: `?q=${encodeURIComponent(LONG_ANSWER[lang])}` });
+    await page.click("#moreResults");
+    await scroll(page, 1200);
+    await page.click(".find-btn");
+    check(`${lang} header: the old query is selected, a new one replaces it`, await page.evaluate(() => { const q = document.querySelector("#q"); return q.value.length > 3 && q.selectionStart === 0 && q.selectionEnd === q.value.length; }));
+
+    // Обратный ход клавишей Tab: браузер подводит каждый элемент к верхнему краю, где стоит шапка.
+    await go(page, lang);
+    await page.emulateMedia({ reducedMotion: "reduce" }); // без плавной прокрутки место видно сразу после нажатия
+    await page.focus(".site-footer a");
+    const hidden = [];
+    let steps = 0;
+    for (; steps < 60; steps++) {
+      await page.keyboard.press("Shift+Tab");
+      const at = await page.evaluate(() => { const el = document.activeElement, b = el.getBoundingClientRect(); return { name: (el.textContent || el.id).trim().slice(0, 40), inHeader: !!el.closest(".site-header"), top: Math.round(b.top - underHeader()), bottom: Math.round(b.bottom - innerHeight) }; });
+      if (at.inHeader) break;
+      if (at.top < 0 || at.bottom > 0) hidden.push(at);
+    }
+    check(`${lang} header: focus never hides under it`, steps > 30 && hidden.length === 0, { steps, hidden: hidden.slice(0, 3) });
+
+    await page.setViewportSize({ width: 1000, height: 400 }); // так выглядит страница при большом увеличении
+    await scroll(page, 1500);
+    check(`${lang} header: a low window is left to the text`, await page.evaluate(() => document.querySelector(".site-header").getBoundingClientRect().bottom < 0));
+    await page.setViewportSize(DESK);
+    await page.emulateMedia({ media: "print" });
+    check(`${lang} header: on paper it stands once, at the beginning`, await page.evaluate(() => getComputedStyle(document.querySelector(".site-header")).position === "static"));
+    await page.context().close();
+
+    if (!scope.sizes.includes(PHONE)) return;
+    const phone = await open(lang, { size: { width: 360, height: 480 } });
+    await scroll(phone, 2500);
+    await phone.click("#menuBtn");
+    const menu = await phone.evaluate(() => {
+      const nav = document.querySelector(".site-nav"), last = [...nav.querySelectorAll("a")].at(-1);
+      last.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const b = last.getBoundingClientRect(), x = document.elementFromPoint(b.left + 20, b.top + b.height / 2);
+      return { links: nav.querySelectorAll("a").length, bottom: nav.getBoundingClientRect().bottom - innerHeight, last: x === last };
+    });
+    check(`${lang} header: the open menu of a phone fits into the window to the last link`, menu.links === 5 && menu.bottom <= 0 && menu.last, menu);
+    await phone.context().close();
+  });
+}
+
 /** Без JavaScript: все материалы и списки в разметке, кнопки дел – обычные ссылки, нерабочего управления не видно. */
 async function noScript() {
   await eachLang(lang => eachSize(lang, async (size, n) => {
@@ -1173,7 +1257,7 @@ async function noScript() {
     if (response.status() !== 200) cannot(`${ROUTE[lang]} без JavaScript: ответ ${response.status()} ${await response.text()}`);
     const seen = selector => page.locator(`${selector}:visible`).count();
     check(`${n} no JS: every material is visible with its description`, await seen("#lectures .mats > li") === lectures.length && await seen("#lectures .mats .m-desc") === lectures.length, String(await seen("#lectures .mats > li")));
-    const dead = await seen(":is(#finder, #themeBtn, #menuBtn, .back[type=button], .only, .t-sel, #results)");
+    const dead = await seen(":is(#finder, .find-btn, #themeBtn, #menuBtn, .back[type=button], .only, .t-sel, #results)");
     check(`${n} no JS: controls that need scripts are hidden`, dead === 0, String(dead));
     check(`${n} no JS: ten lists and the answers can be read`, await seen(".task") === 10 && await page.locator(".faq .a").count() >= 5);
     check(`${n} no JS: the language link works`, await page.locator("#langLink").getAttribute("href") === (lang === "ru" ? "/" : "/ru/"));
@@ -1236,7 +1320,7 @@ async function keyboard() {
   }));
 }
 
-/** Полоса с вопросом ровная при любом масштабе экрана, поверх страницы ничего не закреплено. */
+/** Полоса с вопросом ровная при любом масштабе экрана, поверх страницы закреплена только шапка. */
 async function seamless() {
   check("seam finder: an even column is clean", seams(new Array(60).fill(120)).length === 0);
   check("seam finder: one lighter row is found", seams(Array.from({ length: 60 }, (_, y) => (y === 30 ? 320 : 120))).join() === "30");
@@ -1249,20 +1333,20 @@ async function seamless() {
         for (const y of [0, 100.4]) {
           await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
           await settle(page);
-          const band = await page.evaluate(() => { const b = document.querySelector(".band").getBoundingClientRect(); return [b.top, b.bottom]; });
+          const band = await page.evaluate(() => { const b = document.querySelector(".band").getBoundingClientRect(); return [Math.max(b.top, underHeader()), b.bottom]; });
           const column = await look(await page.screenshot({ clip: { x: 0, y: 0, width: 8, height: size.height } }), leftColumn);
           const found = seams(column.slice(Math.max(0, Math.floor(band[0] * scale) + 3), Math.min(column.length, Math.floor(band[1] * scale) - 3)));
           check(`seam in the band: ${size.width}px, scale ${scale}, ${theme}, scroll ${y}`, found !== null && found.length === 0, found === null ? "the band is not visible" : found.slice(0, 4));
         }
       }
-      const fixed = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => ["sticky", "fixed"].includes(getComputedStyle(el).position)).map(el => el.className || el.tagName));
-      check(`${size.width}px, scale ${scale}: nothing is fixed over the page`, fixed.length === 0, fixed);
+      const fixed = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => ["sticky", "fixed"].includes(getComputedStyle(el).position)).map(el => (el.matches(".site-header") ? "the header" : el.className || el.tagName)));
+      check(`${size.width}px, scale ${scale}: only the header is fixed over the page`, fixed.join() === "the header", fixed);
       await page.context().close();
     }
   }));
 }
 
-const GROUPS = { markup, "first-screen": firstScreen, tasks, search, addresses, appearance, about, widths, "no-script": noScript, keyboard, seams: seamless };
+const GROUPS = { markup, "first-screen": firstScreen, tasks, search, addresses, appearance, about, widths, header, "no-script": noScript, keyboard, seams: seamless };
 
 // ---------------------------------------------------------------- самопроверка
 
@@ -1299,6 +1383,7 @@ const PLANTS = [
   ["no scrolling to the list", "tasks", /first material are in the window/, early(`window.scrollBy = () => {};`), HAND],
   ["the browser forgets what was open", "tasks", /Back keeps a catalogue section/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(null, ...rest);`), DESKTOP],
   ["one step of a task is hidden", "tasks", /implement: every step of the list is seen/, css(`:root.js .task[data-task="implement"] .steps > li:nth-child(3) { display: none !important; }`), DESKTOP],
+  ["the edge of a list cuts the last steps of a task off", "tasks", /implement: every step of the list is seen/, css(`:root.js .task[data-task="implement"] .steps { max-height: 260px !important; overflow: hidden !important; }`), DESKTOP],
   ["only twelve results return after Back", "tasks", /the full list of results is complete.*"after":1[12]\b/, swap("x.hidden = !all && i >= 6;", "x.hidden = i >= (all ? 12 : 6);"), DESKTOP],
   ["the untouched page is not remembered", "addresses", /Back returns the untouched page/, swap("JSON.stringify(v) !== JSON.stringify(kept())", "JSON.stringify(v) !== JSON.stringify(kept() || { open: [], all: false })"), DESKTOP],
   ["typing drops the chosen kind", "search", /typing keeps the chosen kind/, swap("go({ q: q, kind: state.kind, task: \"\" }, started)", "go({ q: q, kind: \"\", task: \"\" }, started)"), DESKTOP],
@@ -1308,6 +1393,7 @@ const PLANTS = [
   ["the pressed button stays without a caption", "search", /the button shows the rest.*"button":true,"label":""/, swap("function(x){ x.hidden = false; }); moreBtn.hidden = true;", `function(x){ x.hidden = false; }); moreBtn.textContent = "";`), DESKTOP],
   ["the button has no caption at all", "search", /six results at first.*"button":true,"label":""/, swap("moreBtn.textContent = fill(T.more, { n: rows.length - 6 });", `moreBtn.textContent = "";`), DESKTOP],
   ["a long answer loses its end", "search", /six results at first.*"missing":\["/, swap("var rows = r.list.map(", "var rows = r.list.slice(0, 20).map("), DESKTOP],
+  ["the edge of an answer cuts its last rows off", "search", /six results at first.*"shown":[1-5]\b/, css(`:root.js #resultList { max-height: 700px !important; overflow: hidden !important; }`), DESKTOP],
   ["the seventh result is lost, the button is too", "search", /“SBOM это” gets every material|“sbom это” gets every material/, swap("var rows = r.list.map(", "var rows = (r.list.length < 12 ? r.list.slice(0, 6) : r.list).map("), DESKTOP],
   ["the button asks for a word it does not get", "search", /names how many are left.*undefined/, html => html.replace(/("more":"[^"]*)\{n\}/, "$1{q}"), DESKTOP],
   ["no words for an empty answer", "search", /no script errors|nonsense/, html => html.replace(/"hNone":"[^"]*",/, ""), DESKTOP],
@@ -1362,6 +1448,8 @@ const PLANTS = [
   ["one link of “More on this topic” is hidden", "appearance", /#implement: every section is unfolded.*"lost":\[\{"id":"more implement","missing":\["/, css(`:root.js .task[data-task="implement"] .more li:nth-child(2) { display: none !important; }`), DESKTOP],
   ["one card is transparent", "appearance", /start: every section is unfolded.*"id":"cat-os","missing":\["/, css(`:root.js #cat-os .mats > li:nth-child(2) { opacity: 0 !important; }`), DESKTOP],
   ["the edge of a list cuts its last cards off", "appearance", /start: every section is unfolded.*"id":"cat-edu","missing":\["/, css(`:root.js #cat-edu .mats { max-height: 260px !important; overflow: hidden !important; }`), DESKTOP],
+  ["the edge of a section cuts its last cards off", "appearance", /start: every section is unfolded.*"id":"cat-edu","missing":\["/, css(`:root.js #cat-edu { max-height: 260px !important; overflow: hidden !important; }`), DESKTOP],
+  ["the edge of the whole catalogue cuts sections off", "appearance", /start: every section is unfolded.*"closed":\["cat-[^\]]*"cat-edu"/, css(`:root.js #lectures { max-height: 900px !important; overflow: hidden !important; }`), DESKTOP],
   ["one description on a card is hidden", "appearance", /start: every section is unfolded.*"id":"cat-offense","missing":\[\],"extra":\[\],"unseen":\["/, css(`:root.js #cat-offense .mats > li:nth-child(2) .m-desc { visibility: hidden !important; }`), DESKTOP],
   ["an answer loses a link", "appearance", /start: every section is unfolded.*"id":"faq-sbom","missing":\["/, css(`:root.js #faq-sbom .a a { display: none !important; }`), DESKTOP],
   // У этого дела нет «Ещё по теме», поэтому список его в цикле не открывается и блок не виден ни разу.
@@ -1373,6 +1461,8 @@ const PLANTS = [
   ["no frames with system colours", "appearance", /frames keep the shapes/, css(`@media (forced-colors: active) { * { border: 0 !important; } }`), DESKTOP],
   ["colourless buttons", "appearance", /colourful|gradient/, css(`.tbtn { background: var(--surface) !important; }`), DESKTOP],
   ["an education group is lost", "about", /education groups/, late(`document.querySelector("#about .education-group").remove();`)],
+  ["a contact is hidden together with its box", "about", /e-mail and Telegram/, late(`{ const link = document.querySelector('#about a[href^="mailto:"]'), box = document.createElement("span"); link.before(box); box.append(link); box.hidden = true; }`)],
+  ["a contact cannot be pressed", "about", /e-mail and Telegram/, late(`document.querySelector('#contacts a[href^="https://t.me/"]').parentElement.inert = true;`)],
   ["one column of cards on a wide screen", "about", /2 column/, css(`.about-grid { grid-template-columns: 1fr !important; }`)],
   ["one card is hidden on tablets only", "widths", /768px start: every section is unfolded.*"id":"cat-reg","missing":\["/, css(`@media (min-width: 720px) and (max-width: 900px) { :root.js #cat-reg .mats > li:nth-child(3) { display: none !important; } }`)],
   ["a wide search field", "widths", /sticks out/, css(`.fld { min-width: 420px !important; }`)],
@@ -1389,7 +1479,21 @@ const PLANTS = [
   ["Escape does nothing", "keyboard", /Escape returns/, early(`addEventListener("keydown", event => { if (event.key === "Escape") event.stopImmediatePropagation(); }, true);`), DESKTOP],
   ["“/” does nothing", "keyboard", /puts the cursor/, early(`addEventListener("keydown", event => { if (event.key === "/") event.stopImmediatePropagation(); }, true);`), DESKTOP],
   ["a seam in the band", "seams", /seam in the band/, css(`.band { background: linear-gradient(var(--band) 60px, #5a8a7a 60px 61px, var(--band) 61px) !important; }`), DESKTOP],
-  ["a fixed header", "seams", /nothing is fixed/, css(`.site-header { position: sticky; top: 0; }`), DESKTOP],
+  ["something else is fixed", "seams", /only the header is fixed/, css(`.site-footer { position: sticky; bottom: 0; }`), DESKTOP],
+  ["the header scrolls away", "header", /stays at the top/, css(`.site-header { position: static !important; }`), DESKTOP],
+  ["the header lets the page show through", "header", /stays at the top/, css(`.site-header { background: transparent !important; }`), DESKTOP],
+  ["the page covers the header", "header", /every control of the header/, css(`:root.js .site-header { z-index: -1; }`), DESKTOP],
+  ["the search button is always there", "header", /no search button beside the field/, css(`:root.js .find-btn { display: inline-flex; }`)],
+  ["the search button never appears", "header", /offers the search/, css(`.site-header .find-btn { display: none !important; }`)],
+  ["the search button pushes the menu aside", "header", /the menu stays in its place/, late(`document.querySelector("#langLink").before(document.querySelector(".find-btn"));`), DESKTOP],
+  ["the search button only scrolls", "header", /puts the cursor into the field/, swap("input.focus({ preventScroll: true }); input.select(); reveal(form, form);", "reveal(form, form);"), DESKTOP],
+  ["the search button only focuses", "header", /puts the cursor into the field/, swap("input.select(); reveal(form, form);", "input.select();"), DESKTOP],
+  ["focus hides under the header", "header", /focus never hides/, css(`html { scroll-padding-top: 0 !important; }`), DESKTOP],
+  ["a low window is half header", "header", /a low window/, css(`.site-header { position: sticky !important; top: 0; }`), DESKTOP],
+  ["the open menu does not fit", "header", /the open menu/, css(`.site-nav.open a { min-height: 100px !important; }`), HAND],
+  ["the header is printed on every sheet", "header", /on paper/, css(`@media print { :root.js .site-header { position: sticky !important; } }`), DESKTOP],
+  ["a link leads under the header", "addresses", /#cat-rbpo is in the window/, css(`html { scroll-padding-top: 12px !important; }`), DESKTOP],
+  ["a chosen task opens under the header", "tasks", /first material are in the window/, swap("function edge(){ return parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop); }", "function edge(){ return 14; }"), HAND],
 ];
 
 async function selfTest(only) {
