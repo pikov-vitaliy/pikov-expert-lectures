@@ -1,0 +1,425 @@
+"""Проверки сборщика занятия на копии сайта с пробным занятием из fixture: каждая лазейка закрыта отказом с понятным текстом.
+
+    python -X utf8 test_lesson.py [Lesson.test_words …] [папка образца fstec-sdlc]
+
+Содержание настоящих занятий здесь не проверяется: его сверяют build-lesson.py --check и _PROJECT/test-kapo-lesson.mjs.
+"""
+import importlib.util
+import io
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SITE = HERE.parents[1]
+ENGINE = next((Path(a) for a in sys.argv[1:] if Path(a).is_dir()), SITE.parent / 'fstec-sdlc')
+USED = ('П01', 'П02', 'Лаборатория проверки состава', 'ГОСТ Р 56939-2024', 'Методика ФСТЭК России 2026', 'М01 ', 'М05 ')      # заметки, на которые ссылаются пробное занятие и тесты
+PRACTICE = ('calc/calc.py gate/bom.json gate/check.py gate/gate.sh gate/licenses.py gate/pravka-license.json gate/pravka-purl.json lab/bom.json lab/check.py lab/pravka-1.json lab/pravka-2.json '
+            'lab/pravka-3.json lab/pravka-4.json lab/schema_check.py p23/run.sh p23/run2.sh p30/expiry.py p35/openvex.json p41/catalog-a.json p41/catalog-b.json syft/demo/node_modules/semver/package.json syft/package-lock.json').split()
+
+
+def read(path):
+    return path.read_text(encoding='utf-8')
+
+
+def tool(path, *keys, cwd=None):
+    r = subprocess.run([sys.executable, '-X', 'utf8', '-B', str(path), *keys], capture_output=True, encoding='utf-8', cwd=cwd)
+    return r.returncode, r.stdout + r.stderr
+
+
+def sample(root):
+    """Копия сайта без лишних страниц справочника, занятие – пробное."""
+    skip = shutil.ignore_patterns('__pycache__', 'files', 'library', 'downloads', 'release', 'search-index.json', 'og.png', 'obsidian', 'test_*.py')
+    shutil.copytree(SITE, root, ignore=skip)
+    (root / 'library').mkdir()
+    index = [x for x in json.loads(read(SITE / '_build/library-index.json')) if any(u in x['path'] for u in USED)]
+    for x in index:
+        shutil.copy(SITE / 'library' / x['href'], root / 'library')
+    src, own = root / 'lesson/_src', root / 'lesson/_build/fixture'
+    for name in ('lessons', 'kit'):
+        shutil.rmtree(src / name)
+        shutil.copytree(own / name, src / name)
+    shutil.copy(own / 'day.json', src / 'day.json')
+    for file in (own / 'schemes').iterdir():
+        shutil.copy(file, src / 'schemes')
+    (root / 'lesson/_build/files.json').unlink(missing_ok=True)
+    code, said = tool(root / 'lesson/_build/build-lesson.py', '--accept')
+    if code:
+        raise AssertionError(said)
+
+
+class Lesson(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        box = tempfile.TemporaryDirectory(prefix='kapo-lesson-', ignore_cleanup_errors=True)
+        cls.addClassCleanup(box.cleanup)
+        cls.model = Path(box.name) / 'model'
+        sample(cls.model)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix='kapo-lesson-', ignore_cleanup_errors=True)
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / 'kapo'
+        shutil.copytree(self.model, self.root)
+        self.src = self.root / 'lesson/_src'
+        self.file = self.src / 'lessons/lesson-1.json'
+
+    def run_it(self, *keys):
+        return tool(self.root / 'lesson/_build/build-lesson.py', *keys)
+
+    def edit(self, path, a, b):
+        text = read(path)
+        self.assertIn(a, text)
+        path.write_text(text.replace(a, b, 1), encoding='utf-8', newline='\n')
+
+    def change(self, make):
+        data = json.loads(self.file.read_text(encoding='utf-8'))
+        make(data)
+        self.file.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+
+    def refuse(self, make, code, text):
+        self.change(make)
+        self.stop(code, text)
+
+    def stop(self, code, text):
+        before = (self.root / 'lesson/slides-1.html').read_bytes()
+        got, said = self.run_it()
+        self.assertEqual(got, code, said)
+        self.assertIn(text, said)
+        self.assertEqual((self.root / 'lesson/slides-1.html').read_bytes(), before, 'при отказе готовая страница не меняется')
+
+    def test_good(self):
+        code, said = self.run_it('--check')
+        self.assertEqual(code, 0, said)
+        self.assertIn('слайдов 3, страниц 6, раздаток 3, заметок справочника 4; нарушений 0', said)
+
+    def test_five_minutes(self):
+        def longer(d):
+            d['slides'][0]['min'], d['slides'][1]['min'] = 5, 1                  # ровно пять минут – можно
+            self.day(lambda day: (day['lessons']['1']['late'].update(min=1), day['lessons']['1']['short'].update(min=5)))
+        self.change(longer)
+        self.assertEqual(self.run_it()[0], 0)
+
+        def too_long(d):
+            d['slides'][0]['min'], d['slides'][1]['min'] = 5.5, .5
+        self.refuse(too_long, 1, 'слайд put: 5.5 мин на экране, а нужно не больше 5')
+
+    def test_plan_sum(self):
+        self.refuse(lambda d: d['slides'][2].update(min=3, time=3), 1, 'часть b: слайды занимают 3 мин, а по плану 4')
+
+    def test_lesson_length(self):
+        self.refuse(lambda d: d.update(min=90), 1, 'в плане 10 мин, а длится оно 90')
+
+    def test_words(self):
+        for text, why in (('Состав — это', 'длинное тире'), ('пакет → сборка', 'стрелка'), ('приказ ФСТЭК № 240', '«ФСТЭК» без «России»'), ('Как в прошлой части', 'отсылка к другой паре'),
+                          ('На следующем занятии разберём', 'отсылка к другой паре'), ('После обеда разберём', 'отсылка к другой паре'), ('Откройте C:\\\\work', 'путь к файлу'), ('файл /home/ivan/bom.json', 'путь к файлу'), ('Проверил Codex', 'след подготовки')):
+            with self.subTest(why):
+                self.refuse(lambda d: d['slides'][0]['say'].__setitem__(0, text), 1, why)
+
+    def test_source_is_named(self):
+        self.refuse(lambda d: d['slides'][0].pop('src'), 1, 'слайд put: не назван источник')
+
+    def test_page_and_heading(self):
+        self.refuse(lambda d: d['slides'][2].update(src=['П99']), 3, 'страницы «П99» нет в справочнике')
+        self.refuse(lambda d: d['slides'][2].update(src=['П02:Нет такого']), 3, 'нет раздела «Нет такого»')
+
+    def test_code_is_verbatim(self):
+        self.refuse(lambda d: d['slides'][1].update(code=d['slides'][1]['code'].replace('"dep-b"', '"dep-c"')), 3, 'этого фрагмента нет в заметке')
+
+    def test_note_changed(self):
+        path = self.root / '_build/course-sources.json'
+        data = json.loads(path.read_text(encoding='utf-8'))
+        next(x for x in data if x['path'].startswith('03 Практикум/П02.'))['sha256'] = '0' * 64
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        code, said = self.run_it()
+        self.assertEqual(code, 1)
+        self.assertIn('заметка справочника изменилась – перечитать: занятие 1, вопрос 2, занятие 1, слайд kod, занятие 1, слайд rabota, раздатка teacher-plan.html, раздатка workbook.html', said)
+        self.assertEqual(self.run_it('--accept')[0], 0)
+        self.assertEqual(self.run_it('--check')[0], 0)
+
+    def test_disk(self):
+        page = self.root / 'lesson/index.html'
+        page.write_text(page.read_text(encoding='utf-8').replace('Расписание', 'расписание', 1), encoding='utf-8')
+        code, said = self.run_it('--check')
+        self.assertEqual(code, 1)
+        self.assertIn('lesson/index.html: расходится со сборкой', said)
+
+    def test_scheme_label(self):
+        path = self.root / 'lesson/_src/schemes/decision.json'
+        path.write_text(path.read_text(encoding='utf-8').replace('"cols": 2, "row": 1', '"cols": 3, "row": 1'), encoding='utf-8')
+        code, said = self.run_it()
+        self.assertEqual(code, 3)
+        self.assertIn('подпись «Учесть» шире просвета', said)
+
+    def test_drawn_by_hand(self):
+        def drawn(d):
+            d['slides'][0]['scheme'] = 'accuracy'
+        self.change(drawn)
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('C: пропущен', (self.root / 'lesson/slides-1.html').read_text(encoding='utf-8'))
+        path = self.root / 'lesson/_src/schemes/accuracy.svg'
+        good = path.read_text(encoding='utf-8')
+        for bad, why in ((good.replace('class="c-cloud"', 'fill="#f00"'), 'чужие стили'), (good.replace('1152 360', '1152 449'), 'высотой не больше 448'), (good.replace('<g><circle', '<g class="node"><circle', 1), 'в группе node с надписью «Эталон')):
+            path.write_text(bad, encoding='utf-8', newline='\n')
+            code, said = self.run_it()
+            self.assertEqual(code, 3, said)
+            self.assertIn(why, said)
+
+    def test_names_from_plan(self):
+        def named(d):
+            d['slides'][2].update(src=['М01 конспект', 'Методика', 'ГОСТ 56939', 'Главная', 'Схема приёмки'])
+        self.change(named)
+        self.assertEqual(self.run_it('--accept')[0], 0)
+        page = (self.root / 'lesson/lesson-1.html').read_text(encoding='utf-8')
+        self.assertIn('href="../index.html"', page)
+        self.assertIn('href="../diagrams/supply-acceptance.html"', page)
+        path = self.root / '_build/home-data.json'
+        path.write_text(path.read_text(encoding='utf-8') + ' ', encoding='utf-8')
+        code, said = self.run_it()
+        self.assertEqual(code, 1, said)
+        self.assertIn('home-data.json: заметка справочника изменилась', said)
+
+    def test_outside_has_no_heading(self):
+        self.refuse(lambda d: d['slides'][2].update(src=['Главная:Раздел']), 3, 'у «Главная» разделов нет')
+
+    def test_words_in_drawing(self):
+        def drawn(d):
+            d['slides'][0]['scheme'] = 'accuracy'
+        self.change(drawn)
+        path = self.root / 'lesson/_src/schemes/accuracy.svg'
+        good = path.read_text(encoding='utf-8')
+        for word, why in (('ФСТЭК', '«ФСТЭК» без «России»'), ('C — нет', 'длинное тире')):
+            path.write_text(good.replace('C: пропущен', word), encoding='utf-8', newline='\n')
+            code, said = self.run_it()
+            self.assertEqual(code, 3, said)
+            self.assertIn(why, said)
+
+    def test_parts_table(self):
+        def parts(d):
+            d['slides'][0]['scheme'] = 'g1-parts'
+        self.change(parts)
+        self.assertEqual(self.run_it()[0], 0)
+        page = (self.root / 'lesson/slides-1.html').read_text(encoding='utf-8')
+        for count in ('2 из 10', '4 из 10', '8 из 10'):
+            self.assertIn(count, page)
+        self.assertEqual(page.count('1 из 10'), 2)
+        self.assertEqual(page.count('r="13"'), 16)                       # 2 + 4 + 8 + 1 + 1 увиденных частей
+
+    def day(self, make):
+        path = self.src / 'day.json'
+        data = json.loads(read(path))
+        make(data)
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+
+    def test_fields(self):
+        """Поле с опечаткой движок пропустил бы молча, а без обязательного поля упал бы с трассировкой."""
+        for make, why in ((lambda d: d['slides'][2].update(hints=['раз']), 'вид «task» не показывает поля hints'), (lambda d: d['slides'][2].pop('out'), 'нет полей out'),
+                          (lambda d: d['slides'][0].update(kind='shema'), 'вид «shema» неизвестен'), (lambda d: d['slides'][1].update(id='put'), 'такой id уже есть'),
+                          (lambda d: d.pop('goal'), 'lesson-1.json: нет полей goal'), (lambda d: d.update(n=2), 'файл должен называться lesson-2.json'),
+                          (lambda d: d['questions'][0].update(a=''), 'вопрос 1: нужны вопрос q, ответ a и источник src'), (lambda d: d.update(questions=[]), 'нет вопросов для самопроверки'),
+                          (lambda d: d['slides'].pop(2), 'нет ни одного задания')):
+            with self.subTest(why):
+                keep = read(self.file)
+                self.refuse(make, 1, why)
+                self.file.write_text(keep, encoding='utf-8')
+
+    def test_task_clock(self):
+        self.refuse(lambda d: d['slides'][2].update(time=5), 1, 'на слайде написано 5 мин, а отведено 4')
+
+    def test_refused_accept_keeps_the_record(self):
+        lock = self.root / 'lesson/_build/read-notes.json'
+        before = lock.read_bytes()
+        self.change(lambda d: (d['slides'][0].update(src=['П02']), d['slides'][1]['say'].__setitem__(0, 'Состав — это')))
+        code, said = self.run_it('--accept')
+        self.assertEqual(code, 1, said)
+        self.assertEqual(lock.read_bytes(), before)
+
+    def test_lesson_page(self):
+        page = read(self.root / 'lesson/lesson-1.html').replace('\u00a0', ' ')
+        tasks, asked = page.split('<section id="tasks">')[1].split('</section>')[0], page.split('<section id="questions">')[1].split('</section>')[0]
+        self.assertEqual(tasks.count('<article'), 1)
+        for text in ('Составьте таблицу связей', '4 мин, <a href="#slide-3">слайд 3</a>', 'Выпишите обе библиотеки: bom-ref, имя, версию.', '<b>Что получится.</b> Таблица связей', '<summary>Подсказка</summary><p>Ищите поле'):
+            self.assertIn(text, tasks)
+        self.assertNotIn('Не называйте ответ до проверки', page)                  # поле warn видит только преподаватель
+        self.assertNotIn('Через четыре минуты попросить', page)
+        self.assertEqual(asked.count('<details class="qa">'), 2)
+        self.assertNotIn('<details class="qa" open', asked)
+        self.assertIn('<summary>Проверка файла прошла. Полон ли перечень?</summary><p>Неизвестно: эталона сборки в файле нет.</p>', asked)
+        self.assertRegex(asked, r'href="\.\./library/doc-\w+\.html#[^"]+">П?.*«Что сдать»</a>')
+        for file in ('slides-1.pdf', 'workbook.docx', 'workbook.pdf', 'blanks.docx', 'student.zip'):
+            self.assertIn(f'href="files/{file}" download', page)
+        self.assertNotIn('.pptx', page)
+
+    def test_menu_leads_to_the_library(self):
+        """Меню общее со справочником: на странице занятия «Справочник» и «Поиск» ведут в library, а не в папку занятия."""
+        for name in ('index', 'lesson-1', 'teacher'):
+            page = read(self.root / f'lesson/{name}.html')
+            self.assertIn('<a href="../library/index.html">Справочник</a>', page)
+            self.assertIn('<a class="find" href="../library/index.html" data-find>', page)
+
+    def test_question_source(self):
+        self.refuse(lambda d: d['questions'][1].update(src='П02:Нет такого'), 3, 'занятие 1, вопрос 2: на странице')
+
+    def test_day_and_teacher_pages(self):
+        day, teacher = (read(self.root / f'lesson/{x}.html').replace('\u00a0', ' ') for x in ('index', 'teacher'))
+        self.assertIn('<li>Распакуйте <code>student.zip</code> заранее.</li>', day)
+        self.assertIn('href="teacher.html"', day)
+        self.assertNotIn('content="noindex"', day)
+        self.assertIn('<meta name="robots" content="noindex">', teacher)
+        for text in ('href="files/lesson-1.pptx" download', 'href="files/prompter-1.html" download', 'href="files/teacher.zip" download', 'href="files/teacher-plan.pdf" download', '<td>1 на 4 мин</td>', '09:30–11:00',
+                     '<td><a href="lesson-1.html#slide-2">2</a>. Строки графа связывают приложение с библиотеками</td><td>3 мин</td>', 'Слайды <a href="lesson-1.html#slide-1">1</a>. Всего 3 мин.', '<code>python check.py</code>'):
+            self.assertIn(text, teacher)
+
+    def test_commands_can_be_copied(self):
+        self.day(lambda d: d['check'].append('Выполнить `cp a в b` и `x < 1`'))
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertIn('<code>cp a в b</code> и <code>x &lt; 1</code>', read(self.root / 'lesson/teacher.html'))
+
+    def test_day_data(self):
+        for make, why in ((lambda d: d['lessons']['1']['late'].update(min=4), 'написано 4 мин, а слайды занимают 3'), (lambda d: d['lessons']['1']['short'].update(slides=[1, 2], min=6), '6 мин – больше половины занятия'),
+                          (lambda d: d['lessons']['1']['late'].update(slides=[4]), 'нужны номера по порядку от 1 до 3'), (lambda d: d['lessons']['1']['late'].update(slides=[]), 'нужны номера по порядку'),
+                          (lambda d: d['lessons']['1']['late'].update(slides=[2, 1], min=6), 'нужны номера по порядку'), (lambda d: d['lessons'].update({'2': d['lessons']['1']}), 'описаны занятия 1, 2, а собираются 1'),
+                          (lambda d: d['lessons'].clear(), 'описаны занятия , а собираются 1'), (lambda d: d.pop('fallback'), 'нет списка fallback'), (lambda d: d['programs'][0].pop('who'), 'programs, запись 1: нет полей who'),
+                          (lambda d: d['lessons']['1']['short'].pop('t'), 'короткий вариант: нет полей t'), (lambda d: d['notes'].append('Приказ ФСТЭК № 240'), '«ФСТЭК» без «России»')):
+            with self.subTest(why):
+                keep = read(self.src / 'day.json')
+                self.day(make)
+                self.stop(1, why)
+                (self.src / 'day.json').write_text(keep, encoding='utf-8')
+
+    def test_kit_words(self):
+        """Слова раздатки проверяются так же, как слайды; план преподавателя может говорить о других парах, тетрадь – нет."""
+        good = 'Здесь исходные данные и место для ответа.'
+        for text, why in (('Состав — это', 'длинное тире'), ('методика ФСТЭК от мая', '«ФСТЭК» без «России»'), ('методика <strong>ФСТЭК</strong> от мая', '«ФСТЭК» без «России»'), ('Как в прошлой паре', 'отсылка к другой паре'), ('Откройте D:\\bom.json', 'путь к файлу')):
+            with self.subTest(text):
+                self.edit(self.src / 'kit/workbook.html', good, text)
+                self.stop(1, f'workbook.html: {why}')
+                self.edit(self.src / 'kit/workbook.html', text, good)
+        self.edit(self.src / 'kit/workbook.html', good, 'Методика <strong>ФСТЭК</strong> России.')
+        self.assertEqual(self.run_it()[0], 0)
+        for name, a in (('blanks', 'Чистые формы для своей работы.'), ('teacher-plan', 'Минуты, ответы и критерии.')):
+            self.edit(self.src / f'kit/{name}.html', a, 'Раз → два')
+            self.stop(1, f'{name}.html: стрелка')
+            self.edit(self.src / f'kit/{name}.html', 'Раз → два', a)
+
+    def test_kit_sources(self):
+        self.edit(self.src / 'kit/workbook.html', 'p="Прочитайте ведомость без сканера"', 'p="Нет такого"')
+        self.stop(3, 'раздатка workbook.html: на странице')
+
+    def test_kit_listings(self):
+        """Листинг раздатки – файл «Практики» или дословный фрагмент заметки, а не похожий пересказ."""
+        page = self.src / 'kit/workbook.html'
+        good = '<pre p="lab/check.py"></pre>'
+        for bad, code, why in (('<pre p="lab/net.py"></pre>', 3, 'net.py'), ('<pre>print(1)</pre>', 3, 'у <pre> укажите одно'), ('<pre p="lab/check.py">своё</pre>', 3, 'уберите текст внутри'),
+                               ('<pre s="Лаборатория">print("нет такого")</pre>', 3, 'этого фрагмента нет в заметке «Лаборатория»'), ('<pre class="own"> </pre>', 3, 'пустой блок'),
+                               ('<pre class="own">Состав — это</pre>', 1, 'workbook.html: длинное тире'), ('<figure data-scheme="net"></figure>', 3, 'net.svg')):
+            with self.subTest(bad):
+                self.edit(page, good, bad)
+                self.stop(code, why)
+                self.edit(page, bad, good)
+        self.edit(self.src / 'kit/graf.svg', '>dep-a<', '>dep-a →<')
+        self.stop(1, 'workbook.html: стрелка')
+
+    def test_practice(self):
+        folder, found = self.src / 'practice', sorted(p.relative_to(SITE / 'lesson/_src/practice').as_posix() for p in (SITE / 'lesson/_src/practice').rglob('*') if p.is_file())
+        self.assertEqual(found, sorted(PRACTICE))
+        for name, why in (('lab/check.py', 'расходится с кодом в заметке «03 Практикум/Лаборатория'), ('calc/calc.py', 'расходится с кодом в заметке «М05 практика»')):
+            keep = (folder / name).read_bytes()
+            (folder / name).write_bytes(keep.replace(b'if ', b'if  ', 1))
+            self.stop(1, f'практика, {name}: {why}')
+            (folder / name).write_bytes(keep.replace(b'\n', b'\r\n'))              # git в Windows может записать CRLF, это тот же файл
+            self.assertEqual(self.run_it()[0], 0)
+            (folder / name).write_bytes(keep)
+        (folder / 'lab/extra.py').write_text('print(1)', encoding='utf-8')
+        self.stop(1, 'практика, lab/extra.py: такого файла нет')
+        self.edit(self.src / 'kit/workbook.html', '<pre p="lab/check.py"></pre>', '')      # иначе первым откажет листинг
+        shutil.rmtree(folder)
+        self.stop(3, 'папка «Практика» пуста или её нет')
+
+    def test_ready_edits_give_the_planned_answers(self):
+        """Готовые правки bom.json: ответ скрипта на каждую записан в плане преподавателя."""
+        box = Path(self.tmp.name)
+        want = {'lab/bom.json': ('check.py', 0, 'OK'), 'lab/pravka-1.json': ('check.py', 1, 'нет координат dep-b'), 'lab/pravka-2.json': ('check.py', 1, 'ссылка на неизвестный компонент'),
+                'lab/pravka-3.json': ('check.py', 0, 'OK'), 'lab/pravka-4.json': ('check.py', 0, 'OK'), 'gate/pravka-purl.json': ('check.py', 1, 'нет координат dep-b'), 'gate/pravka-license.json': ('licenses.py', 1, 'Нужен разбор лицензий: dep-a')}
+        self.assertEqual({x for x in PRACTICE if 'pravka' in x} - set(want), set())
+        for name, (script, code, text) in want.items():
+            with self.subTest(name):
+                folder = self.src / 'practice' / name.split('/')[0]
+                shutil.copy(self.src / 'practice' / name, box / 'bom.json')
+                shutil.copy(folder / script, box)
+                got, said = tool(box / script, cwd=box)
+                self.assertEqual(got, code, said)
+                self.assertIn(text, said)
+
+    def test_archives(self):
+        """В архивах всё, что обещано; у слушателя нет презентаций с речью и плана с ответами."""
+        files = self.root / 'lesson/files'
+        for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
+            (files / name).write_bytes(name.encode())
+        sh = self.src / 'practice/p23/run.sh'
+        sh.write_bytes(sh.read_bytes().replace(b'\n', b'\r\n'))
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 0, said)
+        inside = {}
+        for kind in ('student', 'teacher'):
+            with zipfile.ZipFile(io.BytesIO((files / f'{kind}.zip').read_bytes())) as z:
+                inside[kind] = {i.filename: z.read(i) for i in z.infolist()}
+        own = {'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Бланки.docx', 'Слайды/Занятие 1.pdf', *(f'Практика/{x}' for x in PRACTICE)}
+        self.assertEqual(set(inside['student']), own)
+        self.assertEqual(set(inside['teacher']), {'Прочитайте.txt', 'План преподавателя.docx', 'План преподавателя.pdf', 'Презентации/Занятие 1.pptx', 'Суфлёр/Занятие 1.html', *(f'Слушателям/{x}' for x in own - {'Прочитайте.txt'})})
+        self.assertNotIn(b'\r', inside['student']['Практика/p23/run.sh'])
+        self.assertEqual(inside['student']['Практика/lab/check.py'].decode().replace('\r', ''), read(self.src / 'practice/lab/check.py'))
+        self.assertIn('Практика – файлы для заданий', inside['student']['Прочитайте.txt'].decode())
+        (files / 'blanks.docx').unlink()
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 3)
+        self.assertIn('blanks.docx', said)
+
+    def test_nothing_to_build(self):
+        shutil.rmtree(self.src / 'practice')
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 3)
+        self.assertIn('файлов «Практики» 0, собирать нечего', said)
+
+    def test_docs(self):
+        """DOCX из раздатки: три файла, раздел занятия с новой страницы, ссылки на справочник, автор вместо имени учётной записи."""
+        from docx import Document
+        code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
+        self.assertEqual(code, 0, said)
+        files = self.root / 'lesson/files'
+        self.assertEqual(sorted(p.name for p in files.glob('*.docx')), ['blanks.docx', 'teacher-plan.docx', 'workbook.docx'])
+        doc = Document(str(files / 'workbook.docx'))
+        head = next(p for p in doc.paragraphs if p.text.startswith('Занятие 1.'))
+        self.assertTrue(head.paragraph_format.page_break_before)
+        self.assertEqual((doc.core_properties.author, doc.core_properties.last_modified_by), ('Виталий Пиков', 'Виталий Пиков'))
+        code = [p.text for p in doc.paragraphs if p.style.name == 'Код']
+        self.assertEqual(code[0], read(self.src / 'practice/lab/check.py').strip('\n'))
+        self.assertEqual(len(doc.inline_shapes), 1)
+        self.assertEqual(doc.inline_shapes[0]._inline.docPr.get('descr'), 'Приложение зависит от двух библиотек')
+        self.assertTrue(any(r.style.name == 'Код в строке' and r.text == 'check.py' for p in doc.paragraphs for r in p.runs))
+        links = {r.target_ref for r in doc.part.rels.values() if r.is_external}
+        page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'].startswith('03 Практикум/П02.'))
+        self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
+        self.assertTrue(any(re.search(r'Проверено.\d\d\.\d\d\.20\d\d$', p.text) for p in doc.paragraphs))
+        (self.src / 'kit/blanks.html').unlink()
+        keep = (files / 'workbook.docx').read_bytes()
+        code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
+        self.assertEqual(code, 3, said)
+        self.assertIn('blanks.html', said)
+        self.assertEqual((files / 'workbook.docx').read_bytes(), keep, 'при отказе готовые файлы не меняются')
+
+    def test_engine_is_untouched(self):
+        pairs = [(SITE / 'lesson/_build' / n, ENGINE / '_build' / n) for n in ('core.py', 'slides.py', 'schemes.py', 'make_pptx.py', 'make_docs.py', 'make_media.py', 'make_all.py', 'office.py', 'office.ps1')]
+        pairs += [(SITE / 'lesson/assets' / n, ENGINE / 'assets' / n) for n in ('deck.js', 'deck.css', 'prompter.js', 'prompter.css')]
+        for ours, theirs in pairs:
+            self.assertEqual(ours.read_bytes().replace(b'\r\n', b'\n'), theirs.read_bytes().replace(b'\r\n', b'\n'), f'{ours.name}: копия движка разошлась с образцом')
+
+
+if __name__ == '__main__':
+    unittest.main(argv=[sys.argv[0], *(a for a in sys.argv[1:] if not Path(a).is_dir())], verbosity=1)

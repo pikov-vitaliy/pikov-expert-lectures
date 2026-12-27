@@ -1,0 +1,92 @@
+"""Презентации занятия: движок make_pptx.py без правок, здесь только палитра КАПО, источники, схемы и слайд с кодом.
+
+    python -X utf8 lesson-pptx.py [N …] [--no-office]
+"""
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('build_lesson', HERE / 'build-lesson.py')
+site = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(site)
+import make_pptx as engine
+from core import BuildError
+
+engine.SUBJECT = 'Композиционный анализ программного обеспечения'
+COLORS = dict(dk1='0F242B', dk2='36505A', lt2='E8EEF0', accent1='0A5F73', accent2='17633F', accent3='A8331A', accent4='6F5000', accent5='573A9F', accent6='8BA0A7', hlink='0A5F73', folHlink='4F656D')
+for role, value in COLORS.items():                                        # те же цвета – и в стилях картинок со схемами
+    engine.SCHEME_CSS = re.sub('#' + engine.THEME[role], '#' + value, engine.SCHEME_CSS, flags=re.I)
+engine.THEME.update(COLORS)
+engine.ring = lambda order: ''
+engine.LAYOUTS = {k: v for k, v in engine.LAYOUTS.items() if k != 'process'} | {'code': 'Заголовок и карточки'}
+all_layouts = engine.layouts
+engine.layouts = lambda order: [x for x in all_layouts(order) if not x['name'].startswith('Процесс')]
+paint_theme = engine.theme_blob
+engine.theme_blob = lambda blob: paint_theme(blob).replace('Сертификация процессов'.encode(), 'Композиционный анализ'.encode())
+
+
+class Pictures(engine.Pictures):
+    """Файлов схем на диске нет: рисунок собирается из справочника и кладётся во временную папку движка."""
+
+    def get(self, name, box, where):
+        info, svg = context().art(name, where)
+        folder = Path(engine.tempfile.mkdtemp(prefix='kapo-схемы-'))
+        try:
+            (folder / 'schemes').mkdir()
+            (folder / 'schemes' / f'{name}.svg').write_text(svg, encoding='utf-8')
+            (folder / 'schemes' / f'{name}.json').write_text(site.json.dumps({'alt': info['alt'], 'text': info.get('text', [])}, ensure_ascii=False), encoding='utf-8')
+            engine.SRC = folder
+            return super().get(name, box, where)
+        finally:
+            engine.SRC = site.LESSONS
+            engine.shutil_rmtree(folder)
+
+
+def context(made=[]):
+    if not made:
+        site.fonts()
+        made.append(site.Ctx())
+    return made[0]
+
+
+class Deck(engine.Deck):
+    def __init__(self, n, pictures):
+        self.lesson = site.load(site.LESSONS / 'lessons' / f'lesson-{n}.json')
+        self.pictures, self.sources, self.total = pictures, context().sources, len(self.lesson['slides'])
+        self.heading = engine.t(f'Занятие {n}. {self.lesson["title"]}')
+        self.blocks = {b['id']: b['t'].split(': ')[0] for b in self.lesson['plan']}
+        self.prs = engine.template(self.heading, [])
+
+    def build(self):
+        super().build()
+        self.prs.core_properties.keywords = 'композиционный анализ; SBOM; SCA'
+        return self
+
+
+def code(self):
+    """Фрагмент кода: моноширинный текст в одной рамке, выделенные строки – жирные и янтарные."""
+    s, e = self.s, engine
+    self.title()
+    rows = s['code'].rstrip('\n').split('\n')
+    q, room = self.strip_size(s.get('note'), lambda z: len(rows) * z * e.LINE + 28)
+    z = self.fit((18, 17, 16, 15, 14), lambda z: sum(max(1, -(-len(r) * z * .6 // (e.WIDE - 40))) for r in rows) * z * e.LINE + 28, room, 'код')
+    face = '<a:latin typeface="Consolas"/><a:cs typeface="Consolas"/></a:rPr>'
+    paras = ''.join(e.para(e.run(r.replace(' ', '\u00a0') or '\u00a0', z, i in s.get('mark', []), e.AMBER if i in s.get('mark', []) else e.INK).replace('</a:rPr>', face)) for i, r in enumerate(rows, 1))
+    h = len(rows) * z * e.LINE + 28
+    self.add(e.shape, 'Фрагмент файла', e.LEFT, e.TOP, e.WIDE, h, paras, fill=e.SOFT, line=e.RULE, inset=(18, 14, 18, 14))
+    if s.get('note'):
+        self.strip('Вывод', s['note'], e.TOP + h + e.GAP, e.BLUE, q)
+
+
+engine.shutil_rmtree = __import__('shutil').rmtree
+engine.Slide.code, engine.Deck, engine.Pictures = code, Deck, Pictures
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
+    argv = sys.argv[1:]
+    if not any(x.isdigit() for x in argv):
+        argv = [str(x['n']) for x in context().lessons] + argv
+    sys.exit(engine.main([*argv, '--out', str(engine.ROOT / 'files')]))
