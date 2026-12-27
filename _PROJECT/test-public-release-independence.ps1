@@ -159,10 +159,10 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   '8af389f4005fbd83e9308875de2f3f891bc6217dea5ab4e406610364c28bf21c', # reverse: materials/handout.pdf reviewed student handout
   '4f7d3b1d57d0ef6144ebee4a022c147f50b9731a556c4505b4d0d10a805398dd', # reverse: materials/slides.pdf reviewed lecture slides, two lectures
   '214cebb643ff518dac12ad86bd8c2ebcd4270f3d99a77253e07b51cb77b610b9', # fstec-sdlc: files/selfcheck.pdf reviewed self-check questions
-  '116990b475d96d78f24b990d35537d83f7b6def001fb7f3189c4662944a911d3', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
-  'df2495cef952929c1c42f254319ca2f75de3e54822f2db809f041cbf8edf5633', # fstec-sdlc: files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
-  'd8447a295a689dd30295b0eed7bcdf5408d39aea5308dc59059e713993a4aeb4', # fstec-sdlc: files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
-  '4e8cf8981f4c56e303fecd0ee644a65c65e748aac30efd8f8d4c491d7681cb2f', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
+  '6e9f4e7d225ec81322edfe553f365c2425a8b51a7440a938d392655bd05147fb', # fstec-sdlc: files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
+  '62ca917a044df46379a8be3ec759c56048617cb239ebe540027c5457ba7f64f8', # fstec-sdlc: files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
+  'c9dd6efd0866684b5e595e48e998714e4dc87e5d9f2c505842640dd7c09365fd', # fstec-sdlc: files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
+  'eec1f062f9ec94fc529b4c82032d02ae565de9d5ab0d6dded1a65097ba92b820', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
   '241687343df678ae3003f6bdbf64a84e57101a119771658c5bd1f3cb407497e2', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
   'bbc33e29bcb33d1bde5af7e49a70b2a45dcc78928660e92a3eabc63a76857a35', # fstec-sdlc: files/workbook.pdf reviewed student workbook
   '3b0d5b98025199965ccc09f1c2c9b1590ca91e016d60e435ae4dea49b8f9d484', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov

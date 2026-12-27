@@ -569,6 +569,19 @@ class Refusals(Site):
         self.assertEqual((code, self.runs()), (3, []))
         self.assertIn('ОШИБКА: слайды PDF: нет исходников: assets/fonts/*', out)
 
+    def test_source_of_a_late_step_is_missed_before_the_first_write(self):
+        """Пропал исходник последнего шага: отказ приходит до первого, готовые файлы прежние."""
+        self.built()
+        lost = next(p for p in reversed(make_all.STEPS['презентации'][2]) if p.endswith('.py'))
+        (self.root / lost).unlink()
+        ready = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        for key in ((), ('--force',)):
+            with self.subTest(key):
+                code, out = self.call(*key)
+                self.assertEqual((code, self.runs()), (3, []))
+                self.assertIn(f'ОШИБКА: презентации: нет исходников: {lost}. Готовые файлы не тронуты', out)
+                self.assertEqual({p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}, ready)
+
     def test_broken_record_is_not_an_empty_one(self):
         self.built()
         one = '"архивы": {"из": {}, "файлы": {}}'

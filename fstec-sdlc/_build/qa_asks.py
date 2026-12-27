@@ -134,4 +134,5 @@ def rows(text):
 def live_wrong(live):
     """Что не так с набором живых запросов; пусто – всё в порядке. Знаки и регистр запрос другим не делают."""
     seen = {' '.join(re.findall(r'\w+', ask.lower().replace('ё', 'е'))) for ask, _ in live}
+    seen.discard('')                                         # запрос из одних знаков – не запрос
     return '' if len(live) == len(seen) == ALL else f'строк {len(live)}, разных запросов {len(seen)}, а нужно {ALL}'

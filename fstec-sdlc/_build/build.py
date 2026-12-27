@@ -41,7 +41,7 @@ NARROW = 600
 SIZE = '@@размер@@'
 OLD = {'why': 'path.html#who', 'npb': 'sources.html#norms', 'roadmap': 'path.html', 'assessments': 'audit.html#six', 'guide': 'guide.html', 'regulations': 'guide.html#docs', 'matrix': 'processes.html#matrix',
        'tooling': 'audit.html#tools', 'idef0': 'guide.html#card', 'instr': 'audit.html#tools', 'compiler': 'processes.html#p5-12', 'people': 'prepare.html#people', 'readiness': 'prepare.html#selfcheck',
-       'additional': 'path.html#gaps', 'caveats': 'path.html#gaps', 'tabletop': 'lesson-4.html', 'contacts': 'https://pikov.expert/'}
+       'additional': 'path.html#gaps', 'caveats': 'path.html#gaps', 'tabletop': 'lesson-4.html', 'contacts': 'https://pikov.expert/ru/#contacts'}
 LEFT = re.compile(r'<ref[ >]|data-scheme=|data-table=|<ol class="route"|<table class="t"')
 e = lambda t: escape(nbsp(str(t)), quote=False)
 

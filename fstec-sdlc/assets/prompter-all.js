@@ -51,7 +51,7 @@
     const mat = $('.screen .mat'), lostNote = $('.screen .lost'), opener = window.opener, myId = newId(), HOST = KEY + '-host';
     const WAIT = 6;                                          // столько напоминаний ждём прежнего хозяина, 3 с: перезагрузка суфлёра успевает
     const before = remembered('sessionStorage', HOST) || {};  // окно перезагрузили: хозяин прежний
-    let owner = typeof before.owner === 'string' ? before.owner : null;
+    let owner = typeof before.owner === 'string' && before.owner ? before.owner : null;
     const was = history.state && history.state.show;         // номер этого окна до перезагрузки: в адресе страницы он живёт и без памяти браузера
     let asking = owner === null && typeof was === 'string' && !!channel;   // записи о хозяине нет: спрашиваем, кто вёл окно
     let direct = !!opener && !asking && (owner === null || before.direct === true);   // говорим с хозяином прямо, а не через канал
@@ -244,9 +244,10 @@
         keep: { i: mine ? own.i : shared && isSlide(shared.i) ? shared.i : 0, view: VIEWS.includes(k.view) ? k.view : 'slides', fs: whole(k.fs, 17, 60) ? k.fs : 0, only: k.only === true, shift: lastStarts(shift) }
       };
     }
-    const memory = readMemory(), keep = memory.keep, guess = keep.i;
+    const memory = readMemory(), keep = memory.keep;
     let sure = memory.sure;                                                              // место своё: из своей записи или его выбрал преподаватель. Пока нет – верен слайд, который назовёт окно слушателей, когда бы оно ни отозвалось
     let waiting = !sure;                                                                 // первые полторы секунды ждём окно: «Вперёд» листает от его слайда
+    let steps = 0;                                                                       // на сколько слайдов просили перелистнуть, пока ждали: от него их и отсчитаем
     let place = memory.place;                                                            // слайд, с которого ушли к чужому слайду
     function save() {
       remember('sessionStorage', KEY, { ...keep, sure, place });
@@ -424,9 +425,10 @@
       $('.s-norms summary').textContent = 'Нормы к слайду: ' + count;
       rows.forEach((r, k) => { r.classList.toggle('x-cur', k === i); mark(r, 'aria-current', k === i, 'true'); });
     }
+    const inside = n => Math.max(0, Math.min(total - 1, n));
     function go(n) {
       const hot = document.activeElement, before = i;
-      i = Math.max(0, Math.min(total - 1, n));
+      i = inside(n);
       if (i !== before) say('');                                                         // сообщение относилось к прежнему слайду
       if (i === place) place = null;
       keep.i = i;
@@ -445,7 +447,9 @@
       go(n);
     }
     function turn(step) {
-      if (waiting) go(i + step); else goTo(i + step);
+      if (sure || !waiting) return goTo(i + step);
+      steps += step;                                                                     // у края подсказки номер не меняется, а нажатие считается
+      go(i + step);
     }
     /* ушли к чужому слайду: запомнить, куда вернуться */
     function leave(from) {
@@ -499,6 +503,7 @@
     let askedTwice = false;
     let offered = null;                                                                  // чужое окно, о котором сказано в шапке
     let taking = '';                                                                     // номер окна, которое попросили кнопкой
+    let hint = null;                                                                     // окно без хозяина, чей слайд показываем, пока не отозвалось своё
     let fresh = true;                                                                    // вкладку только что открыли: свободное окно на том же слайде берём без вопроса
     remember('sessionStorage', MINE, myId);
     setTimeout(() => { fresh = false; }, 5000);
@@ -514,7 +519,7 @@
       if (!d || d.kind !== KIND || d.from !== 'show' || typeof d.id !== 'string' || !whole(d.at, 0, total - 1) || ![0, 1, -1].includes(d.step)) return;
       if (d.notice) return hearNotice(d);
       if (!way && d.host !== myId) return;                                               // это окно другого суфлёра
-      if (!sure && !d.bye) goTo(d.at + i - guess);                                       // i - guess – на сколько слайдов успели перелистнуть, пока окно не отозвалось
+      if (!sure && !d.bye) goTo(d.at + steps);
       const known = others.get(d.id);
       others.delete(d.id);
       let w = windows.find(x => x.id === d.id || way && x.way === way);
@@ -535,6 +540,7 @@
       }
       if (d.bye || d.host === myId) {
         others.delete(d.id);
+        if (hint === d.id) hint = null;
         return drawWindows();
       }
       const k = windows.findIndex(x => x.id === d.id), before = others.get(d.id);
@@ -545,10 +551,18 @@
         windows.splice(k, 1);                                                            // окно забрала другая вкладка
       }
       others.set(d.id, { id: d.id, at: d.at, state: d.state, silence: 0, way });
-      const lost = !sure && d.state !== 'on';
-      if (lost) goTo(d.at + i - guess);                                                  // суфлёр открыли заново без памяти: место знает окно
-      if (d.state === 'free' && fresh && (lost || d.at === i) && !windows.some(isLive)) call({ id: d.id, take: 'free' });
+      if (!sure && d.state !== 'on' && (!hint || hint === d.id)) {                       // суфлёр открыли заново без памяти: слайд подскажет окно, а своим он станет, когда окно возьмём
+        hint = d.id;
+        if (i !== inside(d.at + steps)) go(d.at + steps);
+      }
+      adopt();
       drawWindows();
+    }
+    /* Вкладку открыли заново: свободное окно берём без вопроса, если в нём наш слайд. Без памяти – только после ожидания: своё окно успевает отозваться раньше чужого. */
+    function adopt() {
+      if (!fresh || !sure && waiting || windows.some(isLive)) return;
+      const free = [...others.values()].find(x => x.state === 'free' && x.silence < 4 && (sure ? x.at === i : x.id === hint));
+      if (free) call({ id: free.id, take: 'free' });
     }
     /* окно взяли кнопкой: слайд в зале прежний, на него встаёт суфлёр */
     function settle(at) {
@@ -576,7 +590,7 @@
       offered = live ? null : near.find(x => x.state === 'free') || near[0] || null;
       const words = !offered ? '' : (offered.state === 'free' ? 'Окно слушателей свободно' : 'Окном слушателей управляет другая вкладка') + ', на нём слайд ' + (offered.at + 1) + '.';
       if ($('.a-other span').textContent !== words) $('.a-other span').textContent = words;
-      $('.a-other').hidden = !offered;
+      $('.a-other').hidden = !offered || !sure && waiting;                               // пока ждём своё окно, о чужом не говорим
     }
     function takeWindow() {
       if (!offered) return;
@@ -605,7 +619,7 @@
       tellAll();
       drawWindows();
     }, BEAT);
-    setTimeout(() => { waiting = false; }, 1500);                                        // окна нет или оно молчит: дальше листаем сами, но место ещё не своё
+    setTimeout(() => { waiting = false; adopt(); }, 1500);                               // своё окно молчит или его нет: дальше листаем сами, но место ещё не своё
 
     function openWindow() {
       const live = windows.find(isLive), howTo = 'Перенесите окно на проектор и нажмите в нём F: слайд займёт весь экран.';

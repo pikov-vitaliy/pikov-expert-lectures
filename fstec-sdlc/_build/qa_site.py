@@ -34,6 +34,8 @@ NO_STORAGE = "for (const x of ['localStorage', 'sessionStorage']) Object.defineP
 HOLD = """{ const keep = e => { if (window.held) { held.push(e); e.stopImmediatePropagation(); } }, Channel = window.BroadcastChannel;
     addEventListener('message', keep); window.BroadcastChannel = class extends Channel { constructor(name) { super(name); this.addEventListener('message', keep); } }; }"""
 WAYS = "[held.some(e => e.target === window), held.some(e => e.target instanceof BroadcastChannel)]"
+# задерживается только то, что подходит под TEST, остальное проходит сразу
+ONLY = "window.held = []; held.push = e => { if (TEST) return Array.prototype.push.call(held, e); const all = held; held = null; e.target.dispatchEvent(new MessageEvent('message', {data: e.data, source: e.source})); held = all; };"
 bad, done, outside, broken_csp = [], 0, [], []
 
 
@@ -1203,7 +1205,7 @@ def common_asks(browser, base):
     live = qa_asks.rows(qa_asks.LIVE)
     missed = [ask for ask, want in live if not 0 < place(ask, want) <= 3]
     print(f'поиск: названных запросов {len(named)}, живых {len(live)}, из них нужное в первых трёх у {len(live) - len(missed)}; мимо: {"; ".join(missed)}')
-    for spoil, what in ((live[:-9], 'девять запросов убрали'), (live[:-1] + live[:1], 'запрос повторили'), (live[:-1] + [(live[0][0].upper() + '?', live[0][1])], 'повторили другими буквами')):
+    for spoil, what in ((live[:-9], 'девять запросов убрали'), (live[:-1] + live[:1], 'запрос повторили'), (live[:-1] + [(live[0][0].upper() + '?', live[0][1])], 'повторили другими буквами'), (live[:-1] + [('???', live[-1][1])], 'вместо запроса одни знаки')):
         check(qa_asks.live_wrong(spoil), f'проверка набора живых запросов не заметила: {what}')
     check(not qa_asks.live_wrong(live), f'живые запросы: {qa_asks.live_wrong(live)}')
     check(len(live) - len(missed) >= qa_asks.LEAST, f'живых запросов {len(live)}, нужное нашли {len(live) - len(missed)}, а надо не меньше {qa_asks.LEAST}')
@@ -2055,7 +2057,7 @@ def common_late(browser, where, name):
     for way, test, want in (('прямой', 'e.target === window', [True, False]), ('общий канал', 'e.target !== window', [False, True])):
         c, page, screen = pair(100, NO_STORAGE)
         screen.evaluate(log)
-        page.add_init_script(f"window.held = []; held.push = e => {{ if ({test}) return Array.prototype.push.call(held, e); const all = held; held = null; e.target.dispatchEvent(new MessageEvent('message', {{data: e.data, source: e.source}})); held = all; }};")
+        page.add_init_script(ONLY.replace('TEST', test))
         page.reload()
         both(page, screen, 100, f'задержан только {way}')
         page.wait_for_timeout(1700)
@@ -2063,6 +2065,42 @@ def common_late(browser, where, name):
         release(page)
         page.wait_for_timeout(700)
         check(jumps(screen) == [] and page.evaluate(SHOWN) == 100, f'связь окон {name}, задержан только {way}: зал прыгал на {jumps(screen)}, суфлёр на {page.evaluate(SHOWN)}')
+        c.close()
+
+    # от закрытой вкладки осталось свободное окно, и оно отзывается раньше своего: слайд своим делает только своё окно
+    c, page, screen = pair(100, NO_STORAGE)
+    other = beside(c, 6)
+    other.click('[data-act=screen]')
+    with c.expect_page() as win:
+        other.click('[data-act=screen]')
+    both(other, win.value, 6, 'свободное окно рядом')
+    other.close()
+    screen.evaluate(log)
+    page.add_init_script(ONLY.replace('TEST', 'e.target === window'))
+    page.reload()
+    until(page, f'{SHOWN} === 6', f'связь окон {name}, свободное окно рядом: подсказки от него нет, суфлёр на слайде {page.evaluate(SHOWN)}')
+    check(strip(page) == '', f'связь окон {name}, свободное окно рядом: своё окно ещё не отозвалось, а суфлёр говорит «{strip(page)}»')
+    release(page)
+    both(page, screen, 100, 'свободное окно рядом, своё отозвалось позже')
+    page.wait_for_timeout(2600)
+    check(jumps(screen) == [] and win.value.evaluate(SHOWN) == 6, f'связь окон {name}, свободное окно рядом: зал прыгал на {jumps(screen)}, свободное окно на слайде {win.value.evaluate(SHOWN)}')
+    page.keyboard.press('ArrowRight')
+    both(page, screen, 101, 'свободное окно рядом, вперёд')
+    check(win.value.evaluate(SHOWN) == 6, f'связь окон {name}, свободное окно рядом, вперёд: свободное окно ушло на слайд {win.value.evaluate(SHOWN)}')
+    c.close()
+
+    # подсказка стоит у края: лишние нажатия на ней не видны, но от слайда в зале отсчитываются все
+    for edge, hall, key, want in ((148, 100, 'ArrowRight', 102), (1, 100, 'ArrowLeft', 98)):
+        c, page, screen = pair(hall)
+        beside(c, edge)
+        page.evaluate(f"sessionStorage.removeItem('{ALL_KEY}')")
+        page.add_init_script('window.held = []')
+        page.reload()
+        page.keyboard.press(key)
+        page.keyboard.press(key)
+        check(page.evaluate(SHOWN) == edge, f'связь окон {name}, подсказка на краю {edge}: до ответа суфлёр на слайде {page.evaluate(SHOWN)}')
+        release(page)
+        both(page, screen, want, f'подсказка на краю {edge}, два нажатия')
         c.close()
 
     # место подтверждает не только листание
@@ -2101,7 +2139,7 @@ def common_late(browser, where, name):
     c.close()
 
     # окно забрала другая вкладка, потом его перезагрузили, а записи о ведущем нет: отвечает тот, кто ведёт, а не тот, кто открыл
-    for what, script, spoil in (('записи нет', '', f"sessionStorage.removeItem('{HOST}')"), ('запись испорчена', '', f"sessionStorage.setItem('{HOST}', '{{')"), ('память закрыта', NO_STORAGE, '')):
+    for what, script, spoil in (('записи нет', '', f"sessionStorage.removeItem('{HOST}')"), ('запись испорчена', '', f"sessionStorage.setItem('{HOST}', '{{')"), ('в записи пустой номер', '', f"sessionStorage.setItem('{HOST}', JSON.stringify({{owner: '', direct: true}}))"), ('память закрыта', NO_STORAGE, '')):
         for wait in (0, 2000):
             at = f'окно перезагружено, {what}, ответ через {wait} мс'
             c, page, screen = pair(100, *([script] if script else []))

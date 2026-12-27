@@ -252,7 +252,12 @@ def trial_step():
 
 
 def fit(root):
-    """Данные годятся к выпуску. Иначе черновые шаги заменили бы готовые страницы и архивы пробными, а отказ пришёл бы только в конце."""
+    """До первой записи: исходники всех шагов на месте, данные годятся к выпуску. Иначе черновые шаги заменили бы готовые страницы и архивы пробными, а отказ пришёл бы только в конце."""
+    made = {f for *_, files in STEPS.values() for f in files}
+    for step, (_, _, patterns, _) in STEPS.items():
+        lost = [p for p, v in sums(root, patterns).items() if v is None and p not in made and p not in PROMPTER]
+        if lost:
+            raise SystemExit(f'ОШИБКА: {step}: нет исходников: {", ".join(lost)}. Готовые файлы не тронуты')
     draft = trial_step()
     if draft and run(root, [draft[0], '--ready', *[f for *_, files in STEPS.values() for f in files if f.startswith('files/')]]):
         raise SystemExit('ОШИБКА: данные не годятся к выпуску, готовые файлы не тронуты. Исправьте названное выше и повторите')
