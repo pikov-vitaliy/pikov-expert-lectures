@@ -6,17 +6,20 @@
     python -X utf8 lesson-all.py --zip      собрать только архивы: их нет в git
 """
 import json
+import os
 import sys
+from pathlib import Path
 
 import make_all as engine
 
 SRC = engine.ROOT / '_src'
 FOUR = tuple(sorted(int(p.stem[7:]) for p in (SRC / 'lessons').glob('lesson-*.json')))
-PRACTICE = sorted(p.relative_to(SRC / 'practice').as_posix() for p in (SRC / 'practice').rglob('*') if p.is_file())
+PRACTICE = '''calc/calc.py gate/bom.json gate/check.py gate/gate.sh gate/licenses.py gate/pravka-license.json gate/pravka-purl.json lab/bom.json lab/check.py lab/pravka-1.json lab/pravka-2.json lab/pravka-3.json
+lab/pravka-4.json lab/schema_check.py p23/run.sh p23/run2.sh p30/expiry.py p35/openvex.json p41/catalog-a.json p41/catalog-b.json syft/demo/node_modules/semver/package.json syft/package-lock.json'''.split()      # опись: по ней видно, что файл потерян
 PDF, PPTX, PROMPTER = ([f'files/{name.format(n)}' for n in FOUR] for name in ('slides-{}.pdf', 'lesson-{}.pptx', 'prompter-{}.html'))
 DOCS = [f'files/{x}' for x in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf')]
 HTML = ['index.html', 'teacher.html', *(f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in FOUR)]
-CODE = ['_build/[!t]*.py', '../assets/tokens.css', '../assets/theme.js', '../assets/fonts/*', '../_build/home-data.json', '_build/read-notes.json']      # все сборщики, кроме test_lesson.py; read-notes.json: только те заметки, из которых взят материал
+CODE = ['_build/[!t]*.py', '../assets/tokens.css', '../assets/theme.js', '../assets/fonts/*', '../_build/home-data.json', '../_build/hero_svg.py', '../_build/scheme_svg.py', '../_build/shared.py', '_build/read-notes.json']      # все сборщики, кроме test_lesson.py, и модули справочника, которые рисуют обложку и схемы; read-notes.json: только те заметки, из которых взят материал
 TEXT = ['_src/lessons/*', '_src/schemes/*', '_src/day.json', 'assets/*']
 
 engine.TEXT.add('.sh')                                                   # сценарии в архиве – всегда с LF, иначе Bash их не выполнит
@@ -57,13 +60,32 @@ engine.STEPS = {
     'слайды PDF': (['build-lesson.py'], ['lesson-media.py'], [*TEXT, *CODE], PDF),
     'презентации': (None, ['lesson-pptx.py'], [*TEXT, *CODE], PPTX),
     'раздатки': (None, ['lesson-docs.py'], ['_src/kit/*', '_src/practice/**/*', *CODE, '_build/office.ps1', '../_build/library-index.json'], DOCS),
-    'архивы': (None, engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, '_src/practice/**/*', '_build/lesson-all.py', '_build/make_all.py', '../_build/library-index.json'], ZIPS),
+    'архивы': (['build-lesson.py'], engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, '_src/practice/**/*', '_build/lesson-all.py', '_build/make_all.py', '../_build/library-index.json'], ZIPS),
     'страницы': (None, ['build-lesson.py'], [*TEXT, '_src/kit/*', *CODE, '../_build/library-index.json', '../_build/build-library.py', *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
 }
 
+
+def gaps():
+    """Чего не хватает до полного комплекта. Без этой сверки архив молча собрался бы без потерянного файла или занятия."""
+    def refuse(error):
+        raise error                                                      # папку не прочитать – это не «файлов нет»
+    folder = SRC / 'practice'
+    found = {(Path(top) / name).relative_to(folder).as_posix() for top, _, names in os.walk(folder, onerror=refuse) for name in names} if folder.exists() else set()
+    if not FOUR or not found:
+        return [f'занятий {len(FOUR)}, файлов «Практики» {len(found)}, собирать нечего. Проверьте {SRC}']
+    days = sorted(map(int, json.loads((SRC / 'day.json').read_text(encoding='utf-8'))['lessons']))
+    return ([f'в «Практике» нет файлов: {", ".join(sorted({*PRACTICE} - found))}. Верните их из git'] if {*PRACTICE} - found else []) + (
+        [f'в «Практике» лишние файлы: {", ".join(sorted(found - {*PRACTICE}))}. Уберите их или внесите в опись PRACTICE в lesson-all.py'] if found - {*PRACTICE} else []) + (
+        [f'в day.json описаны занятия {days}, а файлы lesson-N.json есть для {list(FOUR)}'] if days != list(FOUR) else [])
+
+
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    if not FOUR or not PRACTICE:
-        print(f'ОШИБКА: занятий {len(FOUR)}, файлов «Практики» {len(PRACTICE)}, собирать нечего. Проверьте {SRC}')
+    try:
+        lost = gaps()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as x:
+        lost = [f'комплект не прочитать: {type(x).__name__}: {x}. Проверьте {SRC}']
+    if lost:
+        print('\n'.join(f'ОШИБКА: {x}' for x in lost))
         sys.exit(3)
     sys.exit(engine.main(sys.argv[1:]))

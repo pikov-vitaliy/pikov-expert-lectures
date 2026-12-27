@@ -21,7 +21,7 @@
 <li>Лист, который сдаёте, сначала сфотографируйте: он ещё пригодится вам самим.</li>
 <li>Программы на компьютере нет или запуск запрещён – работайте по распечатке и пишите рядом «разобрано по распечатке».</li>
 <li>Команды <code>cp</code> рассчитаны на Bash и PowerShell, в <code>cmd.exe</code> вместо <code>cp</code> пишут <code>copy</code>. Python в Windows вызывают как <code>python</code>, в Linux – <code>python3</code>.</li>
-<li>Код завершения показывает <code>echo $?</code> в Bash и <code>$LASTEXITCODE</code> в PowerShell.</li>
+<li>Код завершения показывают <code>echo $?</code> в Bash, <code>$LASTEXITCODE</code> в PowerShell и <code>echo %ERRORLEVEL%</code> в <code>cmd.exe</code>. Смотрите его сразу после запуска, следующей командой.</li>
 <li>Уязвимости, версии и статус документов приведены на 26.12.2026.</li>
 <li>Продукты в заданиях учебные и между собой не связаны. Настоящие в них только открытые пакеты и бюллетени об уязвимостях.</li>
 <li>Закрытые сведения своей организации сюда не вписывайте.</li>
@@ -43,7 +43,7 @@
 </tbody>
 </table>
 <h3>Задание 1. Две сборки под одной версией</h3>
-<p>5 минут, в парах. Два архива имеют одну версию и разные контрольные суммы. Ведомость составлена для первого. В журнале второго появился шаг упаковки дополнительного модуля <ref s="М00 практика"></ref>.</p>
+<p>5 минут, в парах. Два архива имеют одну версию и разные контрольные суммы. Суммы посчитали одним алгоритмом по целым архивам. Ведомость составлена для первого, её структуру проверили, замечаний нет. В журнале второго появился шаг упаковки дополнительного модуля <ref s="М00 практика"></ref>.</p>
 <p>Заполните строку для каждого архива. Если что-то неизвестно, так и запишите.</p>
 <table class="t">
 <thead><tr><th>Объект</th><th>Наблюдение</th><th>Допустимый вывод</th><th>Что проверить дальше</th></tr></thead>
@@ -75,6 +75,7 @@
 <figure data-scheme="graf"></figure>
 <h3 class="page">Задание 3. Предсказать и проверить</h3>
 <p>9 минут: 4 на прогноз и 5 на запуск. В <code>lab</code> лежат четыре готовые правки файла <code>bom.json</code>. Схема CycloneDX задаёт структуру документа. Скрипт <code>check.py</code> проверяет условия учебного договора: у каждого пакета есть имя, версия и PURL, ссылки в графе ведут к записям из файла, строки графа есть для всех узлов <ref s="Лаборатория"></ref>.</p>
+<p>Выписка из схемы CycloneDX 1.6 <ref s="П34"></ref>. У записи о компоненте обязательны поля <code>type</code> и <code>name</code>, <code>purl</code> – необязательная строка. Для <code>type</code> разрешены значения <code>application</code>, <code>framework</code>, <code>library</code>, <code>container</code>, <code>platform</code>, <code>operating-system</code>, <code>device</code>, <code>device-driver</code>, <code>firmware</code>, <code>file</code>, <code>machine-learning-model</code>, <code>data</code>, <code>cryptographic-asset</code>. Поле <code>dependsOn</code> – список непустых строк без повторов.</p>
 <ol>
 <li>Для каждой правки запишите прогноз: пройдёт ли она проверку по схеме и что ответит скрипт.</li>
 <li>Сделайте копию исходного файла и запустите скрипт на первой правке. Команды напечатаны под списком.</li>
@@ -142,9 +143,9 @@ python check.py</pre>
 <tr><td>Поиск в словаре NVD</td><td>Запрос <code>cpe:2.3:a:apache:log4j-core:2.14.1:*:*:*:*:*:*:*</code>, найдено ноль записей</td></tr>
 </tbody>
 </table>
-<p>Выписка из двух бюллетеней GitHub о пакете <code>log4j-core</code>, верхние границы в диапазон не входят <ref s="М04 конспект"></ref>:</p>
+<p>Выписка из двух бюллетеней GitHub о пакете <code>log4j-core</code>, верхние границы в диапазон не входят, более ранние ветки в выписку не включены <ref s="М04 конспект"></ref>:</p>
 <table class="t">
-<thead><tr><th>Бюллетень</th><th>Номер CVE в бюллетене</th><th>Диапазон</th></tr></thead>
+<thead><tr><th>Бюллетень</th><th>Номер CVE в бюллетене</th><th>Диапазон в ветке 2.13.0 и новее</th></tr></thead>
 <tbody>
 <tr><td>GHSA-jfh8-c2jp-5v3q</td><td>CVE-2021-44228</td><td>от 2.13.0 до 2.15.0</td></tr>
 <tr><td>GHSA-7rjr-3q55-vv33</td><td>CVE-2021-45046</td><td>от 2.13.0 до 2.16.0</td></tr>
@@ -152,7 +153,7 @@ python check.py</pre>
 </table>
 <p>На одну уязвимость нужна одна строка. Лишние строки оставьте пустыми.</p>
 <table class="t low">
-<thead><tr><th>№</th><th>Все идентификаторы</th><th>Диапазон</th><th>Входит ли 2.14.1</th></tr></thead>
+<thead><tr><th>№</th><th>Все идентификаторы</th><th>Диапазон в ветке 2.13.0 и новее</th><th>Входит ли 2.14.1</th></tr></thead>
 <tbody>
 <tr><td>1</td><td></td><td></td><td></td></tr>
 <tr><td>2</td><td></td><td></td><td></td></tr>
@@ -161,7 +162,7 @@ python check.py</pre>
 </tbody>
 </table>
 <table class="t">
-<thead><tr><th>Почему словарь NVD вернул ноль записей и какой запрос попробовать ещё?</th></tr></thead>
+<thead><tr><th>Почему словарь NVD мог вернуть ноль записей? Напишите предположение и как его проверить</th></tr></thead>
 <tbody><tr><td></td></tr><tr><td></td></tr></tbody>
 </table>
 <h3 class="page">Задание 6. Запрос поставщику</h3>
@@ -275,7 +276,8 @@ python -m json.tool with-lock.cdx.json</pre>
 <li><code>main.c</code> вызывает функции <code>unpack_block</code> и <code>tinyhash</code>;</li>
 <li>в <code>third_party/pack.h</code> есть строка <code>#define PACK_VERSION "2.1"</code>;</li>
 <li><code>third_party/tinyhash.h</code> содержит реализацию функции целиком и строку <code>#define TINYHASH_VERSION "0.3"</code>;</li>
-<li>откуда взяты архивы, в каталоге не сказано.</li>
+<li>откуда взяты архивы, в каталоге не сказано;</li>
+<li>раздел карты о взятых объектах приведён целиком, ключа <code>--gc-sections</code>, который выбрасывает неиспользуемые секции, в команде нет.</li>
 </ul>
 <pre s="М09 практика"># команда компоновки
 gcc main.o third_party/libpack.a third_party/libimg.a -Wl,-Map=app.map -o app
@@ -490,6 +492,7 @@ matches: 0</pre>
 </table>
 <h3 class="page">Задание 4. Пять строк лицензий</h3>
 <p>4 минуты. Решите, какие строки уже можно записать как выражение SPDX. Для каждой назовите следующий шаг <ref s="П26"></ref>.</p>
+<p>Выписка из списка SPDX. Лицензии: <code>Apache-2.0</code>, <code>BSD-2-Clause</code>, <code>BSD-3-Clause</code>, <code>GPL-2.0-only</code>, <code>GPL-2.0-or-later</code>, <code>GPL-3.0-only</code>, <code>GPL-3.0-or-later</code>, <code>ISC</code>, <code>MIT</code>. Исключение: <code>Classpath-exception-2.0</code>. Если названия из таблицы в выписке нет, его нет и в самом списке.</p>
 <table class="t">
 <thead><tr><th>Значение в поставке</th><th>Годится или нет</th><th>Следующий шаг</th></tr></thead>
 <tbody>
@@ -514,7 +517,7 @@ matches: 0</pre>
 <tr><td>Запрос course-kit 1.9.0</td><td>Прокси отказал, сборка остановлена</td><td>Не проверяли</td></tr>
 </tbody>
 </table>
-<p>Нарисуйте, каким путём пакет пришёл в CI на самом деле.</p>
+<p>Нарисуйте, каким путём пакет пришёл в CI на самом деле. Правки подберите так, чтобы вместе они не давали незаметно обойти прокси.</p>
 <figure data-scheme="put-paketa"></figure>
 <table class="t">
 <thead><tr><th>Вопрос</th><th>Ваш ответ</th></tr></thead>
@@ -527,7 +530,7 @@ matches: 0</pre>
 <h3 class="page">Задание 6. Остановить выпуск</h3>
 <p>5 минут. Сценарий <code>gate.sh</code> проводит выпуск через три проверки. <code>check.py</code> смотрит на состав: у каждого пакета должны быть имя, версия и PURL. <code>licenses.py</code> допускает только одну явно указанную лицензию MIT или ISC на компонент. Grype сравнивает версии с базой уязвимостей <ref s="П16"></ref>.</p>
 <pre p="gate/gate.sh"></pre>
-<p>Итоги прогонов с Grype на 26.12.2026: исходный <code>bom.json</code> остановлен порогом уязвимостей; набор lodash 4.17.21 и semver 7.5.2 тоже остановлен; набор lodash 4.18.1 и semver 7.8.6 проходит.</p>
+<p>Чего ждать от Grype по данным GitHub на 26.12.2026: исходный <code>bom.json</code> порог уязвимостей не проходит, набор lodash 4.17.21 и semver 7.5.2 тоже, набор lodash 4.18.1 и semver 7.8.6 проходит. Это ожидаемый результат, на занятии сканер не запускают.</p>
 <p>Запишите прогноз, потом проверьте в папке <code>gate</code>:</p>
 <pre class="own">cp pravka-purl.json bom.json
 python check.py
@@ -554,7 +557,7 @@ cp ../lab/bom.json bom.json</pre>
 <li>компенсирующая мера: сервис принимает файлы не больше 1 МБ;</li>
 <li>срок до 1 октября, 00:00 UTC, конец срока в интервал не входит.</li>
 </ul>
-<p>Позже собрали дайджест B той же версии 1.0. EX-001 в нём есть, отдельного решения по нему нет.</p>
+<p>Позже собрали дайджест B той же версии 1.0. EX-001 в нём есть, отдельного решения по нему нет. Начало срока, результат проверки меры и ссылка на само решение в условии не даны.</p>
 <table class="t">
 <thead><tr><th>Момент, UTC</th><th>Сборка</th><th>Выпуск разрешён?</th><th>Почему</th></tr></thead>
 <tbody>
@@ -668,7 +671,7 @@ demo-blocked 0.1                           запрет по имени      о�
 gcc -c lib/sample.c -o sample.o &amp;&amp; ar rcs libsample.a sample.o
 gcc -c lib/unused.c -o unused.o &amp;&amp; ar rcs libunused.a unused.o
 gcc main.o libsample.a libunused.a -lz -Wl,-Map=app.map -o app</pre>
-<p><code>app.map</code>, фрагменты карты компоновки:</p>
+<p><code>app.map</code>, фрагменты карты компоновки. Других архивов в разделе о взятых объектах нет:</p>
 <pre s="М12 практика">Archive member included to satisfy reference by file (symbol)
 
 libsample.a(sample.o)         main.o (sample_sum)
@@ -793,7 +796,7 @@ LOAD libunused.a</pre>
 <tbody>
 <tr><td>1. PURL совпал, суммы файлов разные. Сколько строк в сводке?</td><td></td></tr>
 <tr><td>2. От поставщика нет ведомости. Почему нельзя поставить ноль компонентов?</td><td></td></tr>
-<tr><td>3. База обновилась, архив прежний. Что меняют в журнале?</td><td></td></tr>
+<tr><td>3. База обновилась, и в ней нашлось новое совпадение. Архив прежний. Что меняют в журнале?</td><td></td></tr>
 <tr><td>4. Есть документация, но нет журнала испытания. Что писать в протоколе?</td><td></td></tr>
 <tr><td>5. Почему проверка структуры JSON не даёт заключения о полноте состава?</td><td></td></tr>
 </tbody>

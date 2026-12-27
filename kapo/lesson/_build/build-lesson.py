@@ -14,6 +14,7 @@ import os
 import re
 import sys
 from html import escape, unescape
+from itertools import groupby
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -141,7 +142,7 @@ def code_row(row, width):
     return ''.join(f'<span class="nw">{escape(x, quote=False)}</span>' if '-' in x and len(x) <= width else escape(x, quote=False) for x in re.split(r'(\s+)', row))
 
 
-def code_body(s, ctx, lesson):
+def code_body(s, ctx, lesson, less=0):
     """Фрагмент из заметки – дословно: каждый кусок между строками «…» ищется в исходнике."""
     where = f'занятие {lesson["n"]}, слайд {s["id"]}'
     source = ctx.sources.text(s['from'], where)
@@ -149,7 +150,7 @@ def code_body(s, ctx, lesson):
         if not piece.strip() or piece.strip('\n') not in source:
             raise BuildError(f'{where}: этого фрагмента нет в заметке «{s["from"]}»: {piece.strip()[:70]!r}. Скопируйте его из справочника')
     rows = s['code'].rstrip('\n').split('\n')
-    room = 470 - (110 if s.get('note') else 0)
+    room = 470 - less - 46 * (slides.lines(s['title'], 42, 1120, True) - 1) - (26 + slides.lines(s['note'], 23, 1056) * 32 if s.get('note') else 0)      # те же поправки, что у движка для таблиц и ответов
     size = next((z for z in (25, 22, 20, 18, 16.5) if sum(lines_of(r, int(1096 / z / slides.MONO)) for r in rows) * z * 1.42 + 44 <= room), None)
     if size is None:
         raise BuildError(f'{where}: {len(rows)} строк кода не помещаются на слайд. Сократите фрагмент или разделите слайд')
@@ -165,7 +166,7 @@ def whole_keys(html):
     return re.sub(r'(?<=[\s>])([\w./]+-[\w./-]*=[\w./-]+)(?=[\s<,;])', r'<span class="nw">\1</span>', html)
 
 
-slides.body = lambda s, ctx, lesson, less=0: code_body(s, ctx, lesson) if s['kind'] == 'code' else whole_keys(plain_body(s, ctx, lesson, less))
+slides.body = lambda s, ctx, lesson, less=0: code_body(s, ctx, lesson, less) if s['kind'] == 'code' else whole_keys(plain_body(s, ctx, lesson, less))
 
 
 def fonts():
@@ -306,12 +307,27 @@ def questions(lesson, ctx):
     return out
 
 
+def told(s):
+    """Абзацы рассказа для слушателя: ремарки в квадратных скобках видит только преподаватель."""
+    return [t for t in s['say'] if t.strip() and not re.fullmatch(r'\[.*\]', t.strip(), re.S)]
+
+
+def lesson_faults(lesson):
+    """Дополнение к content.faults: у каждого слайда есть что рассказать, а части занятия идут подряд и в порядке плана. По этому порядку посчитаны номера слайдов в плане преподавателя."""
+    n = lesson['n']
+    out = [f'занятие {n}, слайд {s["id"]}: нет рассказа для слушателя, в say пусто или только ремарки' for s in lesson['slides'] if not told(s)]
+    plan, order = [b['id'] for b in lesson['plan']], [b for b, _ in groupby(s['b'] for s in lesson['slides'])]
+    if order != plan:
+        out.append(f'занятие {n}: части слайдов идут в порядке {", ".join(order)}, а по плану {", ".join(plan)}. Верните слайд в свою часть')
+    return out
+
+
 def lesson_page(site, lesson, ctx, edition):
     n, at = lesson['n'], {}
     says = ''
     for i, s in enumerate(lesson['slides'], 1):
         at.setdefault(s['b'], i)
-        text = ''.join(f'<p>{e(t)}</p>' for t in s['say'] if not re.fullmatch(r'\[.*\]', t, re.S))
+        text = ''.join(f'<p>{e(t)}</p>' for t in told(s))
         origin = f'<p class="from-lib">В справочнике: {ctx.sources.links(s["src"], "занятие %s, слайд %s" % (n, s["id"]))}</p>' if s.get('src') else ''
         says += f'<div class="say-box" data-say="{i}"{"" if i == 1 else " hidden"}><h3>{e(s["title"])}</h3>{text}{origin}</div>'
     plan = ''.join(f'<li><b>{b["min"]} мин</b><span>{e(b["t"])}</span><a href="#slide-{at[b["id"]]}">слайд {at[b["id"]]}</a></li>' for b in lesson['plan'])
@@ -438,7 +454,7 @@ def main(argv):
         if not bad:
             bad = content.day_faults(ctx.day, ctx.lessons)
             whole = not bad                                                       # без верных данных дня страницу преподавателя не собрать
-            bad += [f for x in ctx.lessons for f in content.faults(x)] + content.kit_faults(LESSONS / 'kit', ctx.sources, LESSONS / 'practice')
+            bad += [f for x in ctx.lessons for f in content.faults(x) + lesson_faults(x)] + content.kit_faults(LESSONS / 'kit', ctx.sources, LESSONS / 'practice')
             bad += content.practice_faults(LESSONS / 'practice', BUILD, module('build-package'), ctx.sources)
             out = assemble(ctx) if whole else {}
             now, stale = ctx.sources.changed() if whole else ({}, [])
@@ -456,7 +472,7 @@ def main(argv):
         return 3
     for f in bad:
         print('НАРУШЕНИЕ:', f)
-    print(f'занятий {len(ctx.lessons)}, слайдов {sum(len(x["slides"]) for x in ctx.lessons)}, страниц {len(out)}, раздаток {len(list((LESSONS / "kit").glob("*.html")))}, заметок справочника {len(now)}; нарушений {len(bad)}')
+    print(f'занятий {len(ctx.lessons)}, слайдов {sum(len(x.get("slides", [])) for x in ctx.lessons)}, страниц {len(out)}, раздаток {len(list((LESSONS / "kit").glob("*.html")))}, заметок справочника {len(now)}; нарушений {len(bad)}')
     return 1 if bad else 0
 
 

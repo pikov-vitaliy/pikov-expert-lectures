@@ -20,7 +20,9 @@ test('Учебный день из четырёх занятий: 133 слайд
   assert.deepEqual(pages, ['index.html', 'teacher.html', ...four.flatMap(n => [`lesson-${n}.html`, `slides-${n}.html`, `prompter-${n}.html`])].sort());
   slides.forEach((count, i) => {
     assert.equal((html[`slides-${i + 1}.html`].match(/<article class="slide[ "]/g) || []).length, count, `слайды занятия ${i + 1}`);
-    assert.equal((html[`lesson-${i + 1}.html`].match(/class="say-box"/g) || []).length, count, `рассказ занятия ${i + 1}`);
+    const boxes = html[`lesson-${i + 1}.html`].split('<div class="say-box"').slice(1).map(box => box.split('</div>')[0]);
+    assert.equal(boxes.length, count, `рассказ занятия ${i + 1}`);
+    boxes.forEach((box, at) => assert.match(box, /<p>(?!\s*<\/p>)[^[\s]/, `занятие ${i + 1}, слайд ${at + 1}: нет рассказа для слушателя`));
   });
   for (const time of ['09:30', '11:00', '11:10', '12:40', '13:30', '15:00', '15:10', '16:40']) assert.ok(html['index.html'].includes(time), time);
 });
@@ -110,6 +112,8 @@ test('План преподавателя, тетрадь и слайды гов
     const work = lesson.slides.filter(slide => slide.kind === 'task').reduce((sum, slide) => sum + slide.min, 0);
     const row = read('lesson/teacher.html').split('</tr>').find(x => x.includes(`<a href="slides-${n}.html">`));
     assert.ok(row.includes(`<td>${text.match(/<h3>Задание \d\. .*?\. Ответ<\/h3>/g).length} на ${work} мин</td>`), `занятие ${n}: число заданий на странице преподавателя`);
+    const order = lesson.slides.map(slide => slide.b).filter((id, i, all) => id !== all[i - 1]);
+    assert.deepEqual(order, lesson.plan.map(block => block.id), `занятие ${n}: части слайдов идут не в порядке плана, номера слайдов в плане неверны`);
     let from = 0, first = 1;
     const rows = lesson.plan.map(block => {
       const count = lesson.slides.filter(slide => slide.b === block.id).length, to = from + block.min;

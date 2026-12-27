@@ -86,9 +86,10 @@ def code(self):
     if wide * z * MONO > e.WIDE - 40:                                     # перенесённая строка вылезла бы из рамки на вывод под ней
         raise BuildError(f'{self.where}: строка кода из {wide} знаков не помещается на слайд даже кеглем {z}, разделите её')
     face = '<a:latin typeface="Consolas"/><a:cs typeface="Consolas"/></a:rPr>'
-    paras = ''.join(e.para(e.run(r.replace(' ', '\u00a0') or '\u00a0', z, i in s.get('mark', []), e.AMBER if i in s.get('mark', []) else e.INK).replace('</a:rPr>', face)) for i, r in enumerate(rows, 1))
+    line = lambda i, r: e.run(r, z, i in s.get('mark', []), e.AMBER if i in s.get('mark', []) else e.INK).replace('</a:rPr>', face) if r else f'<a:endParaRPr lang="ru-RU" sz="{z * 100}">{face[:-len("</a:rPr>")]}</a:endParaRPr>'
+    paras = ''.join(e.para(line(i, r)) for i, r in enumerate(rows, 1))     # пробелы обычные: код из рамки копируют в редактор
     h = len(rows) * z * e.LINE + 28
-    self.add(e.shape, 'Фрагмент файла', e.LEFT, e.TOP, e.WIDE, h, paras, fill=e.SOFT, line=e.RULE, inset=(18, 14, 18, 14))
+    self.add(lambda *a, **k: e.shape(*a, **k).replace(' wrap="square"', ' wrap="none"'), 'Фрагмент файла', e.LEFT, e.TOP, e.WIDE, h, paras, fill=e.SOFT, line=e.RULE, inset=(18, 14, 18, 14))
     if s.get('note'):
         self.strip('Вывод', s['note'], e.TOP + h + e.GAP, e.BLUE, q)
 

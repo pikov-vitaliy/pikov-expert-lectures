@@ -38,6 +38,11 @@ def builder(name):
     return module
 
 
+def crlf(data):
+    """Файл с переводами строк Windows. Рабочая копия уже могла прийти с CRLF, второй CR был бы порчей."""
+    return data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+
+
 def tool(path, *keys, cwd=None):
     r = subprocess.run([sys.executable, '-X', 'utf8', '-B', str(path), *keys], capture_output=True, encoding='utf-8', cwd=cwd)
     return r.returncode, r.stdout + r.stderr
@@ -106,6 +111,7 @@ class Lesson(unittest.TestCase):
         got, said = self.run_it()
         self.assertEqual(got, code, said)
         self.assertIn(text, said)
+        self.assertNotIn('Traceback', said)                                   # Python после исключения тоже выходит с кодом 1
         self.assertEqual((self.root / 'lesson/slides-1.html').read_bytes(), before, 'при отказе готовая страница не меняется')
 
     def test_good(self):
@@ -129,6 +135,25 @@ class Lesson(unittest.TestCase):
 
     def test_lesson_length(self):
         self.refuse(lambda d: d.update(min=90), 1, 'в плане 10 мин, а длится оно 90')
+
+    def test_every_slide_is_told(self):
+        """Рассказ есть у каждого слайда: пустой список, пустые строки и одни ремарки слушателю ничего не дают."""
+        good = json.loads(read(self.file))['slides'][1]['say']
+        for say in ([], [''], ['  ', '[Показать схему.]'], ['[Показать\nсхему.] ']):
+            with self.subTest(say):
+                self.refuse(lambda d: d['slides'][1].update(say=say), 1, 'занятие 1, слайд kod: нет рассказа для слушателя')
+        self.change(lambda d: d['slides'][1].update(say=['[Показать схему.]', good[0]]))
+        self.assertEqual(self.run_it()[0], 0)
+
+    def test_blocks_go_in_a_row(self):
+        """Слайд другой части посреди своей сдвинул бы номера слайдов в плане преподавателя, хотя минуты и число слайдов сходятся."""
+        good = json.loads(read(self.file))
+        self.refuse(lambda d: d['slides'].insert(0, d['slides'].pop()), 1, 'занятие 1: части слайдов идут в порядке b, a, а по плану a, b')
+        self.change(lambda d: d.update(good))
+        self.refuse(lambda d: d['slides'].insert(1, d['slides'].pop()), 1, 'части слайдов идут в порядке a, b, a, а по плану a, b')
+        self.change(lambda d: d.update(good))
+        self.change(lambda d: d['slides'].insert(0, d['slides'].pop(1)))          # внутри части переставлять можно
+        self.assertNotIn('части слайдов', self.run_it()[1])
 
     def test_words(self):
         for text, why in (('Состав — это', 'длинное тире'), ('пакет → сборка', 'стрелка'), ('приказ ФСТЭК № 240', '«ФСТЭК» без «России»'), ('Как в прошлой части', 'отсылка к другой паре'),
@@ -237,7 +262,7 @@ class Lesson(unittest.TestCase):
                           (lambda d: d['slides'][0].update(kind='shema'), 'вид «shema» неизвестен'), (lambda d: d['slides'][1].update(id='put'), 'такой id уже есть'),
                           (lambda d: d.pop('goal'), 'lesson-1.json: нет полей goal'), (lambda d: d.update(n=2), 'файл должен называться lesson-2.json'),
                           (lambda d: d['questions'][0].update(a=''), 'вопрос 1: нужны вопрос q, ответ a и источник src'), (lambda d: d.update(questions=[]), 'нет вопросов для самопроверки'),
-                          (lambda d: d['slides'].pop(2), 'нет ни одного задания')):
+                          (lambda d: d['slides'].pop(2), 'нет ни одного задания'), (lambda d: d.pop('slides'), 'lesson-1.json: нет полей slides')):
             with self.subTest(why):
                 keep = read(self.file)
                 self.refuse(make, 1, why)
@@ -354,7 +379,7 @@ class Lesson(unittest.TestCase):
             keep = (folder / name).read_bytes()
             (folder / name).write_bytes(keep.replace(b'if ', b'if  ', 1))
             self.stop(1, f'практика, {name}: {why}')
-            (folder / name).write_bytes(keep.replace(b'\n', b'\r\n'))              # git в Windows может записать CRLF, это тот же файл
+            (folder / name).write_bytes(crlf(keep))              # git в Windows может записать CRLF, это тот же файл
             self.assertEqual(self.run_it()[0], 0)
             (folder / name).write_bytes(keep)
         (folder / 'lab/extra.py').write_text('print(1)', encoding='utf-8')
@@ -384,7 +409,7 @@ class Lesson(unittest.TestCase):
         for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
             (files / name).write_bytes(name.encode())
         sh = self.src / 'practice/p23/run.sh'
-        sh.write_bytes(sh.read_bytes().replace(b'\n', b'\r\n'))
+        sh.write_bytes(crlf(sh.read_bytes()))
         code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
         self.assertEqual(code, 0, said)
         inside = {}
@@ -402,6 +427,93 @@ class Lesson(unittest.TestCase):
         code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
         self.assertEqual(code, 3)
         self.assertIn('blanks.docx', said)
+
+    def ready(self):
+        """Готовые файлы, которые делают Word и PowerPoint, подменены заглушками: проверяется порядок сборки, а не они."""
+        files = self.root / 'lesson/files'
+        for name in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf', 'slides-1.pdf', 'lesson-1.pptx'):
+            (files / name).write_bytes(name.encode())
+        code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        self.assertEqual(code, 0, said)
+        return files
+
+    def drive(self, text):
+        """Выполнить строки в загруженном lesson-all.py копии: own – он сам, engine – движок, root – папка занятия."""
+        path = self.root / 'drive.py'
+        path.write_text('import importlib.util, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nsys.path.insert(0, str(root / "_build"))\n'
+                        'spec = importlib.util.spec_from_file_location("own", root / "_build/lesson-all.py")\nown = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(own)\nengine = own.engine\n' + text, encoding='utf-8')
+        return tool(path, str(self.root / 'lesson'))
+
+    def test_lost_prompter_comes_back(self):
+        """Суфлёр для архива пропал, остальное свежее: шаг «архивы» сначала собирает страницы."""
+        files = self.ready()
+        with zipfile.ZipFile(files / 'teacher.zip') as z:
+            want = z.read('Суфлёр/Занятие 1.html')
+        (files / 'prompter-1.html').unlink()
+        (files / 'teacher.zip').unlink()
+        code, said = self.drive("engine.STEPS = {'архивы': engine.STEPS['архивы']}\nsys.exit(engine.main([]))")
+        self.assertEqual(code, 0, said)
+        self.assertIn('Окно слушателей', read(files / 'prompter-1.html'))
+        with zipfile.ZipFile(files / 'teacher.zip') as z:
+            self.assertEqual(z.read('Суфлёр/Занятие 1.html'), want)
+
+    def test_shared_drawing_code_is_watched(self):
+        """Обложку и схемы рисуют модули справочника: после их правки готовые слайды устарели."""
+        self.ready()
+        code, said = self.drive('engine.write_record(root, {step: (engine.sums(root, s[2]), {f: engine.digest(root / f) for f in s[3]}) for step, s in engine.STEPS.items()})')
+        self.assertEqual(code, 0, said)
+        check = lambda: tool(self.root / 'lesson/_build/lesson-all.py', '--check')
+        code, said = check()
+        self.assertEqual((code, 'замечаний 0' in said), (0, True), said)
+        for name in ('hero_svg.py', 'scheme_svg.py', 'shared.py'):
+            with self.subTest(name):
+                path = self.root / '_build' / name
+                keep = path.read_bytes()
+                path.write_bytes(keep + b'# new\n')
+                code, said = check()
+                self.assertEqual(code, 1, said)
+                changed = {m[1] for m in re.finditer(rf'УСТАРЕЛО: ([^:]+): после сборки изменился \S*{name}', said)}
+                self.assertEqual(changed, {'слайды PDF', 'презентации', 'раздатки', 'страницы'})
+                path.write_bytes(keep)
+                self.assertEqual(check()[0], 0)
+
+    def test_incomplete_set_is_refused(self):
+        """Потерян файл «Практики» или целое занятие, появился файл не из описи: архивы не собираются и прежние целы."""
+        files = self.ready()
+        pack = lambda: tool(self.root / 'lesson/_build/lesson-all.py', '--zip')
+        before = [(files / f'{kind}.zip').read_bytes() for kind in ('student', 'teacher')]
+        lost, extra = self.src / 'practice/p23/run2.sh', self.src / 'practice/lab/notes.txt'
+        keep = lost.read_bytes()
+        for spoil, repair, text in ((lost.unlink, lambda: lost.write_bytes(keep), 'в «Практике» нет файлов: p23/run2.sh. Верните'),
+                                    (lambda: extra.write_text('a', encoding='utf-8'), extra.unlink, 'в «Практике» лишние файлы: lab/notes.txt. Уберите'),
+                                    (lambda: self.day(lambda d: d['lessons'].update({'2': d['lessons']['1']})), lambda: self.day(lambda d: d['lessons'].pop('2')), 'описаны занятия [1, 2], а файлы lesson-N.json есть для [1]'),
+                                    (lambda: self.day(lambda d: d.update(lessons=None)), lambda: None, 'комплект не прочитать: TypeError')):
+            with self.subTest(text):
+                spoil()
+                code, said = pack()
+                self.assertEqual(code, 3, said)
+                self.assertRegex(said, r'^ОШИБКА: [^\n]+\n$')
+                self.assertIn(text, said)
+                self.assertEqual([(files / f'{kind}.zip').read_bytes() for kind in ('student', 'teacher')], before)
+                repair()
+
+    def test_unreadable_folder_is_not_empty(self):
+        """Отказ в доступе к папке «Практики» – это ошибка с её именем, а не «файлов нет»."""
+        code, said = self.drive("""
+import os
+real = os.scandir
+def scandir(path):
+    if str(path).endswith('p23'):
+        raise PermissionError(13, 'Отказано в доступе', str(path))
+    return real(path)
+os.scandir = scandir
+try:
+    print(own.gaps())
+except PermissionError as x:
+    print('ОТКАЗ', x.filename)
+""")
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r'ОТКАЗ .*p23\n$')
 
     def test_one_edition(self):
         """Дата редакции в архивах и внизу страниц одна: последняя правка справочника."""
@@ -441,6 +553,31 @@ class Lesson(unittest.TestCase):
         self.change(lambda d: d['slides'][2]['do'].__setitem__(0, 'Выполните syft -o spdx-json=a.json'))
         self.assertEqual(self.run_it()[0], 0)
         self.assertIn('-o <span class="nw">spdx-json=a.json</span>', read(self.root / 'lesson/slides-1.html'))
+
+    def test_code_size_counts_title_and_sources(self):
+        """Кегль кода учитывает длинный заголовок, длинный вывод и вторую строку источников: ничего не наезжает на низ слайда."""
+        from playwright.sync_api import sync_playwright
+        long = 'Строки графа связывают приложение с библиотеками, а пустой список значит больше'
+        bold = 'Строки графа связывают приложение и обе библиотеки'                  # вторая строка нужна только жирному начертанию
+        note = 'Пустой dependsOn: составитель указал, что зависимостей нет. Пропущенная строка такого свидетельства не даёт.'
+        many = ['Лаборатория', 'Методика', 'Неопознанная библиотека', 'Почему различаются']
+        size = lambda: re.search(r'--fs-code:([\d.]+)px', read(self.root / 'lesson/slides-1.html'))[1]
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(viewport={'width': 1280, 'height': 720})
+            for change, want in ((dict(note=note), '18'), (dict(title=bold), '16.5'), (dict(title=long), '16.5'), (dict(src=many), None)):
+                self.change(lambda d: d['slides'][1].update(change))
+                code, said = self.run_it('--accept')
+                if want is None:                                               # места нет даже мелкому кеглю: отказ, а не обрезанный слайд
+                    self.assertEqual(code, 3, said)
+                    self.assertIn('строк кода не помещаются на слайд', said)
+                    break
+                self.assertEqual((code, size()), (0, want), said)
+                page.goto((self.root / 'lesson/slides-1.html').as_uri() + '#slide-2')
+                gap = page.evaluate("""() => { const s = document.querySelectorAll('.slide')[1], b = s.querySelector('.s-body');
+                    return s.querySelector('.s-foot').getBoundingClientRect().top - b.lastElementChild.getBoundingClientRect().bottom }""")
+                self.assertGreaterEqual(gap, 0, change)
+            browser.close()
 
     def test_nothing_to_build(self):
         shutil.rmtree(self.src / 'practice')
@@ -693,6 +830,27 @@ class Lesson(unittest.TestCase):
             slide = Fake('\n'.join('а' * rows))
             slide.s['note'] = None
             slide.code()
+
+    def test_code_is_copied_as_is(self):
+        """Код из рамки презентации копируется в редактор: пробелы обычные, строки и отступы те же, что в справочнике, и сами не переносятся."""
+        from pptx import Presentation
+        code, said = tool(self.root / 'lesson/_build/lesson-pptx.py', '1', '--no-office')
+        self.assertEqual(code, 0, said)
+        source = next(s['code'] for s in json.loads(read(self.file))['slides'] if s['kind'] == 'code')
+        slide = Presentation(self.root / 'lesson/files/lesson-1.pptx').slides[1]
+        frame = next(x for x in slide.shapes if x.name == 'Фрагмент файла').text_frame
+        self.assertEqual(frame.text.split('\n'), source.rstrip('\n').split('\n'))
+        self.assertIn('      "ref": "app",', frame.text)
+        self.assertIs(frame.word_wrap, False)
+        text = read(self.src / 'practice/calc/calc.py')
+        at = text.index('\n\n')
+        piece = text[text.rfind('\n', 0, at) + 1:].split('\n')[:3]          # пустая строка внутри фрагмента
+        self.assertEqual(piece[1], '')
+        self.change(lambda d: d['slides'][1].update({'from': 'М05 практика', 'code': '\n'.join(piece), 'mark': []}))
+        code, said = tool(self.root / 'lesson/_build/lesson-pptx.py', '1', '--no-office')
+        self.assertEqual(code, 0, said)
+        frame = next(x for x in Presentation(self.root / 'lesson/files/lesson-1.pptx').slides[1].shapes if x.name == 'Фрагмент файла').text_frame
+        self.assertEqual([p.text for p in frame.paragraphs], piece)
 
     def test_circles_are_not_cut(self):
         """Окружность у края рисунка целиком попадает на картинку презентации."""
