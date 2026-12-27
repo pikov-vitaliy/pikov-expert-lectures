@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Источники второго дня</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах второго дня. Нумерация общая для всех файлов дня. Страницы сервисов…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-02/sources/%D0%94%D0%B5%D0%BD%D1%8C-2-%D0%98%D1%81%D1%82%D0%BE%D1%87%D0%BD%D0%B8%D0%BA%D0%B8-%D0%B4%D0%BD%D1%8F.html">
+<meta property="og:title" content="Источники второго дня – ИИ для инженеров">
+<meta property="og:description" content="Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах второго дня. Нумерация общая для всех файлов дня. Страницы сервисов…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Источники второго дня – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,78 +135,109 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-02.html">День 2. Безопасная работа с ИИ и техническая документация</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-02.html">День 2<span class="kcb-long">. Безопасная работа с ИИ и техническая документация</span></a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Источники второго дня</h1>
-<p>Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах второго дня. Нумерация общая для всех файлов дня. Страницы сервисов, тексты законов и перечень OWASP открыты 10.11.2026.</p>
-<h2>Научные публикации</h2>
+<p>Все ссылки, которые встречаются в лекциях, практике, ключах и дополнительных материалах второго дня. Нумерация общая для всех файлов дня. Страницы сервисов, тексты законов и перечень OWASP открыты 10.11.2026. Источники [58]–[63], справка GigaChat о запросах и документах и справка Алисы AI о хранении чатов открыты 26.12.2026.</p>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#nauchnye-publikatsii">Научные публикации</a></li><li><a href="#normativnye-dokumenty-i-otraslevye-perec">Нормативные документы и отраслевые перечни</a></li><li><a href="#servisy">Сервисы</a></li><li><a href="#vystupleniya-i-vebinary">Выступления и вебинары</a></li><li><a href="#normativnye-dokumenty-trebovaniya-k-tz-i">Нормативные документы (требования к ТЗ и текстовым документам)</a></li><li><a href="#normativnye-dokumenty-normokontrol-ucheb">Нормативные документы (нормоконтроль, учебное задание практики 2.2)</a></li><li><a href="#materialy-avtora-kursa">Материалы автора курса</a></li><li><a href="#uchebnye-materialy">Учебные материалы</a></li></ol></nav>
+<h2 id="nauchnye-publikatsii">Научные публикации</h2>
 <ul>
-<li>[1] Greshake K., Abdelnabi S., et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection // Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. 2023. https://doi.org/10.1145/3605764.3623985</li>
-<li>[2] Yi J., Xie Y., et al. Benchmarking and Defending against Indirect Prompt Injection Attacks on Large Language Models // Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1. 2025. https://doi.org/10.1145/3690624.3709179</li>
-<li>[3] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2503.00061</li>
-<li>[4] Milani A., Franzoni V., Florindi E. Indirect prompt injection in large language models // Neural Computing and Applications. 2026. https://doi.org/10.1007/s00521-026-12266-x</li>
-<li>[5] Duarte J. D., Cândido G. D., et al. A Systematic Review of Prompt Injection Attacks on Large Language Models: Trends, Taxonomy, Evaluation, Defenses, and Opportunities // IEEE Access. 2026. https://doi.org/10.1109/ACCESS.2026.3656849</li>
-<li>[6] Kimbel A., Glas M., Pernul G. Security and Privacy Perspectives on Using ChatGPT at the Workplace: An Interview Study // IFIP Advances in Information and Communication Technology. Springer, 2025. https://doi.org/10.1007/978-3-031-72563-0_13</li>
-<li>[7] Mireshghallah N., Antoniak M., et al. Trust No Bot: Discovering Personal Disclosures in Human-LLM Conversations in the Wild. 2024. Препринт arXiv. https://doi.org/10.48550/arXiv.2407.11438</li>
-<li>[8] Silic M., Silić D. From Shadow It to Shadow AI–Threats, Risks and Opportunities for Organizations // Strategic Change. 2025. https://doi.org/10.1002/jsc.2682</li>
-<li>[9] Patsakis C., Lykousas N. Man vs the machine in the struggle for effective text anonymisation in the age of large language models // Scientific Reports. 2023. https://doi.org/10.1038/s41598-023-42977-3</li>
-<li>[10] Staab R., Vero M., et al. Beyond Memorization: Violating Privacy Via Inference with Large Language Models. 2023. Препринт arXiv. https://doi.org/10.48550/arXiv.2310.07298</li>
-<li>[11] Nasr M., Carlini N., et al. Scalable Extraction of Training Data from (Production) Language Models. 2023. Препринт arXiv. https://doi.org/10.48550/arXiv.2311.17035</li>
-<li>[12] Lewis P., Perez E., et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. 2020. Препринт arXiv. https://doi.org/10.48550/arXiv.2005.11401</li>
-<li>[13] Barnett S., Kurniawan S., et al. Seven Failure Points When Engineering a Retrieval Augmented Generation System // Proceedings of the IEEE/ACM 3rd International Conference on AI Engineering - Software Engineering for AI. 2024. https://doi.org/10.1145/3644815.3644945</li>
-<li>[14] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. https://doi.org/10.1162/tacl_a_00638</li>
-<li>[15] Zou W., Geng R., et al. PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models. 2024. Препринт arXiv, версия v3 от 13.08.2024 (название и цитата – по этой версии). https://doi.org/10.48550/arXiv.2402.07867</li>
-<li>[16] Gao T., Yen H., et al. Enabling Large Language Models to Generate Text with Citations. 2023. Препринт arXiv. https://doi.org/10.48550/arXiv.2305.14627</li>
-<li>[17] Doris A. C., Grandi D., et al. DesignQA: A Multimodal Benchmark for Evaluating Large Language Models' Understanding of Engineering Documentation. 2024. Препринт arXiv. https://doi.org/10.48550/arXiv.2404.07917</li>
-<li>[18] Norheim J., Rebentisch E., et al. Challenges in applying large language models to requirements engineering tasks // Design Science. 2024. https://doi.org/10.1017/dsj.2024.8</li>
-<li>[19] Myhovych A., Kunytsia A. COMPARATIVE ANALYSIS OF ENGINEERING DOCUMENTATION USING DETERMINISTIC AND LLM-BASED METHODS // Journal of Rocket-Space Technology. 2026. https://doi.org/10.15421/452571</li>
-<li>[20] Shankar R., Lim A., Qian X. Performance of large language models in data extraction for evidence synthesis: A systematic review // Journal of Biomedical Informatics. 2026. https://doi.org/10.1016/j.jbi.2026.105086</li>
-<li>[21] Fan S., Chen M., et al. Evaluating data extraction error by a large language model from randomised controlled trials: a large-scale empirical study // BMJ Evidence-Based Medicine. 2026. https://doi.org/10.1136/bmjebm-2025-114044</li>
-<li>[22] Yang Y., Zhu Q., et al. When LLMs Read Tables Carelessly: Measuring and Reducing Data Referencing Errors // Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers). 2026. https://doi.org/10.18653/v1/2026.acl-long.762</li>
-<li>[23] Sobhani M., Sayeedi M. F. A., et al. Time Present and Time Past: Benchmarking Large Language Models on Temporally Evolving Document Understanding. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2608.08512</li>
-<li>[24] Ma D., Li J., et al. CiteVQA: Benchmarking Evidence Attribution for Trustworthy Document Intelligence. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2605.12882</li>
-<li>[25] Tanhaei M. Silent-failure detection in RAG pipelines: A controlled fault-injection study of multi-layer quality gates // Results in Engineering. 2026. https://doi.org/10.1016/j.rineng.2026.113085</li>
-<li>[26] Liu Y., Li Z., et al. OCRBench: on the hidden mystery of OCR in large multimodal models // Science China Information Sciences. 2024. https://doi.org/10.1007/s11432-024-4235-6</li>
-<li>[27] Fu L., Kuang Z., et al. OCRBench v2: An Improved Benchmark for Evaluating Large Multimodal Models on Visual Text Localization and Reasoning. 2024. Препринт arXiv. https://doi.org/10.48550/arXiv.2501.00321</li>
-<li>[28] Yang Z., Tang J., et al. CC-OCR: A Comprehensive and Challenging OCR Benchmark for Evaluating Large Multimodal Models in Literacy // 2025 IEEE/CVF International Conference on Computer Vision (ICCV). 2025. https://doi.org/10.1109/ICCV51701.2025.02019</li>
-<li>[29] Uygun Y., Momodu V. Local large language models to simplify requirement engineering documents in the automotive industry // Production &amp; Manufacturing Research. 2024. https://doi.org/10.1080/21693277.2024.2375296</li>
-<li>[47] Mahbub T., Dghaym D., Shankarnarayanan A., et al. Can GPT-4 Aid in Detecting Ambiguities, Inconsistencies, and Incompleteness in Requirements Analysis? A Comprehensive Case Study // IEEE Access. 2024. Vol. 12. https://doi.org/10.1109/access.2024.3464242</li>
-<li>[48] Shefa J., Iyer A., Topcu T. G. The Tale of the Broken Clock: How LLMs Evaluate Requirement Quality and Where They Fail // INCOSE International Symposium. 2026. Vol. 36. https://doi.org/10.1002/iis2.70245</li>
-<li>[49] Poulsen V. V., Guertler M., Eisenbart B., et al. Context-aware large language models for ambiguity detection in requirements // Proceedings of the Design Society. 2026. Vol. 6. https://doi.org/10.1017/pds.2026.10607</li>
-<li>[50] Seifert D., Jöckel L., Trendowicz A., et al. Can Large Language Models (LLMs) Compete with Human Requirements Reviewers? – Replication of an Inspection Experiment on Requirements Documents // Product-Focused Software Process Improvement (PROFES 2024). Lecture Notes in Computer Science. Springer, 2024. https://doi.org/10.1007/978-3-031-78386-9_3</li>
+<li>[1] Greshake K., Abdelnabi S., et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection // Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. 2023. <a href="https://doi.org/10.1145/3605764.3623985" target="_blank" rel="noopener">https://doi.org/10.1145/3605764.3623985</a></li>
+<li>[2] Yi J., Xie Y., et al. Benchmarking and Defending against Indirect Prompt Injection Attacks on Large Language Models // Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1. 2025. <a href="https://doi.org/10.1145/3690624.3709179" target="_blank" rel="noopener">https://doi.org/10.1145/3690624.3709179</a></li>
+<li>[3] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. <a href="https://doi.org/10.48550/arXiv.2503.00061" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2503.00061</a></li>
+<li>[4] Milani A., Franzoni V., Florindi E. Indirect prompt injection in large language models // Neural Computing and Applications. 2026. <a href="https://doi.org/10.1007/s00521-026-12266-x" target="_blank" rel="noopener">https://doi.org/10.1007/s00521-026-12266-x</a></li>
+<li>[5] Duarte J. D., Cândido G. D., et al. A Systematic Review of Prompt Injection Attacks on Large Language Models: Trends, Taxonomy, Evaluation, Defenses, and Opportunities // IEEE Access. 2026. <a href="https://doi.org/10.1109/ACCESS.2026.3656849" target="_blank" rel="noopener">https://doi.org/10.1109/ACCESS.2026.3656849</a></li>
+<li>[6] Kimbel A., Glas M., Pernul G. Security and Privacy Perspectives on Using ChatGPT at the Workplace: An Interview Study // IFIP Advances in Information and Communication Technology. Springer, 2025. <a href="https://doi.org/10.1007/978-3-031-72563-0_13" target="_blank" rel="noopener">https://doi.org/10.1007/978-3-031-72563-0_13</a></li>
+<li>[7] Mireshghallah N., Antoniak M., et al. Trust No Bot: Discovering Personal Disclosures in Human-LLM Conversations in the Wild. 2024. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2407.11438" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2407.11438</a></li>
+<li>[8] Silic M., Silić D. From Shadow It to Shadow AI–Threats, Risks and Opportunities for Organizations // Strategic Change. 2025. <a href="https://doi.org/10.1002/jsc.2682" target="_blank" rel="noopener">https://doi.org/10.1002/jsc.2682</a></li>
+<li>[9] Patsakis C., Lykousas N. Man vs the machine in the struggle for effective text anonymisation in the age of large language models // Scientific Reports. 2023. <a href="https://doi.org/10.1038/s41598-023-42977-3" target="_blank" rel="noopener">https://doi.org/10.1038/s41598-023-42977-3</a></li>
+<li>[10] Staab R., Vero M., et al. Beyond Memorization: Violating Privacy Via Inference with Large Language Models. 2023. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2310.07298" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2310.07298</a></li>
+<li>[11] Nasr M., Carlini N., et al. Scalable Extraction of Training Data from (Production) Language Models. 2023. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2311.17035" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2311.17035</a></li>
+<li>[12] Lewis P., Perez E., et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks // Advances in Neural Information Processing Systems 33 (NeurIPS 2020). 2020. <a href="https://doi.org/10.48550/arXiv.2005.11401" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2005.11401</a></li>
+<li>[13] Barnett S., Kurniawan S., et al. Seven Failure Points When Engineering a Retrieval Augmented Generation System // Proceedings of the IEEE/ACM 3rd International Conference on AI Engineering - Software Engineering for AI. 2024. <a href="https://doi.org/10.1145/3644815.3644945" target="_blank" rel="noopener">https://doi.org/10.1145/3644815.3644945</a></li>
+<li>[14] Liu N. F., Lin K., et al. Lost in the Middle: How Language Models Use Long Contexts // Transactions of the Association for Computational Linguistics. 2024. <a href="https://doi.org/10.1162/tacl_a_00638" target="_blank" rel="noopener">https://doi.org/10.1162/tacl_a_00638</a></li>
+<li>[15] Zou W., Geng R., et al. PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models // USENIX Security Symposium. 2025. Название и цитата – по версии arXiv v3 от 13.08.2024. <a href="https://doi.org/10.48550/arXiv.2402.07867" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2402.07867</a></li>
+<li>[16] Gao T., Yen H., et al. Enabling Large Language Models to Generate Text with Citations // Proceedings of EMNLP 2023. 2023. <a href="https://doi.org/10.48550/arXiv.2305.14627" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2305.14627</a></li>
+<li>[17] Doris A. C., Grandi D., et al. DesignQA: A Multimodal Benchmark for Evaluating Large Language Models' Understanding of Engineering Documentation // Journal of Computing and Information Science in Engineering. 2025. Vol. 25, No. 2. <a href="https://doi.org/10.1115/1.4067333" target="_blank" rel="noopener">https://doi.org/10.1115/1.4067333</a></li>
+<li>[18] Norheim J., Rebentisch E., et al. Challenges in applying large language models to requirements engineering tasks // Design Science. 2024. <a href="https://doi.org/10.1017/dsj.2024.8" target="_blank" rel="noopener">https://doi.org/10.1017/dsj.2024.8</a></li>
+<li>[19] Myhovych A., Kunytsia A. COMPARATIVE ANALYSIS OF ENGINEERING DOCUMENTATION USING DETERMINISTIC AND LLM-BASED METHODS // Journal of Rocket-Space Technology. 2026. <a href="https://doi.org/10.15421/452571" target="_blank" rel="noopener">https://doi.org/10.15421/452571</a></li>
+<li>[20] Shankar R., Lim A., Qian X. Performance of large language models in data extraction for evidence synthesis: A systematic review // Journal of Biomedical Informatics. 2026. <a href="https://doi.org/10.1016/j.jbi.2026.105086" target="_blank" rel="noopener">https://doi.org/10.1016/j.jbi.2026.105086</a></li>
+<li>[21] Fan S., Chen M., et al. Evaluating data extraction error by a large language model from randomised controlled trials: a large-scale empirical study // BMJ Evidence-Based Medicine. 2026. <a href="https://doi.org/10.1136/bmjebm-2025-114044" target="_blank" rel="noopener">https://doi.org/10.1136/bmjebm-2025-114044</a></li>
+<li>[22] Yang Y., Zhu Q., et al. When LLMs Read Tables Carelessly: Measuring and Reducing Data Referencing Errors // Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers). 2026. <a href="https://doi.org/10.18653/v1/2026.acl-long.762" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2026.acl-long.762</a></li>
+<li>[23] Sobhani M., Sayeedi M. F. A., et al. Time Present and Time Past: Benchmarking Large Language Models on Temporally Evolving Document Understanding. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2608.08512" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2608.08512</a></li>
+<li>[24] Ma D., Li J., et al. CiteVQA: Benchmarking Evidence Attribution for Trustworthy Document Intelligence. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2605.12882" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2605.12882</a></li>
+<li>[25] Tanhaei M. Silent-failure detection in RAG pipelines: A controlled fault-injection study of multi-layer quality gates // Results in Engineering. 2026. <a href="https://doi.org/10.1016/j.rineng.2026.113085" target="_blank" rel="noopener">https://doi.org/10.1016/j.rineng.2026.113085</a></li>
+<li>[26] Liu Y., Li Z., et al. OCRBench: on the hidden mystery of OCR in large multimodal models // Science China Information Sciences. 2024. <a href="https://doi.org/10.1007/s11432-024-4235-6" target="_blank" rel="noopener">https://doi.org/10.1007/s11432-024-4235-6</a></li>
+<li>[27] Fu L., Kuang Z., et al. OCRBench v2: An Improved Benchmark for Evaluating Large Multimodal Models on Visual Text Localization and Reasoning. 2024. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2501.00321" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2501.00321</a></li>
+<li>[28] Yang Z., Tang J., et al. CC-OCR: A Comprehensive and Challenging OCR Benchmark for Evaluating Large Multimodal Models in Literacy // 2025 IEEE/CVF International Conference on Computer Vision (ICCV). 2025. <a href="https://doi.org/10.1109/ICCV51701.2025.02019" target="_blank" rel="noopener">https://doi.org/10.1109/ICCV51701.2025.02019</a></li>
+<li>[29] Uygun Y., Momodu V. Local large language models to simplify requirement engineering documents in the automotive industry // Production &amp; Manufacturing Research. 2024. <a href="https://doi.org/10.1080/21693277.2024.2375296" target="_blank" rel="noopener">https://doi.org/10.1080/21693277.2024.2375296</a></li>
+<li>[47] Mahbub T., Dghaym D., Shankarnarayanan A., et al. Can GPT-4 Aid in Detecting Ambiguities, Inconsistencies, and Incompleteness in Requirements Analysis? A Comprehensive Case Study // IEEE Access. 2024. Vol. 12. <a href="https://doi.org/10.1109/access.2024.3464242" target="_blank" rel="noopener">https://doi.org/10.1109/access.2024.3464242</a></li>
+<li>[48] Shefa J., Iyer A., Topcu T. G. The Tale of the Broken Clock: How LLMs Evaluate Requirement Quality and Where They Fail // INCOSE International Symposium. 2026. Vol. 36. <a href="https://doi.org/10.1002/iis2.70245" target="_blank" rel="noopener">https://doi.org/10.1002/iis2.70245</a></li>
+<li>[49] Poulsen V. V., Guertler M., Eisenbart B., et al. Context-aware large language models for ambiguity detection in requirements // Proceedings of the Design Society. 2026. Vol. 6. <a href="https://doi.org/10.1017/pds.2026.10607" target="_blank" rel="noopener">https://doi.org/10.1017/pds.2026.10607</a></li>
+<li>[50] Seifert D., Jöckel L., Trendowicz A., et al. Can Large Language Models (LLMs) Compete with Human Requirements Reviewers? – Replication of an Inspection Experiment on Requirements Documents // Product-Focused Software Process Improvement (PROFES 2024). Lecture Notes in Computer Science. Springer, 2024. <a href="https://doi.org/10.1007/978-3-031-78386-9_3" target="_blank" rel="noopener">https://doi.org/10.1007/978-3-031-78386-9_3</a></li>
+<li>[56] Shefa J., Salado A., et al. Two Truths and A Lie? Benchmarking Off-the-Shelf LLMs for Requirements Quality Assessment: Performance, False Alarms, and Misses. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2609.03230" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2609.03230</a></li>
+<li>[57] Bikouche Y., El Ghazi H. Leveraging LLMs for Automated Requirements Quality Verification in Automotive Software: An Empirical Industrial Study. 2026. Препринт SSRN. <a href="https://doi.org/10.2139/ssrn.7153923" target="_blank" rel="noopener">https://doi.org/10.2139/ssrn.7153923</a></li>
 </ul>
-<p>Препринты arXiv ([3], [7], [10], [11], [12], [15], [16], [17], [23], [24], [27]) отмечены в описании. Наличие DOI arXiv не означает рецензирования.</p>
-<h2>Нормативные документы и отраслевые перечни</h2>
+<p>Препринты ([7], [10], [11], [23], [24], [27], [56] – arXiv, [57] – SSRN) отмечены в описании. Наличие DOI у препринта не означает рецензирования.</p>
+<h2 id="normativnye-dokumenty-i-otraslevye-perec">Нормативные документы и отраслевые перечни</h2>
 <ul>
-<li>[30] Федеральный закон от 27.07.2006 № 152-ФЗ «О персональных данных» (с изменениями). http://www.kremlin.ru/acts/bank/24154</li>
-<li>[31] Федеральный закон от 29.07.2004 № 98-ФЗ «О коммерческой тайне» (с изменениями). http://www.kremlin.ru/acts/bank/21227</li>
-<li>[32] OWASP Top 10 for LLM Applications 2025. LLM01:2025 Prompt Injection. https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md</li>
-<li>[33] OWASP Top 10 for LLM Applications 2025. LLM02:2025 Sensitive Information Disclosure. https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM02_SensitiveInformationDisclosure.md</li>
+<li>[30] Федеральный закон от 27.07.2006 № 152-ФЗ «О персональных данных» (с изменениями). <a href="http://www.kremlin.ru/acts/bank/24154" target="_blank" rel="noopener">http://www.kremlin.ru/acts/bank/24154</a></li>
+<li>[31] Федеральный закон от 29.07.2004 № 98-ФЗ «О коммерческой тайне» (с изменениями). <a href="http://www.kremlin.ru/acts/bank/21227" target="_blank" rel="noopener">http://www.kremlin.ru/acts/bank/21227</a></li>
+<li>[32] OWASP Top 10 for LLM Applications 2025. LLM01:2025 Prompt Injection. <a href="https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md" target="_blank" rel="noopener">https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md</a></li>
+<li>[33] OWASP Top 10 for LLM Applications 2025. LLM02:2025 Sensitive Information Disclosure. <a href="https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM02_SensitiveInformationDisclosure.md" target="_blank" rel="noopener">https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM02_SensitiveInformationDisclosure.md</a></li>
+<li>[58] Трудовой кодекс Российской Федерации, ст. 81, ч. 1, п. 6, подп. «в». Открыто 26.12.2026. <a href="https://www.consultant.ru/document/cons_doc_LAW_34683/6a7ba42d8fda3a1ba186a9eb5c806921998ae7d1/" target="_blank" rel="noopener">https://www.consultant.ru/document/cons_doc_LAW_34683/6a7ba42d8fda3a1ba186a9eb5c806921998ae7d1/</a></li>
+<li>[59] Кодекс Российской Федерации об административных правонарушениях, ст. 13.14 (ред. от 30.11.2026). Открыто 26.12.2026. <a href="https://www.consultant.ru/document/cons_doc_LAW_34661/835dca84f369ce440288da07465dbbf24791784a/" target="_blank" rel="noopener">https://www.consultant.ru/document/cons_doc_LAW_34661/835dca84f369ce440288da07465dbbf24791784a/</a></li>
+<li>[60] Кодекс Российской Федерации об административных правонарушениях, ст. 13.11, ч. 1 и 12–14 (ред. от 30.11.2026). Открыто 26.12.2026. <a href="https://www.consultant.ru/document/cons_doc_LAW_34661/1f421640c6775ff67079ebde06a7d2f6d17b96db/" target="_blank" rel="noopener">https://www.consultant.ru/document/cons_doc_LAW_34661/1f421640c6775ff67079ebde06a7d2f6d17b96db/</a></li>
+<li>[61] Уголовный кодекс Российской Федерации, ст. 183. Открыто 26.12.2026. <a href="https://www.consultant.ru/document/cons_doc_LAW_10699/696074503229a6bf1978651f48895bf3a8831bd8/" target="_blank" rel="noopener">https://www.consultant.ru/document/cons_doc_LAW_10699/696074503229a6bf1978651f48895bf3a8831bd8/</a></li>
+<li>[62] OWASP Top 10 for LLM Applications 2026 (опубликован 04.08.2026). LLM01:2026 Prompt Injection, LLM02:2026 Sensitive Information Disclosure. Открыто 26.12.2026. <a href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md" target="_blank" rel="noopener">https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md</a> ; <a href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final" target="_blank" rel="noopener">https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final</a></li>
+<li>[63] Microsoft Security Response Center. CVE-2026-78501. 17.09.2026. Открыто 26.12.2026. <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501" target="_blank" rel="noopener">https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501</a></li>
 </ul>
-<h2>Сервисы</h2>
+<h2 id="servisy">Сервисы</h2>
 <p>Сводная таблица сервисов – в лекции 1.1 первого дня.</p>
 <ul>
-<li>[34] GigaChat. Пользовательское соглашение; справка: частые вопросы, документы, изображения. https://developers.sber.ru/docs/ru/policies/gigachat/agreement ; https://giga.chat/help ; https://giga.chat/help/articles/faq ; https://giga.chat/help/articles/work-with-docs ; https://giga.chat/help/articles/gigachat-load-picture</li>
-<li>[35] Алиса AI. Условия использования; справка: чат, режим «Эксперт», файлы; политика конфиденциальности Яндекса. https://yandex.ru/legal/alice_chat/ ; https://alice.yandex.ru/support/ru/assistant/chat-alice ; https://alice.yandex.ru/support/ru/assistant/chat/intellect ; https://alice.yandex.ru/support/ru/assistant/chat/files ; https://yandex.ru/legal/confidential/</li>
-<li>[36] DeepSeek. Privacy Policy; Terms of Use. https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html ; https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html</li>
-<li>[37] Qwen. Политика конфиденциальности; соглашение об оказании услуг. https://qwen.ai/privacypolicy ; https://qwen.ai/termsservice</li>
+<li>[34] GigaChat. Пользовательское соглашение; справка: частые вопросы, документы, изображения. <a href="https://developers.sber.ru/docs/ru/policies/gigachat/agreement" target="_blank" rel="noopener">https://developers.sber.ru/docs/ru/policies/gigachat/agreement</a> ; <a href="https://giga.chat/help" target="_blank" rel="noopener">https://giga.chat/help</a> ; <a href="https://giga.chat/help/articles/faq" target="_blank" rel="noopener">https://giga.chat/help/articles/faq</a> ; <a href="https://giga.chat/help/articles/work-with-docs" target="_blank" rel="noopener">https://giga.chat/help/articles/work-with-docs</a> ; <a href="https://giga.chat/help/articles/gigachat-load-picture" target="_blank" rel="noopener">https://giga.chat/help/articles/gigachat-load-picture</a></li>
+<li>[35] Алиса AI. Условия использования; справка: чат, режим «Эксперт», файлы; политика конфиденциальности Яндекса. <a href="https://yandex.ru/legal/alice_chat/" target="_blank" rel="noopener">https://yandex.ru/legal/alice_chat/</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat-alice" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat-alice</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat/storage" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/storage</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat/intellect" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/intellect</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat/files" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/files</a> ; <a href="https://yandex.ru/legal/confidential/" target="_blank" rel="noopener">https://yandex.ru/legal/confidential/</a></li>
+<li>[36] DeepSeek. Privacy Policy; Terms of Use. <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" target="_blank" rel="noopener">https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html</a> ; <a href="https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html" target="_blank" rel="noopener">https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html</a></li>
+<li>[37] Qwen. Политика конфиденциальности; соглашение об оказании услуг. <a href="https://qwen.ai/privacypolicy" target="_blank" rel="noopener">https://qwen.ai/privacypolicy</a> ; <a href="https://qwen.ai/termsservice" target="_blank" rel="noopener">https://qwen.ai/termsservice</a></li>
 </ul>
-<h2>Выступления и вебинары</h2>
+<h2 id="vystupleniya-i-vebinary">Выступления и вебинары</h2>
 <ul>
 <li>[38] Морозов А. «AI в безопасности и безопасность в AI». Доклад на ИИ-митапе ЦГУ, 06.11.2026.</li>
 <li>[39] Субботин А. «Платформы для совместной работы с ИИ-агентами». Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
@@ -174,30 +248,30 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>[54] Дискуссия «От данных к бизнес-результату: как выстроить системную работу с данными» (Р. Ахметзянов, Н. Галимова, М. Кулагин, М. Васильев); онлайн-конференция «Данные для AI и автоматизации: как собрать управляемый контур данных предприятия», форум All-over-IP &amp; AI 2026, 11.11.2026.</li>
 <li>[42] Горшков М. «Проблемы использования агентов в разработке». Вебинар УЦ «МАСКОМ» и PVS-Studio, 28.07.2026 (презентация выступления).</li>
 </ul>
-<h2>Нормативные документы (требования к ТЗ и текстовым документам)</h2>
+<h2 id="normativnye-dokumenty-trebovaniya-k-tz-i">Нормативные документы (требования к ТЗ и текстовым документам)</h2>
 <p>Цитаты и номера пунктов сверены по текстам официальных изданий стандартов. Ссылки ниже ведут на справочную систему и каталог стандартов (вторичные источники), страницы открыты 10.11.2026; для [43] и [44] текст на этих страницах совпал с официальным изданием в цитируемых пунктах.</p>
 <ul>
-<li>[43] ГОСТ 34.602-2020. Информационные технологии. Комплекс стандартов на автоматизированные системы. Техническое задание на создание автоматизированной системы. Введён в действие приказом Росстандарта от 19.11.2021 № 1522-ст с 01.01.2022. Текст в справочной системе: https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_34_602-2020_mezhgosudarstvennyy_standart.html (вторичный источник)</li>
-<li>[44] ГОСТ Р 2.105-2019. Единая система конструкторской документации. Общие требования к текстовым документам. Утверждён приказом Росстандарта от 29.04.2019 № 175-ст. Текст с изменениями № 1 и 2 в справочной системе: https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_2_105-2019_natsionalnyy_standart_rossiyskoy.html (вторичный источник)</li>
-<li>[45] ГОСТ Р 71752-2024. Искусственный интеллект. Техническое задание. Требования к содержанию. Утверждён приказом Росстандарта от 28.10.2024 № 1548-ст. Карточка в каталоге стандартов: https://meganorm.ru/Index/83/83933.htm (вторичный источник)</li>
+<li>[43] ГОСТ 34.602-2020. Информационные технологии. Комплекс стандартов на автоматизированные системы. Техническое задание на создание автоматизированной системы. Введён в действие приказом Росстандарта от 19.11.2021 № 1522-ст с 01.01.2022. Текст в справочной системе: <a href="https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_34_602-2020_mezhgosudarstvennyy_standart.html" target="_blank" rel="noopener">https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/0/gost_34_602-2020_mezhgosudarstvennyy_standart.html</a> (вторичный источник)</li>
+<li>[44] ГОСТ Р 2.105-2019. Единая система конструкторской документации. Общие требования к текстовым документам. Утверждён приказом Росстандарта от 29.04.2019 № 175-ст. Текст с изменениями № 1 и 2 в справочной системе: <a href="https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_2_105-2019_natsionalnyy_standart_rossiyskoy.html" target="_blank" rel="noopener">https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/0/gost_r_2_105-2019_natsionalnyy_standart_rossiyskoy.html</a> (вторичный источник)</li>
+<li>[45] ГОСТ Р 71752-2024. Искусственный интеллект. Техническое задание. Требования к содержанию. Утверждён приказом Росстандарта от 28.10.2024 № 1548-ст. Карточка в каталоге стандартов: <a href="https://meganorm.ru/Index/83/83933.htm" target="_blank" rel="noopener">https://meganorm.ru/Index/83/83933.htm</a> (вторичный источник)</li>
 </ul>
-<h2>Нормативные документы (нормоконтроль, учебное задание практики 2.2)</h2>
+<h2 id="normativnye-dokumenty-normokontrol-ucheb">Нормативные документы (нормоконтроль, учебное задание практики 2.2)</h2>
 <ul>
-<li>[55] ГОСТ 2.316-2008 «ЕСКД. Правила нанесения надписей, технических требований и таблиц на графических документах. Общие положения»: пп. 4.10, 4.13, 4.14; в Российской Федерации утратил силу с 01.03.2024 (приказ Росстандарта от 08.11.2023 № 1359-ст), взамен введён ГОСТ Р 2.316-2023. https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/10/gost_2_316-2008_mezhgosudarstvennyy_standart_edinaya_sistema.html</li>
+<li>[55] ГОСТ 2.316-2008 «ЕСКД. Правила нанесения надписей, технических требований и таблиц на графических документах. Общие положения»: пп. 4.10, 4.13, 4.14; в Российской Федерации утратил силу с 01.03.2024 (приказ Росстандарта от 08.11.2023 № 1359-ст), взамен введён ГОСТ Р 2.316-2023. <a href="https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/10/gost_2_316-2008_mezhgosudarstvennyy_standart_edinaya_sistema.html" target="_blank" rel="noopener">https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/10/gost_2_316-2008_mezhgosudarstvennyy_standart_edinaya_sistema.html</a></li>
 </ul>
-<h2>Материалы автора курса</h2>
+<h2 id="materialy-avtora-kursa">Материалы автора курса</h2>
 <ul>
-<li>[46] Пиков В. А. Авторский курс по техническим заданиям: слайды блока «Кодекс качества требований» (критерии 1–10, проверка перед передачей в разработку), методические материалы курса. https://tz.pikov.expert</li>
+<li>[46] Пиков В. А. Авторский курс по техническим заданиям: слайды блока «Кодекс качества требований» (критерии 1–10, проверка перед передачей в разработку), методические материалы курса. <a href="https://tz.pikov.expert" target="_blank" rel="noopener">https://tz.pikov.expert</a></li>
 <li>[51] Пиков В. А. Искусство написания ТЗ: большой учебник системного аналитика. Версия 1.0, июнь 2026. Учебник авторского курса по техническим заданиям, раздел «Инструментарий и AI»: библиотека запросов для аналитика. Материал автора, открытой ссылки нет.</li>
 </ul>
-<h2>Учебные материалы</h2>
+<h2 id="uchebnye-materialy">Учебные материалы</h2>
 <p>Учебный кейс ЭС-24 и дополнение ко второму дню составлены для курса. Узел, документы, организации, люди и номера вымышлены.</p>
 <p>В учебном ответе модели (документ 3 дополнения к кейсу) намеренно приведены выдуманные источники. Это не источники курса, а материал упражнения:</p>
 <ul>
-<li>статья «Petrov и Lindqvist, Reliability Engineering &amp; System Safety, 2025» с адресом https://doi.org/10.1016/j.ress.2025.119874 – выдумана; doi.org на 10.11.2026 отвечает «DOI не найден»;</li>
+<li>статья «Petrov и Lindqvist, Reliability Engineering &amp; System Safety, 2025» с адресом <a href="https://doi.org/10.1016/j.ress.2025.119874" target="_blank" rel="noopener">https://doi.org/10.1016/j.ress.2025.119874</a> – выдумана; doi.org на 10.11.2026 отвечает «DOI не найден»;</li>
 <li>«Положение о работе с ИИ-сервисами ПЛ-ИИ-03» – выдуманный документ, его нет ни в кейсе, ни в материалах курса.</li>
 </ul>
-<p>Учебный файл письма поставщика со скрытой строкой: <code>04-Практика/День-2-Письмо-поставщика-со-скрытой-строкой.docx</code>.</p>
+<p>Учебный файл: <a href="../practice/День-2-Письмо-поставщика-со-скрытой-строкой.docx">письмо поставщика со скрытой строкой</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -209,9 +283,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../../../day-02.html">Вернуться ко дню 2</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

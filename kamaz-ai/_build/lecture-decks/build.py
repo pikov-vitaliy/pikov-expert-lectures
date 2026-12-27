@@ -19,16 +19,21 @@ ICON_DIR = os.path.join(HERE, '..', 'slides', 'node_modules', 'lucide-static', '
 COURSE = os.environ.get('COURSE_ROOT', os.path.join(HERE, '..', '..', '_src'))
 WORK = os.environ.get('LECDECK_WORK', os.path.join(HERE, '_work'))
 DECKS = json.load(open(os.path.join(HERE, 'decks.json'), encoding='utf-8'))
-HEAD_JS = ("(function(){var t;try{var v=JSON.parse(localStorage.getItem('deck-theme')||'null');if(v&&v.until>Date.now())t=v.t}catch(e){}"
-           "if(!t){var h=new Date().getHours();t=(h>=20||h<7)?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();")
+# Тема общая с сайтом: ключ kamaz-theme-manual, {theme, until}. Пока выбора нет или срок вышел – по часам. deckTheme зовёт и nav.js
+HEAD_JS = ("window.deckTheme=function(){try{var v=JSON.parse(localStorage.getItem('kamaz-theme-manual'));"
+           "if(v&&v.until>Date.now()&&(v.theme==='light'||v.theme==='dark'))return v.theme}catch(e){}"
+           "var h=new Date().getHours();return h>=20||h<7?'dark':'light'};"
+           "document.documentElement.setAttribute('data-theme',deckTheme());")
 NAV_JS = open(os.path.join(HERE, 'nav.js'), encoding='utf-8').read()
 BAN = [('—', 'длинное тире'), ('→', 'стрелка')]
 # слова, которых не должно быть на слайдах (название заказчика и подобное), – по строке в _work/ban-extra.txt (вне git)
 _bx = os.path.join(WORK, 'ban-extra.txt')
-if os.path.exists(_bx):
+try:
     BAN += [(w.strip(), 'запрещённое слово') for w in open(_bx, encoding='utf-8') if w.strip()]
+except FileNotFoundError:  # причина: списка на этой машине нет; недоступный список – ошибка сборки
+    pass
 BAN_RE = [(r'ФСТЭК(?!\s+России)', '«ФСТЭК» без «России»'),
-          (r'(?i)диктофон|расшифровк|транскрип|\bвольт|Claude(?! (?:Fable|Opus|Sonnet|Haiku|Code))|Codex(?! CLI)|Consensus|нейросеть сгенерировала', 'след подготовки')]  # 23.11.2026: названия моделей и харнесов (Claude Fable 5.2, Claude Code) в лекциях дня 5 – не след подготовки
+          (r'(?i)диктофон|расшифровк|транскрип|\bвольт|Claude(?! (?:3\.5 )?(?:Fable|Opus|Sonnet|Haiku|Code))|Codex(?! CLI)|Consensus|нейросеть сгенерировала', 'след подготовки')]  # 23.11.2026: названия моделей и харнесов (Claude Fable 5.2, Claude Code) в лекциях дня 5 – не след подготовки; 26.12.2026: Claude 3.5 Sonnet – модель из исследования в лекции 2.2
 
 EXPAND_JS = r"""
 ([times, total, minHold]) => {
@@ -166,6 +171,50 @@ def inline_images(body, day):
     return re.sub(r'src="@day/([^"]+)"', rep, body)
 
 
+def same_images(body):
+    """Схема, которую раскрывают по шагам, стоит в колоде один раз: повторы получают data-same, рисунок им подставляет nav.js."""
+    pat = r'src="(data:image/[^"]+)"'
+    found = re.findall(pat, body)
+    nums = {u: k for k, u in enumerate((u for u in dict.fromkeys(found) if found.count(u) > 1), 1)}
+    seen = set()
+
+    def rep(m):
+        u = m.group(1)
+        if u not in nums:
+            return m.group(0)
+        if u in seen:
+            return f'data-same="{nums[u]}"'
+        seen.add(u)
+        return f'{m.group(0)} data-img="{nums[u]}"'
+    return re.sub(pat, rep, body)
+
+
+def own_ids(body):
+    """Метка рисунка (id стрелки), которая попала на несколько кадров: на повторах к ней и к ссылкам на неё добавлен номер кадра."""
+    seen, n = set(), 0
+
+    def one(m):
+        nonlocal n
+        n += 1
+        sec, k = m.group(0), n
+        ids = set(re.findall(r'\sid="([^"]+)"', sec))
+        for x in ids & seen:
+            sec = re.sub(r'(\sid="|url\((?:&quot;|\')?#|href="#)' + re.escape(x) + r'(?=["\')&])', lambda r: f'{r.group(1)}{x}-{k}', sec)
+        seen.update(ids)
+        return sec
+    return re.sub(r'<section\b.*?</section>', one, body, flags=re.S)
+
+
+def repeated_ids(page_html):
+    ids = re.findall(r'\sid="([^"]+)"', page_html)
+    return sorted({x for x in ids if ids.count(x) > 1})
+
+
+FULL = ('<button class="full" id="full" type="button" hidden aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 24 24" width="18" height="18" '
+        'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span> Во весь экран</span></button>')
+
+
 def page(title, body, syms, css, shot=False):
     return (f'<!doctype html><html lang="ru"{" class=shot" if shot else ""}><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>'
@@ -173,9 +222,9 @@ def page(title, body, syms, css, shot=False):
             + f'<style>{css}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>{syms}</defs></svg>'
             + ('' if shot else '<button class="theme" id="theme" aria-label="Переключить тему">☾</button>')
             + f'<main class="stage">{body}</main>'
-            + ('' if shot else '<nav class="navb" aria-label="Навигация по слайдам"><a class="back" id="back" href="#" hidden aria-label="Вернуться к странице дня курса">'
+            + ('' if shot else '<p class="turn">Поверните телефон – слайд станет крупнее</p><nav class="navb" aria-label="Навигация по слайдам"><a class="back" id="back" href="#" hidden aria-label="Вернуться к странице дня курса">'
                '<span aria-hidden="true">←</span><span class="bk-t"> К дню курса</span></a><button id="prev" aria-label="Предыдущий слайд">←</button>'
-               f'<span id="cnt"></span><button id="next" aria-label="Следующий слайд">→</button></nav><script>{NAV_JS}</script>')
+               f'<span id="cnt"></span><button id="next" aria-label="Следующий слайд">→</button>{FULL}</nav><script>{NAV_JS}</script>')
             + '</body></html>')
 
 
@@ -230,7 +279,7 @@ def main():
     rows, total = timed(did)
     errors, warns = [], []
     with sync_playwright() as p:
-        b = p.chromium.launch(channel='chrome')
+        b = p.chromium.launch()
         pg = b.new_page(viewport={'width': 1280, 'height': 720}, device_scale_factor=1.5)
         pg.goto('file:///' + tmp.replace('\\', '/'))
         pg.wait_for_timeout(400)
@@ -278,7 +327,9 @@ def main():
         b.close()
     os.remove(tmp)
     out_html = os.path.join(od, spec['file'] + '.html')
-    open(out_html, 'w', encoding='utf-8', newline='\n').write(page(spec['title'], final_body, syms, css))
+    ready = page(spec['title'], own_ids(same_images(final_body)), syms, css)
+    errors += [f'id «{x}» повторяется в готовой колоде' for x in repeated_ids(ready)]
+    open(out_html, 'w', encoding='utf-8', newline='\n').write(ready)
     json.dump({'deck': spec['file'] + '.html', 'total': total,
                'slides': [{'n': s['n'], 'at': s['at'], 't': s.get('t'), 'dur': s.get('dur'), 'title': s['title'], 'src': s['src']} for s in info]},
               open(os.path.join(od, 'map.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -23,6 +23,10 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         """Журнал запросов не нужен."""
 
 
+class Http(http.server.ThreadingHTTPServer):
+    request_queue_size = 128          # при обычных пяти Windows отказывает в подключении, и страница остаётся без стилей
+
+
 class Interface(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -33,10 +37,11 @@ class Interface(unittest.TestCase):
         cls.site = Site(holder, notes=many)
         for name in ('library.js', 'library.css', 'tokens.css', 'theme.js'):
             shutil.copy(test_build.HERE.parent / 'assets' / name, cls.site.root / 'assets' / name)
+        shutil.copytree(test_build.HERE.parent / 'assets/fonts', cls.site.root / 'assets/fonts', dirs_exist_ok=True)
         code, text = run(library, '--root', cls.site.root)
         assert code == 0, text
         cls.site.build()
-        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(cls.site.root)))
+        server = Http(('127.0.0.1', 0), functools.partial(Quiet, directory=str(cls.site.root)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cls.addClassCleanup(server.server_close)
         cls.addClassCleanup(server.shutdown)
@@ -46,7 +51,7 @@ class Interface(unittest.TestCase):
         cls.browser = player.chromium.launch()
         cls.addClassCleanup(cls.browser.close)
 
-    def open(self, path='index.html', width=1440, **options):
+    def open(self, path='index.html', width=1440, cut=None, **options):
         context = self.browser.new_context(viewport={'width': width, 'height': 900}, **options)
         self.addCleanup(context.close)
         context.set_default_timeout(5000)
@@ -55,8 +60,17 @@ class Interface(unittest.TestCase):
         self.errors = []
         page.on('pageerror', lambda error: self.errors.append(str(error)))
         self.addCleanup(lambda: self.assertEqual(self.errors, []))
+        lost = []
+        page.on('requestfailed', lambda r: lost.append(f'{r.url} {r.failure}') if '127.0.0.1' in r.url else None)
+        if cut:
+            page.route(f'**/{cut}', lambda r: r.abort())
         page.goto(self.address + (self.site.index[path]['href'] if path in self.site.index else path))
+        self.assertEqual(lost, [], 'страница открылась не со всеми файлами')
         return page
+
+    def test_open_names_lost_file(self):
+        with self.assertRaisesRegex(AssertionError, 'library.css'):
+            self.open(cut='library.css')
 
     def search(self, page, text, scope='main'):
         page.fill(f'{scope} input[type=search]', text)

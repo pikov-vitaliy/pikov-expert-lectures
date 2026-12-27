@@ -15,6 +15,7 @@
   const readStoredTheme = () => {
     try {
       const stored = window.localStorage.getItem(themeStorageKey);
+      if (Date.now() >= Number(window.localStorage.getItem(`${themeStorageKey}-until`))) return null;
       return stored === 'light' || stored === 'dark' ? stored : null;
     } catch {
       return null;
@@ -35,14 +36,21 @@
     if (persist) {
       try {
         window.localStorage.setItem(themeStorageKey, theme);
+        // Ручной выбор действует до ближайших 07:00 или 20:00.
+        const until = new Date();
+        const hourNow = until.getHours();
+        until.setHours(hourNow < 7 ? 7 : hourNow < 20 ? 20 : 31, 0, 0, 0);
+        window.localStorage.setItem(`${themeStorageKey}-until`, String(until.getTime()));
       } catch {
         // Переключатель остаётся доступен даже при запрете локального хранилища.
       }
     }
   };
 
-  const systemPrefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
-  applyTheme(readStoredTheme() ?? (systemPrefersLight ? 'light' : 'dark'));
+  // Тему ставит короткий сценарий в <head>. Если его на странице нет, решает время суток.
+  const hour = new Date().getHours();
+  const presetTheme = ['light', 'dark'].includes(root.dataset.theme) ? root.dataset.theme : null;
+  applyTheme(presetTheme ?? readStoredTheme() ?? (hour >= 20 || hour < 7 ? 'dark' : 'light'));
 
   const header = document.querySelector('.site-header');
   const nav = document.querySelector('.nav');

@@ -14,6 +14,7 @@ CT = 1.62          # верх области содержимого
 CB = 6.78          # низ области содержимого
 LH = 1.22          # высота строки в долях кегля (Calibri, одинарный интервал)
 HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = 'https://kamaz-ai.pikov.expert'
 ICON_DIR = os.path.join(HERE, 'node_modules', 'lucide-static', 'icons')
 
 FONT_FILES = {('body', False): 'calibri.ttf', ('body', True): 'calibrib.ttf',
@@ -37,20 +38,25 @@ def tw(s, pt, kind='body', bold=False):
 UNIT_RE = re.compile(r'(\d)\s(%|°C|°|мА|мм²|мм|МБ|мин|ч\b|В\b|А\b|Вт|кг|м\b|раз)')
 
 
+SUB_RE = re.compile(r'_\{([^}]*)\}')
+SUB = 0.68         # кегль нижнего индекса в долях основного
+
+
 def runs_of(s, bold=False):
-    """'**жирный** и `код`' -> [{'text','b','m'}]; число и единица – через неразрывный пробел"""
+    """'**жирный**, `код` и S_{min}' -> [{'text','b','m'}], у нижнего индекса ещё 'sub'; число и единица – через неразрывный пробел"""
     s = UNIT_RE.sub(lambda m: m.group(1) + '\u00a0' + m.group(2), s)
     out = []
     for n, part in enumerate(s.split('**')):
         b = bold or (n % 2 == 1)
         for k, seg in enumerate(part.split('`')):
-            if seg:
-                out.append({'text': seg, 'b': b, 'm': k % 2 == 1})
+            for j, piece in enumerate([seg] if k % 2 else SUB_RE.split(seg)):
+                if piece:
+                    out.append({'text': piece, 'b': b, 'm': k % 2 == 1, **({'sub': True} if j % 2 else {})})
     return out or [{'text': '', 'b': bold, 'm': False}]
 
 
 def plain(s):
-    return s.replace('**', '').replace('`', '')
+    return SUB_RE.sub(r'\1', s.replace('**', '').replace('`', ''))
 
 
 def para_lines(runs, width, pt, kind='body'):
@@ -58,13 +64,14 @@ def para_lines(runs, width, pt, kind='body'):
     lines, cur = 1, 0.0
     for r in runs:
         k = 'mono' if (r.get('m') or kind == 'mono') else 'body'
+        rpt = pt * SUB if r.get('sub') else pt
         chunks = r['text'].split('\n')
         for ci, chunk in enumerate(chunks):
             if ci > 0:
                 lines += 1; cur = 0.0
             for word in re.findall(r'[^ ]+ *', chunk) or ([chunk] if chunk else []):
-                ww = tw(word.rstrip(), pt, k, r['b'])
-                full = tw(word, pt, k, r['b'])
+                ww = tw(word.rstrip(), rpt, k, r['b'])
+                full = tw(word, rpt, k, r['b'])
                 if cur > 0 and cur + ww > width:
                     lines += 1; cur = 0.0
                 if ww > width:              # длинное слово/строка кода – режем по ширине
@@ -270,6 +277,114 @@ def lay_rows(els, items, x, w, top, bottom, tone='teal', numbered=True, dark=Fal
         y += h + gap
 
 
+TONES = {'plain': ('surface2', 'ink', 'muted'), 'graphite': ('graphite', 'on_graphite', 'on_graphite'),
+         **{t: (t + '_t', t + '_ink', t + '_ink') for t in ('teal', 'orange', 'red')}}
+
+
+def arrow(els, points, tone='muted', dash=False):
+    """Ломаная со стрелкой на конце. Отрезки идут слева направо и сверху вниз – так их понимает PowerPoint."""
+    for i, ((x1, y1), (x2, y2)) in enumerate(zip(points, points[1:])):
+        back = (x2, y2) < (x1, y1)
+        if back:
+            x1, y1, x2, y2 = x2, y2, x1, y1
+        els.append({'t': 'line', 'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'color': tone, 'width': 1.75, 'dash': dash,
+                    'head': ('begin' if back else 'end') if i == len(points) - 2 else None})
+
+
+def lay_scheme(els, sch, top, bottom):
+    """Схема фигурами слайда: ряды узлов и стрелки между ними, все подписи не мельче 14 pt (18,7 px)."""
+    ncol = max(len(r['nodes']) for r in sch['rows'])
+    gx, gy = sch.get('gap_x', 0.75), sch.get('gap_y', 0.5)
+    lab = lambda x, y, w, h, t, tone, pt=14, bold=False, align='center', valign='middle': els.append(
+        T(x, y, w, h, [runs_of(t, bold)], pt, tone, bold, align, valign, origin='diagram'))
+    if sch.get('heads'):
+        w = (CW - gx * (ncol - 1)) / ncol
+        for i, (tone, t) in enumerate(sch['heads']):
+            lab(ML + i * (w + gx), top, w, 0.36, t, TONES[tone][1], 18, True)
+        top += 0.42
+    hh = 0.42 if any(r.get('head') for r in sch['rows']) else 0
+    n = len(sch['rows'])
+    bottom -= sch.get('pad_bottom', 0)
+    rh = min(1.7, (bottom - top - gy * (n - 1)) / n - hh)
+    pad = 0.13
+    cells = [(ri, ci, len(r['nodes']), nd) for ri, r in enumerate(sch['rows']) for ci, nd in enumerate(r['nodes']) if nd]
+    width = lambda k: (CW - gx * (k - 1)) / k
+    nodes = [(width(k) - 2 * pad, nd) for _, _, k, nd in cells if 'label' in nd]
+    cap_h = 0.27 if any(nd.get('cap') for _, nd in nodes) else 0
+    best = None
+    for lpt in range(22, 15, -1):       # один кегль на все узлы
+        for spt in range(min(18, lpt - 2), 13, -1):
+            if all(cap_h + text_h([runs_of(nd['label'], True)], w, lpt) + text_h([runs_of(nd['sub'])], w, spt) + 0.03 <= rh - 0.08 for w, nd in nodes):
+                best = lpt, spt
+                break
+        if best:
+            break
+    if not best:
+        raise SystemExit('схема не помещается: ' + sch['rows'][0]['nodes'][0]['label'])
+    lpt, spt = best
+    box = {}
+    for ri, r in enumerate(sch['rows']):
+        if r.get('head'):
+            lab(ML, top + ri * (rh + hh + gy), CW, 0.38, r['head'], TONES[r['tone']][1], 18, True, 'left')
+    for ri, ci, k, nd in cells:
+        w, x, y = width(k), ML + ci * (width(k) + gx), top + ri * (rh + hh + gy) + hh
+        if 'legend' in nd:
+            for i, (tone, t) in enumerate(nd['legend']):
+                ly = y + (rh - 0.36 * len(nd['legend'])) / 2 + 0.36 * i
+                els.append(R(x + 0.1, ly + 0.07, 0.3, 0.22, TONES[tone][0], 0.05, line='line'))
+                lab(x + 0.52, ly, min(w - 0.52 + gx * 0.8, ML + CW - x - 0.52), 0.36, t, 'muted', align='left')
+            continue
+        fill, ink, ink2 = TONES[nd['tone']]
+        box[nd['id']] = (x, y, w, rh)
+        els.append(R(x, y, w, rh, fill, 0.12))
+        lp, sp = [runs_of(nd['label'], True)], [runs_of(nd['sub'])]
+        h1, h2 = text_h(lp, w - 2 * pad, lpt), text_h(sp, w - 2 * pad, spt)
+        ty = y + (rh - cap_h - h1 - h2 - 0.03) / 2
+        if nd.get('cap'):
+            lab(x + pad, ty, w - 2 * pad, cap_h, nd['cap'], ink2)
+        els.append(T(x + pad, ty + cap_h, w - 2 * pad, h1 + 0.02, lp, lpt, ink, True, 'center', 'bottom', origin='diagram'))
+        els.append(T(x + pad, ty + cap_h + h1 + 0.03, w - 2 * pad, h2 + 0.02, sp, spt, ink2, align='center', origin='diagram'))
+    s = 0.06                            # просвет между стрелкой и узлом
+    for e in sch['edges']:
+        (ax, ay, aw, ah), (bx, by, bw, bh) = box[e['from']], box[e['to']]
+        tone, t = e.get('tone', 'muted'), e.get('label')
+        right = bx > ax
+        acx, bcx, acy, bcy = ax + aw / 2, bx + bw / 2, ay + ah / 2, by + bh / 2
+        if e.get('route') == 'under':       # вниз, вдоль нижнего края и вверх
+            y = ay + ah + 0.32
+            arrow(els, [(acx, ay + ah + s), (acx, y), (bcx, y), (bcx, by + bh + s)], tone, e.get('dash'))
+            lab((acx + bcx) / 2 - 1.5, y - 0.31, 3, 0.28, t, tone)
+        elif e.get('route') == 'corner':    # вниз и вбок
+            arrow(els, [(acx, ay + ah + s), (acx, bcy), (bx - s if right else bx + bw + s, bcy)], tone, e.get('dash'))
+            lab(acx + 0.12, (ay + ah + bcy) / 2 - 0.14, 1.6, 0.28, t, tone, align='left')
+        elif abs(ay - by) < 0.01:
+            x1, x2 = (ax + aw, bx) if right else (ax, bx + bw)
+            arrow(els, [(x1 + s, acy), (x2 - s, acy)] if right else [(x1 - s, acy), (x2 + s, acy)], tone, e.get('dash'))
+            if t:
+                lh = text_h([runs_of(t)], gx - 0.02, 14)
+                lab(min(x1, x2) + 0.01, acy - lh - 0.07, gx - 0.02, lh, t, tone, valign='bottom')
+        else:
+            down = by > ay
+            y1, y2 = (ay + ah + s, by - s) if down else (ay - s, by + bh + s)
+            arrow(els, [(acx, y1), (acx, y2)], tone, e.get('dash'))
+            if t:
+                lab(acx + 0.12, (y1 + y2) / 2 - 0.14, min(aw / 2 + gx * 0.8, ML + CW - acx) - 0.12, 0.28, t, tone, align='left')
+
+
+def scheme_link(els, src, ctx, y):
+    """Под схемой дня – ссылка на её интерактивную версию: в HTML – на файл рядом, в PowerPoint – на сайт курса.
+    У обычной иллюстрации интерактивной версии нет; тот же признак схемы – в check.py."""
+    if '08-Схемы/' not in src:
+        return
+    name = os.path.basename(src)[:-4] + '.html'
+    if not os.path.isfile(os.path.join(ctx['slides_dir'], '..', '08-Схемы', name)):
+        raise SystemExit(f'нет интерактивной схемы 08-Схемы/{name}')
+    run = {'text': 'Открыть интерактивную схему', 'b': False, 'm': False, 'href': '../08-Схемы/' + name,
+           'url': f'{SITE}/materials/day-0{ctx["day"]}/diagrams/{name}'}
+    els.append(I(ML, y + 0.05, 0.3, 'mouse-pointer-click', 'teal'))
+    els.append(T(ML + 0.42, y, 4.5, 0.4, [[run]], 16, 'teal', valign='middle', origin='link'))
+
+
 def lay_stats(els, stats, x, y, w, h, dark=False, head=None):
     if head:
         hp = [runs_of(head, True)]
@@ -426,7 +541,7 @@ def table_el(s, x, y, w, maxh, pt_hi=24, pt_lo=13):
     return {'t': 'table', 'x': x, 'y': y, 'w': w, 'colw': colw, 'pt': pt, 'pad': [pad_y, pad_x],
             'head': [runs_of(c, True) for c in head],
             'rows': [[runs_of(c, ci == 0) for ci, c in enumerate(r)] for r in rows],
-            'h_est': hh}
+            'h_est': hh, 'bottom': y + maxh}
 
 
 def fmt_num(v, dec):
@@ -565,9 +680,12 @@ def build_slide(s, v, ctx):
                 if n.get('sublabel'):
                     sp_ = [runs_of(n['sublabel'])]
                     els.append({**T(x + 0.25, y + 0.1 + tpt * LH / 72 + 0.04, gw - 0.4, sh_, sp_, spt_all, 'muted'), 'origin': 'diagram'})
-        if s.get('note'):
-            els.append(I(ML, capy + 0.02, 0.3, 'mouse-pointer-click', 'muted'))
-            els.append(T(ML + 0.42, capy, CW - 0.42, 0.4, [runs_of(s['note'])], 13, 'muted', valign='middle'))
+        scheme_link(els, s['src'], ctx, capy - 0.04)
+        return {'bg': 'light', 'els': els, 'title': plain(s['title'])}
+
+    if k == 'image' and v.get('scheme'):
+        lay_scheme(els, json.load(open(os.path.join(HERE, v['scheme']), encoding='utf-8')), CT - 0.02, CB - 0.42)
+        scheme_link(els, s['src'], ctx, CB - 0.26)
         return {'bg': 'light', 'els': els, 'title': plain(s['title'])}
 
     if k == 'image':
@@ -599,8 +717,9 @@ def build_slide(s, v, ctx):
         x, y = ML + (CW - w) / 2, CT + (boxh - h) / 2
         els.append(R(x - 0.1, y - 0.1, w + 0.2, h + 0.2, 'white', 0.12, line='line'))
         els.append({'t': 'image', 'x': x, 'y': y, 'w': w, 'h': h, 'src': absp, 'rel': src, 'alt': plain(s['title'])})
-        if s.get('note'):
-            els.append(I(ML, capy + 0.02, 0.3, 'mouse-pointer-click', 'muted'))
+        scheme_link(els, s['src'], ctx, capy + 0.04)
+        if s.get('note') and '08-Схемы/' not in s['src']:
+            els.append(I(ML, capy + 0.02, 0.3, 'info', 'muted'))
             els.append(T(ML + 0.42, capy, CW - 0.42, 0.4, [runs_of(s['note'])], 13, 'muted', valign='middle'))
         return {'bg': 'light', 'els': els, 'title': plain(s['title'])}
 
@@ -791,8 +910,12 @@ def h_runs(runs):
         t = html.escape(r['text']).replace('\n', '<br>')
         if r.get('m'):
             t = f'<code>{t}</code>'
+        if r.get('sub'):
+            t = f'<sub>{t}</sub>'
         if r.get('b'):
             t = f'<b>{t}</b>'
+        if r.get('href'):
+            t = f'<a href="{html.escape(r["href"])}" target="_blank" rel="noopener">{t}</a>'
         out.append(t)
     return ''.join(out)
 
@@ -890,8 +1013,19 @@ def h_el(e, used):
     if t == 'line':
         x1, y1, x2, y2 = (e[k] * PX for k in ('x1', 'y1', 'x2', 'y2'))
         dash = ' stroke-dasharray="10 7"' if e.get('dash') else ''
-        return (f'<svg class="r" style="left:0;top:0;width:1280px;height:720px;overflow:visible"><line x1="{x1:.1f}" y1="{y1:.1f}" '
-                f'x2="{x2:.1f}" y2="{y2:.1f}" stroke="var(--{e["color"]})" stroke-width="{e["width"] * 1.33:.1f}"{dash}/></svg>')
+        head = ''
+        if e.get('head'):                  # треугольник на конце; линия под ним укорочена
+            hx, hy = (x2, y2) if e['head'] == 'end' else (x1, y1)
+            d = 1 if e['head'] == 'end' else -1
+            if abs(y2 - y1) < 0.5:
+                head = f'{hx:.1f},{hy:.1f} {hx - 13 * d:.1f},{hy - 6.5:.1f} {hx - 13 * d:.1f},{hy + 6.5:.1f}'
+                x1, x2 = (x1, x2 - 11) if d > 0 else (x1 + 11, x2)
+            else:
+                head = f'{hx:.1f},{hy:.1f} {hx - 6.5:.1f},{hy - 13 * d:.1f} {hx + 6.5:.1f},{hy - 13 * d:.1f}'
+                y1, y2 = (y1, y2 - 11) if d > 0 else (y1 + 11, y2)
+            head = f'<polygon points="{head}" fill="var(--{e["color"]})"/>'
+        return (f'<svg class="r ln" style="left:0;top:0;width:1280px;height:720px;overflow:visible"><line x1="{x1:.1f}" y1="{y1:.1f}" '
+                f'x2="{x2:.1f}" y2="{y2:.1f}" stroke="var(--{e["color"]})" stroke-width="{e["width"] * 1.33:.1f}"{dash}/>{head}</svg>')
     if t == 'text':
         fam = 'mono' if e['font'] == 'mono' else ''
         jc = {'top': 'flex-start', 'middle': 'center', 'bottom': 'flex-end'}[e['valign']]
@@ -913,7 +1047,7 @@ def h_el(e, used):
         cols = ''.join(f'<col style="width:{c * PX:.1f}px">' for c in e['colw'])
         head = ''.join(f'<th style="padding:{pad}">{h_runs(c)}</th>' for c in e['head'])
         rows = ''.join('<tr>' + ''.join(f'<td style="padding:{pad}">{h_runs(c)}</td>' for c in r) + '</tr>' for r in e['rows'])
-        return (f'<table class="r tb" style="left:{p(e["x"])};top:{p(e["y"])};width:{p(e["w"])};font-size:{fs:.1f}px">'
+        return (f'<table class="r tb" data-bottom="{e["bottom"] * PX:.0f}" style="left:{p(e["x"])};top:{p(e["y"])};width:{p(e["w"])};font-size:{fs:.1f}px">'
                 f'<colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>')
     raise ValueError(t)
 
@@ -931,6 +1065,10 @@ CSS = """
 .tx{display:flex;flex-direction:column;line-height:1.22;overflow-wrap:break-word;font-weight:400}
 .tx.mono{font-family:Consolas,"Cascadia Mono",monospace;white-space:pre-wrap}
 h2.tx{font-size:inherit}
+.r a{color:inherit;text-decoration:underline;text-underline-offset:3px;border-radius:4px}.r a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.ln{pointer-events:none}
+sub{font-size:.68em;line-height:0}
+:root[data-theme="dark"] .slide img{filter:brightness(.86)}
 .ic{width:100%%;height:100%%;display:block}
 code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.92em;background:var(--surface2);border-radius:4px;padding:0 .2em}
 .tb{border-collapse:collapse;table-layout:fixed;line-height:1.22;color:var(--ink)}
@@ -941,38 +1079,54 @@ code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.92em;background:v
 .pg{position:absolute;right:57.6px;top:681px;font-size:13.3px;color:var(--muted)}
 .dark .foot,.dark .pg{display:none}
 .bar{position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;gap:10px;align-items:center;justify-content:center;background:var(--page);font-size:15px;color:var(--muted)}
-.bar button,.theme{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:16px;cursor:pointer}
+.bar button,.theme{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:16px;cursor:pointer;min-width:44px;min-height:44px}
 .bar button:focus-visible,.theme:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .theme{position:fixed;top:16px;right:16px;z-index:5}
-.bar .back{position:absolute;left:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:15px;text-decoration:none;white-space:nowrap}
+.bar .full{position:absolute;right:16px}.bar .full[hidden]{display:none}
+.bar .back{position:absolute;left:16px;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:15px;text-decoration:none;white-space:nowrap}
 .bar .back[hidden]{display:none}
 .bar .back:hover{border-color:var(--teal)}
 .bar .back:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @media (max-width:640px){.bar .back .bk-t{display:none}}
-@media print{@page{size:13.333in 7.5in;margin:0}html,body{height:auto;background:#fff}.bar,.theme{display:none}.stage{position:static;display:block}
+.turn{display:none}
+@media (max-width:640px) and (orientation:portrait){.turn{display:block;position:absolute;left:16px;right:16px;top:calc(50%% + 28vw + 14px);margin:0;text-align:center;font-size:16px;color:var(--ink)}}
+@media print{@page{size:13.333in 7.5in;margin:0}html,body{height:auto;background:#fff}.bar,.theme,.turn{display:none}.stage{position:static;display:block}
 .slide{display:block;position:relative;left:0;top:0;transform:none!important;box-shadow:none;border-radius:0;break-after:page;page-break-after:always}}
 """
 
+WANT_JS = ("function want(){try{var v=JSON.parse(localStorage.getItem('kamaz-theme-manual')||'null');"
+           "if(v&&(v.theme==='light'||v.theme==='dark')&&v.until>Date.now())return v.theme}catch(e){}"
+           "var h=new Date().getHours();return(h>=20||h<7)?'dark':'light'}")
 JS = r"""
 (function(){
  var s=[].slice.call(document.querySelectorAll('.slide')),i=0,c=document.getElementById('cnt'),st=document.querySelector('.stage');
  function fitS(){var k=Math.min(st.clientWidth/1280,st.clientHeight/720)*0.97;s.forEach(function(e){e.style.transform='translate(-50%,-50%) scale('+k+')'})}
  window.addEventListener('resize',fitS);fitS();
- function go(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,k){e.classList.toggle('on',k===i)});c.textContent=(i+1)+' / '+s.length;try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+ // без Calibri (Mac, телефон) текст шире: надписи одного кегля уменьшаются вместе, пока не поместятся в свои места
+ function over(x){if(x.tagName==='TABLE')return x.offsetTop+x.offsetHeight>+x.dataset.bottom+2;var p=x.children,l=p[p.length-1];return l&&l.offsetTop+l.offsetHeight-p[0].offsetTop>x.clientHeight+3}
+ function fitT(e){var g={};[].forEach.call(e.querySelectorAll('.tx,.tb'),function(x){var f=x.dataset.fs=x.dataset.fs||x.style.fontSize;x.style.fontSize=f;(g[f]=g[f]||[]).push(x)});
+  Object.keys(g).forEach(function(f){for(var z=0.96;z>0.6&&g[f].some(over);z-=0.04)g[f].forEach(function(x){x.style.fontSize=parseFloat(f)*z+'px'})})}
+ function go(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,k){e.classList.toggle('on',k===i)});fitT(s[i]);c.textContent=(i+1)+' / '+s.length;try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
  function fromHash(){var h=parseInt((location.hash||'#1').slice(1),10);go(isNaN(h)?0:h-1)}fromHash();window.addEventListener('hashchange',fromHash);
  (function(){var bk=document.getElementById('back');if(!bk)return;try{if(window.self!==window.top||window.opener)return;
   var m=location.pathname.match(/\/materials\/day-0(\d)\/slides\/[^\/]*$/);
   if(m&&/^https?:$/.test(location.protocol)){bk.href='../../../day-0'+m[1]+'.html#slides';bk.hidden=false}
   else if(document.referrer&&history.length>1){bk.href='#';bk.onclick=function(e){e.preventDefault();history.back()};bk.hidden=false}}catch(e){}})();
  document.getElementById('prev').onclick=function(){go(i-1)};document.getElementById('next').onclick=function(){go(i+1)};
- document.addEventListener('keydown',function(e){if(['ArrowRight','PageDown',' '].indexOf(e.key)>=0){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].indexOf(e.key)>=0){e.preventDefault();go(i-1)}else if(e.key==='Home'){go(0)}else if(e.key==='End'){go(s.length-1)}});
+ document.addEventListener('keydown',function(e){if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key===' '&&e.target.closest&&e.target.closest('button,a'))return;if(['ArrowRight','PageDown',' '].indexOf(e.key)>=0){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].indexOf(e.key)>=0){e.preventDefault();go(i-1)}else if(e.key==='Home'){go(0)}else if(e.key==='End'){go(s.length-1)}});
  var tx0=null;st.addEventListener('touchstart',function(e){tx0=e.touches[0].clientX},{passive:true});st.addEventListener('touchend',function(e){if(tx0===null)return;var dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>50)go(i+(dx<0?1:-1));tx0=null});
- var tb=document.getElementById('theme');function cur(){return document.documentElement.getAttribute('data-theme')}
- function icon(){tb.textContent=cur()==='dark'?'☀':'☾'}icon();
- tb.onclick=function(){var t=cur()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);var d=new Date(),x=new Date(d);var hh=d.getHours();if(hh>=7&&hh<20){x.setHours(20,0,0,0)}else{if(hh>=20){x.setDate(x.getDate()+1)}x.setHours(7,0,0,0)}try{localStorage.setItem('deck-theme',JSON.stringify({t:t,until:x.getTime()}))}catch(e){}icon()};
+ var r=document.documentElement,tb=document.getElementById('theme');function cur(){return r.getAttribute('data-theme')}
+ WANT
+ function paint(t){r.setAttribute('data-theme',t);tb.textContent=t==='dark'?'☀':'☾'}paint(cur());
+ tb.onclick=function(){var t=cur()==='dark'?'light':'dark',x=new Date(),h=x.getHours();if(h>=20)x.setDate(x.getDate()+1);x.setHours(h>=7&&h<20?20:7,0,0,0);
+  try{localStorage.setItem('kamaz-theme-manual',JSON.stringify({theme:t,until:x.getTime()}))}catch(e){}paint(t)};
+ window.addEventListener('storage',function(e){if(e.key==='kamaz-theme-manual'||e.key===null)paint(want())});
+ var fl=document.getElementById('full');if(document.fullscreenEnabled&&window.self===window.top){fl.hidden=false;
+  fl.onclick=function(){if(document.fullscreenElement)document.exitFullscreen();else r.requestFullscreen()};
+  document.addEventListener('fullscreenchange',function(){fl.setAttribute('aria-label',document.fullscreenElement?'Выйти из полного экрана':'Во весь экран')})}
 })();
-"""
-HEAD_JS = r"""(function(){var t;try{var v=JSON.parse(localStorage.getItem('deck-theme')||'null');if(v&&v.until>Date.now())t=v.t}catch(e){}if(!t){var h=new Date().getHours();t=(h>=20||h<7)?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();"""
+""".replace('WANT', WANT_JS)
+HEAD_JS = "(function(){" + WANT_JS + "document.documentElement.setAttribute('data-theme',want())})();"
 
 
 def icon_symbol(name):
@@ -984,7 +1138,7 @@ def icon_symbol(name):
 
 
 def render_html(spec, scene, out):
-    used = set()
+    used = {'maximize'}
     parts = []
     n = len(scene)
     for i, sl in enumerate(scene):
@@ -998,18 +1152,22 @@ def render_html(spec, scene, out):
            f'<title>{html.escape(spec["title"])}</title><script>{HEAD_JS}</script><style>{css}</style></head><body>'
            f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>{syms}</defs></svg>'
            f'<button class="theme" id="theme" aria-label="Переключить тему">☾</button>'
-           f'<main class="stage">{"".join(parts)}</main>'
+           f'<main class="stage">{"".join(parts)}<p class="turn">Поверните телефон – слайд станет крупнее</p></main>'
            f'<nav class="bar" aria-label="Навигация по слайдам"><a class="back" id="back" href="#" hidden aria-label="Вернуться к странице дня курса"><span aria-hidden="true">←</span><span class="bk-t"> К дню курса</span></a>'
            f'<button id="prev" aria-label="Предыдущий слайд">←</button>'
-           f'<span id="cnt"></span><button id="next" aria-label="Следующий слайд">→</button></nav>'
+           f'<span id="cnt"></span><button id="next" aria-label="Следующий слайд">→</button>'
+           f'<button id="full" class="full" type="button" aria-label="Во весь экран" title="Во весь экран" hidden><svg width="20" height="20" aria-hidden="true"><use href="#i-maximize"/></svg></button></nav>'
            f'<script>{JS}</script></body></html>')
     open(out, 'w', encoding='utf-8', newline='\n').write(doc)
 
 
 def build(deck_path, viz_path, day_dir, out_html, out_scene):
     spec = json.load(open(deck_path, encoding='utf-8'))
-    viz = json.load(open(viz_path, encoding='utf-8')) if viz_path not in ('-', '') and os.path.exists(viz_path) else {}
-    ctx = {'slides_dir': os.path.join(day_dir, '02-Слайды'), 'img_dir': os.path.join(os.path.dirname(os.path.abspath(out_html)), 'img'), 'topic_icon': viz.get('_topic_icon', 'cpu')}
+    try:
+        viz = {} if viz_path in ('-', '') else json.load(open(viz_path, encoding='utf-8'))
+    except FileNotFoundError:  # у колоды нет своего оформления; недоступный файл – ошибка сборки
+        viz = {}
+    ctx = {'slides_dir': os.path.join(day_dir, '02-Слайды'), 'day': int(re.search(r'День-0(\d)', day_dir)[1]), 'img_dir': os.path.join(os.path.dirname(os.path.abspath(out_html)), 'img'), 'topic_icon': viz.get('_topic_icon', 'cpu')}
     slides = spec['slides']
     order = viz.get('_order') or list(range(1, len(slides) + 1))
     scene = []

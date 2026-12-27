@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,102 +103,107 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>Источники пятого дня</h1>
 <p>Все ссылки, которые встречаются в лекциях, практике и дополнительных материалах пятого дня. Нумерация общая для всех файлов дня. Препринты помечены: они не прошли рецензирование.</p>
-<h2>Научные публикации</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#nauchnye-publikatsii">Научные публикации</a></li><li><a href="#ofitsialnye-stranitsy-razrabotchikov">Официальные страницы разработчиков</a></li><li><a href="#harnesy-i-podklyuchenie-modeley">Харнесы и подключение моделей</a></li><li><a href="#tehnicheskie-materialy">Технические материалы</a></li><li><a href="#vystupleniya-i-vebinary">Выступления и вебинары</a></li><li><a href="#uchebnye-materialy">Учебные материалы</a></li></ol></nav>
+<h2 id="nauchnye-publikatsii">Научные публикации</h2>
 <ul>
-<li>[1] Noy S., Zhang W. Experimental evidence on the productivity effects of generative artificial intelligence // Science. 2023. https://doi.org/10.1126/science.adh2586</li>
-<li>[2] Brynjolfsson E., Li D., Raymond L. Generative AI at Work // The Quarterly Journal of Economics. 2025. Vol. 140, № 2. P. 889–942. https://doi.org/10.1093/qje/qjae044</li>
-<li>[3] Dell'Acqua F., McFowland E., et al. Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of Artificial Intelligence on Knowledge Worker Productivity and Quality // Organization Science. 2026. https://doi.org/10.1287/orsc.2025.21838</li>
-<li>[4] Cui K., Demirer M., et al. The Effects of Generative AI on High-Skilled Work: Evidence from Three Field Experiments with Software Developers // Management Science. 2026. https://doi.org/10.1287/mnsc.2025.00535</li>
-<li>[5] Becker J., Rush N., et al. Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2507.09089</li>
-<li>[6] Bottesch S., Schwenke C., et al. Faster, Higher, Stronger? The Impact of GenAI on Knowledge Work Productivity - Evidence from the Field. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2607.25922</li>
-<li>[7] Dillon E., Jaffe S., et al. Shifting Work Patterns with Generative AI. 2025. Препринт SSRN. https://doi.org/10.2139/ssrn.5250761</li>
-<li>[8] Hou J., Wang L., et al. The Double-Edged Roles of Generative AI in the Creative Process: Experiments on Design Work // Information Systems Research. 2025. https://doi.org/10.1287/isre.2024.0937</li>
-<li>[9] Dennstädt F., Hastings J., et al. Implementing large language models in healthcare while balancing control, collaboration, costs and security // npj Digital Medicine. 2025. https://doi.org/10.1038/s41746-025-01476-7</li>
-<li>[10] Kernan Freire S., Wang C.-F., et al. Knowledge sharing in manufacturing using LLM-powered tools: user study and model benchmarking // Frontiers in Artificial Intelligence. 2024. https://doi.org/10.3389/frai.2024.1293084</li>
-<li>[11] Curington I., Lano K. Reusing obsolete windows 10 PCs for on-premises large language model inference // Frontiers in Computer Science. 2026. https://doi.org/10.3389/fcomp.2026.1911927</li>
-<li>[12] Li S., Raghuram V. C., et al. PAPILLON: PrivAcy Preservation from Internet-based and Local Language MOdel ENsembles. 2024. Препринт arXiv. https://doi.org/10.48550/arXiv.2410.17127</li>
-<li>[13] Ibrahim Y., Ikram M., Salama M. The Illusion of Local Privacy: Confidentiality Boundary Failures in Consumer LLM Serving Systems. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2609.18526</li>
-<li>[14] Pattnayak P., Bohra H. Review of Tools for Zero-Code LLM Based Application Development. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2510.19747</li>
-<li>[15] Vu B., Barai S., et al. An auditable no-code platform for building and evaluating hybrid conversational agents // Journal of Information and Telecommunication. 2026. https://doi.org/10.1080/24751839.2026.2623688</li>
-<li>[16] Pacella M., Papadia G., Giliberti V. Governed Agentic Process Automation: A Floor-Safety Guarantee for Compliance-Critical LLM Routing // Algorithms. 2026. https://doi.org/10.3390/a19080627</li>
-<li>[17] Graul C., Żarski W., et al. AI Agents in Industry 4.0: AAS–OPC UA–LLM Architecture as the Foundation of Intelligent Manufacturing Systems in the Context of Industrial Enterprise Implementation // Applied Sciences. 2026. https://doi.org/10.3390/app16115428</li>
-<li>[18] Althoubi A. Look Before You Leap: Pre-Action Verification for LLM Agents. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2609.11957</li>
-<li>[19] Liu Z., Zeng R., et al. Agents4PLC: Automating Closed-Loop PLC Code Generation and Verification in Industrial Control Systems Using LLM-Based Agents // IEEE Transactions on Software Engineering. 2026. https://doi.org/10.1109/TSE.2026.3667895</li>
-<li>[20] Turan E. Oversight Has a Capacity: Calibrating Agent Guards to a Subjective, Fatiguing Human. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2606.08919</li>
-<li>[21] Chen C.-R., Zhang Z.-P., et al. Comparing Human Oversight Strategies for Computer-Use Agents. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2604.04918</li>
-<li>[22] Wang P.-R., Li Y., Tian Y. Reframing LLM Agent Security as an Agent-Human Interaction Problem. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2605.24309</li>
-<li>[23] Weng X. What You Approve Is What Executes: Consent Integrity for Black-Box LLM Agents. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2606.02668</li>
-<li>[24] Chong C.-J., Hou C., et al. Casper: Prompt Sanitization for Protecting User Privacy in Web-Based Large Language Models // 2025 IEEE 12th International Conference on Cyber Security and Cloud Computing (CSCloud). 2025. Цитата в лекции – по полному тексту препринтной версии. https://doi.org/10.1109/CSCloud66326.2025.00027</li>
-<li>[25] Agyemang J. O., Kponyo J. J., et al. LLM-Redactor: An Empirical Evaluation of Eight Techniques for Privacy-Preserving LLM Requests. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2604.12064</li>
-<li>[26] Li Q., Wen J.-H., Jin H.-J. Governing Open Vocabulary Data Leaks Using an Edge LLM through Programming by Example // Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies. 2024. https://doi.org/10.1145/3699760</li>
-<li>[27] Debenedetti E., Shumailov I., et al. Defeating Prompt Injections by Design // 2026 IEEE Conference on Secure and Trustworthy Machine Learning (SaTML). 2026. https://doi.org/10.1109/SaTML68715.2026.00040</li>
-<li>[28] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. https://doi.org/10.18653/v1/2025.findings-naacl.395</li>
-<li>[29] Noessel C. Deskilling and overreliance: Two long‐term risks of AI assistance, and what designers can do about them // AI Magazine. 2026. https://doi.org/10.1002/aaai.70096</li>
-<li>[30] Sorour S., Sahbel A. Large language models in intelligent manufacturing and mechanical engineering: a review of robotics, fault diagnosis, design, and engineering knowledge workflows // Journal of Intelligent Manufacturing. 2026. https://doi.org/10.1007/s10845-026-02927-y</li>
-<li>[31] Mustapha K. A survey of emerging applications of large language models for problems in mechanics, product design, and manufacturing // Advanced Engineering Informatics. 2025. https://doi.org/10.1016/j.aei.2024.103066</li>
-<li>[32] Taş E., Memmert L., Bittner E. A. C. Episodic oversight in generative AI workflows: A nine-step protocol for preserving human agency (OP-9) // Electronic Markets. 2026. https://doi.org/10.1007/s12525-026-00915-x</li>
-<li>[49] Narisetty P., Kore S., et al. Adaptive Evaluation of Out-of-Band Defenses Against Prompt Injection in LLM Agents. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2606.26479</li>
-<li>[50] Beurer-Kellner L., Creţu A.-M., et al. Design Patterns for Securing LLM Agents against Prompt Injections. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2506.08837</li>
-<li>[91] Yu S., Cheng M., Jabbar A., Sucholutsky I., Collins K. M., Jurafsky D., Hawkins R. D. The efficiency-gain illusion: People underestimate the rate of AI use and overestimate its benefits on simple tasks. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2605.22687</li>
-<li>[92] Chen L., Zaharia M., Zou J. How Is ChatGPT's Behavior Changing Over Time? // Harvard Data Science Review. 2024. https://doi.org/10.1162/99608f92.5317da47</li>
-<li>[93] Echterhoff J. M., Faghri F., et al. MUSCLE: A Model Update Strategy for Compatible LLM Evolution // Findings of the Association for Computational Linguistics: EMNLP 2024. 2024. https://doi.org/10.18653/v1/2024.findings-emnlp.430</li>
+<li>[1] Noy S., Zhang W. Experimental evidence on the productivity effects of generative artificial intelligence // Science. 2023. <a href="https://doi.org/10.1126/science.adh2586" target="_blank" rel="noopener">https://doi.org/10.1126/science.adh2586</a></li>
+<li>[2] Brynjolfsson E., Li D., Raymond L. Generative AI at Work // The Quarterly Journal of Economics. 2025. Vol. 140, № 2. P. 889–942. <a href="https://doi.org/10.1093/qje/qjae044" target="_blank" rel="noopener">https://doi.org/10.1093/qje/qjae044</a></li>
+<li>[3] Dell'Acqua F., McFowland E., et al. Navigating the Jagged Technological Frontier: Field Experimental Evidence of the Effects of Artificial Intelligence on Knowledge Worker Productivity and Quality // Organization Science. 2026. <a href="https://doi.org/10.1287/orsc.2025.21838" target="_blank" rel="noopener">https://doi.org/10.1287/orsc.2025.21838</a></li>
+<li>[4] Cui K., Demirer M., et al. The Effects of Generative AI on High-Skilled Work: Evidence from Three Field Experiments with Software Developers // Management Science. 2026. <a href="https://doi.org/10.1287/mnsc.2025.00535" target="_blank" rel="noopener">https://doi.org/10.1287/mnsc.2025.00535</a></li>
+<li>[5] Becker J., Rush N., et al. Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2507.09089" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2507.09089</a></li>
+<li>[6] Bottesch S., Schwenke C., et al. Faster, Higher, Stronger? The Impact of GenAI on Knowledge Work Productivity - Evidence from the Field. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2607.25922" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2607.25922</a></li>
+<li>[7] Dillon E., Jaffe S., et al. Shifting Work Patterns with Generative AI. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2504.11436" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2504.11436</a></li>
+<li>[8] Hou J., Wang L., et al. The Double-Edged Roles of Generative AI in the Creative Process: Experiments on Design Work // Information Systems Research. 2025. <a href="https://doi.org/10.1287/isre.2024.0937" target="_blank" rel="noopener">https://doi.org/10.1287/isre.2024.0937</a></li>
+<li>[9] Dennstädt F., Hastings J., et al. Implementing large language models in healthcare while balancing control, collaboration, costs and security // npj Digital Medicine. 2025. <a href="https://doi.org/10.1038/s41746-025-01476-7" target="_blank" rel="noopener">https://doi.org/10.1038/s41746-025-01476-7</a></li>
+<li>[10] Kernan Freire S., Wang C.-F., et al. Knowledge sharing in manufacturing using LLM-powered tools: user study and model benchmarking // Frontiers in Artificial Intelligence. 2024. <a href="https://doi.org/10.3389/frai.2024.1293084" target="_blank" rel="noopener">https://doi.org/10.3389/frai.2024.1293084</a></li>
+<li>[11] Curington I., Lano K. Reusing obsolete windows 10 PCs for on-premises large language model inference // Frontiers in Computer Science. 2026. <a href="https://doi.org/10.3389/fcomp.2026.1911927" target="_blank" rel="noopener">https://doi.org/10.3389/fcomp.2026.1911927</a></li>
+<li>[12] Li S., Raghuram V. C., et al. PAPILLON: PrivAcy Preservation from Internet-based and Local Language MOdel ENsembles. 2024. Принята на NAACL 2025. <a href="https://doi.org/10.48550/arXiv.2410.17127" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2410.17127</a></li>
+<li>[13] Ibrahim Y., Ikram M., Salama M. The Illusion of Local Privacy: Confidentiality Boundary Failures in Consumer LLM Serving Systems. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2609.18526" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2609.18526</a></li>
+<li>[14] Pattnayak P., Bohra H. Review of Tools for Zero-Code LLM Based Application Development. 2025. Принята на WCAIAA 2025. <a href="https://doi.org/10.48550/arXiv.2510.19747" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2510.19747</a></li>
+<li>[15] Vu B., Barai S., et al. An auditable no-code platform for building and evaluating hybrid conversational agents // Journal of Information and Telecommunication. 2026. <a href="https://doi.org/10.1080/24751839.2026.2623688" target="_blank" rel="noopener">https://doi.org/10.1080/24751839.2026.2623688</a></li>
+<li>[16] Pacella M., Papadia G., Giliberti V. Governed Agentic Process Automation: A Floor-Safety Guarantee for Compliance-Critical LLM Routing // Algorithms. 2026. <a href="https://doi.org/10.3390/a19080627" target="_blank" rel="noopener">https://doi.org/10.3390/a19080627</a></li>
+<li>[17] Graul C., Żarski W., et al. AI Agents in Industry 4.0: AAS–OPC UA–LLM Architecture as the Foundation of Intelligent Manufacturing Systems in the Context of Industrial Enterprise Implementation // Applied Sciences. 2026. <a href="https://doi.org/10.3390/app16115428" target="_blank" rel="noopener">https://doi.org/10.3390/app16115428</a></li>
+<li>[18] Althoubi A. Look Before You Leap: Pre-Action Verification for LLM Agents. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2609.11957" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2609.11957</a></li>
+<li>[19] Liu Z., Zeng R., et al. Agents4PLC: Automating Closed-Loop PLC Code Generation and Verification in Industrial Control Systems Using LLM-Based Agents // IEEE Transactions on Software Engineering. 2026. <a href="https://doi.org/10.1109/TSE.2026.3667895" target="_blank" rel="noopener">https://doi.org/10.1109/TSE.2026.3667895</a></li>
+<li>[20] Turan E. Oversight Has a Capacity: Calibrating Agent Guards to a Subjective, Fatiguing Human. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2606.08919" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.08919</a></li>
+<li>[21] Chen C.-R., Zhang Z.-P., et al. Comparing Human Oversight Strategies for Computer-Use Agents. 2026. Принята на CHI 2027. <a href="https://doi.org/10.48550/arXiv.2604.04918" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2604.04918</a></li>
+<li>[22] Wang P.-R., Li Y., Tian Y. Reframing LLM Agent Security as an Agent-Human Interaction Problem. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2605.24309" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2605.24309</a></li>
+<li>[23] Weng X. What You Approve Is What Executes: Consent Integrity for Black-Box LLM Agents. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2606.02668" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.02668</a></li>
+<li>[24] Chong C.-J., Hou C., et al. Casper: Prompt Sanitization for Protecting User Privacy in Web-Based Large Language Models // 2025 IEEE 12th International Conference on Cyber Security and Cloud Computing (CSCloud). 2025. Цитата в лекции – по полному тексту препринтной версии. <a href="https://doi.org/10.1109/CSCloud66326.2025.00027" target="_blank" rel="noopener">https://doi.org/10.1109/CSCloud66326.2025.00027</a></li>
+<li>[25] Agyemang J. O., Kponyo J. J., et al. LLM-Redactor: An Empirical Evaluation of Eight Techniques for Privacy-Preserving LLM Requests. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2604.12064" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2604.12064</a></li>
+<li>[26] Li Q., Wen J.-H., Jin H.-J. Governing Open Vocabulary Data Leaks Using an Edge LLM through Programming by Example // Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies. 2024. <a href="https://doi.org/10.1145/3699760" target="_blank" rel="noopener">https://doi.org/10.1145/3699760</a></li>
+<li>[27] Debenedetti E., Shumailov I., et al. Defeating Prompt Injections by Design // 2026 IEEE Conference on Secure and Trustworthy Machine Learning (SaTML). 2026. <a href="https://doi.org/10.1109/SaTML68715.2026.00040" target="_blank" rel="noopener">https://doi.org/10.1109/SaTML68715.2026.00040</a></li>
+<li>[28] Zhan Q., Fang R., et al. Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents // Findings of the Association for Computational Linguistics: NAACL 2025. 2025. <a href="https://doi.org/10.18653/v1/2025.findings-naacl.395" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-naacl.395</a></li>
+<li>[29] Noessel C. Deskilling and overreliance: Two long‐term risks of AI assistance, and what designers can do about them // AI Magazine. 2026. <a href="https://doi.org/10.1002/aaai.70096" target="_blank" rel="noopener">https://doi.org/10.1002/aaai.70096</a></li>
+<li>[30] Sorour S., Sahbel A. Large language models in intelligent manufacturing and mechanical engineering: a review of robotics, fault diagnosis, design, and engineering knowledge workflows // Journal of Intelligent Manufacturing. 2026. <a href="https://doi.org/10.1007/s10845-026-02927-y" target="_blank" rel="noopener">https://doi.org/10.1007/s10845-026-02927-y</a></li>
+<li>[31] Mustapha K. A survey of emerging applications of large language models for problems in mechanics, product design, and manufacturing // Advanced Engineering Informatics. 2025. <a href="https://doi.org/10.1016/j.aei.2024.103066" target="_blank" rel="noopener">https://doi.org/10.1016/j.aei.2024.103066</a></li>
+<li>[32] Taş E., Memmert L., Bittner E. A. C. Episodic oversight in generative AI workflows: A nine-step protocol for preserving human agency (OP-9) // Electronic Markets. 2026. <a href="https://doi.org/10.1007/s12525-026-00915-x" target="_blank" rel="noopener">https://doi.org/10.1007/s12525-026-00915-x</a></li>
+<li>[49] Narisetty P., Kore S., et al. Adaptive Evaluation of Out-of-Band Defenses Against Prompt Injection in LLM Agents. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2606.26479" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.26479</a></li>
+<li>[50] Beurer-Kellner L., Creţu A.-M., et al. Design Patterns for Securing LLM Agents against Prompt Injections. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2506.08837" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2506.08837</a></li>
+<li>[91] Yu S., Cheng M., Jabbar A., Sucholutsky I., Collins K. M., Jurafsky D., Hawkins R. D. The efficiency-gain illusion: People underestimate the rate of AI use and overestimate its benefits on simple tasks. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2605.22687" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2605.22687</a></li>
+<li>[92] Chen L., Zaharia M., Zou J. How Is ChatGPT's Behavior Changing Over Time? // Harvard Data Science Review. 2024. <a href="https://doi.org/10.1162/99608f92.5317da47" target="_blank" rel="noopener">https://doi.org/10.1162/99608f92.5317da47</a></li>
+<li>[93] Echterhoff J. M., Faghri F., et al. MUSCLE: A Model Update Strategy for Compatible LLM Evolution // Findings of the Association for Computational Linguistics: EMNLP 2024. 2024. <a href="https://doi.org/10.18653/v1/2024.findings-emnlp.430" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2024.findings-emnlp.430</a></li>
+<li>[96] Becker J., Rush N., et al. We are Changing our Developer Productivity Experiment Design. METR, 24.02.2026. <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">https://metr.org/blog/2026-02-24-uplift-update/</a></li>
+<li>[97] Chen B. M., Bao H. Training for Technology: Adoption and Productive Use of Generative AI in Legal Analysis. 2026. Препринт SSRN. <a href="https://doi.org/10.2139/ssrn.6217459" target="_blank" rel="noopener">https://doi.org/10.2139/ssrn.6217459</a></li>
 </ul>
-<h2>Официальные страницы разработчиков</h2>
-<p>Страницы открыты 10.11.2026. Названия и характеристики моделей меняются часто, перед занятием их стоит открыть заново.</p>
+<h2 id="ofitsialnye-stranitsy-razrabotchikov">Официальные страницы разработчиков</h2>
+<p>Страницы открыты 10.11.2026, а [33], [35], [51], [52], [98] и [99] – 26.12.2026. Названия и характеристики моделей меняются часто, перед занятием их стоит открыть заново.</p>
 <ul>
-<li>[33] OpenAI. Models. https://developers.openai.com/api/docs/models</li>
-<li>[34] OpenAI. Supported countries and territories. https://developers.openai.com/api/docs/supported-countries</li>
-<li>[35] Google. Models – Gemini API. https://aistudio.google.com/docs/models</li>
-<li>[36] Google. Available regions for Google AI Studio and Gemini API. https://aistudio.google.com/docs/available-regions</li>
-<li>[37] Anthropic. Building effective agents. 19.12.2024. https://www.anthropic.com/research/building-effective-agents</li>
-<li>[38] Anthropic. How AI is transforming work at Anthropic. 02.12.2025 (отчёт компании по опросу своих сотрудников). https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic</li>
-<li>[51] Anthropic. Models overview. https://platform.claude.com/docs/en/models/overview</li>
-<li>[52] Anthropic. Claude Fable 5.2 (страница модели). https://platform.claude.com/docs/en/models/fable-5-2/overview</li>
-<li>[53] Anthropic. Supported Regions Policy (на странице указана дата вступления в силу 12.11.2026). https://www.anthropic.com/legal/supported-regions</li>
-<li>[94] Anthropic. Model deprecations (сроки снятия моделей с поддержки; после снятия запросы к модели не работают; клиентов с действующими развёртываниями публично выпущенных моделей уведомляют не меньше чем за 60 дней; даты относятся к платформам под управлением Anthropic, у партнёрских платформ свои сроки). Страница открыта 23.11.2026. https://platform.claude.com/docs/en/about-claude/model-deprecations</li>
-<li>[95] Anthropic. A postmortem of three recent issues (разбор трёх сбоев инфраструктуры, ухудшавших ответы Claude). 17.09.2025. Страница открыта 23.11.2026. https://www.anthropic.com/research/a-postmortem-of-three-recent-issues</li>
+<li>[33] OpenAI. Models. <a href="https://developers.openai.com/api/docs/models" target="_blank" rel="noopener">https://developers.openai.com/api/docs/models</a></li>
+<li>[34] OpenAI. Supported countries and territories. <a href="https://developers.openai.com/api/docs/supported-countries" target="_blank" rel="noopener">https://developers.openai.com/api/docs/supported-countries</a></li>
+<li>[35] Google. Models – Gemini API. <a href="https://aistudio.google.com/docs/models" target="_blank" rel="noopener">https://aistudio.google.com/docs/models</a></li>
+<li>[36] Google. Available regions for Google AI Studio and Gemini API. <a href="https://aistudio.google.com/docs/available-regions" target="_blank" rel="noopener">https://aistudio.google.com/docs/available-regions</a></li>
+<li>[37] Anthropic. Building effective agents. 19.12.2024. <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">https://www.anthropic.com/research/building-effective-agents</a></li>
+<li>[38] Anthropic. How AI is transforming work at Anthropic. 02.12.2025 (отчёт компании по опросу своих сотрудников). <a href="https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic" target="_blank" rel="noopener">https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic</a></li>
+<li>[51] Anthropic. Models overview. <a href="https://platform.claude.com/docs/en/models/overview" target="_blank" rel="noopener">https://platform.claude.com/docs/en/models/overview</a></li>
+<li>[52] Anthropic. Claude Fable 5.2 (страница модели). <a href="https://platform.claude.com/docs/en/models/fable-5-2/overview" target="_blank" rel="noopener">https://platform.claude.com/docs/en/models/fable-5-2/overview</a></li>
+<li>[53] Anthropic. Supported Regions Policy (на странице указана дата вступления в силу 12.11.2026). <a href="https://www.anthropic.com/legal/supported-regions" target="_blank" rel="noopener">https://www.anthropic.com/legal/supported-regions</a></li>
+<li>[94] Anthropic. Model deprecations (сроки снятия моделей с поддержки; после снятия запросы к модели не работают; клиентов с действующими развёртываниями публично выпущенных моделей уведомляют не меньше чем за 60 дней; даты относятся к платформам под управлением Anthropic, у партнёрских платформ свои сроки). Страница открыта 23.11.2026. <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">https://platform.claude.com/docs/en/about-claude/model-deprecations</a></li>
+<li>[95] Anthropic. A postmortem of three recent issues (разбор трёх сбоев инфраструктуры, ухудшавших ответы Claude). 17.09.2025. Страница открыта 23.11.2026. <a href="https://www.anthropic.com/research/a-postmortem-of-three-recent-issues" target="_blank" rel="noopener">https://www.anthropic.com/research/a-postmortem-of-three-recent-issues</a></li>
+<li>[98] Latypov R., Gashkov M., et al. T-Decision-1: Open models for decisions in Russian and English. T-Tech, 01.12.2026. <a href="https://huggingface.co/blog/t-tech/t-decision-1" target="_blank" rel="noopener">https://huggingface.co/blog/t-tech/t-decision-1</a></li>
+<li>[99] OpenAI. Decisions. <a href="https://developers.openai.com/api/docs/guides/decisions" target="_blank" rel="noopener">https://developers.openai.com/api/docs/guides/decisions</a></li>
 </ul>
-<h2>Харнесы и подключение моделей</h2>
-<p>Страницы открыты 23.11.2026. Число звёзд взято со страницы репозитория на GitHub, число моделей и провайдеров – по заявлениям самих проектов; продукты меняются часто, перед занятием их стоит открыть заново.</p>
+<h2 id="harnesy-i-podklyuchenie-modeley">Харнесы и подключение моделей</h2>
+<p>Страницы открыты 23.11.2026, а [77] и [84] – 26.12.2026. Число звёзд взято со страницы репозитория на GitHub, число моделей и провайдеров – по заявлениям самих проектов; продукты меняются часто, перед занятием их стоит открыть заново.</p>
 <ul>
-<li>[59] OpenCode. Главная страница. https://opencode.ai/ ; документация (платформы: терминал, приложение, веб-режим, SDK). https://opencode.ai/docs/</li>
-<li>[60] anomalyco/opencode. Репозиторий GitHub. https://github.com/anomalyco/opencode</li>
-<li>[61] OpenCode. Providers. https://opencode.ai/docs/providers/</li>
-<li>[62] Kilo. Главная страница. https://kilo.ai/</li>
-<li>[63] Kilo. Install. https://kilo.ai/install ; Kilo-Org/kilocode, репозиторий GitHub. https://github.com/Kilo-Org/kilocode</li>
-<li>[64] cline/cline. Репозиторий GitHub, README. https://github.com/cline/cline</li>
-<li>[65] Aider-AI/aider. Репозиторий GitHub, README. https://github.com/Aider-AI/aider</li>
-<li>[66] Aider. Git integration. https://aider.chat/docs/git.html</li>
-<li>[67] aaif-goose/goose. Репозиторий GitHub, README. https://github.com/aaif-goose/goose</li>
-<li>[68] RooCodeInc/Roo-Code. Репозиторий GitHub (в архиве с 15.05.2026). https://github.com/RooCodeInc/Roo-Code</li>
-<li>[69] continuedev/continue. Репозиторий GitHub, README. https://github.com/continuedev/continue</li>
-<li>[70] Zoo Code. Главная страница. https://www.zoocode.dev/</li>
-<li>[71] O'Leary B., Posma J. Roo or Cline? We're building a superset. Блог Kilo, 10.04.2025. https://blog.kilo.ai/p/roo-or-cline-were-building-a-superset</li>
-<li>[72] Anaconda. Anaconda Acquires Kilo Code to Power the Trillion-Token Enterprise. Пресс-релиз, 15.07.2026. https://www.anaconda.com/press/anaconda-acquires-kilo-code</li>
-<li>[73] Yandex SourceCraft. Code Assistant: concepts. https://sourcecraft.dev/portal/docs/en/code-assistant/concepts/</li>
-<li>[74] Yandex SourceCraft. Code Assistant. https://sourcecraft.dev/portal/docs/en/code-assistant/</li>
-<li>[75] Yandex SourceCraft. Models and configuration profiles. https://sourcecraft.dev/portal/docs/en/code-assistant/operations/agent/api-configuration-profiles</li>
-<li>[76] GitVerse. GigaCode. https://gitverse.ru/features/gigacode/</li>
-<li>[77] MWS AI. Kodify. https://mts.ai/ru/product/kodify/</li>
-<li>[78] MWS AI. Как мы сделали новых ИИ-помощников для программистов компактными и при этом могучими. Хабр, 11.06.2025. https://habr.com/ru/companies/mts_ai/articles/914938/</li>
-<li>[79] Yandex AI Studio. Использование подписки. https://aistudio.yandex.ru/ru/docs/ai-studio/manage/concepts/subscription-usage</li>
-<li>[80] Сбер. GigaChat API: совместимость с OpenAI. https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai</li>
-<li>[81] ai-forever/gpt2giga. Репозиторий GitHub, README. https://github.com/ai-forever/gpt2giga</li>
-<li>[82] DeepSeek API Docs. https://api-docs.deepseek.com/</li>
-<li>[83] Kilo Docs. Ollama. https://kilo.ai/docs/ai-providers/ollama</li>
-<li>[84] Kilo Docs. Product telemetry. https://kilo.ai/docs/getting-started/settings/product-telemetry</li>
-<li>[85] Kilo Docs. Automate (MCP). https://kilo.ai/docs/automate</li>
-<li>[86] Kilo Docs. Kilo CLI. https://kilo.ai/docs/code-with-ai/platforms/cli</li>
-<li>[87] OpenCode. Permissions. https://opencode.ai/docs/permissions/</li>
-<li>[88] cline/cline, исходный код расширения для VS Code, ревизия 34c104e. https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/shared/AutoApprovalSettings.ts ; https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/sdk/sdk-tool-policies.ts</li>
-<li>[89] Kilo Docs. AI Providers (в том числе OpenAI Compatible, Ollama, LM Studio). https://kilo.ai/docs/ai-providers</li>
-<li>[90] OpenCode. Agents (встроенные агенты build, plan, general, explore). https://opencode.ai/docs/agents/</li>
+<li>[59] OpenCode. Главная страница. <a href="https://opencode.ai/" target="_blank" rel="noopener">https://opencode.ai/</a> ; документация (платформы: терминал, приложение, веб-режим, SDK). <a href="https://opencode.ai/docs/" target="_blank" rel="noopener">https://opencode.ai/docs/</a></li>
+<li>[60] anomalyco/opencode. Репозиторий GitHub. <a href="https://github.com/anomalyco/opencode" target="_blank" rel="noopener">https://github.com/anomalyco/opencode</a></li>
+<li>[61] OpenCode. Providers. <a href="https://opencode.ai/docs/providers/" target="_blank" rel="noopener">https://opencode.ai/docs/providers/</a></li>
+<li>[62] Kilo. Главная страница. <a href="https://kilo.ai/" target="_blank" rel="noopener">https://kilo.ai/</a></li>
+<li>[63] Kilo. Install. <a href="https://kilo.ai/install" target="_blank" rel="noopener">https://kilo.ai/install</a> ; Kilo-Org/kilocode, репозиторий GitHub. <a href="https://github.com/Kilo-Org/kilocode" target="_blank" rel="noopener">https://github.com/Kilo-Org/kilocode</a></li>
+<li>[64] cline/cline. Репозиторий GitHub, README. <a href="https://github.com/cline/cline" target="_blank" rel="noopener">https://github.com/cline/cline</a></li>
+<li>[65] Aider-AI/aider. Репозиторий GitHub, README. <a href="https://github.com/Aider-AI/aider" target="_blank" rel="noopener">https://github.com/Aider-AI/aider</a> ; выпуски пакета (открыто 26.12.2026): <a href="https://pypi.org/project/aider-chat/#history" target="_blank" rel="noopener">https://pypi.org/project/aider-chat/#history</a></li>
+<li>[66] Aider. Git integration. <a href="https://aider.chat/docs/git.html" target="_blank" rel="noopener">https://aider.chat/docs/git.html</a></li>
+<li>[67] aaif-goose/goose. Репозиторий GitHub, README. <a href="https://github.com/aaif-goose/goose" target="_blank" rel="noopener">https://github.com/aaif-goose/goose</a></li>
+<li>[68] RooCodeInc/Roo-Code. Репозиторий GitHub (в архиве с 15.05.2026). <a href="https://github.com/RooCodeInc/Roo-Code" target="_blank" rel="noopener">https://github.com/RooCodeInc/Roo-Code</a></li>
+<li>[69] continuedev/continue. Репозиторий GitHub, README. <a href="https://github.com/continuedev/continue" target="_blank" rel="noopener">https://github.com/continuedev/continue</a></li>
+<li>[70] Zoo Code. Главная страница. <a href="https://www.zoocode.dev/" target="_blank" rel="noopener">https://www.zoocode.dev/</a></li>
+<li>[71] O'Leary B., Posma J. Roo or Cline? We're building a superset. Блог Kilo, 10.04.2025. <a href="https://blog.kilo.ai/p/roo-or-cline-were-building-a-superset" target="_blank" rel="noopener">https://blog.kilo.ai/p/roo-or-cline-were-building-a-superset</a></li>
+<li>[72] Anaconda. Anaconda Acquires Kilo Code to Power the Trillion-Token Enterprise. Пресс-релиз, 15.07.2026. <a href="https://www.anaconda.com/press/anaconda-acquires-kilo-code" target="_blank" rel="noopener">https://www.anaconda.com/press/anaconda-acquires-kilo-code</a></li>
+<li>[73] Yandex SourceCraft. Code Assistant: concepts. <a href="https://sourcecraft.dev/portal/docs/en/code-assistant/concepts/" target="_blank" rel="noopener">https://sourcecraft.dev/portal/docs/en/code-assistant/concepts/</a></li>
+<li>[74] Yandex SourceCraft. Code Assistant. <a href="https://sourcecraft.dev/portal/docs/en/code-assistant/" target="_blank" rel="noopener">https://sourcecraft.dev/portal/docs/en/code-assistant/</a></li>
+<li>[75] Yandex SourceCraft. Models and configuration profiles. <a href="https://sourcecraft.dev/portal/docs/en/code-assistant/operations/agent/api-configuration-profiles" target="_blank" rel="noopener">https://sourcecraft.dev/portal/docs/en/code-assistant/operations/agent/api-configuration-profiles</a></li>
+<li>[76] GitVerse. GigaCode. <a href="https://gitverse.ru/features/gigacode/" target="_blank" rel="noopener">https://gitverse.ru/features/gigacode/</a></li>
+<li>[77] MWS AI. Kodify. <a href="https://mts.ai/product/kodify/" target="_blank" rel="noopener">https://mts.ai/product/kodify/</a></li>
+<li>[78] MWS AI. Как мы сделали новых ИИ-помощников для программистов компактными и при этом могучими. Хабр, 11.06.2025. <a href="https://habr.com/ru/companies/mts_ai/articles/914938/" target="_blank" rel="noopener">https://habr.com/ru/companies/mts_ai/articles/914938/</a></li>
+<li>[79] Yandex AI Studio. Использование подписки. <a href="https://aistudio.yandex.ru/ru/docs/ai-studio/manage/concepts/subscription-usage" target="_blank" rel="noopener">https://aistudio.yandex.ru/ru/docs/ai-studio/manage/concepts/subscription-usage</a></li>
+<li>[80] Сбер. GigaChat API: совместимость с OpenAI. <a href="https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai" target="_blank" rel="noopener">https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai</a></li>
+<li>[81] ai-forever/gpt2giga. Репозиторий GitHub, README. <a href="https://github.com/ai-forever/gpt2giga" target="_blank" rel="noopener">https://github.com/ai-forever/gpt2giga</a></li>
+<li>[82] DeepSeek API Docs. <a href="https://api-docs.deepseek.com/" target="_blank" rel="noopener">https://api-docs.deepseek.com/</a></li>
+<li>[83] Kilo Docs. Ollama. <a href="https://kilo.ai/docs/ai-providers/ollama" target="_blank" rel="noopener">https://kilo.ai/docs/ai-providers/ollama</a></li>
+<li>[84] Kilo Docs. Product telemetry. <a href="https://kilo.ai/docs/getting-started/settings/product-telemetry" target="_blank" rel="noopener">https://kilo.ai/docs/getting-started/settings/product-telemetry</a></li>
+<li>[85] Kilo Docs. Automate (MCP). <a href="https://kilo.ai/docs/automate" target="_blank" rel="noopener">https://kilo.ai/docs/automate</a></li>
+<li>[86] Kilo Docs. Kilo CLI. <a href="https://kilo.ai/docs/code-with-ai/platforms/cli" target="_blank" rel="noopener">https://kilo.ai/docs/code-with-ai/platforms/cli</a></li>
+<li>[87] OpenCode. Permissions. <a href="https://opencode.ai/docs/permissions/" target="_blank" rel="noopener">https://opencode.ai/docs/permissions/</a></li>
+<li>[88] cline/cline, исходный код расширения для VS Code, ревизия 34c104e. <a href="https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/shared/AutoApprovalSettings.ts" target="_blank" rel="noopener">https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/shared/AutoApprovalSettings.ts</a> ; <a href="https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/sdk/sdk-tool-policies.ts" target="_blank" rel="noopener">https://github.com/cline/cline/blob/34c104e6fc49781cda4adcd73ffdccd8f029fef9/apps/vscode/src/sdk/sdk-tool-policies.ts</a></li>
+<li>[89] Kilo Docs. AI Providers (в том числе OpenAI Compatible, Ollama, LM Studio). <a href="https://kilo.ai/docs/ai-providers" target="_blank" rel="noopener">https://kilo.ai/docs/ai-providers</a></li>
+<li>[90] OpenCode. Agents (встроенные агенты build, plan, general, explore). <a href="https://opencode.ai/docs/agents/" target="_blank" rel="noopener">https://opencode.ai/docs/agents/</a></li>
 </ul>
-<h2>Технические материалы</h2>
+<h2 id="tehnicheskie-materialy">Технические материалы</h2>
 <ul>
-<li>[54] Pico Technology. Parasitic drain testing (методическая статья производителя диагностического оборудования). https://www.picoauto.com/library/application-notes/parasitic-drain-testing</li>
+<li>[54] Pico Technology. Parasitic drain testing (методическая статья производителя диагностического оборудования). <a href="https://www.picoauto.com/library/application-notes/parasitic-drain-testing" target="_blank" rel="noopener">https://www.picoauto.com/library/application-notes/parasitic-drain-testing</a></li>
 </ul>
-<h2>Выступления и вебинары</h2>
+<h2 id="vystupleniya-i-vebinary">Выступления и вебинары</h2>
 <ul>
 <li>[39] Субботин А. Платформы для совместной работы с ИИ-агентами. Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
 <li>[40] Морозов А. AI в безопасности и безопасность в AI. Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада).</li>
@@ -206,7 +218,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>[57] Мирошкин А. Модели, которые не пишут, а решают: как работает быстрый «судья» для ИИ-агентов. Слайды, показанные на дискуссии; онлайн-конференция «Данные для AI и автоматизации: как собрать управляемый контур данных предприятия», форум All-over-IP &amp; AI 2026, 11.11.2026. Подготовлены для форума ITSEC 2026; на слайде отмечено, что примеры действий и цифры иллюстративные.</li>
 <li>[58] Дискуссия «От данных к бизнес-результату: как выстроить системную работу с данными» (Р. Ахметзянов, Н. Галимова, М. Кулагин, М. Васильев); онлайн-конференция «Данные для AI и автоматизации: как собрать управляемый контур данных предприятия», форум All-over-IP &amp; AI 2026, 11.11.2026.</li>
 </ul>
-<h2>Учебные материалы</h2>
+<h2 id="uchebnye-materialy">Учебные материалы</h2>
 <ul>
 <li>[46] Дополнительная профессиональная программа повышения квалификации «Искусственный интеллект для инженеров», 56 ак. ч: тематический план и описание программы (раздел «Итоговая аттестация»).</li>
 <li>[47] Учебный кейс ЭС-24 (первый день) и дополнение к нему для пятого дня.</li>
@@ -223,8 +235,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

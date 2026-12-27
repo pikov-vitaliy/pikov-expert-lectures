@@ -642,11 +642,15 @@ PAINT = '''() => { const canvas = document.createElement('canvas'); canvas.width
   return { seen, out }; }'''
 
 
+class Http(ThreadingHTTPServer):
+    request_queue_size = 128          # при обычных пяти Windows отказывает в подключении, и страница остаётся без стилей
+
+
 class Browser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from playwright.sync_api import sync_playwright
-        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Server, directory=str(ROOT)))
+        cls.server = Http(('127.0.0.1', 0), partial(Server, directory=str(ROOT)))
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f'http://127.0.0.1:{cls.server.server_port}/'
         cls.play = sync_playwright().start()
@@ -659,7 +663,7 @@ class Browser(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def open(self, address='index.html', width=1440, theme='light', still=True, js=True, clock=False):
+    def open(self, address='index.html', width=1440, theme='light', still=True, js=True, clock=False, cut=None):
         context = self.chrome.new_context(viewport={'width': width, 'height': 900}, reduced_motion='reduce' if still else 'no-preference', java_script_enabled=js)
         self.addCleanup(context.close)
         context.route('**/mc.yandex.ru/**', lambda r: r.abort())
@@ -671,8 +675,17 @@ class Browser(unittest.TestCase):
         self.errors = []
         page.on('pageerror', lambda e: self.errors.append(str(e)))
         page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' and 'mc.yandex' not in m.text and 'ERR_FAILED' not in m.text else None)
+        lost = []
+        page.on('requestfailed', lambda r: lost.append(f'{r.url} {r.failure}') if r.url.startswith(self.base) else None)
+        if cut:
+            page.route(f'**/{cut}', lambda r: r.abort())
         page.goto(self.base + address)
+        self.assertEqual(lost, [], 'страница открылась не со всеми файлами')
         return page
+
+    def test_open_names_lost_file(self):
+        with self.assertRaisesRegex(AssertionError, 'home.css'):
+            self.open('404.html', cut='home.css')
 
     def state(self, page):
         return page.evaluate('''() => ({ src: document.querySelector('.srcs [aria-pressed=true]').dataset.source, on: document.querySelectorAll('.srcs [aria-pressed=true]').length,

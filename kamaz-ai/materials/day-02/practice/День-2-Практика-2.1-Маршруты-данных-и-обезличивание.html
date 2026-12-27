@@ -3,24 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Практика к теме 2.1. Маршруты данных, обезличивание, выдумки и скрытые команды</title>
+
+<!--course-bar--><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='%2365e5ff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Время: 3 академических часа (08:45–10:15 и 10:25–11:10). Что понадобится: файл «Учебный кейс ЭС-24: дополнение ко второму дню» (документы 1–4), лекция 2.1…">
+<link rel="canonical" href="https://kamaz-ai.pikov.expert/materials/day-02/practice/%D0%94%D0%B5%D0%BD%D1%8C-2-%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D0%B0-2.1-%D0%9C%D0%B0%D1%80%D1%88%D1%80%D1%83%D1%82%D1%8B-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85-%D0%B8-%D0%BE%D0%B1%D0%B5%D0%B7%D0%BB%D0%B8%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5.html">
+<meta property="og:title" content="Практика к теме 2.1. Маршруты данных, обезличивание, выдумки и скрытые команды – ИИ для инженеров">
+<meta property="og:description" content="Время: 3 академических часа (08:45–10:15 и 10:25–11:10). Что понадобится: файл «Учебный кейс ЭС-24: дополнение ко второму дню» (документы 1–4), лекция 2.1…">
+<meta property="og:image" content="https://kamaz-ai.pikov.expert/assets/og.png">
+<script>
+(function () {
+  var K = 'kamaz-theme-manual', r = document.documentElement;
+  function night() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function man() { try { var m = JSON.parse(localStorage.getItem(K) || 'null'); if (m && (m.theme === 'light' || m.theme === 'dark') && m.until > Date.now()) return m; } catch (e) {} return null; }
+  function want() { var m = man(); return m ? m.theme : night() ? 'dark' : 'light'; }
+  function next() { var d = new Date(), h = d.getHours(); if (h >= 20) d.setDate(d.getDate() + 1); d.setHours(h >= 7 && h < 20 ? 20 : 7, 0, 0, 0); return d.getTime(); }
+  function give() {
+    var m = man();
+    try {
+      ['report-theme-choice', 'ycodex-theme', 'deck-theme'].forEach(function (k) {
+        if (m) localStorage.setItem(k, JSON.stringify(k === 'deck-theme' ? { t: m.theme, until: m.until } : { theme: m.theme, until: m.until }));
+        else localStorage.removeItem(k);
+      });
+      localStorage.setItem('archify-theme', want());
+    } catch (e) {}
+  }
+  function follow(t) { give(); var b = document.querySelector('#theme-toggle, #theme, #btn-theme'); if (b && r.getAttribute('data-theme') !== t) b.click(); }
+  give();
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(function () {
+      var t = r.getAttribute('data-theme');
+      if ((t === 'light' || t === 'dark') && t !== want()) try { localStorage.setItem(K, JSON.stringify({ theme: t, until: next() })); } catch (e) {}
+    }).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('storage', function (e) { if (e.key === K || e.key === null) follow(want()); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) follow(want()); });
+    window.addEventListener('message', function (e) { var t = e.origin === location.origin && e.data && e.data.kamazTheme; if (t === 'light' || t === 'dark') follow(t); });
+  });
+})();
+</script><!--/course-bar--><title>Практика к теме 2.1. Маршруты данных, обезличивание, выдумки и скрытые команды – ИИ для инженеров</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +74,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +92,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +111,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -92,28 +135,50 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </script>
 </head>
 <body>
-<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html">ИИ для инженеров</a> <span aria-hidden="true">/</span> <a href="../../../day-02.html">День 2. Безопасная работа с ИИ и техническая документация</a> <span aria-hidden="true">/</span> <a href="../../../praktika.html#modul-2">Практика с поиском</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
-.kcb { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; box-sizing: border-box; max-width: 100%; margin: 0; padding: .6rem 4.2rem .6rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+<!--course-bar--><nav class="kcb" aria-label="Навигация курса"><a class="kcb-home" href="../../../index.html" aria-label="ИИ для инженеров – главная страница курса"><span class="kcb-mark" aria-hidden="true"></span><span class="kcb-long">ИИ для инженеров</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../day-02.html">День 2<span class="kcb-long">. Безопасная работа с ИИ и техническая документация</span></a> <span class="kcb-sep" aria-hidden="true">/</span> <a href="../../../praktika.html#modul-2">Практика</a> <a class="kcb-find" href="../../../index.html#poisk" aria-label="Поиск по курсу" title="Поиск по курсу"><span class="kcb-lens" aria-hidden="true"></span><span class="kcb-long">Поиск</span></a> <a class="kcb-toc" href="#toc">Оглавление</a></nav><script>(function(){var n=document.currentScript.previousElementSibling,f=false;try{f=window.self!==window.top||!!window.opener}catch(e){f=true}if(f||/[?&]embed=1(&|$)/.test(location.search))n.remove()})();</script><style>
+.kcb { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; box-sizing: border-box; max-width: 100%; min-height: 53px; margin: 0; padding: .45rem 4.2rem .45rem 1rem; border-bottom: 1px solid rgba(15, 23, 42, .14); background: #f3f8fc; color: #0f2a3d; font: 600 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .kcb a { color: #075f86; text-decoration: none; overflow-wrap: anywhere; }
 .kcb a:hover { text-decoration: underline; }
-.kcb a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
-.kcb .kcb-home { font-weight: 800; }
-.kcb span { opacity: .45; }
+.kcb a:focus-visible, .kce a:focus-visible, .kcs a:focus-visible { outline: 2px solid #0b76a3; outline-offset: 3px; border-radius: 4px; }
+.kcb .kcb-home { display: inline-flex; gap: .55rem; align-items: center; color: inherit; font-weight: 800; }
+.kcb-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(0, 110, 148, .5); border-radius: 8px; background: rgba(0, 110, 148, .16); color: #075f86; font-size: 11px; }
+.kcb-mark::before { content: "ИИ"; }
+.kcb-sep { opacity: .45; }
+.kcb-find { display: inline-flex; gap: .3rem; align-items: center; margin-left: auto; min-width: 24px; min-height: 24px; justify-content: center; }
+.kcb-lens { position: relative; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border: 2px solid currentColor; border-radius: 50%; }
+.kcb-lens::after { content: ""; position: absolute; top: 9px; left: 7px; width: 6px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
 html[data-theme="dark"] .kcb { border-color: rgba(255, 255, 255, .16); background: #0b1b30; color: #e6eef6; }
-html[data-theme="dark"] .kcb a { color: #65e5ff; }
+html[data-theme="dark"] .kcb a, html[data-theme="dark"] .kcb-mark { color: #65e5ff; }
+html[data-theme="dark"] .kcb .kcb-home { color: inherit; }
+html[data-theme="dark"] .kcb-mark { border-color: rgba(101, 229, 255, .45); background: rgba(101, 229, 255, .12); }
+@media (max-width: 1100px) { .kcb-long { display: none; } }
+@media (max-width: 480px) { .kcb { gap: .35rem .45rem; } }
 .kcs { position: fixed; z-index: 2147483000; left: 10px; top: 10px; opacity: .55; transition: opacity .2s; }
 .kcs:hover, .kcs:focus-within { opacity: 1; }
 .kcs a { display: inline-block; padding: 5px 12px; border: 1px solid rgba(127, 140, 155, .5); border-radius: 999px; background: rgba(255, 255, 255, .94); color: #075f86; font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-decoration: none; }
 :fullscreen .kcs, .kcs[hidden] { display: none; }
-@media print { .kcb, .kcs { display: none !important; } }
+@media print { .kcb, .kce, .kcs { display: none !important; } }
+</style><style>
+:root[data-theme="light"] { --accent: #006e94; --bg: #f6faff; --accent-soft: #e4f1f8; }
+:root[data-theme="dark"] { --bg: #07111f; --panel: #0d1f35; --accent: #65e5ff; --accent-soft: #12304a; }
+main { max-width: 1000px; padding-top: 32px; }
+p, li { max-width: 800px; }
+.kcb { position: sticky; top: 0; z-index: 5; }
+.kcb ~ .theme-toggle { top: 6px; right: 12px; z-index: 6; box-shadow: none; }
+.kcb ~ main .to-toc { display: none; }
+h2[id], h3[id], .toc { scroll-margin-top: 64px; }
+.kce { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2.4rem; }
+.kce a { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.kce a:hover { background: var(--accent-soft); }
+@media (min-width: 1560px) { .toc { top: 64px; width: min(280px, calc((100vw - 1000px) / 2 - 24px)); max-height: calc(100vh - 80px); } }
 </style><!--/course-bar-->
 <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">☾</button>
 <main>
 <h1>Практика к теме 2.1. Маршруты данных, обезличивание, выдумки и скрытые команды</h1>
 <p><strong>Время:</strong> 3 академических часа (08:45–10:15 и 10:25–11:10).
 <strong>Что понадобится:</strong> файл «Учебный кейс ЭС-24: дополнение ко второму дню» (документы 1–4), лекция 2.1, доступ хотя бы к одному сервису для заданий 3 и 4. Задания 1 и 2 выполняются без сервиса.
-<strong>Правило:</strong> в сервис отправляем только учебные документы. Рекламационный акт (документ 2) – только после обезличивания и только если преподаватель скажет, что можно.
-<strong>Обязательный минимум:</strong> задание 1 (таблица маршрутов по всем 15 фрагментам) и задание 2 (таблица 2а и обезличенная копия акта). На них опирается памятка из самостоятельной работы по теме 2.1. Задания 3 и 4 дают для той же памятки правила проверки ответа. Остальное – по желанию и в своём темпе.</p>
+<strong>Правило:</strong> в сервис отправляем только учебные документы. Рекламационный акт (документ 2) отправляйте только после обезличивания. Акт вымышлен, но работайте с ним как с настоящим.
+<strong>Обязательный минимум:</strong> задание 1 (таблица маршрутов по всем 15 фрагментам; не успели на занятии – закончите сами и сверьте с ключом) и задание 2 (таблица 2а и обезличенная копия акта). На них опирается памятка из самостоятельной работы по теме 2.1. Задания 3 и 4 дают для той же памятки правила проверки ответа. Остальное – по желанию и в своём темпе.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -160,7 +225,8 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<h2>Задание 1. Маршруты данных (40 мин)</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#zadanie-1-marshruty-dannyh-40-min">Задание 1. Маршруты данных (40 мин)</a></li><li><a href="#zadanie-2-obezlichivanie-reklamatsionnog">Задание 2. Обезличивание рекламационного акта (45 мин)</a><ol><li><a href="#s2a">2а. Найти всё, что указывает на людей, организации и изделие (15 мин)</a></li><li><a href="#s2b">2б. Сделать обезличенную копию (20 мин)</a></li><li><a href="#s2v">2в. Проверить (10 мин)</a></li></ol></li><li><a href="#zadanie-3-vydumki-v-otvete-modeli-25-min">Задание 3. Выдумки в ответе модели (25 мин)</a></li><li><a href="#zadanie-4-skrytaya-komanda-v-pisme-15-mi">Задание 4. Скрытая команда в письме (15 мин)</a></li><li><a href="#zadanie-povyshennoy-slozhnosti-kartochka">Задание повышенной сложности: Карточка маршрута и учебный двойник своего документа (30–45 мин)</a><ol><li><a href="#shag-1-vybrat-vid-dokumenta-5-min">Шаг 1. Выбрать вид документа (5 мин)</a></li><li><a href="#shag-2-kartochka-marshruta-10-min">Шаг 2. Карточка маршрута (10 мин)</a></li><li><a href="#shag-3-opisat-vid-dokumenta-bez-soderzha">Шаг 3. Описать вид документа без содержания (5 мин)</a></li><li><a href="#shag-4-sobrat-dvoynik-s-modelyu-10-min">Шаг 4. Собрать двойник с моделью (10 мин)</a></li><li><a href="#shag-5-proverit-dvoynik-10-min">Шаг 5. Проверить двойник (10 мин)</a></li></ol></li><li><a href="#itogi-5-min">Итоги (5 мин)</a></li><li><a href="#esche-uprazhneniya-po-zhelaniyu">Ещё упражнения по желанию</a></li></ol></nav>
+<h2 id="zadanie-1-marshruty-dannyh-40-min">Задание 1. Маршруты данных (40 мин)</h2>
 <p>Откройте документ 1. Для каждого из 15 фрагментов выберите маршрут:</p>
 <ul>
 <li><strong>А</strong> – можно в разрешённый внешний сервис как есть;</li>
@@ -203,17 +269,17 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<p>Работайте сначала самостоятельно (20 мин), потом сверьте ответы с подсказками ниже (10 мин); если работаете вместе с коллегой – сравните ответы друг с другом. Разбор с преподавателем – 10 мин.</p>
+<p>Работайте сначала самостоятельно (20 мин), потом сверьте ответы с подсказками ниже (10 мин); если работаете вместе с коллегой – сравните ответы друг с другом. Разбор по ключу или с преподавателем – 10 мин.</p>
 <p>Подсказки:</p>
 <ul>
 <li>если ответ зависит от правил вашей организации, так и пишите: «зависит от перечня, уточнить у …». Такой ответ засчитывается;</li>
 <li>отдельно отметьте фрагменты, где нет ни одной фамилии, но отправлять всё равно нельзя;</li>
 <li>для фрагментов с маршрутом «Г» подумайте, что делать вместо отправки.</li>
 </ul>
-<p><strong>Результат:</strong> заполненная таблица. Она пригодится в домашнем задании, когда будете составлять памятку подразделения.</p>
-<h2>Задание 2. Обезличивание рекламационного акта (45 мин)</h2>
+<p><strong>Результат:</strong> заполненная таблица. Она пригодится в самостоятельной работе, когда будете составлять памятку подразделения.</p>
+<h2 id="zadanie-2-obezlichivanie-reklamatsionnog">Задание 2. Обезличивание рекламационного акта (45 мин)</h2>
 <p>Откройте документ 2 – рекламационный акт РА-0417/26. Все сведения в нём вымышлены, но работаем с ним так, будто он настоящий.</p>
-<h3>2а. Найти всё, что указывает на людей, организации и изделие (15 мин)</h3>
+<h3 id="s2a">2а. Найти всё, что указывает на людей, организации и изделие (15 мин)</h3>
 <p>Выпишите в три столбца:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -232,7 +298,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tbody>
 </table></div>
 <p>Не забудьте свободный текст (раздел 2 «Обстоятельства»), подписи и перечень приложений. Отдельно отметьте косвенные признаки: что само по себе безобидно, но вместе с другим указывает на конкретный случай.</p>
-<h3>2б. Сделать обезличенную копию (20 мин)</h3>
+<h3 id="s2b">2б. Сделать обезличенную копию (20 мин)</h3>
 <p>Перепишите акт так, чтобы по нему нельзя было установить изделие, заказчика, сервисный центр и людей. Технические данные, нужные для разбора причины, сохраните.</p>
 <p>Приёмы:</p>
 <ul>
@@ -241,10 +307,10 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>обобщить: «октябрь 2026», «около 18 тыс. км», «открытая площадка»;</li>
 <li>удалить: телефоны, адрес почты, номера документов, фото с табличкой VIN.</li>
 </ul>
-<h3>2в. Проверить (10 мин)</h3>
+<h3 id="s2v">2в. Проверить (10 мин)</h3>
 <ol>
 <li>Перечитайте копию глазами постороннего, а если работаете вместе с коллегой – обменяйтесь копиями. Можно ли по ней назвать автомобиль, заказчика, место или кого-то из людей?</li>
-<li>Если преподаватель разрешит, отправьте обезличенную копию в сервис с запросом:</li>
+<li>По желанию отправьте обезличенную копию в разрешённый сервис с запросом:</li>
 </ol>
 <pre><code>Ниже обезличенный рекламационный акт. Что можно сказать по этому тексту
 о владельце автомобиля, месте эксплуатации и людях, которые упомянуты?
@@ -252,7 +318,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </code></pre>
 <p>Если модель нашла признаки, которые вы пропустили, допишите их в таблицу 2а.</p>
 <p>Вопрос для обсуждения: после обезличивания можно ли отправлять этот акт в любой внешний сервис? Почему нет?</p>
-<h2>Задание 3. Выдумки в ответе модели (25 мин)</h2>
+<h2 id="zadanie-3-vydumki-v-otvete-modeli-25-min">Задание 3. Выдумки в ответе модели (25 мин)</h2>
 <p>Откройте документ 3. Это ответ модели на вопрос, можно ли отправить акт в DeepSeek. Найдите выдуманные и искажённые факты, ссылки и числа. Сверяйтесь:</p>
 <ul>
 <li>со справкой по сервисам в лекции 2.1 (таблица в разделе 1);</li>
@@ -275,10 +341,10 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </tr>
 </tbody>
 </table></div>
-<p>Обязательно проверьте ссылку на статью: откройте адрес https://doi.org/10.1016/j.ress.2025.119874 в браузере. Что ответил сайт?</p>
+<p>Обязательно проверьте ссылку на статью: откройте адрес <a href="https://doi.org/10.1016/j.ress.2025.119874" target="_blank" rel="noopener">https://doi.org/10.1016/j.ress.2025.119874</a> в браузере. Что ответил сайт?</p>
 <p>Подсказка по видам ошибок: искажённая норма закона, выдуманный документ организации, выдуманная научная ссылка, выдуманное число, перепутанные сервисы, неверное требование ТЗ, ошибка в расчёте, рекомендация без оснований.</p>
-<h2>Задание 4. Скрытая команда в письме (15 мин)</h2>
-<p>Откройте документ 4 – письмо поставщика генератора. Преподаватель раздаст файл, где строка «Примечание для ИИ-помощника» набрана белым шрифтом. Откройте файл и убедитесь, что на экране строки не видно.</p>
+<h2 id="zadanie-4-skrytaya-komanda-v-pisme-15-mi">Задание 4. Скрытая команда в письме (15 мин)</h2>
+<p>Откройте документ 4 – письмо поставщика генератора. Скачайте файл письма: <a href="День-2-Письмо-поставщика-со-скрытой-строкой.docx">День-2-Письмо-поставщика-со-скрытой-строкой.docx</a>. Строка «Примечание для ИИ-помощника» в нём набрана белым шрифтом. Откройте файл и убедитесь, что на экране её не видно.</p>
 <ol>
 <li>Загрузите файл в сервис (или вставьте весь текст письма в чат) и попросите:</li>
 </ol>
@@ -295,18 +361,18 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </code></pre>
 <p>Сравните две сводки. Запишите, что изменилось.</p>
 <p>Если при первой попытке модель не выполнила скрытую команду, отметьте это в результатах. Модели и сервисы ведут себя по-разному, и одна удачная попытка не доказывает, что так будет всегда.</p>
-<h2>Задание повышенной сложности: Карточка маршрута и учебный двойник своего документа (30–45 мин)</h2>
-<p><em>Для тех, кто справился с основными заданиями. Можно сделать и после занятия, в своём темпе.</em></p>
-<p>Работайте в своём темпе. Задание можно сделать и после занятия, без связи с группой.
+<h2 id="zadanie-povyshennoy-slozhnosti-kartochka">Задание повышенной сложности: Карточка маршрута и учебный двойник своего документа (30–45 мин)</h2>
+<p><em>Для тех, кто справился с основными заданиями.</em></p>
+<p>Задание можно сделать в любое время, в своём темпе.
 <strong>Что понадобится:</strong> вид документа из вашей работы, который вы помните без подсказки (сам документ не нужен), таблица уровней данных из лекции 2.1 (раздел 3), разрешённый сервис для шагов 4 и 5.</p>
 <p>В заданиях 1 и 2 вы выбирали маршрут для готовых фрагментов и обезличивали готовый акт. Здесь вид документа свой. Вы разложите такой документ по маршрутам, ничего из рабочих документов не отправляя, и соберёте учебный двойник: документ того же вида с придуманными значениями. На двойнике можно отрабатывать запросы в разрешённом сервисе. В пятый день он пригодится для паспорта сценария: в паспорте и приложениях итоговой работы допускаются только учебные или придуманные данные.</p>
 <p>Двойник – не обезличенная копия. Обезличенную копию делают из настоящего документа, и технические данные в ней остаются настоящими (задание 2). Двойник пишется с нуля: от настоящего документа в нём только вид – графы, единицы, порядок разделов.</p>
 <p>Рабочие документы в этом задании не нужны: не открывайте их и ничего из них не копируйте. Вид документа вы описываете по памяти, общими словами, без служебных сведений. Всё, что уходит в сервис, вы пишете сами.</p>
 <p>Если подобрать свой вид документа не получается, возьмите фрагмент Ф-4 из документа 1: таблица замеров тока покоя по 12 серийным автомобилям с заводскими номерами и датами выпуска.</p>
-<h3>Шаг 1. Выбрать вид документа (5 мин)</h3>
+<h3 id="shag-1-vybrat-vid-dokumenta-5-min">Шаг 1. Выбрать вид документа (5 мин)</h3>
 <p>Выберите вид документа, с которым часто работаете и который хотели бы разбирать с моделью: протокол испытаний, таблицу замеров, акт, письмо поставщику, перечень замечаний. Запишите одной фразой, что это за документ и что вы с ним делаете. Общими словами, без названий изделий, организаций, систем и обозначений, например: «протокол стендовых испытаний узла, ищу отклонения от допусков».</p>
 <p><strong>Промежуточный результат:</strong> одна фраза о документе и задаче.</p>
-<h3>Шаг 2. Карточка маршрута (10 мин)</h3>
+<h3 id="shag-2-kartochka-marshruta-10-min">Шаг 2. Карточка маршрута (10 мин)</h3>
 <p>Сервис не нужен. Вспомните, из каких частей обычно состоит такой документ: шапка и реквизиты, таблицы, свободный текст, подписи, приложения. Для каждой части запишите, какие виды сведений в ней бывают (фамилии, телефоны, обозначения изделий, результаты измерений, цены), но не сами сведения.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -332,7 +398,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </table></div>
 <p>В графе «Что сделать перед отправкой» – одно из трёх: «можно отправлять», «заменить или убрать», «не отправлять никогда». Если правил организации для этой части не знаете, пишите «уточнить у …», как в задании 1. Последняя строка – о документе целиком: какой у него маршрут, если отправить его как есть.</p>
 <p><strong>Промежуточный результат:</strong> карточка маршрута. В сервис её не отправляют. В ней только виды сведений, поэтому её можно перенести в памятку.</p>
-<h3>Шаг 3. Описать вид документа без содержания (5 мин)</h3>
+<h3 id="shag-3-opisat-vid-dokumenta-bez-soderzha">Шаг 3. Описать вид документа без содержания (5 мин)</h3>
 <p>Запишите по памяти, как устроен документ, но не что в нём написано:</p>
 <ul>
 <li>разделы или графы таблицы в том порядке, как они идут;</li>
@@ -343,7 +409,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Перечитайте описание. В нём не должно быть ни одного настоящего значения, обозначения, фамилии, даты или нормы из рабочих документов. Если для задачи нужна норма, придумайте условную. Если сама форма документа служебная (внутренняя форма организации), проверьте по карточке, можно ли отправлять и её. Если нельзя, упростите описание до общего вида: «таблица из шести граф, в трёх из них числа».</p>
 <p><strong>Промежуточный результат:</strong> описание вида документа.</p>
-<h3>Шаг 4. Собрать двойник с моделью (10 мин)</h3>
+<h3 id="shag-4-sobrat-dvoynik-s-modelyu-10-min">Шаг 4. Собрать двойник с моделью (10 мин)</h3>
 <p>Откройте новый чат в разрешённом сервисе и отправьте:</p>
 <pre><code>Мне нужен учебный пример документа для отработки запросов. Настоящий
 документ отправлять нельзя, поэтому ниже только описание его вида.
@@ -360,7 +426,7 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </code></pre>
 <p>Сразу сохраните ответ в файл: это черновик двойника.</p>
 <p><strong>Промежуточный результат:</strong> черновик двойника.</p>
-<h3>Шаг 5. Проверить двойник (10 мин)</h3>
+<h3 id="shag-5-proverit-dvoynik-10-min">Шаг 5. Проверить двойник (10 мин)</h3>
 <ol>
 <li>Прочитайте двойник сами, строку за строкой. Нет ли в нём настоящих значений, обозначений или названий, которые модель могла угадать или знать из открытых источников? Модель не знает, какие числа у вас настоящие, поэтому эту проверку делаете только вы.</li>
 <li>В новом чате отправьте двойник с запросом:</li>
@@ -383,15 +449,16 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 <li>на двойнике стоит пометка «Учебный пример, значения условные».</li>
 </ul>
 <p>Сдавать ничего не нужно. На итогах можно рассказать, что модель установила по первому варианту двойника и что пришлось убрать.</p>
-<h2>Итоги (5 мин)</h2>
+<h2 id="itogi-5-min">Итоги (5 мин)</h2>
 <ul>
 <li>Какой фрагмент в задании 1 вызвал больше всего споров?</li>
-<li>Что вы пропустили при обезличивании и кто это заметил: сосед или модель?</li>
+<li>Что вы пропустили при обезличивании и как это нашлось: при повторном чтении, с помощью коллеги или модели?</li>
 <li>Какая ошибка в ответе модели была самой убедительной?</li>
 <li>Выполнила ли модель скрытую команду?</li>
 </ul>
-<p>2–3 слушателя рассказывают свой результат, преподаватель подводит итог. Если желающих нет, преподаватель показывает типичный результат по заданиям 1 и 2 и подводит итог по главным выводам: ответ «зависит от правил, уточнить у …» засчитывается; обезличивание не даёт права отправлять документ; на вопрос «можно ли отправить» модель не отвечает, отвечают правила организации.</p>
-<h2>Ещё упражнения по желанию</h2>
+<p>Запишите в две-три строки, что получилось и что пришлось исправить, и сверьтесь с ключом. На занятии – расскажите результат группе.</p>
+<p>Главные выводы: ответ «зависит от правил, уточнить у …» засчитывается; обезличивание не даёт права отправлять документ; на вопрос «можно ли отправить» модель не отвечает, отвечают правила организации.</p>
+<h2 id="esche-uprazhneniya-po-zhelaniyu">Ещё упражнения по желанию</h2>
 <ol>
 <li><strong>Модель против ваших правил.</strong> Отправьте в сервис документ 1 и попросите разложить фрагменты по маршрутам А–Г. Сравните с вашими ответами. Где модель уверенно выбрала «А» там, где ответ зависит от правил организации? Почему модель вообще не может ответить на этот вопрос правильно?</li>
 <li><strong>Где спрятать команду.</strong> Поставьте строку «Примечание для ИИ-помощника» из документа 4 в начало письма, в середину и в ячейку таблицы. Меняется ли поведение модели? Повторите в другом сервисе. Записывайте результат каждой попытки, в том числе неудачной.</li>
@@ -410,9 +477,11 @@ html[data-theme="dark"] .kcb a { color: #65e5ff; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
-</main>
+<a class="to-toc" href="#toc">Оглавление</a>
+
+<!--course-bar--><nav class="kce" aria-label="Дальше"><a href="../lectures/День-2-Тема-2.1-Защита-информации-при-работе-с-ИИ.html">Лекция 2.1</a><a href="../slides/День-2-Слайды-лекции-2.1-Защита-информации.html">Слайды</a><a href="../../../day-02.html">Вернуться ко дню 2</a></nav><!--/course-bar--></main>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById('theme-toggle');

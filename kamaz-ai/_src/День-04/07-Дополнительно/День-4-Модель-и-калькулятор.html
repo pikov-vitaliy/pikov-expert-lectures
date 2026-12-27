@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,18 +103,19 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>Модель и калькулятор: как ИИ считает с инструментами</h1>
 <p>Материал для тех, кто уже работает с ИИ и хочет понять, почему модели ошибаются в числах и как это обходят разработчики систем. Программировать для этого не нужно: речь о том, как устроены сервисы, которыми вы пользуетесь, и что спрашивать, когда во многих организациях появляются внутренние ИИ-помощники для расчётов.</p>
-<h2>Почему модель ошибается в числах</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#pochemu-model-oshibaetsya-v-chislah">Почему модель ошибается в числах</a></li><li><a href="#tri-sposoba-otdat-vychislenie-instrument">Три способа отдать вычисление инструменту</a></li><li><a href="#chto-ostaetsya-proveryat-dazhe-esli-schi">Что остаётся проверять, даже если считает программа</a></li><li><a href="#tablitsy-snachala-pochistit-potom-schita">Таблицы: сначала почистить, потом считать кодом</a></li><li><a href="#voprosy-k-ii-pomoschniku-dlya-raschetov">Вопросы к ИИ-помощнику для расчётов</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="pochemu-model-oshibaetsya-v-chislah">Почему модель ошибается в числах</h2>
 <p>Модель выдаёт ответ по частям текста. Для неё «0,084» – такая же последовательность знаков, как слово. Когда арифметика простая и часто встречалась в обучающих текстах, модель почти всегда «попадает». Когда числа необычные или вычисление встроено в длинный текст задачи, вероятность ошибки растёт [1]. Это не случайный сбой, который исправят в следующей версии, а свойство самого способа работы. Новые модели ошибаются реже, но в проверке 2025 года пять сильных систем давали неверный итог в 37–55 % практических расчётных задач, причём чаще всего – на последнем шаге, при вычислении или округлении [2].</p>
 <p>Во всех решениях ниже модель разбирает задачу и составляет план, а программа выполняет вычисления.</p>
-<h2>Три способа отдать вычисление инструменту</h2>
+<h2 id="tri-sposoba-otdat-vychislenie-instrument">Три способа отдать вычисление инструменту</h2>
 <p><strong>Модель пишет программу, программа считает.</strong> В работе, которая вышла препринтом в 2022 году, модель для каждой задачи писала короткую программу на Python, которую затем запускали, чтобы получить ответ. На наборах математических и алгоритмических задач такой подход оказался точнее, чем пошаговое рассуждение у моделей намного большего размера [9]. Близкий подход назвали «программой мыслей»: рассуждение записывается как программа, а вычисление выполняет внешний компьютер. Прирост по сравнению с пошаговым рассуждением – в среднем около 12 % [10].</p>
 <blockquote>
 <p>«With PAL, decomposing the natural language problem into runnable steps remains the only learning task for the LLM, while solving is delegated to the interpreter.»</p>
 <p>Перевод: «При таком подходе единственной задачей модели остаётся разложить задачу, записанную обычным языком, на выполнимые шаги, а решение поручается интерпретатору». – Gao и соавт., ICML 2023 [9]</p>
 </blockquote>
 <p><strong>Модель вызывает готовый специализированный калькулятор.</strong> В медицине проверили три способа помочь модели в клинических расчётах: поиск по справочным материалам, общий интерпретатор кода и набор специальных калькуляторов под каждую формулу. Лучше всего сработали специальные калькуляторы: число неверных ответов сократилось в 5,5 и 13 раз для двух семейств моделей [6]. Для инженера аналог – утверждённые расчётные программы и методики. Если система на основе модели вызывает их, а не считает сама, риск ошибок, которые модель делает при вычислении, снижается. Проверять при этом всё равно нужно: верно ли формула реализована в программе, те ли входные данные, какие заданы настройки метода и допустимая численная погрешность. Остаются и ошибки в исходных данных и в выборе того, что считать.</p>
-<p><strong>Модель составляет уравнение, численный метод его решает.</strong> В инженерных задачах, где решение ищется подбором (уравнения трения в трубах, экспоненциальные зависимости в электронике), модель сама выдавала число с большой ошибкой. Когда модель только записывала уравнение и начальное приближение, а решал классический метод Ньютона, средняя относительная ошибка снизилась на 67,9–81,8 %. Сильнее всего – в задачах электроники, где зависимости экспоненциальные [8].</p>
-<h2>Что остаётся проверять, даже если считает программа</h2>
+<p><strong>Модель составляет уравнение, численный метод его решает.</strong> В инженерных задачах, где решение ищется подбором (уравнения трения в трубах, экспоненциальные зависимости в электронике), модель сама выдавала число с большой ошибкой. Когда модель только записывала уравнение и начальное приближение, а решал классический метод Ньютона, средняя относительная ошибка снизилась на 67,9–81,8 %. Сильнее всего – в задачах электроники, где зависимости экспоненциальные [8]. Но и так ошибка осталась заметной – от 22,5 до 30,1 % в среднем. Само уравнение модель иногда составляет неверно [8]. А решатель ищет приближённое решение того уравнения, которое ему дали: расчёт может не сойтись или дать корень, который не подходит по смыслу. Поэтому инженер проверяет и уравнение, и решение: сошёлся ли расчёт, близка ли к нулю невязка (разность левой и правой частей уравнения при найденном корне), подходит ли корень к задаче.</p>
+<h2 id="chto-ostaetsya-proveryat-dazhe-esli-schi">Что остаётся проверять, даже если считает программа</h2>
 <p>Проверенный вычислительный инструмент снижает риск ошибок, которые модель делает при вычислении. Ошибки постановки и ошибки в самой программе он не убирает. Детерминированный расчёт даёт один и тот же результат при тех же данных: это воспроизводимость, а не доказательство правильности.</p>
 <ul>
 <li><strong>Та ли задача посчитана.</strong> Программа выполнит то, что написала модель. Если модель взяла длину провода 6 м вместо 12, программа посчитает неверную задачу, и результат будет выглядеть таким же надёжным, как верный.</li>
@@ -116,9 +124,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li><strong>Нет ли подмены проверки.</strong> Если программа, которую написала модель, сама же проверяет результат, это не независимая проверка: ошибка в понимании задачи попадёт и в расчёт, и в проверку.</li>
 </ul>
 <p>Есть и обратный эффект. Обзор работ о самоисправлении моделей 2024 года пришёл к выводу, что модели плохо исправляют свои ошибки сами, но хорошо – когда есть надёжная внешняя обратная связь, например результат выполнения кода или проверки [12]. Работа, вышедшая препринтом в 2023 году, показала, что без такой обратной связи попытка «подумать ещё раз» иногда даже ухудшает ответ [11]. Значит, ценность инструмента не только в том, что он считает, но и в том, что он даёт модели и человеку проверяемый результат.</p>
-<h2>Таблицы: сначала почистить, потом считать кодом</h2>
+<h2 id="tablitsy-snachala-pochistit-potom-schita">Таблицы: сначала почистить, потом считать кодом</h2>
 <p>С таблицами разработчики пришли к той же схеме. Одна из систем для сложных вопросов по таблицам работает в три шага: разбивает сложный вопрос на простые, чистит таблицу от шума и лишнего, а ответ получает выполнением программы по очищенной таблице [29]. Для инженера это знакомо: прежде чем считать статистику по протоколу, проверяют, все ли строки на месте и нет ли явных ошибок записи. Отличие одно – в системе эту работу делает модель, и проверять её нужно так же, как любой другой вывод модели. Особенно – то, что именно было «вычищено» как шум: выброс может оказаться несоответствующим образцом, а не ошибкой данных.</p>
-<h2>Вопросы к ИИ-помощнику для расчётов</h2>
+<h2 id="voprosy-k-ii-pomoschniku-dlya-raschetov">Вопросы к ИИ-помощнику для расчётов</h2>
 <p>Если в вашей организации предлагают ИИ-помощника для расчётов или анализа протоколов, полезно задать разработчикам несколько вопросов:</p>
 <ol>
 <li>Кто выполняет вычисления: модель или программа? Если программа, то какая и проверена ли она?</li>
@@ -129,20 +137,20 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>Как в работу включён инженер: что он подтверждает и что подписывает?</li>
 </ol>
 <p>Самопроверки помощника недостаточно: он должен показывать формулу, подстановку и результат, а инженер – сверять их и принимать решение.</p>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация общая для всех материалов четвёртого дня.</p>
 <ul>
-<li>[1] Shrestha S., Kim M., Ross K. W. Mathematical Reasoning in Large Language Models: Assessing Logical and Arithmetic Errors across Wide Numerical Ranges. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2502.08680</li>
-<li>[2] Herambourg C., Siuda D., et al. The ORCA Benchmark: Evaluating Real-World Calculation Accuracy in Large Language Models. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2511.02589</li>
-<li>[6] Goodell A. J., Chu S. N., et al. Large language model agents can use tools to perform clinical calculations // npj Digital Medicine. 2025. Vol. 8. Art. 163. https://doi.org/10.1038/s41746-025-01475-8</li>
-<li>[8] Kodathala S. V., Vunnam R. Can Large Language Models Solve Engineering Equations? A Systematic Comparison of Direct Prediction and Solver-Assisted Approaches. 2026. Препринт arXiv. https://doi.org/10.48550/arXiv.2601.01774</li>
-<li>[9] Gao L., Madaan A., et al. PAL: Program-aided Language Models // Proceedings of the 40th International Conference on Machine Learning (ICML 2023). PMLR. 2023. Vol. 202. P. 10764–10799. https://proceedings.mlr.press/v202/gao23f.html (препринт arXiv 2022: https://doi.org/10.48550/arXiv.2211.10435)</li>
-<li>[10] Chen W., Ma X., et al. Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks // Transactions on Machine Learning Research. 2023. Препринт arXiv 2022: https://doi.org/10.48550/arXiv.2211.12588 (сведения о публикации в TMLR – на странице https://arxiv.org/abs/2211.12588)</li>
-<li>[11] Huang J., Chen X., et al. Large Language Models Cannot Self-Correct Reasoning Yet // International Conference on Learning Representations (ICLR 2024). 2024. P. 32808–32824. https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html (препринт arXiv 2023: https://doi.org/10.48550/arXiv.2310.01798)</li>
-<li>[12] Kamoi R., Zhang Y., et al. When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. P. 1417–1440. https://doi.org/10.1162/tacl_a_00713</li>
-<li>[29] Jiang C., Yu F., et al. TabDSR: Decompose, Sanitize, and Reason for Complex Numerical Reasoning in Tabular Data // Findings of the Association for Computational Linguistics: EMNLP 2025. P. 3172–3196. https://doi.org/10.18653/v1/2025.findings-emnlp.169</li>
+<li>[1] Shrestha S., Kim M., Ross K. W. Mathematical Reasoning in Large Language Models: Assessing Logical and Arithmetic Errors across Wide Numerical Ranges. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2502.08680" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2502.08680</a></li>
+<li>[2] Herambourg C., Siuda D., et al. The ORCA Benchmark: Evaluating Real-World Calculation Accuracy in Large Language Models. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2511.02589" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2511.02589</a></li>
+<li>[6] Goodell A. J., Chu S. N., et al. Large language model agents can use tools to perform clinical calculations // npj Digital Medicine. 2025. Vol. 8. Art. 163. <a href="https://doi.org/10.1038/s41746-025-01475-8" target="_blank" rel="noopener">https://doi.org/10.1038/s41746-025-01475-8</a></li>
+<li>[8] Kodathala S. V., Vunnam R. Can Large Language Models Solve Engineering Equations? A Systematic Comparison of Direct Prediction and Solver-Assisted Approaches. 2026. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2601.01774" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2601.01774</a></li>
+<li>[9] Gao L., Madaan A., et al. PAL: Program-aided Language Models // Proceedings of the 40th International Conference on Machine Learning (ICML 2023). PMLR. 2023. Vol. 202. P. 10764–10799. <a href="https://proceedings.mlr.press/v202/gao23f.html" target="_blank" rel="noopener">https://proceedings.mlr.press/v202/gao23f.html</a> (препринт arXiv 2022: <a href="https://doi.org/10.48550/arXiv.2211.10435" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2211.10435</a>)</li>
+<li>[10] Chen W., Ma X., et al. Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks // Transactions on Machine Learning Research. 2023. Препринт arXiv 2022: <a href="https://doi.org/10.48550/arXiv.2211.12588" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2211.12588</a> (сведения о публикации в TMLR – на странице <a href="https://arxiv.org/abs/2211.12588" target="_blank" rel="noopener">https://arxiv.org/abs/2211.12588</a>)</li>
+<li>[11] Huang J., Chen X., et al. Large Language Models Cannot Self-Correct Reasoning Yet // International Conference on Learning Representations (ICLR 2024). 2024. P. 32808–32824. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html" target="_blank" rel="noopener">https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html</a> (препринт arXiv 2023: <a href="https://doi.org/10.48550/arXiv.2310.01798" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2310.01798</a>)</li>
+<li>[12] Kamoi R., Zhang Y., et al. When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs // Transactions of the Association for Computational Linguistics. 2024. Vol. 12. P. 1417–1440. <a href="https://doi.org/10.1162/tacl_a_00713" target="_blank" rel="noopener">https://doi.org/10.1162/tacl_a_00713</a></li>
+<li>[29] Jiang C., Yu F., et al. TabDSR: Decompose, Sanitize, and Reason for Complex Numerical Reasoning in Tabular Data // Findings of the Association for Computational Linguistics: EMNLP 2025. P. 3172–3196. <a href="https://doi.org/10.18653/v1/2025.findings-emnlp.169" target="_blank" rel="noopener">https://doi.org/10.18653/v1/2025.findings-emnlp.169</a></li>
 </ul>
-<p>Полный список источников дня – в файле «Источники» в папке дня.</p>
+<p>Полный список – на странице <a href="../День-4-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -154,8 +162,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

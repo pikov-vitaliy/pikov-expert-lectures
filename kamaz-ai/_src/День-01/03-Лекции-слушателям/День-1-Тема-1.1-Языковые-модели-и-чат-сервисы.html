@@ -8,19 +8,19 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #dde1e8;
   --accent: #c8102e; --accent-soft: #fbe9ec; --code-bg: #eef1f5; --chip: #44546a; --chip-ink: #ffffff;
-  --link: #0b5cad;
+  --link: #0b5cad; --shade: rgba(15, 23, 42, .28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
     --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-    --link: #7db7ff;
+    --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
   }
 }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #a3abba; --line: #2c3340;
   --accent: #ff5a6e; --accent-soft: #3a1f25; --code-bg: #232a35; --chip: #c7cfdb; --chip-ink: #12151b;
-  --link: #7db7ff;
+  --link: #7db7ff; --shade: rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -38,7 +38,12 @@ code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; fon
 pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 img, svg, video { max-width: 100%; height: auto; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+/* Тень у края широкой таблицы видна, пока в эту сторону есть что листать: заслонки едут вместе с таблицей */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+  linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 40%, transparent) right / 48px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left / 16px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right / 16px 100% no-repeat scroll, var(--panel); }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { background: var(--accent-soft); font-weight: 600; }
@@ -51,6 +56,7 @@ h2 + ul, h2 + ol { background: var(--panel); border: 1px solid var(--line); bord
                  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { main { padding-top: 64px; } h1 { font-size: 1.45rem; } }
+@media (max-width: 600px) { .toc ol ol { display: none; } }
 h2[id], h3[id] { scroll-margin-top: 16px; }
 .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
         margin: 1.4rem 0; font-size: .95rem; }
@@ -69,10 +75,11 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
           margin: 0; }
   .to-toc { display: none; }
 }
-/* Печать и PDF (02.11.2026, замечание Виталия: заголовок не должен оставаться внизу страницы без текста) */
+/* Печать и PDF: заголовок не остаётся внизу страницы без текста */
 @media print {
   html, body { background: #fff !important; min-height: 0 !important; }
   .theme-toggle, .to-toc, .toc { display: none !important; }
+  .table-wrap { background: none; }
   h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
   h2::after, h3::after, h4::after { content: ""; display: block; height: 140px; margin-bottom: -140px; }
   li, tr, p { break-inside: avoid; }
@@ -96,7 +103,8 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <main>
 <h1>Тема 1.1. Языковые модели и чат-сервисы: что умеют и где ошибаются</h1>
 <p>Цель первой темы – понять, с каким инструментом мы имеем дело. Тогда понятно, где ему можно доверять, а где нужно проверять каждую строчку.</p>
-<h2>1. Что такое большая языковая модель</h2>
+<nav class="toc" id="toc" aria-label="Оглавление"><div class="toc-title">Оглавление</div><ol><li><a href="#s1">1. Что такое большая языковая модель</a></li><li><a href="#s2">2. Чат-сервис на основе модели</a></li><li><a href="#s3">3. Сервисы, с которыми работаем на курсе</a></li><li><a href="#s4">4. Доступ к сервисам</a></li><li><a href="#s5">5. Где модели ошибаются</a></li><li><a href="#s6">6. От чата к агенту</a></li><li><a href="#s7">7. Правило с первого занятия</a></li><li><a href="#chto-zapomnit">Что запомнить</a></li><li><a href="#istochniki">Источники</a></li></ol></nav>
+<h2 id="s1">1. Что такое большая языковая модель</h2>
 <p>Большая языковая модель обучена на огромном объёме текстов. Из них она усвоила, как обычно продолжаются фразы, рассуждения, таблицы, программы. Когда вы задаёте вопрос, модель не ищет готовый ответ в базе. Она по частям составляет продолжение текста, которое лучше всего подходит к вашему запросу и ко всему, что уже есть в диалоге.</p>
 <p>У такого способа работы есть сильные и слабые стороны:</p>
 <ul>
@@ -107,16 +115,16 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p>«LLMs are prone to hallucination, generating plausible yet nonfactual content.»</p>
 <p>Перевод: «Языковые модели склонны к галлюцинациям: они порождают правдоподобный, но не соответствующий фактам текст.» – Huang и соавт., 2025 [1]</p>
 </blockquote>
-<h2>2. Чат-сервис на основе модели</h2>
-<p>Удобная аналогия из доклада А. Субботина на ИИ-митапе ЦГУ 6 ноября 2026 года [18]: модель похожа на толкового стажёра в первый день. Он умный, быстро читает и пишет, но без инструкции, доступа к нужным документам и руководителя, который принимает работу, пользы от него немного. Всё это вокруг модели и даёт чат-сервис, а в организациях – внутренние системы на её основе.</p>
+<h2 id="s2">2. Чат-сервис на основе модели</h2>
 <p>Сама модель – это программа на серверах разработчика. Пользователь работает с ней через чат-сервис с дополнительными функциями.</p>
+<p>Удобная аналогия из доклада А. Субботина на ИИ-митапе ЦГУ 6 ноября 2026 года [18]: модель похожа на толкового стажёра в первый день. Он умный, быстро читает и пишет, но без инструкции, доступа к нужным документам и руководителя, который принимает работу, пользы от него немного. Всё это вокруг модели и даёт чат-сервис, а в организациях – внутренние системы на её основе.</p>
 <p><strong>Контекст диалога.</strong> Модель учитывает текст текущего чата: ваши сообщения, свои ответы и загруженные файлы. Объём контекста ограничен. В очень длинном диалоге начало может перестать учитываться или учитываться хуже. Другие ваши чаты модель, как правило, не видит, если в сервисе не включена специальная функция памяти.</p>
 <p><strong>История чатов.</strong> Сервис хранит диалоги, к ним можно вернуться. Где хранится история и как её удалить, зависит от сервиса и вида доступа. Это разберём на практике.</p>
 <p><strong>Файлы и изображения.</strong> Многие сервисы принимают документы и картинки: модель пересказывает их, извлекает таблицы, отвечает на вопросы по тексту. Распознанное с изображения тоже нужно проверять.</p>
 <p><strong>Режим рассуждения.</strong> Модель перед ответом строит цепочку промежуточных шагов. На задачах с несколькими шагами это обычно помогает, но ответ получается дольше. Безошибочности режим не гарантирует.</p>
 <p><strong>Поиск в интернете.</strong> Сервис находит страницы и опирается на них в ответе. Это снижает риск устаревших сведений, но не отменяет проверку: найденная страница может быть неподходящей, а пересказ – неточным.</p>
-<h2>3. Сервисы, с которыми работаем на курсе</h2>
-<p>Сведения ниже взяты из справки и пользовательских соглашений сервисов на 10.11.2026. Функции и названия меняются часто, поэтому на практике проверим их в интерфейсе.</p>
+<h2 id="s3">3. Сервисы, с которыми работаем на курсе</h2>
+<p>Сведения ниже взяты из справки и пользовательских соглашений сервисов на 10.11.2026. Режимы и файлы GigaChat, срок хранения чатов Алисы AI и файлы DeepSeek сверены ещё раз 26.12.2026. Функции и названия меняются часто, поэтому на практике проверим их в интерфейсе.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -133,8 +141,8 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <td>GigaChat</td>
 <td>ПАО Сбербанк</td>
 <td>Телефон или Сбер ID</td>
-<td>В интерфейсе есть кнопки «Рассуждение» и «Исследование», ответы со ссылками на источники</td>
-<td>По справке DOCX, PDF, TXT, изображения до 15 МБ. Один новый файл – один новый чат. Запрос до 4000 символов</td>
+<td>Можно выбрать быстрый или продуманный ответ (главная страница, 26.12.2026). В ответах бывают ссылки на источники</td>
+<td>По справке DOCX, PDF, TXT, изображения до 15 МБ. Жёсткого предела длины запроса нет, сервис советует до 10 000 знаков</td>
 <td>Обработка на серверах банка, право РФ. Соглашение запрещает передавать в запросах персональные данные [S1], [S2]</td>
 </tr>
 <tr>
@@ -143,14 +151,14 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <td>Яндекс ID</td>
 <td>«Эксперт» – режим рассуждения, без платной опции 20 запросов в день. Поиск через Яндекс</td>
 <td>DOC, DOCX, PDF, TXT до 100 МБ, изображения до 20 МБ</td>
-<td>Без платной опции история хранится 14 дней. Запросы могут использоваться для улучшения сервисов, отказаться можно в настройках Яндекс ID. Данные граждан РФ хранятся в РФ [S3], [S4], [S5]</td>
+<td>Без платной опции чат хранится 90 дней с момента создания, изображения – 14 дней. Срок не продлевается, даже если переписка идёт (справка сервиса, 26.12.2026). Запросы могут использоваться для улучшения сервисов, отказаться можно в настройках Яндекс ID. Для российских пользователей персональные данные граждан РФ хранятся в базах на территории РФ [S3], [S4], [S5]</td>
 </tr>
 <tr>
 <td>DeepSeek</td>
 <td>Hangzhou DeepSeek Artificial Intelligence (КНР)</td>
 <td>Телефон или почта, Google, Apple</td>
 <td>Режимы Expert и Instant, поиск</td>
-<td>Файлы и изображения принимает, форматы официально не указаны</td>
+<td>Принимает PDF, файлы Office и изображения; пределы размера официально не указаны [S7]</td>
 <td>Данные хранятся в КНР, право КНР. Данные используются для обучения, это можно отключить переключателем «Improve the model for everyone» [S6], [S7]</td>
 </tr>
 <tr>
@@ -163,11 +171,12 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </tr>
 </tbody>
 </table></div>
-<p><strong>Названия меняются.</strong> Чат Яндекса сейчас называется «Алиса AI». Платная опция к нему – «Алиса Плюс»: больше запросов в режиме «Эксперт» и бессрочное хранение текстовой истории; сгенерированные изображения хранятся 30 дней. Название «Алиса Про» Яндекс относит к тарифам Яндекс 360, это другая подписка [S4].</p>
+<p><strong>Названия меняются.</strong> Чат Яндекса сейчас называется «Алиса AI». Платная опция к нему – «Алиса Плюс»: режим «Эксперт» без дневного ограничения и бессрочное хранение текстовой истории; сгенерированные изображения хранятся 30 дней. Название «Алиса Про» Яндекс относит к тарифам Яндекс 360, это другая подписка [S4].</p>
+<p>С декабря 2026 года в Алисе AI есть агент «Действуй!» (с опцией «Алиса Плюс»): он открывает сайты и звонит, а в Яндекс Браузере на компьютере может действовать и на сайтах, где вы уже вошли, поэтому на рабочем компьютере включайте его только с разрешения организации [S10].</p>
 <p><strong>Бесплатный доступ рассчитан на личное использование.</strong> По соглашению GigaChat предоставляется для личного некоммерческого использования совершеннолетнему резиденту РФ [S2]. Условия Алисы AI тоже говорят о некоммерческом использовании, а использовать тексты и изображения в иных целях можно только с опцией «Алиса Плюс» [S3]. Для рабочих задач организации заключают отдельные договоры или разворачивают собственные решения. Какой доступ разрешён вам, определяют правила вашей организации.</p>
 <p>У DeepSeek данные хранятся в Китае, у Qwen – в Сингапуре, и действует право этих стран [S6], [S8], [S9]. Оба сервиса могут использовать данные пользователей для обучения моделей: DeepSeek – пока пользователь не отключит это в настройках, Qwen – в обезличенном виде, отказ оформляется письмом.</p>
 <p>Кроме внешних сервисов, во многих организациях есть внутренние чаты на моделях, развёрнутых на собственных серверах. Такие чаты нужны для работы с данными, которые нельзя отправлять наружу. Если у вас есть такой чат, учитывайте его при выборе инструмента.</p>
-<h2>4. Доступ к сервисам</h2>
+<h2 id="s4">4. Доступ к сервисам</h2>
 <ul>
 <li><strong>Учётная запись.</strong> Для входа обычно нужен аккаунт сервиса: Сбер ID, Яндекс ID, почта или телефон.</li>
 <li><strong>Бесплатный и платный доступ.</strong> Бесплатно можно работать в GigaChat, Алисе AI и Qwen. Условия оплаты веб-чата DeepSeek в его документах не описаны. Платная подписка обычно даёт больше запросов, дополнительные функции, иногда более сильные модели.</li>
@@ -175,7 +184,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li><strong>Ограничения.</strong> У сервисов есть лимиты на длину сообщения, размер файла и число запросов. При превышении сервис предупредит или временно ограничит доступ.</li>
 </ul>
 <p><strong>Как получить доступ на работе.</strong> На предприятиях доступ к ИИ-сервисам часто закрыт по умолчанию и открывается по заявке с обоснованием. Если сервис не открывается с рабочего места, обращайтесь в подразделение, которое выдаёт доступ. Обходные пути не годятся: личный телефон, пересылка файлов на домашнюю почту, флешка. Именно так рабочие данные и утекают.</p>
-<h2>5. Где модели ошибаются</h2>
+<h2 id="s5">5. Где модели ошибаются</h2>
 <p><strong>Выдуманные факты, ссылки и числа.</strong> Это называют галлюцинациями: ответ правдоподобен по форме, но не соответствует фактам или не подтверждается источником [1]. Особенно заметно это на ссылках. В одном исследовании модели подбирали литературу для систематических обзоров. Доля выдуманных ссылок составила от 28,6 до 91,4 % в зависимости от модели [3]. Это модели 2023 года и одна узкая задача. Но и в проверке 2026 года на вопросах по анатомии доля выдуманных ссылок у трёх современных моделей, в том числе у DeepSeek, составила от 23 до 48 % [16]. Номер стандарта, пункт документа, фамилия автора в ответе модели – всё это надо проверять.</p>
 <blockquote>
 <p>«Hallucination refers to the generation of content by an LLM that is fluent and syntactically correct but factually inaccurate or unsupported by external evidence.»</p>
@@ -204,7 +213,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <p><strong>Согласие с ошибкой в вопросе.</strong> Если в вопрос заложена неверная посылка, модель чаще примет её, чем поправит. Подробнее – в теме 1.2.</p>
 <p>Ответ модели всегда проверяет инженер. Модель экономит время на черновике, но ответственность за результат на том, кто его использует.</p>
 <p>У этого правила есть обратная сторона, которую К. Овчинников в докладе на том же митапе назвал парадоксом надзора [19]. По его мысли, проверка результата требует собственной компетенции, а чрезмерное делегирование может ослаблять навык самостоятельной работы. Практический вывод: ИИ стоит брать помощником в той работе, которую вы понимаете и можете проверить сами.</p>
-<h2>6. От чата к агенту</h2>
+<h2 id="s6">6. От чата к агенту</h2>
 <p>Сервисы на моделях удобно разложить по ступеням:</p>
 <ol>
 <li><strong>Чат</strong> – отвечает на ваш текст.</li>
@@ -212,12 +221,12 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li><strong>Помощник по документам</strong> – ищет ответ в подключённой базе документов организации.</li>
 <li><strong>Агент</strong> – сам решает, какой инструмент вызвать (поиск, расчёт, запрос в другую систему), вызывает его, смотрит на результат и продолжает работу.</li>
 </ol>
-<p><img alt="Как работает агент: модель выбирает следующий шаг" src="../08-Схемы/d1-cikl-agenta.png" /></p>
-<p>Интерактивная версия схемы – файл <code>08-Схемы/d1-cikl-agenta.html</code>.</p>
+<p><a href="../08-Схемы/d1-cikl-agenta.html"><img alt="Как работает агент: модель выбирает следующий шаг" src="../08-Схемы/d1-cikl-agenta.png" /></a></p>
+<p><a href="../08-Схемы/d1-cikl-agenta.html">Открыть интерактивную схему</a></p>
 <p>Ступени условные и могут пересекаться: поиск по документам выполняет программа, а за окном обычного чата иногда работает агентный цикл. Главное различие в том, кто выбирает следующий шаг. На первых трёх ступенях работа идёт по сценарию, заданному программой, а решения о дальнейших действиях принимает человек. Агент выбирает следующее действие сам, поэтому и требования к проверке выше. Подробнее – в дополнительном материале «От чата к агенту» и в модуле 5.</p>
-<h2>7. Правило с первого занятия</h2>
+<h2 id="s7">7. Правило с первого занятия</h2>
 <p>В ИИ-сервисы отправляются только учебные и открытые материалы. Рабочие документы, переписку, фамилии, обозначения изделий не вставляем, даже если очень хочется проверить на настоящей задаче. Почему это правило такое строгое и как работать с данными разного уровня, разберём в теме 2.1.</p>
-<h2>Что запомнить</h2>
+<h2 id="chto-zapomnit">Что запомнить</h2>
 <ul>
 <li>Модель составляет правдоподобный текст, а не достаёт проверенный ответ из базы.</li>
 <li>Ссылки, номера документов, числа и расчёты в ответе проверяются всегда.</li>
@@ -225,29 +234,30 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>Доступ на работе – только законным путём, через подразделение, которое его выдаёт.</li>
 <li>В сервисы – только учебные и открытые материалы.</li>
 </ul>
-<h2>Источники</h2>
+<h2 id="istochniki">Источники</h2>
 <p>Нумерация общая для тем 1.1 и 1.2.</p>
 <p><strong>Научные публикации</strong></p>
 <ul>
-<li>[1] Huang L., Yu W., et al. A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions // ACM Transactions on Information Systems. 2025. https://doi.org/10.1145/3703155</li>
-<li>[2] Farquhar S., Kossen J., et al. Detecting hallucinations in large language models using semantic entropy // Nature. 2024. https://doi.org/10.1038/s41586-024-07421-0</li>
-<li>[3] Chelli M., Descamps J., et al. Hallucination Rates and Reference Accuracy of ChatGPT and Bard for Systematic Reviews: Comparative Analysis // Journal of Medical Internet Research. 2024. https://doi.org/10.2196/53164</li>
-<li>[4] Mysior M., Iniotakis C. Evaluating large language models on text-based engineering design tasks: performance gaps and failure modes // Research in Engineering Design. 2026. https://doi.org/10.1007/s00163-026-00504-1</li>
-<li>[10] Sorour S., Sahbel A. Large language models in intelligent manufacturing and mechanical engineering: a review of robotics, fault diagnosis, design, and engineering knowledge workflows // Journal of Intelligent Manufacturing. 2026. https://doi.org/10.1007/s10845-026-02927-y</li>
-<li>[17] Alansari A., Luqman H. Large Language Models Hallucination: A Comprehensive Survey. 2025. Препринт arXiv. https://doi.org/10.48550/arXiv.2510.06265</li>
-<li>[16] Ülkir M., Paslı B. Reference Hallucination, Citation Reliability, and Readability of Large Language Models in Anatomy-Related Question Answering // Clinical Anatomy. 2026. https://doi.org/10.1002/ca.70187</li>
+<li>[1] Huang L., Yu W., et al. A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions // ACM Transactions on Information Systems. 2025. <a href="https://doi.org/10.1145/3703155" target="_blank" rel="noopener">https://doi.org/10.1145/3703155</a></li>
+<li>[2] Farquhar S., Kossen J., et al. Detecting hallucinations in large language models using semantic entropy // Nature. 2024. <a href="https://doi.org/10.1038/s41586-024-07421-0" target="_blank" rel="noopener">https://doi.org/10.1038/s41586-024-07421-0</a></li>
+<li>[3] Chelli M., Descamps J., et al. Hallucination Rates and Reference Accuracy of ChatGPT and Bard for Systematic Reviews: Comparative Analysis // Journal of Medical Internet Research. 2024. <a href="https://doi.org/10.2196/53164" target="_blank" rel="noopener">https://doi.org/10.2196/53164</a></li>
+<li>[4] Mysior M., Iniotakis C. Evaluating large language models on text-based engineering design tasks: performance gaps and failure modes // Research in Engineering Design. 2026. <a href="https://doi.org/10.1007/s00163-026-00504-1" target="_blank" rel="noopener">https://doi.org/10.1007/s00163-026-00504-1</a></li>
+<li>[10] Sorour S., Sahbel A. Large language models in intelligent manufacturing and mechanical engineering: a review of robotics, fault diagnosis, design, and engineering knowledge workflows // Journal of Intelligent Manufacturing. 2026. <a href="https://doi.org/10.1007/s10845-026-02927-y" target="_blank" rel="noopener">https://doi.org/10.1007/s10845-026-02927-y</a></li>
+<li>[17] Alansari A., Luqman H. Large Language Models Hallucination: A Comprehensive Survey. 2025. Препринт arXiv. <a href="https://doi.org/10.48550/arXiv.2510.06265" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2510.06265</a></li>
+<li>[16] Ülkir M., Paslı B. Reference Hallucination, Citation Reliability, and Readability of Large Language Models in Anatomy-Related Question Answering // Clinical Anatomy. 2026. <a href="https://doi.org/10.1002/ca.70187" target="_blank" rel="noopener">https://doi.org/10.1002/ca.70187</a></li>
 </ul>
-<p><strong>Сервисы</strong> (страницы открыты 10.11.2026)</p>
+<p><strong>Сервисы</strong> (страницы открыты 10.11.2026, часть – повторно 26.12.2026)</p>
 <ul>
-<li>S1. GigaChat. Справка: начало работы, частые вопросы, документы, изображения. https://giga.chat/help/articles/how-to-start-work-with-gigachat ; https://giga.chat/help/articles/faq ; https://giga.chat/help/articles/work-with-docs ; https://giga.chat/help/articles/gigachat-load-picture</li>
-<li>S2. Пользовательское соглашение GigaChat. https://developers.sber.ru/docs/ru/policies/gigachat/agreement</li>
-<li>S3. Условия использования сервиса «Алиса AI». https://yandex.ru/legal/alice_chat/</li>
-<li>S4. Алиса AI. Справка: чат, опция «Алиса Плюс», режим «Эксперт», файлы. https://alice.yandex.ru/support/ru/assistant/chat-alice ; https://alice.yandex.ru/support/ru/assistant/alice-plus ; https://alice.yandex.ru/support/ru/assistant/chat/intellect ; https://alice.yandex.ru/support/ru/assistant/chat/files</li>
-<li>S5. Политика конфиденциальности Яндекса. https://yandex.ru/legal/confidential/</li>
-<li>S6. DeepSeek Privacy Policy. https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html</li>
-<li>S7. DeepSeek Terms of Use; анонс DeepSeek-V4 Preview. https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html ; https://www.deepseek.com/en/news/v4-preview/</li>
-<li>S8. Qwen. Соглашение об оказании услуг; страница входа; описание сервиса. https://qwen.ai/termsservice ; https://chat.qwen.ai/auth ; https://qwen.ai/home</li>
-<li>S9. Qwen. Политика конфиденциальности. https://qwen.ai/privacypolicy</li>
+<li>S1. GigaChat. Справка: начало работы, частые вопросы, документы, изображения. <a href="https://giga.chat/help/articles/how-to-start-work-with-gigachat" target="_blank" rel="noopener">https://giga.chat/help/articles/how-to-start-work-with-gigachat</a> ; <a href="https://giga.chat/help/articles/faq" target="_blank" rel="noopener">https://giga.chat/help/articles/faq</a> ; <a href="https://giga.chat/help/articles/work-with-docs" target="_blank" rel="noopener">https://giga.chat/help/articles/work-with-docs</a> ; <a href="https://giga.chat/help/articles/gigachat-load-picture" target="_blank" rel="noopener">https://giga.chat/help/articles/gigachat-load-picture</a></li>
+<li>S2. Пользовательское соглашение GigaChat. <a href="https://developers.sber.ru/docs/ru/policies/gigachat/agreement" target="_blank" rel="noopener">https://developers.sber.ru/docs/ru/policies/gigachat/agreement</a></li>
+<li>S3. Условия использования сервиса «Алиса AI» (редакция от 21.12.2026). <a href="https://yandex.ru/legal/alice_chat/" target="_blank" rel="noopener">https://yandex.ru/legal/alice_chat/</a></li>
+<li>S4. Алиса AI. Справка: чат, опция «Алиса Плюс», режим «Эксперт», файлы. <a href="https://alice.yandex.ru/support/ru/assistant/chat-alice" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat-alice</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/alice-plus" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/alice-plus</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat/intellect" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/intellect</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat/files" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/files</a> ; <a href="https://alice.yandex.ru/support/ru/assistant/chat/storage" target="_blank" rel="noopener">https://alice.yandex.ru/support/ru/assistant/chat/storage</a></li>
+<li>S5. Политика конфиденциальности Яндекса. <a href="https://yandex.ru/legal/confidential/" target="_blank" rel="noopener">https://yandex.ru/legal/confidential/</a></li>
+<li>S6. DeepSeek Privacy Policy. <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" target="_blank" rel="noopener">https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html</a></li>
+<li>S7. DeepSeek Terms of Use; анонс DeepSeek-V4 Preview; журнал обновлений. <a href="https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html" target="_blank" rel="noopener">https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html</a> ; <a href="https://www.deepseek.com/en/news/v4-preview/" target="_blank" rel="noopener">https://www.deepseek.com/en/news/v4-preview/</a> ; <a href="https://api-docs.deepseek.com/updates" target="_blank" rel="noopener">https://api-docs.deepseek.com/updates</a></li>
+<li>S8. Qwen. Соглашение об оказании услуг; страница входа; описание сервиса. <a href="https://qwen.ai/termsservice" target="_blank" rel="noopener">https://qwen.ai/termsservice</a> ; <a href="https://chat.qwen.ai/auth" target="_blank" rel="noopener">https://chat.qwen.ai/auth</a> ; <a href="https://qwen.ai/home" target="_blank" rel="noopener">https://qwen.ai/home</a></li>
+<li>S9. Qwen. Политика конфиденциальности. <a href="https://qwen.ai/privacypolicy" target="_blank" rel="noopener">https://qwen.ai/privacypolicy</a></li>
+<li>S10. Яндекс. Новости об ИИ-агенте «Действуй!» в Алисе AI: доступ для всех пользователей, 02.12.2026; управление Яндекс Браузером, 24.12.2026. <a href="https://yandex.ru/company/news/02-12-2026-01" target="_blank" rel="noopener">https://yandex.ru/company/news/02-12-2026-01</a> ; <a href="https://yandex.ru/company/news/24-12-2026-01" target="_blank" rel="noopener">https://yandex.ru/company/news/24-12-2026-01</a></li>
 </ul>
 <p><strong>Выступления и вебинары</strong></p>
 <ul>
@@ -255,7 +265,7 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 <li>[19] Овчинников К. Инженер после AI. Доклад на ИИ-митапе ЦГУ, 06.11.2026 (презентация доклада). На слайде о парадоксе надзора докладчик ссылается на материал Anthropic «How AI Is Transforming Work at Anthropic» (2025).</li>
 <li>[20] Гагарин П. Разработка с агентами: от постановки задачи до деплоя. Вебинар учебного центра «МАСКОМ», 28.07.2026 (презентация вебинара).</li>
 </ul>
-<p>Полный список источников дня – в файле «Источники» в папке дня.</p>
+<p>Полный список – на странице <a href="../День-1-Источники-дня.html">«Источники дня»</a>.</p>
 <hr />
 <!-- author-block -->
 <p><strong>Автор курса</strong></p>
@@ -267,8 +277,9 @@ h2[id], h3[id] { scroll-margin-top: 16px; }
 </ul>
 <p>Телефон: +7 (963) 782-92-78 ·
 E-mail: vitaly@pikov.expert ·
-Сайт: https://pikov.expert ·
+Сайт: <a href="https://pikov.expert" target="_blank" rel="noopener">https://pikov.expert</a> ·
 Telegram: @UnderLineSecurity</p>
+<a class="to-toc" href="#toc">Оглавление</a>
 </main>
 <script>
 (function () {

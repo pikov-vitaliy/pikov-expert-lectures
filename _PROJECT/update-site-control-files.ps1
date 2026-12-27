@@ -466,10 +466,11 @@ foreach ($folder in $uniqueFolders) {
     ForEach-Object {
       $relative = Get-RelativePathSafe -BasePath $folderPath -Path $_.FullName
       if ($folder -eq 'gost56939' -and $relative.Replace('\', '/') -eq 'materials/process-map-original/index.html') { return }
-      # kamaz-ai: the sitemap lists only the course landing pages. teachers.html
-      # is noindex, and nested materials (teacher keys included) are reached from
-      # the day pages rather than advertised to search engines.
-      if ($folder -eq 'kamaz-ai' -and ($relative.Replace('\', '/') -eq 'teachers.html' -or $relative.Replace('\', '/').StartsWith('materials/'))) { return }
+      # kamaz-ai: the sitemap lists only the course landing pages. teachers.html and 404.html
+      # are noindex, and nested materials (teacher keys included) are reached from
+      # the day pages rather than advertised to search engines. voice/ holds the slide
+      # windows of the lesson player, not pages to land on.
+      if ($folder -eq 'kamaz-ai' -and $relative.Replace('\', '/') -match '^(?:teachers|404)\.html$|^(?:materials|voice)/') { return }
       # fstec-sdlc: the teacher page, decks and prompters are noindex; copies in files/ are downloads.
       if ($folder -eq 'fstec-sdlc' -and $relative.Replace('\', '/') -match '^(?:teacher|slides-[1-4]|prompter-[1-4])\.html$|^files/') { return }
       # The digit lab: the Russian start page is published as /ru/, its canonical address.

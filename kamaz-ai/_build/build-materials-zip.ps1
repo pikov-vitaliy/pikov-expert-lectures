@@ -22,11 +22,13 @@ if ($days.Count -ne 5) { throw "Expected 5 day folders in $srcRoot, found $($day
 for ($i = 0; $i -lt 5; $i++) {
   if (-not $days[$i].Name.EndsWith("-0$($i + 1)")) { throw "Unexpected day folder: $($days[$i].Name)" }
 }
+# Папки 09-* в днях закрытые, gen_site.py их не копирует: если такая есть, архивы не собираются.
+$closed = @(Get-ChildItem -LiteralPath $srcRoot -Recurse -Directory -Filter '09-*')
+if ($closed.Count) { throw "Closed folder in archive source: $($closed[0].FullName)" }
 New-Item -ItemType Directory -Path $downloadsRoot -Force | Out-Null
 
 function New-CourseArchive {
   param([Parameter(Mandatory = $true)][string]$Destination, [Parameter(Mandatory = $true)][System.IO.DirectoryInfo[]]$Folders)
-  Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
   $staging = Join-Path ([System.IO.Path]::GetTempPath()) ('kamaz-ai-zip-' + [System.Guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $staging -Force | Out-Null
   try {
@@ -56,7 +58,6 @@ $workbookDir = $workbookDirs[0].FullName
 $workbookFiles = @(Get-ChildItem -LiteralPath $workbookDir -File | Where-Object { $_.Extension -in @('.docx', '.pdf') } | Sort-Object Name)
 if ($workbookFiles.Count -ne 2) { throw "Expected workbook DOCX and PDF in $workbookDir, found $($workbookFiles.Count)" }
 $workbookZip = Join-Path $downloadsRoot 'kamaz-ai-workbook.zip'
-Remove-Item -LiteralPath $workbookZip -Force -ErrorAction SilentlyContinue
 $staging = Join-Path ([System.IO.Path]::GetTempPath()) ('kamaz-ai-workbook-' + [System.Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging -Force | Out-Null
 try {
