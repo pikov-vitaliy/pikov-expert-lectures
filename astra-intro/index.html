@@ -2029,7 +2029,7 @@ help cd         <span class="cm"># встроенная команда bash</spa
 
   <!-- Финальный · материалы + контакты -->
   <section class="slide" data-kind="close" data-toc="Материалы и контакты">
-    <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a><!-- related-materials:end -->
+    <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
 <div class="slide-inner">
       <span class="eyebrow">Завершение дня I</span>
       <h2>Материалы и контакты</h2>
@@ -2185,7 +2185,8 @@ help cd         <span class="cm"># встроенная команда bash</spa
   deck.addEventListener('click', function(e){
     if(mode!=='slides') return;
     if(e.target.closest('a,button,summary,details,input,textarea,select,label,.cmd,.tbl-wrap,table,dl,.cz-hint')) return;
-    if(window.getSelection && String(window.getSelection()).length>0) return;
+    /* Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает */
+    if(e.detail<2 && window.getSelection && String(window.getSelection()).length>0) return;
     var w = window.innerWidth;
     if(e.clientX < w*0.14) prev();
     else if(e.clientX > w*0.86) next();
@@ -2231,10 +2232,14 @@ help cd         <span class="cm"># встроенная команда bash</spa
   }, {passive:false});
 
   /* ============================ СВАЙПЫ ============================ */
-  var tsx=0,tsy=0;
-  deck.addEventListener('touchstart', function(e){ tsx=e.touches[0].clientX; tsy=e.touches[0].clientY; }, {passive:true});
+  var tsx=0,tsy=0,side=null,sideX=0;
+  deck.addEventListener('touchstart', function(e){
+    tsx=e.touches[0].clientX; tsy=e.touches[0].clientY;
+    side=e.target.closest('.tbl-wrap,.cmd pre,.diagram,.verline'); sideX=side?side.scrollLeft:0;
+  }, {passive:true});
   deck.addEventListener('touchend', function(e){
     if(mode!=='slides') return;
+    if(side && side.scrollLeft!==sideX) return; /* палец прокрутил вбок таблицу, а не слайд */
     var dx=e.changedTouches[0].clientX-tsx, dy=e.changedTouches[0].clientY-tsy;
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5){ if(dx<0) next(); else prev(); }
   }, {passive:true});

@@ -81,7 +81,8 @@ libfuzzer_main_cpp_student.html и fuzzing_bug_fix_demo.html.
             archive.writestr(info, content, compresslevel=9)
     output = DOMAIN / 'downloads' / 'my-first-python-project-v02.zip'
     package, sums = settle(output, buffer.getvalue()), output.parent / 'SHA256SUMS.txt'
-    downloads = sorted({p for p in output.parent.iterdir() if p.is_file() and p != sums} | {output})
+    # .tmp остаётся от прерванной сборки: write() из builder_check пишет через такой файл.
+    downloads = sorted({p for p in output.parent.iterdir() if p.is_file() and p != sums and p.suffix != '.tmp'} | {output})
     digests = ((hashlib.sha256(package if p == output else p.read_bytes()).hexdigest(), p.name) for p in downloads)
     outputs = {output: package, sums: ''.join(f'{digest}  {name}\n' for digest, name in digests).encode('utf-8')}
     return outputs, [f'DAST PACKAGE OK: {len(entries)} files, {len(package)} bytes']

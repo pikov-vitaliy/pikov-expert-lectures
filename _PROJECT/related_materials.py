@@ -51,6 +51,10 @@ GO = '''#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top
 #rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
 @media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
 @media print{#rel-go{display:none!important}}'''
+# Щелчок и Enter прокручивают к блоку и ставят фокус на его первую ссылку, адрес страницы не меняется.
+# С Ctrl, Cmd или Shift ссылка открывается как обычная.
+GO_CLICK = ("if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();"
+            "const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})")
 # Колода показывает по одному слайду и листает их сценарием. Без JavaScript видна была бы одна обложка, а блок – нет:
 # эти стили раскладывают все слайды подряд и убирают кнопки, которые без сценария не работают.
 PLAIN = '''html,body{height:auto!important;overflow:visible!important}
@@ -112,9 +116,8 @@ def insert(html, page, before, css, block, plain=None, go=None):
         head += f'\n<noscript><style>\n{plain}\n</style></noscript>'
     pieces = [('</head>', head), (before, block)]
     if go:
-        # cert листает слайды по щелчку в любом месте страницы: щелчок по ссылке до него дойти не должен.
         title = re.search('<h2[^>]*>([^<]+)</h2>', block)[1]
-        pieces.append((go, f'<a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">{title}</a>'))
+        pieces.append((go, f'<a id="rel-go" href="#rel-next" onclick="{GO_CLICK}">{title}</a>'))
     for place, piece in pieces:
         html = html.replace(place, f'{START}{piece}{END}\n'.replace('\n', eol) + place)
     return html

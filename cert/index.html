@@ -581,7 +581,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 </section>
 
 <section class="slide contacts-slide" aria-label="Слайд 35">
-  <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a><!-- related-materials:end -->
+  <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
 <header class="slide-header"><div class="slide-title-wrap"><p class="section-kicker">Контакты</p><h2>Спасибо за внимание</h2></div><span class="logo author-mark" aria-label="Авторская лекция">pikov.expert</span></header>
   <div class="content">
     <div class="card">
@@ -654,8 +654,8 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   });
 
   document.addEventListener('click', function(e){
-    const nav = e.target.closest('.nav');
-    if(nav) return;
+    // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
+    if(e.target.closest('.nav,a,button') || (e.detail < 2 && !getSelection().isCollapsed)) return;
     const x = e.clientX;
     if(x > window.innerWidth / 2){ next(); }
     else { prev(); }

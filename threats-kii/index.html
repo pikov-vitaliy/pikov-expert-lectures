@@ -624,14 +624,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: calc(14px * var(-
   color: var(--text-muted); font-weight: 600;
 }
 
-/* Click zones for next/prev (slides mode only) */
-.click-zone {
-  position: fixed; top: var(--header-h); bottom: 0; width: 28%;
-  z-index: 80; cursor: pointer;
-}
-.click-zone.left { left: 0; }
-.click-zone.right { right: 0; }
-
 /* =========================================================================
    MODES: slides vs longread
    ========================================================================= */
@@ -648,7 +640,6 @@ body.mode-slides .slide:not(.is-current) { display: none; }
 body.mode-slides .toc-sidebar { display: none; }
 body.mode-slides main { padding-top: var(--header-h); }
 
-body.mode-longread .click-zone { display: none; }
 body.mode-longread .nav-controls { display: none; }
 body.mode-longread .slide { padding-bottom: 60px; min-height: auto; max-height: none; overflow: visible; display: block; }
 body.mode-longread .slide-meta { position: static; margin-top: 8px; justify-content: flex-start; }
@@ -792,7 +783,7 @@ body.mode-longread .toc-sidebar { display: block; }
 
 /* Print */
 @media print {
-  .app-header, .nav-controls, .click-zone, .toc-sidebar, .overview, .progress { display: none !important; }
+  .app-header, .nav-controls, .toc-sidebar, .overview, .progress { display: none !important; }
   main { padding-top: 0 !important; display: block !important; }
   .slide { page-break-after: always; min-height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; border-bottom: none; }
 }
@@ -841,7 +832,6 @@ body.mode-longread .toc-sidebar { display: block; }
 @media print{#rel-go{display:none!important}}
 #rel-next{--rel-accent:var(--accent-strong,var(--accent));margin:32px 0 0}
 body.mode-slides #rel-next{padding-bottom:64px}
-body:has(.slide.is-current #rel-next) .click-zone{display:none}
 #rel-go{display:block;position:relative;top:0;right:0;flex:none;align-self:flex-end;width:fit-content;margin:-44px -20px 8px auto}
 body.mode-longread #rel-go{display:none}
 </style>
@@ -897,8 +887,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 </header>
 
 <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
-<div class="click-zone left" id="zone-prev" aria-hidden="true"></div>
-<div class="click-zone right" id="zone-next" aria-hidden="true"></div>
 
 <main id="main">
   <aside class="toc-sidebar" id="toc-sidebar" aria-label="Содержание">
@@ -3792,7 +3780,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 
     <!-- ──────────────── СЛАЙД 116. Резюме и контакты ──────────────── -->
     <section class="slide cover" id="slide-116" data-block="6" data-screen-label="116 Резюме и контакты">
-<!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a><!-- related-materials:end -->
+<!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
       <div class="slide-inner">
         <span class="eyebrow">Закрытие · резюме дня и контакты</span>
         <h2 class="hero-title">Спасибо.</h2>
@@ -3935,8 +3923,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   const $overview = document.getElementById('overview');
   const $overviewGrid = document.getElementById('overview-grid');
   const $overviewClose = document.getElementById('overview-close');
-  const $zonePrev = document.getElementById('zone-prev');
-  const $zoneNext = document.getElementById('zone-next');
   const $tocLinks = Array.from(document.querySelectorAll('.toc-sidebar a'));
 
   let mode = 'slides';
@@ -4281,9 +4267,15 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     if (m) goTo(parseInt(m[1], 10));
   }
 
-  // ---- Click zones
-  $zonePrev.addEventListener('click', prev);
-  $zoneNext.addEventListener('click', next);
+  // ---- Щелчок у края экрана листает, если это не ссылка, не элемент управления
+  // и не выделение текста. В режиме чтения подряд и на последнем слайде не листает.
+  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
+  document.getElementById('deck').addEventListener('click', e => {
+    if (mode !== 'slides' || current === TOTAL || (e.detail < 2 && !getSelection().isCollapsed)) return;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return;
+    if (e.clientX < window.innerWidth * 0.28) prev();
+    else if (e.clientX >= window.innerWidth * 0.72) next();
+  });
 
   // ---- Buttons
   $btnPrev.addEventListener('click', prev);

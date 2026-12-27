@@ -79,10 +79,6 @@
     
     .slide-footer { position: absolute; bottom: 20px; left: 30px; font-size: 18px; color: #666; background: rgba(255,255,255,0.9); padding: 4px 10px; border-radius: 4px; }
 
-    .click-zones { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
-    .click-left, .click-right { position: absolute; top: 0; height: 100%; width: 35%; pointer-events: auto; cursor: pointer; }
-    .click-left { left: 0; } .click-right { right: 0; }
-    
     .nav-buttons { position: fixed; bottom: 25px; right: 30px; display: flex; gap: 10px; z-index: 100; }
     .nav-btn {
       width: 48px; height: 48px; border: none; border-radius: 50%;
@@ -115,11 +111,10 @@
       .slide { padding: 20px 15px; }
       .slide-header { flex-direction: column; gap: 8px; }
       .nav-buttons { bottom: 15px; right: 15px; }
-      .click-left, .click-right { width: 45%; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; transform: none !important; } }
     @media print {
-      .click-zones, .nav-buttons { display: none !important; }
+      .nav-buttons { display: none !important; }
       .slide { position: relative !important; page-break-after: always; opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
     }
   </style>
@@ -197,6 +192,7 @@
 @media print{#rel-go{display:none!important}}
 #rel-next{margin:36px auto 0}
 @media screen{#slide-final{overflow-y:auto;justify-content:safe center;padding-bottom:100px}#slide-final>*{flex-shrink:0}}
+@media screen{.slide:not(.active){visibility:hidden;transition:opacity .35s ease,transform .35s ease,visibility .35s}}
 </style>
 <noscript><style>
 html,body{height:auto!important;overflow:visible!important}
@@ -212,10 +208,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 <body>
 
 <a class="brand-back site-home-link" href="https://pikov.expert/ru/" aria-label="Все материалы на pikov.expert">← Все материалы</a>
-<div class="click-zones" aria-hidden="true">
-  <div class="click-left" id="zonePrev" title="Предыдущий слайд"></div>
-  <div class="click-right" id="zoneNext" title="Следующий слайд"></div>
-</div>
 
 <nav class="nav-buttons" role="navigation">
   <button class="nav-btn" id="btnFirst" title="Первый слайд">⏮</button>
@@ -684,7 +676,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   </section>
 
   <section class="slide" id="slide-final">
-    <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a><!-- related-materials:end -->
+    <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
 <div class="logo-final author-mark" aria-label="Авторская лекция">pikov.expert</div>
     <div class="contact-card">
       <h2>Контактная информация</h2>
@@ -743,8 +735,13 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function nextSlide() { goToSlide(currentIndex + 1); }
   function prevSlide() { goToSlide(currentIndex - 1); }
 
-  document.getElementById('zoneNext').addEventListener('click', nextSlide);
-  document.getElementById('zonePrev').addEventListener('click', prevSlide);
+  // Щелчок у края экрана листает, если это не ссылка и не выделение текста.
+  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
+  document.getElementById('presentation').addEventListener('click', (e) => {
+    if (e.target.closest('a') || (e.detail < 2 && !getSelection().isCollapsed)) return;
+    if (e.clientX > window.innerWidth * 0.65) nextSlide();
+    else if (e.clientX < window.innerWidth * 0.35) prevSlide();
+  });
   btnFirst.addEventListener('click', () => goToSlide(0));
   btnLast.addEventListener('click', () => goToSlide(totalSlides - 1));
   btnPrev.addEventListener('click', prevSlide);

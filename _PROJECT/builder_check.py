@@ -36,6 +36,9 @@ def unpacked(raw):
         for item in archive.infolist():
             if item.header_offset != at:
                 raise zipfile.BadZipFile('между файлами архива лишние байты')
+            # Бит 3: длина записана после содержимого, а в заголовке стоит ноль.
+            if not item.flag_bits & 8 and struct.unpack_from('<I', raw, at + 18)[0] != item.compress_size:
+                raise zipfile.BadZipFile('сжатая длина в заголовке файла и в оглавлении разная')
             start = at + 30 + sum(struct.unpack_from('<HH', raw, at + 26))
             parts += [raw[at:at + 18], raw[at + 22:start], archive.read(item)]
             at = start + item.compress_size
@@ -54,8 +57,10 @@ def same_archive(disk, built):
     """Разные версии Python сжимают одни и те же файлы по-разному (3.14 идёт с zlib-ng). Для читателя это один архив."""
     try:
         return unpacked(disk) == unpacked(built)
-    except (zipfile.BadZipFile, zlib.error, struct.error, EOFError, NotImplementedError, RuntimeError):
-        return False    # причина: архив на диске не открывается, значит, он не совпал – это код 1 с его именем
+    except (zipfile.BadZipFile, zlib.error, struct.error, EOFError, NotImplementedError, RuntimeError, UnicodeDecodeError, OSError):
+        # причина: архив на диске не открывается, значит, он не совпал – это код 1 с его именем.
+        # OSError здесь – битые данные bzip2: оба архива уже в памяти, с диска ничего не читается.
+        return False
 
 
 def on_disk(path):
@@ -66,7 +71,11 @@ def on_disk(path):
 
 
 def write(outputs):
-    """Сначала все файлы пишутся рядом, потом переименовываются: сбой на середине не портит прежние."""
+    """Каждый файл пишется рядом и меняется целиком: половины файла на диске не бывает.
+
+    Отката нет. Если вторая замена не удалась, первый файл уже новый, а сборщик выходит с кодом 3.
+    Расхождение назовёт --check, повторный запуск его уберёт: исходники в git, файлы всегда можно собрать заново.
+    """
     ready = {path: path.with_name(path.name + '.tmp') for path in outputs}
     try:
         for path, temporary in ready.items():

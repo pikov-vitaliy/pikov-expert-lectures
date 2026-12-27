@@ -123,11 +123,13 @@ test('На каждую карточку каталога ведёт хотя б
 
 // Презентации, где блок лежит ниже видимой части последнего слайда. У pentest End и стрелки приводят к самому блоку.
 const WITH_LINK = ['astra-intro', 'astralinux01', 'astralinux02', 'cert', 'lic-tzi', 'pc-elbrus', 'risk', 'threats-kii', 'tz', 'tzi-dept', 'windows'];
+// Обработчик записан буквально: без клавиш Ctrl, Cmd и Shift прокрутка к блоку и фокус на первой ссылке, адрес прежний.
+const GO_LINK = `<a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a>`;
 test('На последнем слайде презентаций стоит ссылка на блок, на других страницах её нет', () => {
   const found = pages.filter(name => {
     const html = read(name), links = html.match(/<a\b[^>]*\bid="rel-go"[^>]*>[\s\S]*?<\/a>/g) ?? [];
     if (!links.length) { assert.doesNotMatch(html, /rel-go/, `${name}: стиль без ссылки`); return false; }
-    assert.deepEqual(links, ['<a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a>'], name);
+    assert.deepEqual(links, [GO_LINK], name);
     assert.match(html, /\n#rel-go\{all:unset;/, `${name}: ссылка без оформления`);
     const slides = [...html.matchAll(/<(?:section|div) class="slide(?:"| )/g)], at = html.indexOf(links[0]);
     assert.ok(slides.length > 20, `${name}: слайдов ${slides.length}`);

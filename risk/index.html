@@ -653,10 +653,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   color: var(--text-muted); font-weight: 600;
 }
 
-/* Click zones for next/prev (slides mode only) */
+/* Стрелки-подсказки у краёв (режим слайдов). Щелчок ловит сам блок слайдов:
+   полоса поверх него закрывала бы ссылки, поэтому pointer-events: none */
 .click-zone {
   position: fixed; top: var(--header-h); bottom: 0; width: 33%;
-  z-index: 80; cursor: pointer;
+  z-index: 80; pointer-events: none;
 }
 .click-zone.left { left: 0; }
 .click-zone.right { right: 0; }
@@ -673,7 +674,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .click-zone.left::after { content: "\2039"; left: 16px; }
 .click-zone.right::after { content: "\203A"; right: 16px; }
-.click-zone:hover::after { opacity: 0.8; }
+.click-zone.is-near::after { opacity: 0.8; }
 
 /* =========================================================================
    MODES: slides vs longread
@@ -1041,7 +1042,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
 
 <!-- ===================================================================== -->
-<!-- CLICK ZONES (slides mode only)                                         -->
+<!-- EDGE ARROWS (slides mode only)                                         -->
 <!-- ===================================================================== -->
 <div class="click-zone left" id="zone-prev" aria-hidden="true"></div>
 <div class="click-zone right" id="zone-next" aria-hidden="true"></div>
@@ -4071,7 +4072,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 
     <!-- ──────────────── СЛАЙД 103. Резюме дня и контакты ──────────────── -->
     <section class="slide cover" id="slide-103" data-block="6" data-screen-label="103 Резюме и контакты">
-<!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="event.stopPropagation()">Что дальше</a><!-- related-materials:end -->
+<!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
       <div class="slide-inner">
         <span class="eyebrow">Закрытие · резюме дня и контакты</span>
         <h2 class="hero-title">Спасибо.</h2>
@@ -4564,9 +4565,26 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     if (m) goTo(parseInt(m[1], 10));
   }
 
-  // ---- Click zones
-  $zonePrev.addEventListener('click', prev);
-  $zoneNext.addEventListener('click', next);
+  // ---- Щелчок у края экрана листает, если это не ссылка, не элемент управления
+  // и не выделение текста. В режиме чтения подряд и на последнем слайде не листает.
+  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
+  function edgeAt(e) {
+    if (mode !== 'slides' || current === TOTAL) return 0;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return 0;
+    if (e.clientX < window.innerWidth * 0.33) return -1;
+    return e.clientX >= window.innerWidth * 0.67 ? 1 : 0;
+  }
+  function showArrow(edge) {
+    $zonePrev.classList.toggle('is-near', edge < 0);
+    $zoneNext.classList.toggle('is-near', edge > 0);
+  }
+  $deck.addEventListener('click', e => {
+    if (e.detail < 2 && !getSelection().isCollapsed) return;
+    const edge = edgeAt(e);
+    if (edge < 0) prev(); else if (edge > 0) next();
+  });
+  $deck.addEventListener('mousemove', e => showArrow(edgeAt(e)));
+  $deck.addEventListener('mouseleave', () => showArrow(0));
 
   // ---- Buttons
   $btnPrev.addEventListener('click', prev);

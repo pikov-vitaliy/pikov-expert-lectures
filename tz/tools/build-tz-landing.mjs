@@ -1707,7 +1707,7 @@ body.mode-longread main { display: grid; grid-template-columns: 280px minmax(0, 
 body.mode-longread .deck { min-width: 0; }
 body.mode-longread .slide { min-height: auto; padding-top: 44px; padding-bottom: 64px; }
 body.mode-longread .slide-meta { position: static; }
-body.mode-longread .nav-controls, body.mode-longread .click-zone { display: none; }
+body.mode-longread .nav-controls { display: none; }
 .toc-sidebar {
   display: none;
   position: sticky;
@@ -1730,9 +1730,6 @@ body.mode-longread .toc-sidebar { display: block; }
   font-weight: 650;
 }
 .toc-sidebar a:hover, .toc-sidebar a.is-active { background: var(--accent-soft); color: var(--accent-strong); text-decoration: none; }
-.click-zone { position: fixed; top: var(--header-h); bottom: 0; width: 28%; z-index: 40; }
-.click-zone.left { left: 0; cursor: w-resize; }
-.click-zone.right { right: 0; cursor: e-resize; }
 .nav-controls {
   position: fixed;
   right: 18px;
@@ -1834,10 +1831,9 @@ body.mode-longread .toc-sidebar { display: block; }
   .materials-cta { padding: 22px; }
   .materials-cta b { display: none; }
   .nav-controls { left: 12px; right: 12px; justify-content: center; }
-  .click-zone { display: none; }
 }
 @media print {
-  .app-header, .progress, .nav-controls, .click-zone, .toc-sidebar, .overview { display: none !important; }
+  .app-header, .progress, .nav-controls, .toc-sidebar, .overview { display: none !important; }
   main { padding-top: 0 !important; display: block !important; }
   .slide { page-break-after: always; min-height: auto !important; max-height: none !important; display: block !important; border-bottom: none; }
   body.mode-slides { overflow: auto; }
@@ -1875,8 +1871,6 @@ const js = String.raw`
   const btnNext = document.getElementById('nav-next');
   const btnFirst = document.getElementById('nav-first');
   const btnLast = document.getElementById('nav-last');
-  const zonePrev = document.getElementById('zone-prev');
-  const zoneNext = document.getElementById('zone-next');
   let current = 1;
   let mode = 'slides';
   let fsIndex = 1;
@@ -2086,8 +2080,15 @@ const js = String.raw`
   btnFullscreen.addEventListener('click', toggleFullscreen);
   btnTheme.addEventListener('click', toggleTheme);
   btnFs.addEventListener('click', cycleFs);
-  zonePrev.addEventListener('click', prev);
-  zoneNext.addEventListener('click', next);
+  // Щелчок у края экрана листает, если это не ссылка, не элемент управления и не выделение текста.
+  // В режиме чтения подряд, на последнем слайде и на узком экране не листает.
+  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
+  document.getElementById('deck').addEventListener('click', e => {
+    if (mode !== 'slides' || current === TOTAL || window.innerWidth <= 720 || (e.detail < 2 && !getSelection().isCollapsed)) return;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return;
+    if (e.clientX < window.innerWidth * 0.28) prev();
+    else if (e.clientX >= window.innerWidth * 0.72) next();
+  });
   readState();
   applyFs();
   setMode(mode);
@@ -2175,8 +2176,6 @@ let html = `<!DOCTYPE html>
   </div>
 </header>
 <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
-<div class="click-zone left" id="zone-prev" aria-hidden="true"></div>
-<div class="click-zone right" id="zone-next" aria-hidden="true"></div>
 <main id="main">
   <aside class="toc-sidebar" aria-label="Содержание">${toc}</aside>
   <div class="deck" id="deck">
