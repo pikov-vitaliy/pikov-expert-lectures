@@ -1,74 +1,45 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Script, createContext } from 'node:vm';
 
-// Presentation metadata only. The original homepage remains the content source.
+// Карточки каталога хранятся в _PROJECT/lectures.json, в объекте card каждой записи.
+// Здесь – чтение, проверка и подписи разделов.
 export const CATEGORY_ORDER = Object.freeze(['rbpo', 'os', 'reg', 'offense', 'edu']);
 export const MATERIAL_KINDS = Object.freeze(['lecture', 'course', 'practice', 'reference']);
+export const MATERIAL_ACCESS = Object.freeze(['open', 'programme']);
+export const TASK_IDS = Object.freeze(['start', 'implement', 'certify', 'check-code', 'teach', 'systems', 'law', 'thesis', 'ai', 'team']);
 
 const CATEGORY_PRESENTATION = {
   rbpo: {
+    name: 'Безопасная разработка ПО (РБПО)', nameEn: 'Secure software development',
     label: 'Безопасная разработка', labelEn: 'Secure development',
     description: 'От требований и архитектуры до анализа кода и цепочки поставок ПО.',
     descriptionEn: 'From requirements and architecture to code analysis and the software supply chain.',
   },
   os: {
+    name: 'ОС и платформы', nameEn: 'Operating systems and platforms',
     label: 'ОС и платформы', labelEn: 'Systems & platforms',
     description: 'Astra Linux, Windows, аппаратная безопасность и инструменты защиты.',
     descriptionEn: 'Astra Linux, Windows, hardware security and security tools.',
   },
   reg: {
+    name: 'Регулирование и право', nameEn: 'Regulation and law',
     label: 'Регулирование и право', labelEn: 'Regulation & law',
     description: 'Сертификация, лицензирование, управление рисками и защита КИИ.',
     descriptionEn: 'Certification, licensing, risk management and critical infrastructure protection.',
   },
   offense: {
+    name: 'Пентест, фаззинг и статанализ', nameEn: 'Pentesting, fuzzing and static analysis',
     label: 'Тестирование безопасности', labelEn: 'Security testing',
     description: 'Пентест, фаззинг и статический анализ: методология и практика.',
     descriptionEn: 'Pentesting, fuzzing and static analysis: methods and practice.',
   },
   edu: {
+    name: 'Учебные курсы и справочники', nameEn: 'University courses and references',
     label: 'Учёба и справочники', labelEn: 'Study & references',
     description: 'Курс, семинар и лаборатория по ИИ, проектирование информационных систем, выпускные работы, лицензии SPDX и самопроверка.',
     descriptionEn: 'An AI course, seminar and lab, information systems design, graduation projects, SPDX licences and a self-assessment.',
   },
 };
-
-// These source labels name institutions or subjects, rather than material types.
-// Classify those entries explicitly; an unfamiliar label must be reviewed.
-const KIND_BY_URL = new Map([
-  ['https://kapo.pikov.expert/', 'course'],
-  ['https://sast.pikov.expert/', 'lecture'],
-  ['https://p19.pikov.expert/', 'lecture'],
-  ['https://ppk.pikov.expert/', 'course'],
-  ['https://27001.pikov.expert/', 'lecture'],
-  ['https://appsec-lections.pikov.expert/', 'course'],
-  ['https://is.pikov.expert/', 'course'],
-  ['https://vkr.pikov.expert/', 'lecture'],
-  ['https://rubin.pikov.expert/', 'lecture'],
-  ['https://rbpo-bpmn.pikov.expert/', 'reference'],
-  ['https://isprasopen-2026-day-01.pikov.expert/', 'reference'],
-  ['https://isprasopen-2026-day-02.pikov.expert/', 'reference'],
-  ['https://gost56939-webinars.pikov.expert/', 'lecture'],
-  ['https://reverse.pikov.expert/', 'practice'],
-]);
-
-// Подпись карточки, когда тип для фильтра и видимое название расходятся.
-const DISPLAY_BY_URL = new Map([
-  ['https://rubin.pikov.expert/', { kind: 'Семинар', kindEn: 'Seminar', open: 'Открыть семинар', openEn: 'Open the seminar' }],
-  ['https://gost56939-webinars.pikov.expert/', { kind: 'Вебинары', kindEn: 'Webinars', open: 'Открыть вебинары', openEn: 'Open the webinars' }],
-  ['https://reverse.pikov.expert/', { kind: 'Учебный день', kindEn: 'Training day', open: 'Открыть учебный день', openEn: 'Open the training day' }],
-]);
-
-export function classifyMaterial(item) {
-  if (KIND_BY_URL.has(item.url)) return KIND_BY_URL.get(item.url);
-  const format = item.formatEn.toLowerCase();
-  if (/\breference\b/.test(format)) return 'reference';
-  if (/\bworkshop\b/.test(format)) return 'practice';
-  if (/\bcourse\b/.test(format)) return 'course';
-  if (/\blecture\b|\bteaching day\b/.test(format)) return 'lecture';
-  throw new Error(`Unclassified material format ${JSON.stringify(item.formatEn)}: ${item.url}`);
-}
 
 function requireText(record, field, context) {
   if (typeof record[field] !== 'string' || !record[field].trim()) {
@@ -100,44 +71,90 @@ export function validateCatalogue({ categories, lectures }) {
     // Keep path and fragment: the course programme has several valid cards on one host.
     if (urls.has(url.href)) throw new Error(`Duplicate material URL: ${item.url}`);
     urls.add(url.href);
-    if (item.kind !== undefined && !MATERIAL_KINDS.includes(item.kind)) throw new Error(`${context}: unsupported kind ${item.kind}`);
+    if (!MATERIAL_KINDS.includes(item.kind)) throw new Error(`${context}: unsupported kind ${item.kind}`);
     if (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.some(tag => typeof tag !== 'string' || !tag))) throw new Error(`${context}: tags must be an array of strings`);
   }
   return { categories, lectures };
 }
 
-function extractArrayLiteral(source, identifier) {
-  // Match only the two known declarations, not scripts or DOM content generally.
-  const declaration = new RegExp(`^const ${identifier} = (\\[[\\s\\S]*?^\\]);`, 'gm');
-  const matches = [...source.matchAll(declaration)];
-  if (matches.length !== 1) throw new Error(`Expected one ${identifier} array declaration; found ${matches.length}`);
-  return matches[0][1];
+// Поля карточки: обязательные, парные (на двух языках или ни на одном) и остальные.
+const CARD_REQUIRED = ['kind', 'access', 'category', 'format', 'formatEn', 'titleEn', 'description', 'descriptionEn', 'start', 'startEn'];
+const CARD_PAIRS = [['short', 'shortEn'], ['time', 'timeEn'], ['languageNote', 'languageNoteEn'], ['statLabel', 'statLabelEn']];
+const CARD_OTHER = ['order', 'tags', 'featured', 'spotlight', 'stat', 'languages', 'downloads', 'display', 'homeDisplay', 'queries', 'tasks'];
+const CARD_FIELDS = [...CARD_REQUIRED, ...CARD_PAIRS.flat(), ...CARD_OTHER];
+const DISPLAY_FIELDS = ['kind', 'kindEn', 'open', 'openEn', 'where', 'whereEn'];
+
+function requireOnly(record, allowed, context) {
+  if (record === null || typeof record !== 'object' || Array.isArray(record)) throw new Error(`${context}: expected an object`);
+  // Опечатка в имени поля не должна молча терять значение.
+  const unknown = Object.keys(record).filter(key => !allowed.includes(key));
+  if (unknown.length) throw new Error(`${context}: unknown field ${unknown.join(', ')}`);
 }
 
-/**
- * Parse only the trusted repository's catalogue literals, never its page scripts.
- * VM has no Node or browser globals, runtime code generation is disabled and
- * execution is bounded. This is not a parser for untrusted third-party HTML.
- */
-export function parseCatalogue(sourceHtml) {
-  const categoryLiteral = extractArrayLiteral(sourceHtml, 'CATEGORIES');
-  const lectureLiteral = extractArrayLiteral(sourceHtml, 'LECTURES');
-  const context = createContext(Object.create(null), {
-    codeGeneration: { strings: false, wasm: false },
+function requireStrings(value, context) {
+  if (!Array.isArray(value) || !value.length || value.some(item => typeof item !== 'string' || !item.trim())) throw new Error(`${context}: expected a non-empty array of strings`);
+  if (new Set(value).size !== value.length) throw new Error(`${context}: repeated value`);
+}
+
+function validateCard(entry) {
+  const { card } = entry;
+  const context = `Card ${entry.url}`;
+  if (card === undefined) throw new Error(`${context}: missing card`);
+  requireOnly(card, CARD_FIELDS, context);
+  for (const field of CARD_REQUIRED) requireText(card, field, context);
+  for (const pair of CARD_PAIRS) {
+    if (pair.some(field => card[field] !== undefined)) for (const field of pair) requireText(card, field, context);
+  }
+  if (!MATERIAL_ACCESS.includes(card.access)) throw new Error(`${context}: unsupported access ${card.access}`);
+  if (card.access === 'programme' && card.kind !== 'course') throw new Error(`${context}: a programme must have kind course`);
+  for (const field of ['featured', 'spotlight']) if (card[field] !== undefined && card[field] !== true) throw new Error(`${context}: ${field} must be true or absent`);
+  if (card.stat !== undefined) requireText(card, 'stat', context);
+  for (const field of ['tags', 'languages', 'downloads']) if (card[field] !== undefined) requireStrings(card[field], `${context}, ${field}`);
+  for (const field of ['display', 'homeDisplay']) {
+    if (card[field] === undefined) continue;
+    requireOnly(card[field], DISPLAY_FIELDS, `${context}, ${field}`);
+    for (const key of DISPLAY_FIELDS) requireText(card[field], key, `${context}, ${field}`);
+  }
+  requireOnly(card.queries ?? null, ['ru', 'en'], `${context}, queries`);
+  for (const lang of ['ru', 'en']) requireStrings(card.queries[lang], `${context}, queries.${lang}`);
+  if (!Array.isArray(card.tasks) || !card.tasks.length) throw new Error(`${context}: tasks must be a non-empty array`);
+  for (const task of card.tasks) {
+    // Место в задаче: шаг с подписью на двух языках или строка в «Ещё по теме».
+    const step = task?.step !== undefined;
+    requireOnly(task, step ? ['id', 'step', 'goal', 'goalEn'] : ['id', 'more'], `${context}, tasks`);
+    if (!TASK_IDS.includes(task.id)) throw new Error(`${context}: unknown task ${task.id}`);
+    if (step) for (const key of ['goal', 'goalEn']) requireText(task, key, `${context}, task ${task.id}`);
+  }
+  if (new Set(card.tasks.map(task => task.id)).size !== card.tasks.length) throw new Error(`${context}: repeated task`);
+}
+
+function requireSequence(numbers, context) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  if (sorted.some((number, index) => number !== index + 1)) throw new Error(`${context}: expected 1…${numbers.length} without gaps, got ${sorted.join(', ')}`);
+}
+
+/** Каталог из реестра: только показываемые записи, в порядке card.order. */
+export function catalogueFromRegistry(registry) {
+  if (!Array.isArray(registry?.lectures)) throw new Error('Registry: lectures must be an array');
+  const listed = registry.lectures.filter(entry => !entry.catalogueHidden);
+  for (const entry of listed) validateCard(entry);
+  requireSequence(listed.map(entry => entry.card.order), 'Card order');
+  for (const id of TASK_IDS) {
+    const places = listed.flatMap(entry => entry.card.tasks.filter(task => task.id === id));
+    requireSequence(places.filter(task => task.step !== undefined).map(task => task.step), `Task ${id}, step`);
+    requireSequence(places.filter(task => task.step === undefined).map(task => task.more), `Task ${id}, more`);
+  }
+  return validateCatalogue({
+    categories: CATEGORY_ORDER.map(id => ({ id, ...CATEGORY_PRESENTATION[id] })),
+    lectures: listed.map(({ title, url, card }) => ({ title, url, ...card })).sort((a, b) => a.order - b.order),
   });
-  const serialized = new Script(
-    `JSON.stringify({categories: (${categoryLiteral}), lectures: (${lectureLiteral})})`,
-    { filename: 'homepage-catalogue-literals.js' },
-  ).runInContext(context, { timeout: 1000 });
-  const raw = validateCatalogue(JSON.parse(serialized));
-  const categories = [...raw.categories]
-    .sort((a, b) => CATEGORY_ORDER.indexOf(a.id) - CATEGORY_ORDER.indexOf(b.id))
-    .map(category => ({ ...category, ...CATEGORY_PRESENTATION[category.id] }));
-  const lectures = raw.lectures.map(item => ({ ...item, kind: item.kind ?? classifyMaterial(item), display: DISPLAY_BY_URL.get(item.url) }));
-  return validateCatalogue({ categories, lectures });
 }
 
-/** Read the canonical homepage at build time; does not read generated locale files. */
+/** Единственный источник каталога для сборщиков и проверок – реестр. */
 export function readCatalogue(rootPath) {
-  return parseCatalogue(readFileSync(join(rootPath, 'index.html'), 'utf8'));
+  const file = join(rootPath, '_PROJECT', 'lectures.json');
+  const source = readFileSync(file, 'utf8');
+  let registry;
+  try { registry = JSON.parse(source); } catch (error) { throw new Error(`${file}: ${error.message}`, { cause: error }); }
+  return catalogueFromRegistry(registry);
 }

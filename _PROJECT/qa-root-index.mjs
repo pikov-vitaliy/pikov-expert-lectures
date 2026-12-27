@@ -1,450 +1,1105 @@
-import assert from "node:assert/strict";
+// Главная страница в браузере: / (английская) и /ru/ (русская).
+//
+//   node qa-root-index.mjs                  все группы
+//   node qa-root-index.mjs tasks keyboard   только названные
+//   node qa-root-index.mjs --self-test      вносит в страницу ошибки по одной; названная группа обязана заметить каждую
+//
+// Коды: 0 – чисто, 1 – нарушение (или незамеченная ошибка), 2 – неверный вызов, 3 – проверить не удалось.
+// ROOT_SITE_ROOT – другая папка с index.html и ru/index.html (по умолчанию корень репозитория).
+//
+// Что ожидается: состав материалов и списков – из _PROJECT/lectures.json, остальное записано здесь буквально.
+// Адреса и язык подробно проверяет qa-root-locale-routes.mjs, движок поиска – test-home-search.mjs.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { readCatalogue } from "./new-site-catalogue.mjs";
 
-const require = createRequire(import.meta.url);
 const projectDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.dirname(projectDir);
-const siteRoot = process.env.ROOT_SITE_ROOT
-  ? path.resolve(process.env.ROOT_SITE_ROOT)
-  : rootDir;
-const lecturesPath = path.join(projectDir, "lectures.json");
-const playwrightPath = path.join(projectDir, ".browser-node", "node_modules", "playwright");
-assert.ok(fs.existsSync(playwrightPath), "Playwright is not installed in _PROJECT/.browser-node");
-const { chromium } = require(playwrightPath);
+const siteRoot = path.resolve(process.env.ROOT_SITE_ROOT || rootDir);
 
-// Запись с catalogueHidden временно не показывается на главной.
-const lectures = JSON.parse(fs.readFileSync(lecturesPath, "utf8")).lectures.filter(item => !item.catalogueHidden);
+/** Проверить не удалось: нет файла, браузера или места для внесённой ошибки. Это не «чисто». */
+class CannotCheck extends Error {}
+function cannot(message) { throw new CannotCheck(message); }
 
-const mime = new Map([
-  [".html", "text/html; charset=utf-8"], [".css", "text/css; charset=utf-8"],
-  [".svg", "image/svg+xml"], [".js", "text/javascript; charset=utf-8"], [".jpg", "image/jpeg"],
+// ---------------------------------------------------------------- ожидания
+
+const LANGS = ["en", "ru"];
+const ROUTE = { en: "/", ru: "/ru/" };
+const DESK = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+const isWide = size => size.width > 960; // с 961 px список открыт справа, уже – разворачивается под кнопкой
+
+const MAIN = ["start", "implement", "certify", "check-code", "teach"];
+const OTHER = ["systems", "law", "thesis", "ai", "team"];
+const SELECTED = { en: "Selected", ru: "Выбрано" };
+// Первый материал каждой кнопки и пять читателей: кто, какую кнопку нажал, что обязано стоять на первых двух местах.
+const FIRST_OF_TASK = { start: "gost56939", implement: "main-rbpo", certify: "fstec-sdlc", "check-code": "sast", teach: "5485-1" };
+const READERS = [
+  ["manager", "implement", "main-rbpo"], ["student", "check-code", "sast"], ["teacher", "teach", "fstec-sdlc"],
+  ["certification specialist", "certify", "fstec-sdlc"], ["engineer", "check-code", "kapo"],
+];
+// Запрос – материал, который на странице стоит первым. Полный набор запросов – в test-home-search.mjs.
+const COURSE_ROW = "#learning-paths";
+const SEARCH = {
+  ru: {
+    "что такое рбпо": "gost56939", "рпбо": "gost56939", "гост р 56939-2024": "gost56939", "как внедрить рбпо": "main-rbpo", "приказ 240": "fstec-sdlc",
+    "статический анлиз": "sast", "sbom это": "kapo", "динамический анализ кода": "dast", "ложные срабатывания": "local-triage", "категорирование кии": "risk",
+    "как получить лицензию фстэк": "lic-tzi", "astra linux обучение": "astra-intro", "модель угроз": "threats", "тема диплома": "vkr", "ии": "kamaz-ai", "пентест": "pentest",
+    "внедрить рбпо": "main-rbpo", "подготовка к сертификации": "fstec-sdlc", "проверить код": "sast", "презентация для занятия": "fstec-sdlc",
+    // причина: решение владельца – сначала открытая лекция, программа по договорённости дальше
+    "фаззинг": "dast",
+    // причина: на запрос о курсе по РБПО первой стоит строка с порядком изучения из десяти шагов
+    "обучение рбпо": COURSE_ROW, "учебный курс рбпо": COURSE_ROW,
+  },
+  en: {
+    "what is sbom": "kapo", "static analysis": "sast", "statci analysis": "sast", "threat modeling": "threats", "gost r 56939-2024": "gost56939",
+    "how to implement secure development": "main-rbpo", "pentest course": "pentest", "pentest": "pentest", "fuzzing": "dast", "implement secure development": "main-rbpo", "slides for a class": "fstec-sdlc", "check code": "sast", "prepare for certification": "fstec-sdlc", "astra linux": "astra", "ai": "kamaz-ai",
+    // причина: решение владельца – сначала открытая лекция, программа по договорённости дальше
+    "fuzzing course": "dast",
+    // причина: английский запрос о курсе тоже показывает порядок изучения из десяти шагов
+    "secure development course": COURSE_ROW,
+    "рбпо": "gost56939", "категорирование кии": "risk",
+  },
+};
+// Запрос словами дела показывает и само дело. Пустая строка – дело не предлагается.
+const TASK_OF_QUERY = {
+  ru: { "внедрить РБПО": "implement", "подготовка к сертификации": "certify", "презентация для занятия": "teach", "проверить код": "check-code", "SBOM": "", "КИИ": "" },
+  en: { "implement secure development": "implement", "prepare for certification": "certify", "slides for a class": "teach", "check code": "check-code", "SBOM": "", "threat modeling": "" },
+};
+const CERTIFY_QUERY = { ru: "подготовка к сертификации", en: "prepare for certification" };
+const OLD_SECTIONS = ["cat-rbpo", "cat-os", "cat-reg", "cat-offense", "cat-edu"];
+const OLD_ANCHORS = ["sections", "lectures", "learning-paths", "about", "contacts"];
+// Типы материалов в списке ItemList для поисковых систем.
+const LIST_TYPES = [
+  ["https://kapo.pikov.expert/", "Course"], ["https://fstec-sdlc.pikov.expert/", "Course"], ["https://sast.pikov.expert/", "LearningResource"],
+  ["https://seclab.pikov.expert/", "LearningResource"], ["https://spdx.pikov.expert/", "CreativeWork"], ["https://threats.pikov.expert/", "CreativeWork"],
+];
+// Репозиторий публичный, поэтому название бывшего работодателя пишется \u-последовательностями.
+const FORMER_EMPLOYER = "\u041c\u0410\u0421\u041a\u041e\u041c";
+
+const host = href => String(href).replace(/^https:\/\//, "").replace(".pikov.expert", "").replace(/\/$/, "");
+const normalize = href => String(href).replace(/\/$/, "");
+
+const lectures = readCatalogue(rootDir).lectures;
+if (!lectures.length || !lectures.every(item => Array.isArray(item.tasks) && item.access)) {
+  cannotStart("_PROJECT/lectures.json: у материалов нет полей card.tasks и card.access, сверять состав страницы не с чем");
+}
+// Программа по договорённости – тоже курс: ?kind=course показывает и её, после открытых.
+const kindOf = item => (item.access === "programme" ? "programme" : item.kind);
+const ofKind = kind => lectures.filter(item => item.kind === kind);
+/** Программы стоят после всех открытых материалов. */
+const programmesLast = kinds => kinds.indexOf("programme") === -1 || kinds.slice(kinds.indexOf("programme")).every(kind => kind === "programme");
+/** Материалы дела по порядку: шаги и «Ещё по теме». */
+function taskMaterials(id) {
+  const rows = lectures.flatMap(item => item.tasks.filter(place => place.id === id).map(place => ({ ...place, url: item.url })));
+  const by = field => rows.filter(row => row[field]).sort((a, b) => a[field] - b[field]).map(row => row.url);
+  return { steps: by("step"), more: by("more") };
+}
+
+function cannotStart(message) {
+  console.error(`ROOT INDEX QA: проверить не удалось – ${message}`);
+  process.exit(3);
+}
+
+// ---------------------------------------------------------------- сервер и браузер
+
+const MIME = new Map([
+  [".html", "text/html; charset=utf-8"], [".css", "text/css; charset=utf-8"], [".js", "text/javascript; charset=utf-8"],
+  [".svg", "image/svg+xml"], [".jpg", "image/jpeg"], [".png", "image/png"], [".ico", "image/x-icon"],
 ]);
-const server = http.createServer((request, response) => {
-  const rawPath = decodeURIComponent((request.url || "/").split("?")[0]);
-  let requested = rawPath === "/" ? "index.html" : rawPath.replace(/^\/+/, "");
-  let resolved = path.resolve(siteRoot, requested);
-  if (resolved.startsWith(`${siteRoot}${path.sep}`) && fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
-    requested = path.join(requested, "index.html");
-    resolved = path.resolve(siteRoot, requested);
+/** Политика безопасности хостинга: скрипт или стиль, который она запретит, не должен пройти и здесь. */
+function hostingPolicy() {
+  const file = path.join(rootDir, ".htaccess");
+  const found = fs.readFileSync(file, "utf8").match(/Content-Security-Policy "([^"]+)"/);
+  if (!found) cannot(`${file}: нет Content-Security-Policy`);
+  return found[1].replace(/;\s*upgrade-insecure-requests/, ""); // локальный сервер работает по http
+}
+
+let plant = null; // внесённая ошибка: (html, lang) => html
+let base = "", browser, server;
+
+async function start() {
+  const policy = hostingPolicy();
+  server = http.createServer((request, response) => {
+    const url = new URL(request.url || "/", "http://localhost");
+    if (url.pathname === "/" && /^\?lang=ru$/i.test(url.search)) { // правило из .htaccess
+      response.writeHead(302, { location: "/ru/" }).end();
+      return;
+    }
+    const name = decodeURIComponent(url.pathname);
+    const file = path.resolve(siteRoot, `.${name.endsWith("/") ? `${name}index.html` : name}`);
+    if (!file.startsWith(`${siteRoot}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      response.writeHead(404).end();
+      return;
+    }
+    let body = fs.readFileSync(file);
+    try {
+      if (plant && (name === "/" || name === "/ru/")) body = plant(body.toString("utf8"), name === "/ru/" ? "ru" : "en");
+    } catch (error) {
+      response.writeHead(500, { "content-type": "text/plain; charset=utf-8" }).end(`PLANT ${error.message}`);
+      return;
+    }
+    response.writeHead(200, { "content-type": MIME.get(path.extname(file)) || "application/octet-stream", "content-security-policy": policy });
+    response.end(body);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+  const playwrightPath = path.join(projectDir, ".browser-node", "node_modules", "playwright");
+  if (!fs.existsSync(playwrightPath)) cannot("Playwright не установлен в _PROJECT/.browser-node");
+  browser = await createRequire(import.meta.url)(playwrightPath).chromium.launch({ headless: true });
+}
+
+/** Новая вкладка. page.noise – ошибки скриптов и запросы в сеть; счётчик посещений отвечает пустым файлом. */
+async function open(lang, { size = DESK, tail = "", locale = "en-US", ...options } = {}) {
+  const context = await browser.newContext({ viewport: size, locale, timezoneId: "Europe/Moscow", ...options });
+  context.setDefaultTimeout(10_000);
+  const noise = [];
+  await context.route(url => url.origin !== base, route => {
+    const url = route.request().url();
+    if (/^https:\/\/mc\.yandex\.(?:ru|com)\//.test(url)) return route.fulfill({ status: 200, contentType: "text/javascript", body: "" });
+    noise.push(`request ${url}`);
+    return route.request().isNavigationRequest()
+      ? route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<!doctype html><title>material</title><p>material" })
+      : route.abort();
+  });
+  const page = await context.newPage();
+  page.on("pageerror", error => noise.push(`error ${error}`));
+  page.on("console", message => { if (["error", "warning"].includes(message.type())) noise.push(`console ${message.text()}`); });
+  page.noise = noise;
+  page.scripted = options.javaScriptEnabled !== false;
+  await go(page, lang, tail);
+  return page;
+}
+/** Переход как по новой ссылке: через пустую страницу, иначе смена якоря не перезагружает документ. */
+async function go(page, lang, tail = "") {
+  await page.goto("about:blank");
+  const response = await page.goto(base + ROUTE[lang] + tail, { waitUntil: "load" });
+  if (response?.status() === 500) cannot((await response.text()).replace("PLANT ", "внести ошибку не удалось: "));
+  if (response?.status() !== 200) cannot(`${ROUTE[lang]}${tail}: ответ ${response?.status()}`);
+  if (page.scripted) await settle(page);
+}
+/** Прокрутка закончилась: десять кадров подряд страница стоит на месте. Время плавной прокрутки зависит от машины. */
+function settle(page) {
+  return page.evaluate(() => new Promise((resolve, reject) => {
+    let last = scrollY, still = 0, frames = 0;
+    const tick = () => {
+      still = scrollY === last ? still + 1 : 0;
+      last = scrollY;
+      if (still >= 10) resolve();
+      else if (++frames > 900) reject(new Error("the page keeps scrolling"));
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+}
+const openDetails = page => page.evaluate(() => document.querySelectorAll("details").forEach(item => { item.open = true; }));
+const setTheme = (page, theme) => page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+
+// ---------------------------------------------------------------- учёт
+
+let failures = [], checks = 0;
+let scope = { langs: LANGS, sizes: [DESK, PHONE] }; // самопроверка сужает, чтобы не ждать лишнего
+function check(name, condition, details = "") {
+  checks++;
+  if (condition) return;
+  const text = details === "" ? "" : `: ${(typeof details === "string" ? details : JSON.stringify(details)).slice(0, 700)}`;
+  failures.push(name + text);
+  if (!plant) console.log(`FAIL ${name}${text}`);
+}
+const eachLang = run => Promise.all(scope.langs.map(run)); // две вкладки одного браузера
+async function eachSize(lang, run) { for (const size of scope.sizes) await run(size, `${lang} ${size.width}px`); }
+
+// ---------------------------------------------------------------- измерения внутри страницы
+
+// Что видно в окне после выбора дела: какой список открыт, его название, первый материал с кнопкой, отметка, остальные дела.
+const taskState = (page, id) => page.evaluate(task => {
+  const inside = el => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight + .5 && b.left >= 0 && b.right <= innerWidth + .5; };
+  const onTop = el => { const b = el.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!x && (el === x || el.contains(x)); };
+  const seen = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  const list = document.querySelector(`.task[data-task="${task}"]`), panel = list.closest(".panel");
+  const on = seen(".tbtn.on"), marks = seen(".t-sel"), others = seen(".tbtn:not(.on)"), open = list.querySelector(".steps .btn");
+  const hue = el => getComputedStyle(el).getPropertyValue("--t1").trim();
+  return {
+    lists: seen(".task").map(el => el.dataset.task), button: on.map(el => el.dataset.go), buttonSeen: on.length === 1 && inside(on[0]),
+    marks: marks.map(el => el.textContent), marksSeen: marks.every(inside),
+    headingSeen: inside(list.querySelector("h3")) && (innerWidth <= 960 || inside(panel.querySelector(".p-name"))),
+    firstSeen: inside(list.querySelector(".steps > li")), openSeen: inside(open) && onTop(open), href: open.href,
+    others: others.length, othersSeen: others.filter(inside).length, sameHue: on.length === 1 && hue(on[0]) !== "" && hue(on[0]) === hue(panel),
+    focus: document.activeElement.id,
+  };
+}, id);
+const buttonFor = id => (MAIN.includes(id) ? id : "others");
+const isChosen = (state, id, lang) => state.lists.join() === id && state.button.join() === buttonFor(id) && state.buttonSeen && state.marks.join() === SELECTED[lang]
+  && state.marksSeen && state.headingSeen && state.firstSeen && state.openSeen && state.others === 5 && state.sameHue;
+
+/** Одно нажатие для дела; у «Других тем», кроме первой, – ещё одно на закладку. */
+async function pick(page, id) {
+  if (MAIN.includes(id)) await page.click(`.tbtn[data-go="${id}"]`);
+  else {
+    if (!(await page.locator(".panel.others").isVisible())) await page.click('.tbtn[data-go="others"]');
+    if (id !== OTHER[0]) await page.click(`.tab[href="#${id}"]`);
   }
-  if (!resolved.startsWith(`${siteRoot}${path.sep}`) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
-    response.writeHead(404).end();
-    return;
+  await settle(page);
+}
+
+// Адреса ответа сверху вниз, как их видит человек.
+const answer = page => page.evaluate(() => [...document.querySelectorAll("#results a[href]")]
+  .filter(el => el.checkVisibility() && (/^https:\/\/[a-z0-9-]+\.pikov\.expert\//.test(el.href) || el.getAttribute("href") === "#learning-paths"))
+  .map(el => el.getAttribute("href")));
+async function find(page, query) {
+  await page.fill("#q", query);
+  await page.press("#q", "Enter");
+  return answer(page);
+}
+
+// Цвет через canvas: getComputedStyle отдаёт и rgb(), и oklch(), и color-mix().
+const COLOR = `
+  const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  const rgba = value => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = "#000"; pen.fillStyle = value; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
+  const light = color => { const [r, g, b] = color.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const ratio = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const hasText = el => [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim());
+  const visible = [...document.querySelectorAll("body *")].filter(el => el.checkVisibility() && !el.closest(".vh, .skip, svg"));
+`;
+// Фон под текстом – сплошной цвет или все остановки перелива; считается худшая из них.
+const CONTRAST = `(() => { ${COLOR}
+  const own = el => { const s = getComputedStyle(el);
+    if (s.backgroundImage !== "none") { const stops = s.backgroundImage.match(/(?:rgba?|oklch|oklab|color)\\([^)]*\\)/g); if (stops) return stops.map(rgba); }
+    const flat = rgba(s.backgroundColor); return flat[3] > 250 ? [flat] : null; };
+  const under = el => { for (; el; el = el.parentElement) { const found = own(el); if (found) return found; } return [[255, 255, 255]]; };
+  const worst = (color, list) => Math.min(...list.map(back => ratio(color, back)));
+  const bad = []; let texts = 0, controls = 0, onGradient = 0;
+  for (const el of visible) { const s = getComputedStyle(el), name = el.className || el.id || el.tagName;
+    if (hasText(el)) { texts++; const back = under(el); if (back.length > 1) onGradient++; const r = worst(rgba(s.color), back); if (r < 4.5) bad.push(["text", name, el.textContent.trim().slice(0, 24), r.toFixed(2)]); }
+    if (el.matches(".btn, .pill, .hbtn, .tbtn, .tab, .go, .fold, .more, .fld input, .contact-row a")) { controls++;
+      const back = under(el.parentElement), fill = own(el);
+      const edge = parseFloat(s.borderTopWidth) >= 1 && rgba(s.borderTopColor)[3] > 250 ? worst(rgba(s.borderTopColor), back) : 0;
+      const best = Math.max(edge, fill ? Math.min(...fill.map(stop => worst(stop, back))) : 0);
+      if (best < 3) bad.push(["edge", name, el.textContent.trim().slice(0, 24), best.toFixed(2)]); } }
+  return { texts, controls, onGradient, bad: bad.slice(0, 6) }; })()`;
+// На бумаге фон не печатается, поэтому каждый текст обязан быть тёмным сам по себе.
+const PRINT = `(() => { ${COLOR} let texts = 0; const pale = [];
+  for (const el of visible) if (hasText(el)) { texts++; if (ratio(rgba(getComputedStyle(el).color), [255, 255, 255]) < 4.5) pale.push([el.className || el.tagName, el.textContent.trim().slice(0, 20)]); }
+  return { texts, pale: pale.slice(0, 5) }; })()`;
+
+const sideways = page => page.evaluate(() => ({
+  page: document.documentElement.scrollWidth, window: innerWidth,
+  outside: [...document.querySelectorAll("body *")].filter(el => el.checkVisibility() && !el.closest(".vh, .skip, .brand-name") && el.getBoundingClientRect().right > innerWidth + 1).slice(0, 3).map(el => el.className || el.tagName),
+}));
+const fits = r => r.page <= r.window && r.outside.length === 0;
+const smallTargets = page => page.evaluate(() => [...document.querySelectorAll("button, .btn, .pill, .hbtn, .tbtn, .tab, summary, .site-nav a, .more li a, .fld input, .back, .ru-line a, .site-footer a")]
+  .filter(el => el.checkVisibility()).map(el => { const b = el.getBoundingClientRect(); return [el.textContent.trim().slice(0, 30), Math.round(b.width), Math.round(b.height * 10) / 10, el.matches(".pill")]; })
+  // от 701 px экран уже не телефон: примерам под полем поиска хватает 32 px
+  .filter(([, width, height, pill]) => (pill && innerWidth > 700 ? height < 31.5 : width < 43.5 || height < 43.5)).slice(0, 4));
+// Текст шире своего блока, слово на двух строках, число без своей единицы, тире в начале строки, отметка «Выбрано» поверх названия.
+const brokenText = page => page.evaluate(() => {
+  const out = [];
+  for (const el of document.querySelectorAll(".t-txt, .tab, .btn, .pill, .go, .t-sel, .hbtn, .p-name, .t-name, .panel h3, .m-goal, .num")) {
+    if (!el.checkVisibility() || el.closest(".vh")) continue;
+    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline") out.push(["wider than its box", el.textContent.trim().slice(0, 30)]);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement.closest(".vh")) continue;
+      for (const word of node.data.matchAll(/[\p{L}\d]{3,}/gu)) {
+        const range = document.createRange();
+        range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top))).size > 1) out.push(["word on two lines", word[0]]);
+      }
+    }
   }
-  response.writeHead(200, { "content-type": mime.get(path.extname(resolved)) || "application/octet-stream" });
-  fs.createReadStream(resolved).pipe(response);
+  // «10 | дней», «до 13 | ч», «Подробности | – в вебинарах»
+  for (const el of document.querySelectorAll(".m-meta, .m-goal, .m-title, .m-desc, .m-start, .inrow, .t-txt")) {
+    if (!el.checkVisibility()) continue;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) for (const gap of node.data.matchAll(/(?<=\d)[ \u00a0](?=[a-zа-я])|[ \u00a0](?=–)/g)) {
+      const top = (from, to) => { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, to); return range.getBoundingClientRect(); };
+      const before = top(Math.max(0, gap.index - 1), gap.index || 1), after = top(gap.index + 1, gap.index + 2);
+      if (before.height && after.top - before.top > before.height / 2) out.push(["torn", node.data.slice(Math.max(0, gap.index - 15), gap.index + 15)]);
+    }
+  }
+  const mark = [...document.querySelectorAll(".t-sel")].find(el => el.checkVisibility());
+  if (mark) {
+    const m = mark.getBoundingClientRect(), name = mark.closest(".tbtn").querySelector(".t-name"), range = document.createRange();
+    range.selectNodeContents(name);
+    for (const r of range.getClientRects()) if (r.right > m.left + 1 && r.left < m.right - 1 && r.top + .5 < m.bottom && r.bottom > m.top) out.push(["mark over the name", name.textContent]);
+  }
+  return out.slice(0, 5);
 });
 
-await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-const { port } = server.address();
-const base = `http://127.0.0.1:${port}`;
-const browser = await chromium.launch({ headless: true });
-const failures = [];
-
-function check(name, condition, details = "") {
-  if (condition) process.stdout.write(`PASS ${name}\n`);
-  else {
-    failures.push(`${name}${details ? `: ${details}` : ""}`);
-    process.stdout.write(`FAIL ${name}${details ? `: ${details}` : ""}\n`);
-  }
+/** Точки снимка разбирает сам браузер: отдельной программы для PNG в проекте нет. */
+let eyes;
+async function look(png, reader) {
+  eyes ??= await (await browser.newContext()).newPage();
+  return eyes.evaluate(`(async read => {
+    const image = await createImageBitmap(await (await fetch("data:image/png;base64,${png.toString("base64")}")).blob());
+    const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    pen.drawImage(image, 0, 0);
+    return read(pen.getImageData(0, 0, image.width, image.height).data, image.width, image.height);
+  })(${reader})`);
 }
-
-try {
-  const consoleErrors = [];
-  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  desktop.on("pageerror", err => consoleErrors.push(String(err)));
-  desktop.on("console", msg => { if (msg.type() === "error") consoleErrors.push(msg.text()); });
-  const response = await desktop.goto(`${base}/`, { waitUntil: "networkidle" });
-  check("root index returns 200", response?.status() === 200, String(response?.status()));
-  check("no console errors on load", consoleErrors.length === 0, consoleErrors.join(" | "));
-
-  const cardHrefs = await desktop.$$eval(".card", els => els.map(el => el.getAttribute("href")));
-  check("card count matches lectures.json", cardHrefs.length === lectures.length, `${cardHrefs.length} != ${lectures.length}`);
-  const normalize = u => u.replace(/\/$/, "");
-  const missing = lectures.filter(l => !cardHrefs.some(h => normalize(h) === normalize(l.url)));
-  check("every lectures.json URL has a rendered card", missing.length === 0, missing.map(l => l.url).join(", "));
-
-  const tileHrefs = await desktop.$$eval(".tile", els => els.map(el => el.getAttribute("href")));
-  check("at least one section tile above the fold", tileHrefs.length >= 1, String(tileHrefs.length));
-  const tileTargetsExist = await desktop.evaluate(hrefs =>
-    hrefs.every(h => !!document.querySelector(h)), tileHrefs);
-  check("every section tile points at an existing anchor", tileTargetsExist);
-  const tilesAboveFold = await desktop.evaluate(() => {
-    const el = document.querySelector(".tiles");
-    return !!el && el.getBoundingClientRect().top < 900;
-  });
-  check("section tiles visible without scrolling past the catalog", tilesAboveFold);
-
-  const ld = await desktop.evaluate(() => {
-    const blocks = [...document.querySelectorAll('script[type="application/ld+json"]')]
-      .map(s => { try { return JSON.parse(s.textContent); } catch { return null; } });
-    return blocks;
-  });
-  check("both JSON-LD blocks parse as valid JSON", ld.every(b => b !== null), JSON.stringify(ld.map(b => b === null)));
-  const hasPerson = ld.some(b => (b?.["@graph"] || []).some(n => n["@type"] === "Person"));
-  check("JSON-LD includes Person", hasPerson);
-  const itemList = ld.find(b => b?.["@type"] === "ItemList");
-  check("JSON-LD includes a rendered ItemList", !!itemList);
-  if (itemList) {
-    check("ItemList numberOfItems matches lectures.json", itemList.numberOfItems === lectures.length, `${itemList.numberOfItems} != ${lectures.length}`);
-    check("ItemList itemListElement count matches lectures.json", (itemList.itemListElement || []).length === lectures.length);
-    const positions = (itemList.itemListElement || []).map(i => i.position).sort((a, b) => a - b);
-    check("ItemList positions are a 1..N sequence", positions.every((p, i) => p === i + 1));
-    check("ItemList includes spdx.pikov.expert", (itemList.itemListElement || []).some(i => normalize(i.item.url) === "https://spdx.pikov.expert"));
-    const providers = new Set((itemList.itemListElement || []).map(i => i.item.provider?.["@type"]));
-    const typeAt = url => (itemList.itemListElement || []).find(i => i.item.url === url)?.item["@type"];
-    for (const [url, type] of [
-      ["https://kapo.pikov.expert/", "Course"], ["https://fstec-sdlc.pikov.expert/", "Course"],
-      ["https://sast.pikov.expert/", "LearningResource"], ["https://seclab.pikov.expert/", "LearningResource"],
-      ["https://spdx.pikov.expert/", "CreativeWork"], ["https://threats.pikov.expert/", "CreativeWork"],
-    ]) check(`ItemList type of ${url} is ${type}`, typeAt(url) === type, String(typeAt(url)));
-    check("ItemList provider is Person (not an organization)", providers.size === 1 && providers.has("Person"), [...providers].join(","));
+const leftColumn = (data, width, height) => Array.from({ length: height }, (_, y) => { const i = (y * width + 3) * 4; return data[i] + data[i + 1] + data[i + 2]; });
+/** Строки, где цвет у левого края заметно отличается от основного цвета полосы. null – полосы не видно. */
+function seams(column) {
+  if (column.length < 20) return null;
+  const usual = [...column].sort((a, b) => a - b)[column.length >> 1];
+  return column.flatMap((value, y) => (Math.abs(value - usual) > 12 ? [y] : []));
+}
+/** Доля насыщенных точек и число цветовых тонов, каждый из которых занимает заметное место. */
+const vividness = data => {
+  const hues = new Array(12).fill(0); let vivid = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]], max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    if (max <= 45 || d / max <= .35) continue;
+    vivid++;
+    const hue = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hues[Math.floor(hue * 2) % 12]++;
   }
+  const all = data.length / 4;
+  return { share: Math.round(vivid / all * 1000) / 1000, hues: hues.filter(n => n > all * .008).length };
+};
 
-  // Репозиторий публичный, поэтому название бывшего работодателя пишется
-  // \u-последовательностями — так же, как в test-public-release-independence.ps1.
-  const maskomCount = await desktop.evaluate(() => document.body.innerText.split("\u041c\u0410\u0421\u041a\u041e\u041c").length - 1);
-  check("the former employer is absent from the rendered page", maskomCount === 0, String(maskomCount));
+// ---------------------------------------------------------------- группы
 
-  const profileViewports = [
-    { label: "1920px", width: 1920, height: 1080, expectedColumns: 2 },
-    { label: "1366px", width: 1366, height: 768, expectedColumns: 2 },
-    { label: "390px", width: 390, height: 844, expectedColumns: 1 },
-  ];
-  const profileThemeColors = new Map();
-  for (const viewport of profileViewports) {
-    for (const theme of ["light", "dark"]) {
-      const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
-      const profileConsoleErrors = [];
-      page.on("pageerror", err => profileConsoleErrors.push(String(err)));
-      page.on("console", msg => { if (msg.type() === "error") profileConsoleErrors.push(msg.text()); });
-      await page.addInitScript(selectedTheme => localStorage.setItem("theme", selectedTheme), theme);
-      await page.goto(`${base}/#about`, { waitUntil: "networkidle" });
-
-      const metrics = await page.evaluate(() => {
-        const about = document.querySelector("#about");
-        const cards = [...document.querySelectorAll("#about .about-grid > .about-block")];
-        const halfCards = cards.filter(card => !card.classList.contains("about-block--wide"));
-        const groups = [...document.querySelectorAll("#about .education-group")];
-        const chips = [...document.querySelectorAll("#about .profile-chips > li, #about .standards-list > li")];
-        const uniqueColumns = elements => new Set(elements.map(el => Math.round(el.getBoundingClientRect().left))).size;
-        const visiblySized = elements => elements.every(el => {
-          const rect = el.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0;
-        });
-        const containedByParent = elements => elements.every(el => {
-          const rect = el.getBoundingClientRect();
-          const parentRect = el.parentElement.getBoundingClientRect();
-          return rect.left >= parentRect.left - 1 && rect.right <= parentRect.right + 1;
-        });
-        return {
-          activeTheme: document.documentElement.dataset.theme,
-          backgroundColor: getComputedStyle(document.body).backgroundColor,
-          viewportWidth: window.innerWidth,
-          pageWidth: document.documentElement.scrollWidth,
-          aboutPresent: !!about,
-          aboutTextLength: about?.innerText.trim().length || 0,
-          cardCount: cards.length,
-          cardsVisible: visiblySized(cards),
-          cardsOverflowing: cards.filter(card => card.scrollWidth > card.clientWidth + 1).length,
-          cardColumns: uniqueColumns(halfCards),
-          educationGroupCount: groups.length,
-          educationGroupsVisible: visiblySized(groups),
-          educationColumns: uniqueColumns(groups),
-          chipsContained: containedByParent(chips),
-          chipCount: chips.length,
-          educationLabelsResolve: groups.every(group => {
-            const id = group.getAttribute("aria-labelledby");
-            return group.getAttribute("role") === "group" && !!id && !!document.getElementById(id);
-          }),
-          cardsHaveHeadings: cards.every(card => !!card.querySelector("h3")),
-        };
-      });
-
-      const state = `${viewport.label} ${theme}`;
-      check(`professional profile applies ${theme} theme at ${viewport.label}`, metrics.activeTheme === theme, metrics.activeTheme);
-      check(`professional profile has no console errors at ${state}`, profileConsoleErrors.length === 0, profileConsoleErrors.join(" | "));
-      check(`professional profile has no horizontal overflow at ${state}`, metrics.pageWidth <= metrics.viewportWidth + 1, `${metrics.pageWidth} > ${metrics.viewportWidth}`);
-      check(`professional profile renders substantive content at ${state}`, metrics.aboutPresent && metrics.aboutTextLength > 2500, String(metrics.aboutTextLength));
-      check(`professional profile cards render at ${state}`, metrics.cardCount >= 6 && metrics.cardsVisible && metrics.cardsOverflowing === 0, `cards=${metrics.cardCount} overflowing=${metrics.cardsOverflowing}`);
-      check(`professional profile uses ${viewport.expectedColumns} card column(s) at ${state}`, metrics.cardColumns === viewport.expectedColumns, String(metrics.cardColumns));
-      check(`education groups render at ${state}`, metrics.educationGroupCount === 4 && metrics.educationGroupsVisible, String(metrics.educationGroupCount));
-      check(`education uses ${viewport.expectedColumns} column(s) at ${state}`, metrics.educationColumns === viewport.expectedColumns, String(metrics.educationColumns));
-      check(`profile chips stay inside their lists at ${state}`, metrics.chipCount >= 15 && metrics.chipsContained, String(metrics.chipCount));
-      check(`profile card headings and education labels are accessible at ${state}`, metrics.cardsHaveHeadings && metrics.educationLabelsResolve);
-      profileThemeColors.set(`${viewport.label}:${theme}`, metrics.backgroundColor);
-      await page.close();
-    }
-    check(
-      `light and dark palettes differ at ${viewport.label}`,
-      profileThemeColors.get(`${viewport.label}:light`) !== profileThemeColors.get(`${viewport.label}:dark`),
-      `${profileThemeColors.get(`${viewport.label}:light`)} == ${profileThemeColors.get(`${viewport.label}:dark`)}`,
-    );
-  }
-
-  // ---- Двуязычность: английский по умолчанию, заметная кнопка, идемпотентность ----
-  // Читаем цвета через canvas: getComputedStyle отдаёт oklch(), а не rgb().
-  const CONTRAST_HELPER = `
-    globalThis.toRgb = value => {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 1;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = "#000";
-      ctx.fillStyle = value;
-      ctx.fillRect(0, 0, 1, 1);
-      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-      return [r, g, b];
-    };
-    globalThis.luminance = rgb => {
-      const [r, g, b] = rgb.map(channel => {
-        const c = channel / 255;
-        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    globalThis.contrast = (fg, bg) => {
-      const a = luminance(toRgb(fg)), b = luminance(toRgb(bg));
-      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    };
-  `;
-
-  // Страницы переиспользуются, а не создаются под каждую проверку: на
-  // Windows-раннере десяток контекстов подряд исчерпывает сокеты и навигация
-  // падает с ERR_NO_BUFFER_SPACE. По той же причине здесь domcontentloaded —
-  // каталог строится синхронным инлайновым скриптом, ждать сети незачем.
-  const fresh = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await fresh.goto(`${base}/`, { waitUntil: "domcontentloaded" });
-  const defaultLang = await fresh.evaluate(() => ({
-    dataset: document.documentElement.dataset.lang,
-    attr: document.documentElement.lang,
-    heroRole: document.querySelector(".hero .role")?.innerText.trim(),
-    title: document.title,
-  }));
-  check("first visit opens in English", defaultLang.dataset === "en" && defaultLang.attr === "en", JSON.stringify(defaultLang));
-  check("hero role renders in English by default", /Information security architect/.test(defaultLang.heroRole || ""), defaultLang.heroRole);
-  check("document title is English by default", /Vitaliy Pikov/.test(defaultLang.title), defaultLang.title);
-
-  // Ни одного русского слова не должно просочиться в английскую версию.
-  // Исключение — сама кнопка языка: она по общепринятому правилу называет
-  // язык на этом же языке («Русский»), иначе её не узнает носитель.
-  const cyrillicLeak = await fresh.evaluate(() => {
-    const langBtn = document.getElementById("langToggle");
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const hits = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      if (!parent || langBtn?.contains(parent)) continue;
-      if (!parent.offsetParent && parent !== document.body) continue;
-      const text = node.textContent.trim();
-      if (text && /[Ѐ-ӿ]/.test(text)) hits.push(text.slice(0, 70));
-    }
-    return hits.slice(0, 10);
-  });
-  check("English view contains no untranslated Russian text", cyrillicLeak.length === 0, cyrillicLeak.join(" | "));
-
-  const langBtnGeometry = await fresh.evaluate(() => {
-    const btn = document.getElementById("langToggle");
-    if (!btn) return null;
-    const rect = btn.getBoundingClientRect();
-    const header = document.querySelector(".site-header").getBoundingClientRect();
-    return {
-      width: rect.width, height: rect.height,
-      insideHeader: rect.top >= header.top - 1 && rect.bottom <= header.bottom + 1,
-      // textContent, а не innerText: у кнопки text-transform: uppercase.
-      label: [...btn.querySelectorAll("span")].filter(s => s.offsetParent).map(s => s.textContent).join(""),
-      ariaLabel: btn.getAttribute("aria-label"),
-    };
-  });
-  check("language switch is present in the header", !!langBtnGeometry && langBtnGeometry.insideHeader && langBtnGeometry.width > 40, JSON.stringify(langBtnGeometry));
-  check("language switch offers the other language", langBtnGeometry?.label === "Русский", langBtnGeometry?.label);
-  check("language switch has an accessible name", !!langBtnGeometry?.ariaLabel, langBtnGeometry?.ariaLabel);
-
-  // Одна страница на все три состояния темы: явный выбор ставится через
-  // localStorage, «системное» состояние — эмуляцией prefers-color-scheme.
-  const themePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  for (const theme of ["light", "dark", "system"]) {
-    await themePage.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
-    await themePage.goto(`${base}/`, { waitUntil: "domcontentloaded" });
-    await themePage.evaluate(t => {
-      if (t === "system") localStorage.removeItem("theme");
-      else localStorage.setItem("theme", t);
-    }, theme);
-    await themePage.reload({ waitUntil: "domcontentloaded" });
-    const metrics = await themePage.evaluate(helper => {
-      eval(helper);
-      const btn = document.getElementById("langToggle");
-      const style = getComputedStyle(btn);
-      const header = getComputedStyle(document.querySelector(".site-header"));
-      const view = getComputedStyle(document.getElementById("viewToggle"));
+/** Разметка: состав материалов и списков равен реестру, записи для поисковых систем, слова, которых быть не должно. */
+async function markup() {
+  await eachLang(async lang => {
+    const page = await open(lang);
+    await openDetails(page);
+    const r = await page.evaluate(() => {
+      const hrefs = selector => [...document.querySelectorAll(selector)].map(el => el.getAttribute("href"));
+      const cards = [...document.querySelectorAll("#lectures .mats > li")];
+      const text = (el, selector) => el.querySelector(selector)?.textContent.trim() || "";
+      const shown = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), russian = [];
+      for (let node = shown.nextNode(); node; node = shown.nextNode()) if (/[Ѐ-ӿ]/.test(node.data) && !node.parentElement.closest('[lang="ru"], script, style, template')) russian.push(node.data.trim().slice(0, 60));
       return {
-        text: contrast(style.color, style.backgroundColor),
-        // Кнопка должна отличаться от соседних, иначе она не «бросается в глаза».
-        standsOut: style.backgroundColor !== view.backgroundColor && style.backgroundColor !== header.backgroundColor,
-      };
-    }, CONTRAST_HELPER);
-    check(`language switch text meets WCAG AA in the ${theme} theme`, metrics.text >= 4.5, metrics.text.toFixed(2));
-    check(`language switch stands out from the other header controls in the ${theme} theme`, metrics.standsOut);
-  }
-  await themePage.close();
-
-  await fresh.click("#langToggle");
-  await fresh.waitForTimeout(60);
-  const afterToggle = await fresh.evaluate(() => ({
-    lang: document.documentElement.dataset.lang,
-    attr: document.documentElement.lang,
-    heroRole: document.querySelector(".hero .role")?.innerText.trim(),
-    cards: document.querySelectorAll(".card").length,
-    tiles: document.querySelectorAll(".tile").length,
-    itemLists: [...document.querySelectorAll('script[type="application/ld+json"]')]
-      .map(s => { try { return JSON.parse(s.textContent); } catch { return null; } })
-      .filter(b => b?.["@type"] === "ItemList").length,
-    ldTags: document.querySelectorAll('script[type="application/ld+json"]').length,
-    title: document.title,
-  }));
-  check("language switch flips the page to Russian", afterToggle.lang === "ru" && afterToggle.attr === "ru", JSON.stringify({ l: afterToggle.lang, a: afterToggle.attr }));
-  check("Russian view renders the Russian hero role", /Архитектор информационной безопасности/.test(afterToggle.heroRole || ""), afterToggle.heroRole);
-  check("switching language keeps the card count", afterToggle.cards === lectures.length, `${afterToggle.cards} != ${lectures.length}`);
-  check("switching language keeps the tile count", afterToggle.tiles === 5, String(afterToggle.tiles));
-  check("switching language does not duplicate the ItemList", afterToggle.itemLists === 1, String(afterToggle.itemLists));
-  check("switching language does not duplicate JSON-LD blocks", afterToggle.ldTags === 2, String(afterToggle.ldTags));
-  check("document title follows the language", /Виталий Пиков/.test(afterToggle.title), afterToggle.title);
-
-  await fresh.reload({ waitUntil: "domcontentloaded" });
-  const langAfterReload = await fresh.evaluate(() => document.documentElement.dataset.lang);
-  check("language choice persists across reload", langAfterReload === "ru", langAfterReload);
-
-  // Двойное переключение не должно накапливать узлы.
-  await fresh.click("#langToggle");
-  await fresh.click("#langToggle");
-  await fresh.waitForTimeout(60);
-  const afterDoubleToggle = await fresh.evaluate(() => ({
-    cards: document.querySelectorAll(".card").length,
-    itemLists: [...document.querySelectorAll('script[type="application/ld+json"]')].length,
-  }));
-  check("repeated switching keeps the DOM stable", afterDoubleToggle.cards === lectures.length && afterDoubleToggle.itemLists === 2, JSON.stringify(afterDoubleToggle));
-
-  // Та же вкладка: сохранённый выбор принудительно ставится в английский,
-  // чтобы ?lang= проверялся против записанного значения, а не на чистом профиле.
-  await fresh.evaluate(() => localStorage.setItem("lang", "en"));
-  await fresh.goto(`${base}/?lang=ru`, { waitUntil: "domcontentloaded" });
-  const forced = await fresh.evaluate(() => ({
-    lang: document.documentElement.dataset.lang,
-    path: location.pathname,
-    search: location.search,
-    canonical: document.querySelector('link[rel="canonical"]')?.href,
-    ogUrl: document.querySelector('meta[property="og:url"]')?.content,
-    ogLocale: document.querySelector('meta[property="og:locale"]')?.content,
-  }));
-  check("?lang=ru overrides a stored English choice", forced.lang === "ru", forced.lang);
-  check("legacy ?lang=ru normalizes to the Russian route", forced.path === "/ru/" && forced.search === "", `${forced.path}${forced.search}`);
-  check("the Russian URL is self-canonical", forced.canonical === "https://pikov.expert/ru/", forced.canonical);
-  check("og:url follows the Russian URL", forced.ogUrl === "https://pikov.expert/ru/", forced.ogUrl);
-  check("og:locale follows the language", forced.ogLocale === "ru_RU", forced.ogLocale);
-  await fresh.close();
-
-  await desktop.click("#themeToggle");
-  const themeAfterClick = await desktop.evaluate(() => document.documentElement.dataset.theme);
-  await desktop.reload({ waitUntil: "networkidle" });
-  const themeAfterReload = await desktop.evaluate(() => document.documentElement.dataset.theme);
-  check("theme choice persists across reload", themeAfterClick === themeAfterReload && !!themeAfterClick, `${themeAfterClick} -> ${themeAfterReload}`);
-
-  await desktop.fill("#q", "astra");
-  await desktop.waitForTimeout(50);
-  const visibleAfterSearch = await desktop.$$eval(".card", els => els.filter(el => el.offsetParent !== null).length);
-  check("search narrows the visible card list", visibleAfterSearch > 0 && visibleAfterSearch < lectures.length, String(visibleAfterSearch));
-  // Порядок на странице, а не только в движке: первой видна подходящая карточка.
-  for (const [query, host] of [["что такое рбпо", "gost56939"], ["обучение рбпо", "new-courses"], ["sbom это", "kapo"], ["astra linux обучение", "astra-intro"], ["категорирование кии", "risk"], ["как получить лицензию фстэк", "lic-tzi"], ["what is sbom", "kapo"], ["secure software development course", "56939-lections"]]) {
-    await desktop.fill("#q", query);
-    const first = await desktop.$$eval(".card", els => els.find(el => el.offsetParent !== null)?.getAttribute("href") || "");
-    check(`search for "${query}" shows ${host} first`, first.startsWith(`https://${host}.pikov.expert/`), first);
-  }
-  await desktop.fill("#q", "курсы xyzzy");
-  check("a nonsense query stays empty", await desktop.$$eval(".card", els => els.every(el => el.offsetParent === null)));
-  const chipLabels = await desktop.$$eval("#topicChips .chip", els => els.map(el => el.firstChild.textContent));
-  check("quick topics start with secure development and GOST R 56939", chipLabels[0] === "Secure development" && chipLabels[1] === "GOST R 56939", chipLabels.join(" | "));
-  await desktop.click("#resetFilters");
-  await desktop.waitForTimeout(50);
-  const visibleAfterReset = await desktop.$$eval(".card", els => els.filter(el => el.offsetParent !== null).length);
-  check("reset restores the full card list", visibleAfterReset === lectures.length, String(visibleAfterReset));
-
-  const decorativeSvgsOk = await desktop.evaluate(() => {
-    const svgs = [...document.querySelectorAll("svg")];
-    return svgs.every(s => s.hasAttribute("aria-hidden") || s.hasAttribute("role"));
-  });
-  check("decorative SVGs are marked aria-hidden", decorativeSvgsOk);
-
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await mobile.goto(`${base}/`, { waitUntil: "networkidle" });
-  const mobileMetrics = await mobile.evaluate(() => ({
-    pageWidth: document.documentElement.scrollWidth,
-    viewport: window.innerWidth,
-    cardColumns: (() => {
-      const cards = [...document.querySelectorAll(".cat-section:first-of-type .card")];
-      if (cards.length < 2) return 1;
-      const lefts = new Set(cards.map(c => Math.round(c.getBoundingClientRect().left)));
-      return lefts.size;
-    })(),
-  }));
-  check("no horizontal overflow at 390px", mobileMetrics.pageWidth <= mobileMetrics.viewport + 1, `${mobileMetrics.pageWidth} > ${mobileMetrics.viewport}`);
-  check("lecture cards are a single column at 390px", mobileMetrics.cardColumns === 1, `${mobileMetrics.cardColumns} columns`);
-
-  // The header nav was previously display:none below 880px with nothing in its
-  // place, so a phone visitor had no way to reach "Обо мне" or "Связь".
-  const mobileNav = await mobile.evaluate(() => {
-    const nav = document.querySelector(".site-nav");
-    if (!nav) return { present: false, reachable: 0, total: 0 };
-    const links = [...nav.querySelectorAll("a")];
-    return {
-      present: nav.offsetParent !== null && getComputedStyle(nav).display !== "none",
-      reachable: links.filter(a => a.getBoundingClientRect().width > 0).length,
-      total: links.length,
-    };
-  });
-  check(
-    "header navigation stays reachable at 390px",
-    mobileNav.present && mobileNav.total > 0 && mobileNav.reachable === mobileNav.total,
-    `present=${mobileNav.present} reachable=${mobileNav.reachable}/${mobileNav.total}`,
-  );
-  // Ссылка языка — третий элемент в шапке; на узком экране она не должна
-  // выдавливать навигацию или сама уезжать за край. Вкладка переиспользуется.
-  for (const width of [375, 320]) {
-    await mobile.setViewportSize({ width, height: 780 });
-    await mobile.goto(`${base}/`, { waitUntil: "domcontentloaded" });
-    const header = await mobile.evaluate(() => {
-      const btn = document.getElementById("langToggle");
-      const rect = btn.getBoundingClientRect();
-      const controls = [...document.querySelectorAll(".hdr-actions > :is(a, button)")];
-      return {
-        pageWidth: document.documentElement.scrollWidth,
-        viewport: window.innerWidth,
-        langVisible: rect.width > 0 && rect.height > 0,
-        langInsideViewport: rect.left >= -1 && rect.right <= window.innerWidth + 1,
-        langLabel: [...btn.querySelectorAll("span")].filter(s => s.offsetParent).map(s => s.textContent).join(""),
-        controlsVisible: controls.filter(c => c.getBoundingClientRect().width > 0).length,
-        controlsTotal: controls.length,
-        navReachable: [...document.querySelectorAll(".site-nav a")].filter(a => a.getBoundingClientRect().width > 0).length,
+        title: document.title, lang: document.documentElement.lang, heading: text(document, "h1"),
+        cards: cards.map(li => ({ href: li.querySelector("a.btn")?.getAttribute("href"), kind: li.dataset.access || li.dataset.kind, title: text(li, ".m-title"), about: text(li, ".m-desc"), meta: text(li, ".m-meta"), start: text(li, ".m-start") })),
+        catalogueHeading: text(document, "#lectures h2"),
+        groups: [...document.querySelectorAll("#lectures .fold")].map(el => [el.id, el.querySelectorAll(".mats > li").length, parseInt(text(el, ".cnt"), 10)]),
+        filters: Object.fromEntries([...document.querySelectorAll("a[data-only]")].map(el => [el.dataset.only, +el.textContent.match(/\d+/)])),
+        tasks: Object.fromEntries([...document.querySelectorAll(".task")].map(el => [el.dataset.task, {
+          steps: [...el.querySelectorAll(".steps .btn")].map(a => a.getAttribute("href")), more: [...el.querySelectorAll(".more li a")].map(a => a.getAttribute("href")),
+          empty: [...el.querySelectorAll(".steps > li")].filter(li => !li.querySelector(".m-goal")?.textContent.trim() || !li.querySelector(".m-meta")?.textContent.trim()).length }])),
+        path: hrefs("#learning-paths .steps .btn"),
+        ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map(el => { try { return JSON.parse(el.textContent); } catch { return null; } }),
+        ids: [...document.querySelectorAll("[id]")].map(el => el.id), inner: hrefs('a[href^="#"]').map(href => decodeURIComponent(href.slice(1))),
+        svgs: [...document.querySelectorAll("svg")].filter(el => !el.hasAttribute("aria-hidden") && !el.hasAttribute("role")).length,
+        newSite: hrefs(".site-footer a").filter(href => /\/new\/(?:ru\/)?$/.test(href)).length, newSiteAbove: hrefs("header a, main a").filter(href => /\/new\//.test(href)).length,
+        map: hrefs('#lectures a[href*="course-map"]'), visible: document.body.innerText,
+        controls: [...document.querySelectorAll("a, button")].filter(el => !el.closest("#about, #contacts")).map(el => el.textContent.trim()),
+        russian: russian.slice(0, 5),
       };
     });
-    check(`no horizontal overflow at ${width}px`, header.pageWidth <= header.viewport + 1, `${header.pageWidth} > ${header.viewport}`);
-    check(`language switch is visible and inside the viewport at ${width}px`, header.langVisible && header.langInsideViewport, JSON.stringify(header));
-    check(`language switch falls back to a short label at ${width}px`, header.langLabel === "RU", header.langLabel);
-    check(`all header controls stay usable at ${width}px`, header.controlsVisible === header.controlsTotal && header.controlsTotal === 3, `${header.controlsVisible}/${header.controlsTotal}`);
-    check(`header navigation stays reachable at ${width}px`, header.navReachable === 5, String(header.navReachable));
+
+    check(`${lang}: page language`, r.lang === lang, r.lang);
+    check(`${lang}: title and heading are in the page language`, /[А-я]/.test(r.title) === (lang === "ru") && /[А-я]/.test(r.heading) === (lang === "ru"), [r.title, r.heading]);
+    const urls = lectures.map(item => item.url).sort();
+    check(`${lang}: every registry material has exactly one card`, JSON.stringify(r.cards.map(card => card.href).sort()) === JSON.stringify(urls),
+      { cards: r.cards.length, registry: urls.length, missing: urls.filter(url => !r.cards.some(card => card.href === url)) });
+    const byUrl = new Map(lectures.map(item => [item.url, item]));
+    const wrongKind = r.cards.filter(card => byUrl.has(card.href) && card.kind !== kindOf(byUrl.get(card.href))).map(card => [host(card.href), card.kind]);
+    check(`${lang}: card kinds equal the registry`, wrongKind.length === 0, wrongKind);
+    const thin = r.cards.filter(card => card.title.length < 5 || card.about.length < 20 || card.start.length < 10 || (card.meta.match(/·/g) || []).length < 1).map(card => host(card.href));
+    check(`${lang}: every card has a title, description, kind, language and a first action`, thin.length === 0, thin);
+    const noTime = r.cards.filter(card => { const item = byUrl.get(card.href); return item?.time && !card.meta.includes(lang === "ru" ? item.time : item.timeEn); }).map(card => [host(card.href), card.meta]);
+    check(`${lang}: every card says how long it takes, as in the registry`, lectures.filter(item => item.time && item.timeEn).length > lectures.length - 5 && noTime.length === 0, noTime);
+    check(`${lang}: the catalogue heading names the number of materials`, Number(r.catalogueHeading.match(/\d+/)) === lectures.length, r.catalogueHeading);
+    check(`${lang}: groups add up, name their size and hold at most eight cards`, r.groups.length >= 5 && r.groups.reduce((sum, [, n]) => sum + n, 0) === lectures.length && r.groups.every(([, n, named]) => n === named && n <= 8), r.groups);
+    check(`${lang}: “Show only” has four kinds and names as many materials as it shows`, Object.keys(r.filters).sort().join() === "course,lecture,practice,reference" && Object.entries(r.filters).every(([kind, n]) => n === ofKind(kind).length), r.filters);
+
+    for (const id of [...MAIN, ...OTHER]) {
+      const want = taskMaterials(id), got = r.tasks[id];
+      check(`${lang} ${id}: the list equals the registry`, !!got && want.steps.length > 0 && JSON.stringify(got.steps) === JSON.stringify(want.steps) && JSON.stringify(got.more) === JSON.stringify(want.more), { want: want.steps.map(host), got: got?.steps.map(host), more: got?.more.length });
+      check(`${lang} ${id}: every step says what for and how long`, got?.empty === 0, String(got?.empty));
+    }
+    check(`${lang}: no lists besides the ten tasks`, Object.keys(r.tasks).length === 10, Object.keys(r.tasks));
+    check(`${lang}: the study order has ten steps, all from the catalogue`, r.path.length === 10 && r.path.every(href => byUrl.has(href)), r.path);
+
+    check(`${lang}: JSON-LD blocks parse`, r.ld.length > 0 && r.ld.every(Boolean));
+    const nodes = r.ld.flatMap(block => block?.["@graph"] || [block]).filter(Boolean), of = type => nodes.filter(node => node["@type"] === type);
+    check(`${lang}: one Person, one WebSite, one ItemList`, of("Person").length === 1 && of("WebSite").length === 1 && of("ItemList").length === 1, nodes.map(node => node["@type"]));
+    const list = of("ItemList")[0], items = list?.itemListElement || [], url = item => item.item?.url || item.url, at = address => items.find(item => normalize(url(item)) === normalize(address));
+    check(`${lang}: ItemList counts every material`, list?.numberOfItems === lectures.length && items.length === lectures.length && lectures.every(item => at(item.url)), { numberOfItems: list?.numberOfItems, items: items.length });
+    check(`${lang}: ItemList positions are 1…N`, items.length > 0 && items.every((item, index) => item.position === index + 1));
+    for (const [address, type] of LIST_TYPES) check(`${lang}: ItemList type of ${address} is ${type}`, at(address)?.item?.["@type"] === type, String(at(address)?.item?.["@type"]));
+    check(`${lang}: ItemList provider is a Person, not an organization`, items.length > 0 && items.every(item => item.item?.provider?.["@type"] === "Person"), [...new Set(items.map(item => String(item.item?.provider?.["@type"])))]);
+
+    check(`${lang}: no repeated id`, new Set(r.ids).size === r.ids.length, r.ids.filter((id, i) => r.ids.indexOf(id) !== i));
+    check(`${lang}: inner links lead somewhere`, r.inner.length >= 15 && r.inner.every(id => r.ids.includes(id)), r.inner.filter(id => !r.ids.includes(id)));
+    check(`${lang}: decorative pictures are hidden from screen readers`, r.svgs === 0, String(r.svgs));
+    check(`${lang}: the new version of the site is linked once, in the footer`, r.newSite === 1 && r.newSiteAbove === 0, [r.newSite, r.newSiteAbove]);
+    check(`${lang}: the course map link starts from the site root`, r.map.length === 1 && r.map[0] === (lang === "ru" ? "/ru/course-map.html" : "/course-map.html"), r.map);
+    check(`${lang}: the former employer is absent from the rendered page`, r.visible.length > 5000 && !r.visible.includes(FORMER_EMPLOYER), String(r.visible.length));
+    check(`${lang}: no long dash or arrows`, !/[—→←↑↓⇒➜]/.test(r.visible), r.visible.match(/.{0,30}[—→←↑↓⇒➜].{0,30}/)?.[0]);
+    check(`${lang}: the regulator is named in full`, !/ФСТЭК(?! России)/i.test(r.visible.replace(/\s+/g, " ")) && !/\bFSTEC\b(?! of Russia)/i.test(r.visible.replace(/\s+/g, " ")), r.visible.replace(/\s+/g, " ").match(/.{0,30}(?:ФСТЭК(?! России)|\bFSTEC\b(?! of Russia)).{0,30}/i)?.[0]);
+    const jargon = r.controls.filter(label => /артефакт|маршрут|rollback|finding|hardening|artefact/i.test(label) && !lectures.some(item => label.includes(item.title) || label.includes(item.titleEn)));
+    check(`${lang}: no jargon and no bare “Learn more” on links and buttons`, r.controls.length > 100 && jargon.length === 0 && !r.controls.some(label => /^(?:Подробнее|Learn more|More)$/i.test(label)), jargon.slice(0, 3));
+    if (lang === "en") check("en: no untranslated Russian text", r.russian.length === 0, r.russian);
+    check(`${lang}: no script errors and no requests outside the site`, page.noise.length === 0, page.noise.slice(0, 3));
+    await page.context().close();
+  });
+}
+
+/** Первый экран: вопрос, поиск и дела видны без прокрутки, вопрос крупнее всего остального. */
+async function firstScreen() {
+  await eachLang(async lang => {
+    for (const locale of ["en-US", "ru-RU"]) { // читающему по-русски английская страница показывает ещё одну строку сверху
+      await eachSize(lang, async size => {
+        const page = await open(lang, { size, locale }), n = `${lang} ${size.width}px ${locale}`;
+        const r = await page.evaluate(() => {
+          const boxes = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility()).map(el => { const b = el.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; });
+          const px = el => parseFloat(getComputedStyle(el).fontSize);
+          return { top: ["h1", "#ask", "#q", ".go"].map(selector => boxes(selector)[0]), buttons: boxes(".tbtn"), ask: px(document.querySelector("#ask")), hash: location.hash,
+            biggest: Math.max(...[...document.querySelectorAll("body *")].filter(el => el.id !== "ask" && !el.closest("#ask") && el.checkVisibility() && el.getBoundingClientRect().top < innerHeight).map(px)) };
+        });
+        check(`${n}: heading, question, field and “Search” are on the first screen`, r.top.every(box => box && box[0] >= 0 && box[1] <= size.height), r.top);
+        check(`${n}: five tasks are entirely on the first screen`, r.buttons.length === 6 && r.buttons.slice(0, 5).every(([, bottom]) => bottom <= size.height), r.buttons);
+        check(`${n}: “Other topics” is near the first screen`, r.buttons.length === 6 && r.buttons[5][1] <= (isWide(size) ? 1 : 1.3) * size.height, r.buttons[5]);
+        check(`${n}: the question is the largest text`, r.ask > r.biggest, [r.ask, r.biggest]);
+        const state = await taskState(page, "start");
+        if (isWide(size)) check(`${n}: the first list is open before any click`, isChosen(state, "start", lang) && state.othersSeen === 5 && r.hash === "", state);
+        else check(`${n}: everything is folded on a phone`, state.lists.length === 0 && state.button.length === 0 && state.marks.length === 0, state);
+        if (lang === "en") {
+          const line = await page.evaluate(() => { const el = document.querySelector("#ruLine"); return { shown: !!el?.checkVisibility(), text: el?.innerText.trim() || "", href: el?.querySelector("a")?.getAttribute("href"), rows: el ? Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight) || 1) : 0 }; });
+          if (locale === "ru-RU") check(`${n}: one line offers the Russian version`, line.shown && /Русская версия/.test(line.text) && !line.text.includes("\n") && line.href === "/ru/", line);
+          else check(`${n}: no line about the Russian version`, !line.shown, line);
+        }
+        await page.context().close();
+      });
+    }
+  });
+}
+
+/** Пути человека: одно нажатие – виден результат; «Назад» возвращает; второе нажатие открывает материал. */
+async function tasks() {
+  await eachLang(lang => eachSize(lang, async (size, n) => {
+    const page = await open(lang, { size }), wide = isWide(size), start = base + ROUTE[lang];
+    for (const id of [...MAIN, ...OTHER]) { // следующее дело – прямо из предыдущего
+      await pick(page, id);
+      const state = await taskState(page, id);
+      check(`${n} ${id}: the chosen task, its heading and first material are in the window`, isChosen(state, id, lang), state);
+      check(`${n} ${id}: focus moves to the list heading`, state.focus === id, state.focus);
+      if (wide && MAIN.includes(id)) check(`${n} ${id}: the other tasks stay in the window`, state.othersSeen === 5, String(state.othersSeen));
+      if (FIRST_OF_TASK[id]) check(`${n} ${id}: ${FIRST_OF_TASK[id]} comes first`, host(state.href) === FIRST_OF_TASK[id], state.href);
+    }
+    for (const [reader, id, goal] of READERS) {
+      await go(page, lang);
+      await page.click(`.tbtn[data-go="${id}"]`);
+      const two = await page.evaluate(task => [...document.querySelectorAll(`.task[data-task="${task}"] .steps .btn`)].filter(el => el.checkVisibility()).slice(0, 2).map(el => el.href), id);
+      check(`${n}: the ${reader} opens ${goal} with the second click`, two.map(host).includes(goal), two);
+    }
+
+    await go(page, lang);
+    await page.click('.tbtn[data-go="certify"]');
+    await page.goBack();
+    await settle(page);
+    check(`${n}: Back after a task returns to the beginning`, page.url() === start && (await taskState(page, "start")).lists.join() === (wide ? "start" : ""), page.url());
+    await page.goBack();
+    check(`${n}: the second Back leaves the site`, page.url() === "about:blank", page.url());
+    await page.goto(start);
+    if (wide) {
+      await page.click('.tbtn[data-go="start"]');
+      await settle(page);
+      await page.goBack();
+      check(`${n}: clicking the open task adds no empty Back step`, page.url() === "about:blank", page.url());
+    } else {
+      await page.click('.tbtn[data-go="teach"]');
+      await settle(page);
+      await page.click('.tbtn[data-go="teach"]');
+      await settle(page);
+      check(`${n}: the second click folds the list`, (await taskState(page, "teach")).lists.length === 0);
+      await page.click('.tbtn[data-go="teach"]');
+      await settle(page);
+      await page.click('.panel.on [data-act="back"]');
+      await settle(page);
+      check(`${n}: “Choose another task” folds the list and returns focus`, await page.evaluate(() => !document.querySelector(".panel.on") && !location.hash && document.activeElement.dataset.go === "teach"));
+    }
+
+    // Материал открывается, «Назад» показывает тот же список. Наружу страница обращается только по этому нажатию.
+    await go(page, lang);
+    await pick(page, "implement");
+    check(`${n}: nothing is requested outside the site before a material is opened`, page.noise.length === 0, page.noise.slice(0, 3));
+    await Promise.all([page.waitForURL("https://main-rbpo.pikov.expert/**"), page.click('.task[data-task="implement"] .steps .btn')]);
+    await page.goBack();
+    await settle(page);
+    const again = await taskState(page, "implement");
+    check(`${n}: Back from a material shows the same list`, again.lists.join() === "implement" && again.button.join() === "implement", again);
+
+    // Раскрытое остаётся раскрытым, а нажатая ссылка – на том же месте окна.
+    const [block] = await page.evaluate(() => [...document.querySelectorAll("#lectures .fold")].filter(el => el.querySelectorAll(".mats > li").length > 3).slice(1, 2).map(el => el.id));
+    for (const [what, tail, unfold, link] of [
+      ["a catalogue section", "", `#${block} > summary`, `#${block} .mats > li:nth-child(4) .btn`],
+      ["“More on this topic”", "#implement", '.task[data-task="implement"] .more summary', '.task[data-task="implement"] .more li:last-child a'],
+      ["the full list of results", `?q=${encodeURIComponent(lang === "ru" ? "рбпо" : "secure development")}`, "#moreResults", "#resultList > li:nth-child(12) .btn"],
+    ]) {
+      await go(page, lang, tail);
+      await page.click(unfold);
+      await settle(page);
+      const place = () => page.evaluate(selector => { const el = document.querySelector(selector); return el?.checkVisibility() ? Math.round(el.getBoundingClientRect().top) : null; }, link);
+      await page.evaluate(selector => document.querySelector(selector).scrollIntoView({ block: "center", behavior: "instant" }), link);
+      await settle(page);
+      const was = await place(), url = await page.getAttribute(link, "href");
+      await Promise.all([page.waitForURL(address => normalize(address.href) === normalize(url)), page.click(link)]);
+      await page.goBack();
+      await settle(page);
+      const now = await place();
+      check(`${n}: Back keeps ${what} open and the link in its place`, was > 0 && now !== null && Math.abs(now - was) <= 2, { was, now });
+    }
+    await go(page, lang);
+    check(`${n}: a new visit starts folded`, await page.evaluate(() => !document.querySelector("#lectures .fold[open], .more[open]")));
+    await page.context().close();
+  }));
+}
+
+/** Поиск на странице: что видно после ввода и «Найти», порядок, пустой ответ, фильтры. */
+async function search() {
+  await eachLang(lang => eachSize(lang, async (size, n) => {
+    const page = await open(lang, { size }), wide = isWide(size), start = base + ROUTE[lang];
+    // Название дела, набранное как на кнопке или закладке, открывает материалы этого дела.
+    const named = await page.evaluate(() => [
+      ...[...document.querySelectorAll('.tbtn:not([data-go="others"]) :is(.t-name, .t-why)')].map(el => [el.closest(".tbtn").dataset.go, el.textContent]),
+      ...[...document.querySelectorAll(".tab")].map(el => [el.hash.slice(1), el.textContent]), ...[...document.querySelectorAll(".task")].map(el => [el.dataset.task, el.dataset.name]),
+    ].map(([id, text]) => { const found = window.peSearch(text.replaceAll("\u00a0", " ")); return { id, text, task: found.task, first: found.list[0]?.url }; }));
+    check(`${n}: the name of a task finds that task`, named.length === 25 && named.every(row => row.task === row.id && row.first === taskMaterials(row.id).steps[0]), named.filter(row => row.task !== row.id).concat(named.length));
+    await page.click("#q");
+    await page.keyboard.type("SBOM", { delay: 30 });
+    await page.waitForFunction(() => !document.querySelector("#results").hidden && document.querySelector("#q").value === "SBOM" && document.querySelector("#resultHead").textContent.includes("SBOM"), null, { timeout: 5000 }).catch(error => check(`${n}: results appear while typing`, false, error.message));
+    await settle(page);
+    let r = await page.evaluate(() => ({ title: document.querySelector("#resultList .m-title")?.getBoundingClientRect().bottom, head: document.querySelector("#resultHead").textContent, live: document.querySelector("#live").textContent, polite: document.querySelector("#live").getAttribute("aria-live"), field: document.querySelector("#q").getBoundingClientRect().top }));
+    // на телефоне нижнюю половину окна закрывает клавиатура: остаются верхние 420 px
+    check(`${n}: typing shows the number and the first title`, /\d/.test(r.head) && r.live === r.head && r.polite === "polite" && r.field >= 0 && r.title <= (wide ? size.height : 420), r);
+    await page.click(".go");
+    await settle(page);
+    r = await page.evaluate(() => ({ focus: document.activeElement.id, open: document.querySelector("#resultList .btn")?.getBoundingClientRect().bottom, tasks: document.querySelector("#tasks").checkVisibility() }));
+    check(`${n}: “Search” shows the first material with its button`, r.focus === "resultHead" && r.open <= size.height && !r.tasks, r);
+    await page.goBack();
+    await settle(page);
+    check(`${n}: Back after a search returns the tasks`, await page.evaluate(() => document.querySelector("#results").hidden && !document.querySelector("#q").value && document.querySelector("#tasks").checkVisibility()));
+
+    await go(page, lang, "?q=SBOM");
+    check(`${n}: a ?q= link opens the results`, await page.evaluate(() => document.querySelector("#q").value === "SBOM" && !document.querySelector("#results").hidden) && host((await answer(page))[0]) === "kapo");
+    await page.click(".brand");
+    await settle(page);
+    check(`${n}: the logo resets the search`, page.url() === start && await page.evaluate(() => document.querySelector("#results").hidden), page.url());
+
+    await find(page, CERTIFY_QUERY[lang]);
+    await settle(page);
+    r = await page.evaluate(() => ({ task: document.querySelector("#taskHint .btn").getBoundingClientRect().bottom, open: document.querySelector("#resultList .btn").getBoundingClientRect().bottom }));
+    check(`${n}: a task and the first material are both in the window`, r.task > 0 && r.task < r.open && r.open <= size.height, r);
+    if (r.task > 0) {
+      await page.click("#taskHint .btn");
+      await settle(page);
+      const state = await taskState(page, "certify");
+      check(`${n}: “Show” opens the task`, isChosen(state, "certify", lang) && state.focus === "certify", state);
+      await page.goBack();
+      await settle(page);
+      check(`${n}: Back from the task returns the results`, await page.inputValue("#q") === CERTIFY_QUERY[lang] && await page.evaluate(() => !document.querySelector("#results").hidden));
+    }
+
+    await go(page, lang);
+    await page.click('a[data-only="lecture"]');
+    await settle(page);
+    r = await page.evaluate(() => ({ kinds: [...document.querySelectorAll("#resultList > li")].map(li => li.dataset.kind), head: document.querySelector("#resultHead").getBoundingClientRect().top }));
+    check(`${n}: “Show only: lectures”`, r.kinds.length === ofKind("lecture").length && r.kinds.every(kind => kind === "lecture") && r.head >= 0 && r.head < size.height, { shown: r.kinds.length, head: r.head });
+    check(`${n}: no script errors and no requests outside the site`, page.noise.length === 0, page.noise.slice(0, 3));
+
+    if (size === scope.sizes[0]) { // порядок ответа от ширины окна не зависит
+      await go(page, lang);
+      for (const [query, want] of Object.entries(SEARCH[lang])) {
+        const got = await find(page, query);
+        check(`${lang}: “${query}” shows ${want} first`, want === COURSE_ROW ? got[0] === want : host(got[0] || "").startsWith(want), got.slice(0, 3));
+      }
+      for (const query of ["zzqq", lang === "ru" ? "курсы xyzzy" : "course xyzzy"]) {
+        const got = await find(page, query);
+        check(`${lang}: nonsense “${query}” finds nothing and offers the tasks`, got.length === 0 && await page.locator("#tasks").isVisible(), got.slice(0, 3));
+      }
+      check(`${lang}: “dast” finds one material`, new Set(await find(page, "dast")).size === 1);
+      await find(page, lang === "ru" ? "курсы" : "courses");
+      const kinds = await page.evaluate(() => [...document.querySelectorAll("#resultList > li")].map(li => li.dataset.access || li.dataset.kind).filter(Boolean));
+      check(`${lang}: the word “courses” puts programmes after open courses`, kinds.length === ofKind("course").length && programmesLast(kinds), kinds);
+      for (const [query, want] of Object.entries(TASK_OF_QUERY[lang])) {
+        await find(page, query);
+        const got = await page.evaluate(() => (document.querySelector("#taskHint").checkVisibility() ? document.querySelector("#taskHint button").dataset.task : ""));
+        check(`${lang}: “${query}” offers the task “${want}”`, got === want, got);
+      }
+      if (lang === "en") {
+        await find(page, "категорирование кии");
+        const link = await page.evaluate(() => { const el = document.querySelector("#askRu"), url = new URL(el.href); return el.checkVisibility() ? [url.pathname, url.searchParams.get("q")].join(" ") : ""; });
+        check("en: a Russian query offers the same search on the Russian page", link === "/ru/ категорирование кии", link);
+      }
+    }
+    await page.context().close();
+  }));
+}
+
+/** Прежние адреса: сохранённые ссылки открывают то же место, чужие параметры не теряются. */
+async function addresses() {
+  await eachLang(lang => eachSize(lang, async (size, n) => {
+    const page = await open(lang, { size });
+    for (const kind of ["course", "lecture", "practice", "reference"]) {
+      const want = ofKind(kind);
+      await go(page, lang, `?kind=${kind}`);
+      const r = await page.evaluate(() => ({ head: document.querySelector("#resultHead").textContent, links: [...document.querySelectorAll("#resultList > li")].map(li => [li.querySelector("a.btn").href, li.dataset.access || li.dataset.kind]), hidden: document.querySelector("#results").hidden }));
+      check(`${n}: ?kind=${kind} shows ${want.length}, programmes last`, !r.hidden && Number(r.head.match(/\d+/)) === want.length && r.links.map(([href]) => href).sort().join() === want.map(item => item.url).sort().join() && programmesLast(r.links.map(([, value]) => value)), { head: r.head, shown: r.links.length, kinds: r.links.map(([, value]) => value) });
+    }
+    for (const id of OLD_SECTIONS) {
+      await go(page, lang, `#${id}`);
+      const r = await page.evaluate(name => { const el = document.getElementById(name); return el && { top: Math.round(el.getBoundingClientRect().top), cards: [...el.querySelectorAll(".mats > li")].filter(li => li.checkVisibility()).length, folded: el.matches("details") && !el.open }; }, id);
+      check(`${n}: #${id} is in the window and unfolded`, !!r && r.top >= 0 && r.top < 220 && !r.folded && (id === "cat-rbpo" || r.cards > 0), r);
+    }
+    for (const id of OLD_ANCHORS) {
+      await go(page, lang, `#${id}`);
+      const top = await page.evaluate(name => document.getElementById(name)?.getBoundingClientRect().top, id);
+      // контакты – последние на странице, ниже листать некуда, поэтому на высоком экране они стоят в нижней половине
+      check(`${n}: #${id} is in the window`, top >= -2 && top < (id === "contacts" ? .8 : .5) * size.height, String(top));
+    }
+    for (const id of ["check-code", "law"]) {
+      await go(page, lang, `#${id}`);
+      const state = await taskState(page, id);
+      check(`${n}: a link to #${id} shows its list`, isChosen(state, id, lang), state);
+    }
+    // Та же ссылка, когда картинка грузится долго: до конца загрузки браузер сам держит якорь у верхнего края.
+    {
+      const slow = await open(lang, { size }), held = [];
+      await slow.context().route("**/photo.jpg", route => { held.push(route); });
+      await slow.goto("about:blank");
+      await slow.goto(`${base}${ROUTE[lang]}#check-code`, { waitUntil: "domcontentloaded" });
+      await settle(slow);
+      const ready = await slow.evaluate(() => document.readyState);
+      for (const route of held) await route.abort();
+      await slow.waitForLoadState("load");
+      await settle(slow);
+      const state = await taskState(slow, "check-code");
+      check(`${n}: the link works while the page is still loading`, ready !== "complete" && held.length > 0 && isChosen(state, "check-code", lang), { ready, held: held.length, ...state });
+      await slow.context().close();
+    }
+
+    // Чужие параметры: метки рекламы живут при вводе, выборе вида, выборе дела и смене языка.
+    await go(page, lang, "?utm_source=mail&utm_campaign=a%20b#about");
+    const kept = () => page.evaluate(() => { const p = new URLSearchParams(location.search); return p.get("utm_source") === "mail" && p.get("utm_campaign") === "a b"; });
+    check(`${n}: utm_* is kept on load`, await kept(), page.url());
+    await page.fill("#q", "SBOM");
+    await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "SBOM", null, { timeout: 5000 }).catch(error => check(`${n}: the query gets into the address`, false, error.message));
+    check(`${n}: utm_* is kept while typing`, await kept(), page.url());
+    await page.click('a[data-only="course"]');
+    check(`${n}: utm_* is kept when a kind is chosen`, await kept() && new URL(page.url()).searchParams.get("kind") === "course", page.url());
+    await page.click('#results [data-act="tasks"]');
+    await page.click('.tbtn[data-go="certify"]');
+    check(`${n}: utm_* is kept when a task is chosen`, await kept() && new URL(page.url()).hash === "#certify", page.url());
+    const other = lang === "ru" ? "/" : "/ru/";
+    for (const tail of ["?q=SBOM", "?kind=course", "#certify", "?q=SBOM&kind=course"]) {
+      await go(page, lang, tail);
+      const link = await page.evaluate(() => { const el = document.querySelector("#langLink"); return el.href.replace(location.origin, ""); });
+      check(`${n}: the language link keeps ${tail}`, link === other + tail, link);
+    }
+    check(`${n}: no script errors and no requests outside the site`, page.noise.length === 0, page.noise.slice(0, 3));
+    await page.context().close();
+  }));
+}
+
+/** Вид: тема по часам и по кнопке, контраст в обеих темах, системные цвета, печать, запрет движения, яркость кнопок. */
+async function appearance() {
+  await eachLang(async lang => {
+    const page = await open(lang, { colorScheme: "dark" });
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    // Часы Москвы: ночь с 20:00 до 07:00, настройка системы намеренно противоположная.
+    for (const [clock, want] of [["12:00", "light"], ["19:59", "light"], ["20:00", "dark"], ["06:59", "dark"], ["07:00", "light"]]) {
+      await page.emulateMedia({ colorScheme: want === "dark" ? "light" : "dark" });
+      await page.clock.setFixedTime(new Date(`2026-12-27T${clock}:00+03:00`));
+      await go(page, lang);
+      check(`${lang}: at ${clock} the theme is ${want}`, await theme() === want, await theme());
+    }
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00+03:00"));
+    await go(page, lang);
+    await page.click("#themeBtn");
+    await page.reload();
+    check(`${lang}: the chosen theme survives a reload`, await theme() === "dark", await theme());
+    await page.clock.setFixedTime(new Date("2026-12-28T12:00:00+03:00"));
+    await page.reload();
+    check(`${lang}: after the next change of day and night the clock decides again`, await theme() === "light", await theme());
+    await page.context().close();
+
+    const sheet = await open(lang);
+    for (const value of ["light", "dark"]) {
+      for (const size of scope.sizes) {
+        await sheet.setViewportSize(size);
+        for (const tail of ["", `?q=${encodeURIComponent(lang === "ru" ? "рбпо" : "gost")}`, `?q=${encodeURIComponent(CERTIFY_QUERY[lang])}`, ...(isWide(size) ? ["#implement", "#certify", "#check-code", "#teach", "#law"] : ["#systems"])]) {
+          await go(sheet, lang, tail);
+          await setTheme(sheet, value);
+          await openDetails(sheet);
+          await sheet.waitForTimeout(220); // переход цвета у кнопок длится 150 мс
+          const r = await sheet.evaluate(CONTRAST);
+          check(`${lang} ${value} ${size.width}px ${tail || "start"}: text 4.5:1, control edges 3:1`, r.texts > 200 && r.controls > 20 && r.onGradient > 5 && r.bad.length === 0, r);
+        }
+      }
+      await sheet.setViewportSize(DESK);
+      await go(sheet, lang);
+      await setTheme(sheet, value);
+      await sheet.waitForTimeout(220);
+      await openDetails(sheet);
+      const r = await sheet.evaluate(CONTRAST);
+      check(`${lang} ${value}: labels are readable right after unfolding`, r.texts > 200 && r.bad.length === 0, r.bad);
+    }
+    const tokens = () => ["--bg", "--band", "--go", "--t1", "--hue"].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+    await setTheme(sheet, "dark");
+    const byButton = await sheet.evaluate(tokens);
+    await setTheme(sheet, "light");
+    const day = await sheet.evaluate(tokens);
+    check(`${lang}: light and dark palettes differ`, byButton.every(Boolean) && byButton[0] !== day[0], [day, byButton]);
+    await sheet.context().close();
+    const plain = await open(lang, { javaScriptEnabled: false, colorScheme: "dark" });
+    check(`${lang}: without scripts the dark system theme gives the same palette`, JSON.stringify(await plain.evaluate(tokens)) === JSON.stringify(byButton), byButton);
+    await plain.context().close();
+
+    const forced = await open(lang, { forcedColors: "active", tail: "#certify" });
+    const frames = await forced.evaluate(() => [".tbtn", ".panel.on", ".panel.on .btn", ".go", ".t-sel"].filter(selector => { const el = [...document.querySelectorAll(selector)].find(x => x.checkVisibility()), s = el && getComputedStyle(el); return !s || s.borderTopStyle !== "solid" || parseFloat(s.borderTopWidth) < 1; }));
+    check(`${lang}: with system colours frames keep the shapes`, frames.length === 0, frames);
+    check(`${lang}: with system colours the chosen task is outlined`, await forced.evaluate(() => { const s = getComputedStyle(document.querySelector(".tbtn.on")); return s.outlineStyle === "solid" && parseFloat(s.outlineWidth) >= 3; }));
+    await forced.context().close();
+
+    const calm = await open(lang, { reducedMotion: "reduce" });
+    const moving = await calm.evaluate(() => ({ scroll: getComputedStyle(document.documentElement).scrollBehavior, elements: [...document.querySelectorAll("body *")].filter(el => { const s = getComputedStyle(el); return s.transitionDuration.split(",").some(v => parseFloat(v) > 0) || s.animationName !== "none"; }).slice(0, 3).map(el => el.className || el.tagName) }));
+    check(`${lang}: nothing moves when motion is turned off`, moving.scroll === "auto" && moving.elements.length === 0, moving);
+    await calm.context().close();
+
+    const paper = await open(lang, { tail: "#certify" });
+    await setTheme(paper, "dark");
+    await openDetails(paper);
+    await paper.emulateMedia({ media: "print" });
+    const ink = await paper.evaluate(PRINT);
+    check(`${lang}: on paper every text is dark`, ink.texts > 200 && ink.pale.length === 0, ink);
+    check(`${lang}: on paper there is the list and no search field`, !(await paper.locator("#finder").isVisible()) && await paper.locator(".panel.on .steps").isVisible());
+    await paper.context().close();
+
+    // Кнопки дел цветные и объёмные: доля насыщенных точек первого экрана и число заметных тонов.
+    // Пороги – замеры выбранной страницы (0,42 и 0,55) с запасом около пятой части.
+    for (const size of scope.sizes) {
+      const vivid = await open(lang, { size });
+      for (const value of ["light", "dark"]) {
+        await setTheme(vivid, value);
+        await vivid.waitForTimeout(220);
+        const r = await look(await vivid.screenshot(), vividness);
+        check(`${lang} ${size.width}px ${value}: the first screen stays colourful`, r.share >= VIVID_SHARE[`${isWide(size) ? "wide" : "phone"} ${value}`] && r.hues >= 4, r);
+      }
+      const shapes = await vivid.evaluate(() => ({ hues: new Set([...document.querySelectorAll(".tbtn")].map(el => getComputedStyle(el).getPropertyValue("--t1").trim())).size,
+        flat: [...document.querySelectorAll(".tbtn")].filter(el => !getComputedStyle(el).backgroundImage.includes("gradient") || getComputedStyle(el).boxShadow === "none" || !(el.querySelector("svg.ic")?.getBoundingClientRect().width >= 40)).length }));
+      check(`${lang} ${size.width}px: six tasks have six colours, a gradient, an edge and an icon`, shapes.hues === 6 && shapes.flat === 0, shapes);
+      await vivid.context().close();
+    }
+  });
+}
+const VIVID_SHARE = { "wide light": .34, "wide dark": .34, "phone light": .45, "phone dark": .45 };
+
+/** «Обо мне»: содержание на месте, колонки по ширине, подписи для программ чтения с экрана. */
+async function about() {
+  await eachLang(async lang => {
+    const page = await open(lang, { tail: "#about" });
+    for (const [size, columns] of [[{ width: 1920, height: 1080 }, 2], [{ width: 1366, height: 768 }, 2], [PHONE, 1]]) {
+      for (const theme of ["light", "dark"]) {
+        await page.setViewportSize(size);
+        await setTheme(page, theme);
+        const r = await page.evaluate(() => {
+          const all = selector => [...document.querySelectorAll(`#about ${selector}`)], columnsOf = list => new Set(list.map(el => Math.round(el.getBoundingClientRect().left))).size;
+          const drawn = list => list.every(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+          const cards = all(".about-grid > .about-block"), groups = all(".education-group"), chips = all(".profile-chips > li, .standards-list > li");
+          return {
+            length: document.querySelector("#about").innerText.trim().length, cards: cards.length, cardsDrawn: drawn(cards), overflowing: cards.filter(el => el.scrollWidth > el.clientWidth + 1).length,
+            columns: columnsOf(cards.filter(el => !el.classList.contains("about-block--wide"))), headings: cards.every(el => el.querySelector("h3")),
+            groups: groups.length, groupsDrawn: drawn(groups), groupColumns: columnsOf(groups),
+            labelled: groups.every(el => el.getAttribute("role") === "group" && document.getElementById(el.getAttribute("aria-labelledby"))?.textContent.trim()),
+            chips: chips.length, chipsInside: chips.every(el => { const b = el.getBoundingClientRect(), p = el.parentElement.getBoundingClientRect(); return b.left >= p.left - 1 && b.right <= p.right + 1; }),
+            photo: document.querySelector("#about img")?.naturalWidth > 0 || document.querySelector("#about img")?.loading === "lazy", contacts: [...document.querySelectorAll("#contacts a")].map(el => el.getAttribute("href")),
+          };
+        });
+        const n = `${lang} ${size.width}px ${theme}: about`;
+        check(`${n} – the text is there`, r.length > 2500, String(r.length));
+        check(`${n} – cards are drawn, headed and not overflowing`, r.cards >= 6 && r.cardsDrawn && r.headings && r.overflowing === 0, r);
+        check(`${n} – ${columns} column(s) of cards and education`, r.columns === columns && r.groupColumns === columns, [r.columns, r.groupColumns]);
+        check(`${n} – four labelled education groups`, r.groups === 4 && r.groupsDrawn && r.labelled, r.groups);
+        check(`${n} – profile chips stay inside their lists`, r.chips >= 15 && r.chipsInside, r.chips);
+        check(`${n} – e-mail and Telegram`, r.contacts.includes("mailto:vitaly@pikov.expert") && r.contacts.includes("https://t.me/UnderLineSecurity"), r.contacts);
+      }
+    }
+    await page.context().close();
+  });
+}
+
+/** Ширины 320–1920 и увеличение 200 %: ничего не уезжает вбок, слова целые, области нажатия крупные, шапка доступна. */
+async function widths() {
+  await eachLang(async lang => {
+    const page = await open(lang);
+    for (const tail of ["", `?q=${encodeURIComponent(CERTIFY_QUERY[lang])}`, "#certify", "#team"]) {
+      await page.setViewportSize(DESK);
+      await go(page, lang, tail);
+      await openDetails(page);
+      // по обе стороны каждой границы стилей: 370, 700, 960, 1180, 1240, 1699
+      for (const width of [320, 370, 371, 390, 480, 700, 701, 768, 960, 961, 1024, 1180, 1181, 1240, 1241, 1366, 1440, 1699, 1700, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const n = `${lang} ${width}px ${tail || "start"}`, side = await sideways(page), text = await brokenText(page);
+        check(`${n}: nothing sticks out sideways`, fits(side), side);
+        check(`${n}: words and labels are whole`, text.length === 0, text);
+        if (width <= 960) { const small = await smallTargets(page); check(`${n}: touch targets are large enough`, small.length === 0, small); }
+      }
+    }
+    for (const width of [390, 375, 320]) {
+      await page.setViewportSize({ width, height: 780 });
+      await go(page, lang);
+      const header = () => page.evaluate(() => {
+        const inside = el => { const b = el.getBoundingClientRect(); return el.checkVisibility() && b.width > 0 && b.left >= -1 && b.right <= innerWidth + 1; };
+        const link = document.querySelector("#langLink");
+        return { controls: [...document.querySelectorAll(".site-header .hbtn")].map(inside), label: [...link.querySelectorAll("span")].filter(el => el.checkVisibility()).map(el => el.textContent).join(""), aria: link.getAttribute("aria-label"), nav: [...document.querySelectorAll(".site-nav a")].filter(inside).length };
+      });
+      const closed = await header();
+      check(`${lang} ${width}px: menu, language and theme are inside the header`, closed.controls.length === 3 && closed.controls.every(Boolean), closed);
+      check(`${lang} ${width}px: the language link is short but has a full name`, closed.label === (lang === "ru" ? "EN" : "RU") && closed.aria?.length > 5, closed);
+      await page.click("#menuBtn");
+      check(`${lang} ${width}px: the menu opens all five sections`, (await header()).nav === 5);
+      await page.click('.site-nav a[href="#about"]');
+      await settle(page);
+      check(`${lang} ${width}px: a phone reaches “About”`, await page.evaluate(() => { const top = document.querySelector("#about").getBoundingClientRect().top; return top >= -2 && top < innerHeight / 2; }));
+    }
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await go(page, lang);
+    check(`${lang}: a wide header shows the full language name and five sections`, await page.evaluate(want => { const link = document.querySelector("#langLink"); return [...link.querySelectorAll("span")].filter(el => el.checkVisibility()).map(el => el.textContent).join("") === want && [...document.querySelectorAll(".site-nav a")].filter(el => el.checkVisibility()).length === 5; }, lang === "ru" ? "English" : "Русский"));
+    await page.context().close();
+    // Увеличение 200 % на 1440×900 и 1280×720: странице достаётся половина ширины.
+    for (const size of [{ width: 720, height: 450 }, { width: 640, height: 360 }]) {
+      const zoomed = await open(lang, { size, deviceScaleFactor: 2 }), side = await sideways(zoomed);
+      check(`${lang} zoom 200% (${size.width}): nothing sticks out sideways`, fits(side), side);
+      await pick(zoomed, "check-code");
+      const state = await taskState(zoomed, "check-code");
+      check(`${lang} zoom 200% (${size.width}): the chosen task and its heading are in the window`, state.lists.join() === "check-code" && state.buttonSeen && state.headingSeen, state);
+      await zoomed.context().close();
+    }
+  });
+}
+
+/** Без JavaScript: все материалы и списки в разметке, кнопки дел – обычные ссылки, нерабочего управления не видно. */
+async function noScript() {
+  await eachLang(lang => eachSize(lang, async (size, n) => {
+    const context = await browser.newContext({ viewport: size, javaScriptEnabled: false });
+    await context.route(url => url.origin !== base, route => route.abort());
+    const page = await context.newPage();
+    const response = await page.goto(base + ROUTE[lang], { waitUntil: "load" });
+    if (response.status() !== 200) cannot(`${ROUTE[lang]} без JavaScript: ответ ${response.status()} ${await response.text()}`);
+    const seen = selector => page.locator(`${selector}:visible`).count();
+    check(`${n} no JS: every material is visible with its description`, await seen("#lectures .mats > li") === lectures.length && await seen("#lectures .mats .m-desc") === lectures.length, String(await seen("#lectures .mats > li")));
+    const dead = await seen(":is(#finder, #themeBtn, #menuBtn, .back[type=button], .only, .t-sel, #results)");
+    check(`${n} no JS: controls that need scripts are hidden`, dead === 0, String(dead));
+    check(`${n} no JS: ten lists and the answers can be read`, await seen(".task") === 10 && await page.locator(".faq .a").count() >= 5);
+    check(`${n} no JS: the language link works`, await page.locator("#langLink").getAttribute("href") === (lang === "ru" ? "/" : "/ru/"));
+    const order = await page.evaluate(() => ({ buttons: Math.max(...[...document.querySelectorAll(".tbtn")].map(el => el.getBoundingClientRect().bottom)), lists: Math.min(...[...document.querySelectorAll(".panel")].map(el => el.getBoundingClientRect().top)) }));
+    check(`${n} no JS: six buttons first, the lists below`, order.buttons < order.lists && order.buttons <= 1.3 * size.height, order);
+    for (const id of ["implement", "teach"]) {
+      await page.goto(base + ROUTE[lang]);
+      await page.click(`.tbtn[data-go="${id}"]`);
+      // причина: без сценариев страница не сообщает о конце прокрутки, поэтому место опрашивается снаружи
+      let top = NaN, before;
+      for (let i = 0; i < 40 && top !== before; i++) { before = top; await page.waitForTimeout(150); top = await page.evaluate(name => document.getElementById(name).getBoundingClientRect().top, id); }
+      check(`${n} no JS: the button leads to its list “${id}”`, top >= 0 && top < size.height / 2 && await seen(`.task[data-task="${id}"] .steps .btn`) === taskMaterials(id).steps.length, String(top));
+    }
+    await context.close();
+  }));
+}
+
+/** Клавиатура: до дела доходит Tab, фокус виден, Enter открывает, Escape возвращает, «/» ставит курсор в поиск. */
+async function keyboard() {
+  const focus = page => page.evaluate(() => { const el = document.activeElement, s = getComputedStyle(el), b = el.getBoundingClientRect(); return { tag: el.tagName, id: el.id, go: el.dataset.go || "", href: el.href || "", seen: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 && b.height > 0 }; });
+  await eachLang(lang => eachSize(lang, async (size, name) => {
+    for (const theme of ["light", "dark"]) {
+      const page = await open(lang, { size }), n = `${name} ${theme} keyboard`;
+      await setTheme(page, theme);
+      const way = [];
+      for (let i = 0; i < 40 && way.at(-1)?.go !== "certify"; i++) { await page.keyboard.press("Tab"); way.push(await focus(page)); }
+      check(`${n}: Tab reaches the tasks`, way.at(-1).go === "certify", way.map(step => step.go || step.id || step.tag).join(" "));
+      check(`${n}: focus is always visible`, way.every(step => step.seen), way.filter(step => !step.seen).slice(0, 2));
+      await page.keyboard.press("Enter");
+      await settle(page);
+      let at = await focus(page);
+      check(`${n}: Enter moves focus to the list heading`, at.id === "certify" && at.seen, at);
+      await page.keyboard.press("Tab");
+      at = await focus(page);
+      check(`${n}: the next Tab is the first material`, host(at.href) === "fstec-sdlc" && at.seen, at);
+      await page.keyboard.press("Escape");
+      await settle(page);
+      at = await focus(page);
+      const lists = (await taskState(page, "certify")).lists;
+      // на широком экране справа всегда открыт какой-то список, поэтому Escape только возвращает к кнопке
+      check(`${n}: Escape returns to the task button`, at.go === "certify" && lists.join() === (isWide(size) ? "certify" : ""), { at, lists });
+      if (theme === "light") {
+        await page.evaluate(() => { document.activeElement.blur(); });
+        await page.keyboard.press("/");
+        check(`${n}: “/” puts the cursor into an empty search field`, (await focus(page)).id === "q" && await page.inputValue("#q") === "", await focus(page));
+        await page.keyboard.type("a/b");
+        check(`${n}: “/” inside the field is an ordinary character`, await page.inputValue("#q") === "a/b", await page.inputValue("#q"));
+        await page.keyboard.press("Escape");
+        check(`${n}: Escape clears the field`, await page.inputValue("#q") === "" && (await focus(page)).id === "q");
+      }
+      await page.context().close();
+    }
+  }));
+}
+
+/** Полоса с вопросом ровная при любом масштабе экрана, поверх страницы ничего не закреплено. */
+async function seamless() {
+  check("seam finder: an even column is clean", seams(new Array(60).fill(120)).length === 0);
+  check("seam finder: one lighter row is found", seams(Array.from({ length: 60 }, (_, y) => (y === 30 ? 320 : 120))).join() === "30");
+  const lang = scope.langs.at(-1);
+  await Promise.all([DESK, PHONE].filter(size => scope.sizes.includes(size)).map(async size => {
+    for (const scale of [1, 1.25, 1.5, 1.75, 2.625]) {
+      const page = await open(lang, { size, deviceScaleFactor: scale });
+      for (const theme of ["light", "dark"]) {
+        await setTheme(page, theme);
+        for (const y of [0, 100.4]) {
+          await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+          await settle(page);
+          const band = await page.evaluate(() => { const b = document.querySelector(".band").getBoundingClientRect(); return [b.top, b.bottom]; });
+          const column = await look(await page.screenshot({ clip: { x: 0, y: 0, width: 8, height: size.height } }), leftColumn);
+          const found = seams(column.slice(Math.max(0, Math.floor(band[0] * scale) + 3), Math.min(column.length, Math.floor(band[1] * scale) - 3)));
+          check(`seam in the band: ${size.width}px, scale ${scale}, ${theme}, scroll ${y}`, found !== null && found.length === 0, found === null ? "the band is not visible" : found.slice(0, 4));
+        }
+      }
+      const fixed = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => ["sticky", "fixed"].includes(getComputedStyle(el).position)).map(el => el.className || el.tagName));
+      check(`${size.width}px, scale ${scale}: nothing is fixed over the page`, fixed.length === 0, fixed);
+      await page.context().close();
+    }
+  }));
+}
+
+const GROUPS = { markup, "first-screen": firstScreen, tasks, search, addresses, appearance, about, widths, "no-script": noScript, keyboard, seams: seamless };
+
+// ---------------------------------------------------------------- самопроверка
+
+const css = rule => html => html.replace("</head>", `<style>${rule}</style></head>`);
+const early = code => html => html.replace("<head>", `<head><script>${code}</script>`);
+const late = code => html => html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${code}</script></body>`);
+const swap = (from, to) => html => html.replaceAll(from, to);
+// Портит уже показанный ответ поиска: сразу и после каждого обновления списка.
+const onResults = code => late(`{ const list = document.querySelector("#resultList"), watch = new MutationObserver(spoil); function spoil() { watch.disconnect(); const rows = [...list.children]; ${code}; watch.observe(document.querySelector("#results"), { childList: true, subtree: true }); } spoil(); }`);
+const DESKTOP = [DESK], HAND = [PHONE];
+// [что сломано, группа, какое нарушение ожидается, как сломать, размеры окна, язык]
+const PLANTS = [
+  ["a material is lost", "markup", /exactly one card/, swap("https://windows.pikov.expert/", "https://window.pikov.expert/")],
+  ["two steps of a task are swapped", "markup", /certify: the list equals the registry/, late(`const steps = document.querySelector('.task[data-task="certify"] .steps'); steps.append(steps.firstElementChild);`)],
+  ["no author record for search engines", "markup", /one Person/, html => html.replace(/"@type":\s*"Person",\s*"@id"/, '"@type":"Thing","@id"')],
+  ["a wrong kind in ItemList", "markup", /ItemList type of https:\/\/kapo/, late(`for (const el of document.querySelectorAll('script[type="application/ld+json"]')) el.textContent = el.textContent.replace(/"Course"/g, '"Thing"');`)],
+  ["a Russian phrase on the English page", "markup", /untranslated/, html => html.replace("</h1>", " и лекции</h1>"), DESKTOP, "en"],
+  ["a bare name of the regulator", "markup", /named in full/, html => html.replace("</h1>", " ФСТЭК</h1>")],
+  ["an outside request", "markup", /requests outside/, late(`new Image().src = "https://example.org/x.png";`)],
+  ["a repeated id", "markup", /repeated id/, late(`document.querySelector("h1").id = "faq";`)],
+  ["no link to the new version", "markup", /new version/, late(`document.querySelector('.site-footer a').remove();`)],
+  ["nothing is open on a wide screen", "first-screen", /first list is open/, css(`@media (min-width: 961px) { :root:not(:has(.tbtn:focus)) .panel { display: none !important; } }`), DESKTOP],
+  ["a list is open on a phone at once", "first-screen", /folded on a phone/, css(`.panel.others { display: block !important; } .panel.others .task[data-task="systems"] { display: block !important; }`), HAND],
+  ["tall buttons on a computer", "first-screen", /1440px.*first screen/, css(`.tbtn { min-height: 92px !important; }`), DESKTOP],
+  ["tall buttons on a phone", "first-screen", /390px.*tasks are entirely/, css(`.tbtn { min-height: 92px !important; }`), HAND],
+  ["the question is smaller than the heading", "first-screen", /largest text/, css(`.band h2.q { font-size: 20px !important; }`), DESKTOP],
+  ["the browser language redirects", "first-screen", /Russian version/, early(`if (/^ru/.test(navigator.language) && location.pathname === "/") location.replace("/ru/");`), DESKTOP, "en"],
+  ["the Russian line is shown to everyone", "first-screen", /en-US: no line/, css(`#ruLine { display: block !important; }`), DESKTOP, "en"],
+  ["no history", "tasks", /Back/, early(`history.pushState = history.replaceState.bind(history);`), DESKTOP],
+  ["an empty Back step", "tasks", /empty Back step/, early(`const replace = history.replaceState.bind(history); history.replaceState = (...a) => (a[2] ? history.pushState(...a) : replace(...a));`), DESKTOP],
+  ["no scrolling to the list", "tasks", /first material are in the window/, early(`window.scrollBy = () => {};`), HAND],
+  ["the browser forgets what was open", "tasks", /Back keeps a catalogue section/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(null, ...rest);`), DESKTOP],
+  ["the place on the page is lost", "tasks", /Back keeps/, early(`const replace = history.replaceState.bind(history); history.replaceState = (state, ...rest) => replace(state && { ...state, y: 0 }, ...rest);`), HAND],
+  ["focus stays on the button", "tasks", /focus moves/, early(`const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (this.tagName !== "H3") focus.call(this, o); };`), DESKTOP],
+  ["no word “Selected”", "tasks", /first material are in the window/, css(`.t-sel { display: none !important; }`), DESKTOP],
+  ["a list of another colour", "tasks", /certify: the chosen task/, late(`document.querySelector('.panel[data-panel="certify"]').classList.replace("h-ochre", "h-blue");`), DESKTOP],
+  ["the other tasks vanish after a choice", "tasks", /start: the chosen task/, css(`.tgrid:has(.panel.on) .tbtn:not(.on) { opacity: 0; }`), DESKTOP],
+  ["the best answer is last", "search", /shows sast first/, onResults(`if (rows.length > 1) list.append(rows[0]);`), DESKTOP],
+  ["nonsense finds something", "search", /nonsense/, onResults(`if (!rows.length) list.append(document.querySelector("#lectures .mats > li").cloneNode(true));`), DESKTOP],
+  ["programmes come first", "search", /puts programmes after/, onResults(`const p = rows.filter(li => li.dataset.access === "programme"); if (p.length) list.prepend(...p);`), DESKTOP],
+  ["no task among the results", "search", /offers the task|both in the window/, css(`#taskHint { display: none !important; }`), DESKTOP],
+  ["a tab name finds no task", "search", /the name of a task/, late(`document.querySelector('.tab[href="#law"]').textContent = "xyzzy"; document.querySelector('.task[data-task="law"]').dataset.name = "Договор и тайна"; const was = peSearch; window.peSearch = q => (/Договор/.test(q) ? { task: "", list: [] } : was(q));`), DESKTOP],
+  ["results are pushed out of the window", "search", /typing shows/, css(`#resultHead { margin-top: 460px !important; }`), HAND],
+  ["utm marks are erased", "addresses", /utm_\* is kept/, early(`for (const name of ["pushState", "replaceState"]) { const was = history[name].bind(history); history[name] = (s, t, u) => was(s, t, u && String(u).replace(/utm_[a-z]+=[^&#]*&?/g, "")); }`), DESKTOP],
+  ["the language link loses the query", "addresses", /language link keeps/, late(`setInterval(() => { const a = document.querySelector("#langLink"); a.href = a.href.split("?")[0]; });`), DESKTOP],
+  ["an old section link does not unfold", "addresses", /#cat-reg is in the window/, late(`document.querySelector("#cat-reg").addEventListener("toggle", event => { event.target.open = false; });`), DESKTOP],
+  ["the anchor wins while the page loads", "addresses", /still loading/, early(`const add = window.addEventListener; window.addEventListener = function (type, ...rest) { if (type !== "load") add.call(window, type, ...rest); };`)],
+  ["programmes are lost from ?kind=course", "addresses", /\?kind=course/, onResults(`rows.filter(li => li.dataset.access === "programme").forEach(li => li.remove());`), DESKTOP],
+  ["the dark theme starts at 21:00", "appearance", /at 20:00/, early(`const hours = Date.prototype.getHours; Date.prototype.getHours = function () { const h = hours.call(this); return h === 20 ? 19 : h; };`), DESKTOP],
+  ["pale text on a gradient", "appearance", /text 4\.5:1/, css(`:root, :root[data-theme] { --t-ink: #c9b27c !important; }`), DESKTOP],
+  ["a light bottom of a gradient", "appearance", /#certify: text 4\.5:1/, css(`.h-ochre, :root[data-theme] .h-ochre { --t2: #c98f4d !important; }`), DESKTOP],
+  ["the edge of a tab cannot be seen", "appearance", /control edges/, css(`.tab:not([aria-current]) { border-color: var(--t2) !important; background: var(--t2) !important; }`), DESKTOP],
+  ["labels fade in after unfolding", "appearance", /right after unfolding/, css(`summary { transition: background-color 1s, color 1s; }`), DESKTOP],
+  ["white text on paper", "appearance", /on paper every text/, css(`@media print { :root, :root[data-theme] { --t-ink: #fff !important; } }`), DESKTOP],
+  ["motion in spite of the setting", "appearance", /nothing moves/, css(`html { scroll-behavior: smooth !important; }`), DESKTOP],
+  ["no frames with system colours", "appearance", /frames keep the shapes/, css(`@media (forced-colors: active) { * { border: 0 !important; } }`), DESKTOP],
+  ["colourless buttons", "appearance", /colourful|gradient/, css(`.tbtn { background: var(--surface) !important; }`), DESKTOP],
+  ["an education group is lost", "about", /education groups/, late(`document.querySelector("#about .education-group").remove();`)],
+  ["one column of cards on a wide screen", "about", /2 column/, css(`.about-grid { grid-template-columns: 1fr !important; }`)],
+  ["a wide search field", "widths", /sticks out/, css(`.fld { min-width: 420px !important; }`)],
+  ["small examples on a phone", "widths", /touch targets/, css(`.pill { min-height: 30px !important; }`)],
+  ["words are torn", "widths", /words and labels/, css(`.t-name { word-break: break-all !important; }`)],
+  ["“Selected” covers the name", "widths", /words and labels/, css(`.t-sel { top: 2px !important; right: 60px !important; }`)],
+  ["“Selected” touches the name", "widths", /words and labels/, css(`.t-sel { top: -13px !important; }`), DESKTOP, "en"],
+  ["a number is torn from its unit", "widths", /words and labels/, html => html.replace(/(<p class="m-meta">)/g, '$1<span style="display:inline-block;width:30px">до 13 часов</span>')],
+  ["the menu cannot be opened", "widths", /menu opens/, css(`.site-nav.open { display: none !important; }`)],
+  ["lists are hidden without scripts", "no-script", /ten lists/, css(`:root:not(.js) .panel { display: none !important; }`), DESKTOP],
+  ["the search field is shown without scripts", "no-script", /need scripts/, css(`:root:not(.js) #finder { display: block !important; }`), DESKTOP],
+  ["focus cannot be seen", "keyboard", /focus is always visible/, css(`:focus, :focus-visible { outline: none !important; }`), DESKTOP],
+  ["Escape does nothing", "keyboard", /Escape returns/, early(`addEventListener("keydown", event => { if (event.key === "Escape") event.stopImmediatePropagation(); }, true);`), DESKTOP],
+  ["“/” does nothing", "keyboard", /puts the cursor/, early(`addEventListener("keydown", event => { if (event.key === "/") event.stopImmediatePropagation(); }, true);`), DESKTOP],
+  ["a seam in the band", "seams", /seam in the band/, css(`.band { background: linear-gradient(var(--band) 60px, #5a8a7a 60px 61px, var(--band) 61px) !important; }`), DESKTOP],
+  ["a fixed header", "seams", /nothing is fixed/, css(`.site-header { position: sticky; top: 0; }`), DESKTOP],
+];
+
+async function selfTest(only) {
+  const list = only.length ? PLANTS.filter(([, group]) => only.includes(group)) : PLANTS;
+  let missed = 0;
+  // Пойманная ошибка что-то значит, только если без неё те же проверки чисты.
+  for (const group of new Set(list.map(([, name]) => name))) {
+    scope = { langs: ["ru"], sizes: [DESK, PHONE] };
+    failures = [];
+    await GROUPS[group]();
+    if (failures.length) { missed++; console.log(`NOT CLEAN before planting | ${group} | ${failures[0].slice(0, 300)}`); }
   }
-  await mobile.close();
+  for (const [name, group, expected, change, sizes = [DESK, PHONE], lang = "ru"] of list) {
+    scope = { langs: [lang], sizes };
+    failures = [];
+    plant = (html, current) => { const next = change(html, current); if (next === html) throw new Error(`«${name}»: в странице нет места для замены`); return next; };
+    let broken = null;
+    try { await GROUPS[group](); } catch (error) {
+      if (error instanceof CannotCheck) throw error;
+      broken = error; // страница после ошибки может вести себя непредвиденно; засчитывается только названное нарушение
+    }
+    plant = null;
+    const hit = failures.find(text => expected.test(text));
+    if (!hit) missed++;
+    console.log(`${hit ? "caught" : "MISSED"} | ${name} | ${(hit || failures[0] || broken?.message || "no failures").replace(/\s+/g, " ").slice(0, 170)}`);
+  }
+  console.log(`ROOT INDEX SELF-TEST ${missed ? "FAILED" : "OK"}: planted ${list.length}, missed ${missed}`);
+  return missed ? 1 : 0;
+}
 
-  console.log(failures.length === 0 ? "ROOT INDEX QA OK" : `ROOT INDEX QA FAILED (${failures.length})`);
+// ---------------------------------------------------------------- запуск
+
+async function main(args) {
+  const self = args.includes("--self-test"), names = args.filter(arg => arg !== "--self-test");
+  const unknown = names.filter(name => !Object.hasOwn(GROUPS, name));
+  if (unknown.length) { console.error(`Unknown: ${unknown.join(", ")}. Groups: ${Object.keys(GROUPS).join(", ")}; option: --self-test`); return 2; }
+  await start();
+  if (self) return selfTest(names);
+  for (const name of names.length ? names : Object.keys(GROUPS)) {
+    const before = checks, found = failures.length, since = Date.now();
+    try { await GROUPS[name](); } catch (error) {
+      if (failures.length === found) throw error; // проверить не удалось
+      console.log(`FAIL ${name}: stopped after a failure – ${error.message.split("\n")[0]}`);
+    }
+    if (checks === before) cannot(`группа ${name} ничего не проверила`);
+    console.log(`${name}: ${checks - before} checks, ${failures.length - found} failed, ${((Date.now() - since) / 1000).toFixed(0)} s`);
+  }
+  console.log(`ROOT INDEX QA ${failures.length ? `FAILED (${failures.length})` : "OK"}: ${checks} checks, ${lectures.length} materials`);
+  return failures.length ? 1 : 0;
+}
+
+let code = 3;
+try { code = await main(process.argv.slice(2)); } catch (error) {
+  console.error(`ROOT INDEX QA: проверить не удалось – ${error instanceof CannotCheck ? error.message : error.stack}`);
 } finally {
-  await browser.close();
-  server.close();
+  await browser?.close();
+  server?.close();
 }
-
-if (failures.length > 0) {
-  process.stderr.write(`\nRoot index QA failures (${failures.length}):\n- ${failures.join("\n- ")}\n`);
-  process.exitCode = 1;
-}
+process.exitCode = code;

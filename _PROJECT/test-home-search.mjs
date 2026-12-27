@@ -1,0 +1,490 @@
+// Поиск главной: _PROJECT/home/search.js с указателем и словарями search.json на
+// карточках реестра. Каждый запрос проверяется на русской и английской странице.
+// Ожидаемое записано буквально; там, где оно отличается от прежнего поиска главной,
+// рядом стоит «причина: …».
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { readCatalogue } from './new-site-catalogue.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const home = path.join(root, '_PROJECT', 'home');
+const source = fs.readFileSync(path.join(home, 'search.js'), 'utf8');
+const words = JSON.parse(fs.readFileSync(path.join(home, 'search.json'), 'utf8'));
+const createHomeSearch = createRequire(import.meta.url)(path.join(home, 'search.js'));
+const materials = readCatalogue(root).lectures;
+
+const short = url => url.replace('https://', '').replace('.pikov.expert', '').replace(/\/$/, '');
+const LANGS = ['ru', 'en'];
+const finders = Object.fromEntries(LANGS.map(lang => [lang, createHomeSearch(materials, words, lang)]));
+/* Ответ одной страницы: адреса без общего окончания и всё, что говорится человеку. */
+const ask = (query, lang = 'ru', kind = '') => {
+  const { list, ...said } = finders[lang].search(query, kind);
+  return { ...said, list: list.map(item => short(item.url)) };
+};
+/* Набор проверяется на обеих страницах; счёт не даёт пройти на пустом наборе. */
+function eachQuery(groups, count, check) {
+  let checked = 0;
+  for (const [want, queries] of Object.entries(groups)) for (const query of queries) {
+    for (const lang of LANGS) check(ask(query, lang), want, `${lang}: «${query}»`);
+    checked++;
+  }
+  assert.equal(checked, count, 'every query of the set was checked');
+}
+const firstIs = (answer, want, name) => assert.equal(answer.list[0], want, `${name} ${answer.mode}`);
+
+test('the catalogue gives the search everything it reads', () => {
+  assert.equal(materials.length, 54);
+  for (const item of materials) {
+    for (const lang of LANGS) assert.ok(Array.isArray(item.queries?.[lang]), `${short(item.url)}: queries.${lang}`);
+    assert.ok(item.queries.ru.length + item.queries.en.length > 0, `${short(item.url)}: no queries`);
+  }
+  assert.deepEqual(materials.filter(item => item.access === 'programme').map(item => short(item.url)).sort(),
+    ['new-courses/#fuzzing', 'new-courses/#pentest01', 'new-courses/#pvsstat', 'new-courses/pentest-02.html']);
+});
+
+test('the same file works inside a page: no document, no module, no imports', () => {
+  assert.doesNotMatch(source, /<\/script|<!--/i, 'the builder puts the text into a script element');
+  const page = vm.createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false } });
+  vm.runInContext(source, page, { timeout: 2000 });
+  page.data = JSON.stringify({ materials, words });
+  const inPage = vm.runInContext(`{ const { materials, words } = JSON.parse(data); const finder = createHomeSearch(materials, words, 'ru');
+    (query) => JSON.stringify(finder.search(query)); }`, page, { timeout: 5000 });
+  for (const query of ['рбпо', 'статичесий аналз', 'лицензия на оружие', 'xyzzy', '']) {
+    assert.deepEqual(JSON.parse(inPage(query)), JSON.parse(JSON.stringify(finders.ru.search(query))), query);
+  }
+});
+
+/* Как люди спрашивают и какой материал стоит первым: 159 контрольных запросов прежнего поиска. */
+const FIRST = {
+  'gost56939': ['рбпо', 'рбпо это', 'рбпо расшифровка', 'брпо', 'разработка безопасного программного обеспечения', 'разработка безопасного по', 'безопасная разработка программного обеспечения', 'безопасная разработка гост', 'рбпо гост', 'процессы рбпо', 'гост р 56939-2024', 'гост 56939', 'гост р 56939-2024 скачать', 'гост р 56939 кратко', 'поверхность атаки', 'моделирование угроз', 'безопасная разработка это'],
+  'main-rbpo': ['безопасная разработка', 'внедрение рбпо', 'регламент безопасной разработки'],
+  'fstec-sdlc': ['безопасная разработка фстэк', 'рбпо фстэк', 'рбпо сертификация', 'сертификация процессов безопасной разработки', 'сертификация процессов рбпо', 'приказ фстэк 240', 'руководство по безопасной разработке программного обеспечения', 'fstec'],
+  'new-courses/#pvsstat': ['pvs-studio'],
+  'gost56939-webinars': ['рбпо вебинар'],
+  'local-triage': ['рбпо ии', 'триаж уязвимостей', 'триаж', 'локальная llm', 'sast triage', 'sast false positives'],
+  'rbpo-audit': ['аудит рбпо'],
+  '56939-lections': ['гост р 56939-2016', 'secure software development course', 'secure software development training', 'gost r 56939', 'nist ssdf',
+    // причина: на новой странице на вопрос о курсе по РБПО отвечает порядок изучения из открытых
+    // материалов, под ним стоит открытый курс; программа PVS-Studio по договорённости – дальше.
+    'безопасная разработка курсы', 'курсы по безопасной разработке', 'курсы рбпо', 'курс рбпо', 'обучение рбпо', 'учебный курс рбпо'],
+  'rbpo-bpmn': ['процесс безопасной разработки', 'нотация bpmn'],
+  'kapo': ['композиционный анализ', 'композиционный анализ кода', 'композиционный анализ программного обеспечения', 'sca анализ', 'osa sca отличия', 'sbom это', 'sbom', 'sbom cyclonedx', 'анализ зависимостей', 'заимствованные программные компоненты', 'software composition analysis', 'what is sbom', 'sbom vs sca', 'software supply chain security'],
+  'ppk': ['sbom фстэк', 'ппк фстэк'],
+  'sast': ['статический анализ кода', 'sast это', 'sast dast sca', 'гост р 71207-2024', 'svace', 'sast vs dast vs sca', 'static application security testing'],
+  'dast': ['динамический анализ кода', 'dast', 'dynamic application security testing',
+    // причина: решение автора – на запросы о фаззинге первой стоит открытая лекция, программа по договорённости дальше.
+    'фаззинг', 'фаззинг тестирование', 'fuzzing course'],
+  'threats': ['модель угроз', 'бду фстэк угрозы'],
+  'appsec-lections': ['appsec курсы', 'безопасность приложений', 'application security course', 'appsec course'],
+  'appsec-lections/practice.html': ['безопасность веб приложений', 'owasp juice shop', 'owasp top 10 на русском'],
+  'secure-sql': ['sql инъекция', 'secure coding course'],
+  'secure-lifecycle': ['безопасное программирование', 'жизненный цикл разработки по', 'secure software development life cycle', 'secure sdlc', 'ssdlc vs sdlc'],
+  'reverse': ['реверс инжиниринг', 'декомпиляция', 'reverse engineering course'],
+  'cert': ['уровни доверия фстэк', 'сертификация средств защиты информации', 'сертификация сзи фстэк'],
+  'astralinux01': ['astra linux', 'уровни защищенности astra linux'],
+  'astra-intro': ['astra linux обучение', 'astra linux курсы'],
+  'astra-hardening': ['мандатный контроль целостности astra linux', 'харденинг linux', 'astra linux security', 'linux hardening'],
+  'astralinux02': ['мандатное управление доступом', 'модель белла лападулы'],
+  'windows': ['безопасность windows'],
+  'pc-elbrus': ['архитектура эвм', 'эльбрус процессор'],
+  'komrad': ['komrad siem', 'siem обучение'],
+  'scaner-vs': ['сканер вс 7', 'сканер уязвимостей фстэк'],
+  'seclab': ['испытательная лаборатория фстэк'],
+  'lic-tzi': ['лицензия фстэк', 'лицензия фстэк на тзки', 'как получить лицензию фстэк'],
+  'tzi-dept': ['техническая защита информации', 'типовое положение о подразделении по защите информации'],
+  'risk': ['кии', 'значимые объекты кии', 'категорирование кии', 'управление инцидентами информационной безопасности', 'оценка рисков информационной безопасности'],
+  'threats-kii': ['приказ 239 фстэк', 'методика оценки угроз фстэк'],
+  '27001': ['iso 27001', 'смиб', 'iso 27001 course'],
+  '5485-1': ['информация ограниченного доступа', 'гриф дсп', 'служебная тайна'],
+  'tz': ['техническое задание на разработку по', 'техническое задание гост 34', 'программа и методика испытаний'],
+  'spdx': ['лицензии open source', 'лицензия gpl', 'apache 2.0 лицензия простыми словами', 'spdx license list'],
+  'sbom-license-audit': ['лицензионная чистота'],
+  'vkr': ['темы вкр информационная безопасность', 'как сформулировать тему вкр'],
+  'is': ['проектирование информационных систем', 'проектирование информационных систем курсовая работа'],
+  'neural-network-digit-recognition': ['как работает нейросеть', 'neural network digit recognition'],
+  'rubin': ['автоматизация бизнес процессов ии'],
+  'mossecos-lessons': ['как собрать свой дистрибутив linux', 'build your own linux distro'],
+  'isprasopen-2026-day-01': ['открытая конференция исп ран 2026'],
+  'tests': ['тест по информационной безопасности'],
+  'new-courses/pentest-02.html': ['penetration testing course'],
+  'obs': ['open build service tutorial'],
+  'kamaz-ai': ['ai for engineers course']
+};
+test('what people type leads to the right material first', () => eachQuery(FIRST, 159, firstIs));
+
+test('the same question in other words gives the same first material', () => eachQuery({
+  'gost56939': ['Что такое БРПО?', 'РБПО: что это такое', 'рбпо простыми словами', '56939 гост', 'моделирования угроз'],
+  // причина: о курсах по РБПО – см. FIRST.
+  '56939-lections': ['обучение по РБПО', 'РБПО курсы', 'курсы брпо онлайн', 'обучение безопасной разработке'],
+  'kapo': ['что такое SBOM?', 'SBOM – это', 'композиционный анализ ПО', 'зависимостей анализ'],
+  'lic-tzi': ['получить лицензию ФСТЭК России', 'лицензия ФСТЭК на ТЗИ', 'лицензия фстек'],
+  'risk': ['категорирования КИИ', 'КИИ категорирование'],
+  'astra-intro': ['обучение Astra Linux', 'курсы по астра линукс'],
+  'threats': ['образец модели угроз', 'модели угроз'],
+  'sast': ['what is SAST', 'static analysis'],
+  'fstec-sdlc': ['сертификация БРПО', 'приказ № 240']
+}, 26, firstIs));
+
+/* Запросы, по которым принимали новую страницу. */
+test('acceptance queries of the new page', () => eachQuery({
+  'gost56939': ['рбпо это', 'что такое рбпо', 'брпо', 'рбпо', 'рпбо', 'гост р 56939-2024', 'гост 56939', 'gost r 56939-2024'],
+  'main-rbpo': ['как внедрить рбпо', 'внедрение рбпо', 'внедрить рбпо', 'how to implement secure development'],
+  'fstec-sdlc': ['сертификация рбпо', 'приказ 240', 'сертификация процессов', 'презентация', 'слайды', 'pptx', 'подготовка к сертификации', 'prepare for certification', 'slides for a class'],
+  'sast': ['статический анализ', 'статанализ', 'sast это', 'проверить код', 'курс по статическому анализу', 'статический анлиз', 'static analysis', 'statci analysis', 'check code'],
+  'dast': ['динамический анализ кода', 'dast', 'фаззинг', 'fuzzing'],
+  'kapo': ['sbom', 'sbom это', 'cyclonedx', 'зависимости', 'what is sbom', 'software bill of materials'],
+  'local-triage': ['триаж уязвимостей', 'ложные срабатывания'],
+  'risk': ['категорирование кии', 'кии'],
+  'lic-tzi': ['лицензия фстэк на тзки', 'как получить лицензию фстэк'],
+  'astra-intro': ['astra linux обучение', 'астра'],
+  // причина: прежний указатель вёл английский запрос threat modeling к общей серии о стандарте; каталог угроз ближе к теме.
+  'threats': ['модель угроз', 'threat modeling'],
+  'vkr': ['тема диплома', 'вкр'],
+  'rubin': ['rubin.pikov.expert'],
+  'kamaz-ai': ['ии', 'искусственный интеллект', 'ai'],
+  'tests': ['тест'],
+  'pentest': ['пентест для начинающих', 'pentest course']
+}, 59, firstIs));
+
+test('a topic brings every material that belongs to it', () => {
+  const all = {
+    'ии': ['kamaz-ai', 'neural-network-digit-recognition', 'rubin'], 'ai': ['kamaz-ai', 'neural-network-digit-recognition', 'rubin'],
+    'астра': ['astra-intro', 'astralinux01', 'astralinux02', 'astra-hardening'],
+    'фаззинг': ['dast', 'new-courses/#fuzzing'], 'fuzzing': ['dast', 'new-courses/#fuzzing'],
+    'материалы для занятия': ['5485-1', 'fstec-sdlc', 'appsec-lections', 'local-triage', 'vkr', 'kamaz-ai'],
+    'подготовка к сертификации': ['fstec-sdlc', 'cert', 'seclab', 'ppk'], 'prepare for certification': ['fstec-sdlc', 'cert', 'seclab'],
+    'slides for a class': ['fstec-sdlc', 'appsec-lections', '5485-1']
+  };
+  for (const [query, need] of Object.entries(all)) for (const lang of LANGS) {
+    const { list, mode } = ask(query, lang);
+    assert.equal(mode, 'exact', `${lang}: «${query}»`);
+    assert.deepEqual(need.filter(slug => !list.includes(slug)), [], `${lang}: «${query}»`);
+  }
+});
+
+/* Вопросы, записанные до прогона: разные слова, несколько верных ответов. */
+const OWN = {
+  'main-rbpo|gost56939': ['рбпо с чего начать'], 'main-rbpo|gost56939|fstec-sdlc|rbpo-audit': ['какие документы нужны для рбпо'],
+  'fstec-sdlc': ['сертификат на процессы разработки', '240 приказ'], 'gost56939|56939-lections': ['сколько процессов в гост 56939'], 'gost56939': ['56939'],
+  'sast': ['гост по статическому анализу', 'статичесий аналз', 'https://sast.pikov.expert/'], 'sast|dast': ['чем отличается sast от dast'],
+  'sast|local-triage|reverse|appsec-lections|appsec-lections/practice.html': ['найти уязвимости в коде'],
+  'local-triage|sast': ['ложноположительные срабатывания анализатора', 'false positives'], 'kapo|ppk|sbom-license-audit': ['проверка сторонних библиотек'], 'kapo|ppk': ['перечень компонентов программы'],
+  'sbom-license-audit|spdx|kapo': ['лицензии зависимостей', 'open source license check'], 'spdx|sbom-license-audit': ['можно ли использовать gpl в коммерческом продукте'],
+  'secure-sql': ['сиквел инъекции'], 'dast': ['санитайзеры'], 'reverse': ['дизассемблер', 'ghidra', 'decompiler'],
+  'pentest|new-courses/pentest-02.html|appsec-lections/practice.html': ['взлом'], 'pentest|new-courses/pentest-02.html': ['kali linux'],
+  'astra-intro': ['астра линукс установка'], 'astra-hardening|astralinux01': ['замкнутая программная среда'], 'astra-intro|astralinux01': ['russian linux'],
+  'risk|threats-kii': ['объекты критической инфраструктуры', 'critical infrastructure russia'], 'tzi-dept': ['ответственный за защиту информации'],
+  '5485-1': ['для служебного пользования'], 'tz': ['гост 19'], 'vkr': ['диплом по информационной безопасности'], 'tests': ['проверить себя'],
+  'local-triage|kamaz-ai': ['нейросети на своём компьютере'], 'mossecos-lessons': ['mossecos'], 'kapo': ['https://kapo.pikov.expert/lesson/', 'сбом'],
+  'main-rbpo|gost56939|56939-lections': ['how do i start with secure development']
+};
+/* Пятеро читателей: руководитель, студент, преподаватель, специалист по защите информации, инженер. */
+const READERS = {
+  'main-rbpo|gost56939': ['сколько стоит внедрить безопасную разработку'], 'main-rbpo|rbpo-bpmn': ['план внедрения рбпо', 'роли и обязанности в безопасной разработке'],
+  'fstec-sdlc': ['нужен ли сертификат на безопасную разработку', 'инспекционный контроль сертификат рбпо'], 'rubin|kamaz-ai': ['искусственный интеллект для директора', 'ai adoption risks', 'ready slides on ai'],
+  'new-courses/#pentest01|new-courses/pentest-02.html|pentest': ['обучить сотрудников пентесту'], 'lic-tzi': ['проверка фстэк лицензиата'], 'tz': ['требования к подрядчику разработки'],
+  'is': ['курсовая по базам данных', 'er диаграмма пример'], 'vkr': ['как написать диплом по иб', 'актуальность темы вкр'], 'dast': ['лабораторная по фаззингу', 'методичка по фаззингу', 'afl++ windows'], 'sast': ['шпаргалка sast'],
+  'neural-network-digit-recognition': ['что такое нейросеть простыми словами', 'neural network visualization'], 'astralinux02': ['модель белла-лападула'], 'pc-elbrus': ['фон нейман архитектура'],
+  'tests': ['тест с ответами безопасная разработка', 'вопросы для зачета по рбпо'], 'secure-sql|appsec-lections/practice.html': ['sql injection lab'],
+  '56939-lections|fstec-sdlc|gost56939': ['план лекции по рбпо'], 'fstec-sdlc|cert': ['слайды по сертификации'], 'appsec-lections/practice.html|appsec-lections': ['лабораторные работы по appsec'],
+  'kapo': ['готовое занятие по sbom'], '5485-1': ['презентация по коммерческой тайне', 'гриф для служебного пользования'], 'reverse': ['задания для студентов по реверсу'],
+  'risk|threats-kii': ['курс повышения квалификации кии', 'категория значимости кии'], 'threats|threats-kii|gost56939': ['threat modeling exercise'], 'cert': ['класс защиты сзи 4 уровень доверия'], 'tzi-dept': ['указ президента 250'],
+  'cert|reverse': ['приказ 76 фстэк'], 'risk': ['госсопка инциденты'], 'threats': ['бду фстэк скачать'], 'astra-hardening': ['настройка аудита linux'],
+  'astralinux02|astralinux01|astra-hardening|astra-intro': ['мандатная метка astra'], 'komrad': ['сбор событий с windows'], '27001': ['внутренний аудит смиб'],
+  'mossecos-lessons': ['настроить semgrep в jenkins', 'trivy', 'dependency track setup'], 'kapo|mossecos-lessons|obs': ['генерация sbom в ci'], 'secure-lifecycle|dast|sast|reverse': ['переполнение буфера'],
+  'mossecos-lessons|kapo|local-triage': ['как проверить docker образ на уязвимости'], 'secure-sql': ['параметризованный запрос'], 'spdx|sbom-license-audit': ['gpl в проприетарном коде'],
+  'obs|mossecos-lessons': ['сборка rpm пакета'], 'scaner-vs': ['cvss 4.0 калькулятор'], 'local-triage': ['triage sast findings with llm'],
+  'main-rbpo|gost56939|fstec-sdlc': ['что грозит за отсутствие рбпо'], 'astra-intro|astralinux01': ['импортозамещение windows на astra'],
+  'gost56939-webinars|56939-lections': ['видеолекции по гост 56939']
+};
+const oneOf = (answer, want, name) => assert.ok(want.split('|').includes(answer.list[0]), `${name}: ждали ${want}, вышло ${answer.mode} ${answer.list.slice(0, 3)}`);
+test('questions written before the search was run', () => eachQuery(OWN, 40, oneOf));
+test('questions of five different readers', () => eachQuery(READERS, 59, oneOf));
+
+/* Не решено. Ответ не тот, которого ждёт спросивший; что выходит сейчас – записано. Когда
+   запрос начнёт отвечать верно, строка переезжает в READERS, а число ниже уменьшается. */
+const UNSOLVED = [
+  ['secure development for managers', 'main-rbpo|gost56939|56939-lections', 'exact', 'obs']
+];
+test('unsolved questions are listed and counted', () => {
+  // причина: было 5; четыре вопроса теперь отвечают верно и стоят в READERS.
+  assert.equal(UNSOLVED.length, 1);
+  for (const [query, want, mode, first] of UNSOLVED) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.list[0]], [mode, first], `${lang}: «${query}» отвечает иначе: проверьте и перенесите`);
+    assert.ok(!want.split('|').includes(first), query);
+  }
+});
+
+test('a material is among the first three for every phrase of its own card', () => {
+  let checked = 0;
+  for (const item of materials) for (const lang of LANGS) for (const query of item.queries[lang]) {
+    const { list } = ask(query, lang), place = list.indexOf(short(item.url));
+    assert.ok(place >= 0 && place < 3, `${short(item.url)}: «${query}» – место ${place + 1}, выше ${list.slice(0, 3)}`);
+    checked++;
+  }
+  assert.ok(checked > 400, `phrases checked: ${checked}`);
+});
+
+test('a question about a secure development course asks for the study order', () => {
+  for (const query of ['курсы рбпо', 'курс брпо', 'курсы брпо онлайн', 'обучение безопасной разработке', 'учебный курс гост р 56939-2024', 'курс по гост 56939 для начинающих']) assert.equal(ask(query).course, true, query);
+  // О курсе по другой теме порядок изучения не предлагается, даже если РБПО упомянута.
+  for (const query of ['рбпо', 'гост р 56939', 'курс по сертификации рбпо', 'курс фаззинг', 'курс', 'курсы xyzzy', 'курс гост 34']) assert.equal(ask(query).course, false, query);
+  assert.equal(ask('gost r 56939 course', 'en').course, true);
+  // причина: было «не предлагать»; теперь английский запрос о курсе тоже показывает порядок изучения, а сразу под ним – курс с английской презентацией.
+  for (const query of ['secure development course', 'secure software development course', 'secure development training']) assert.deepEqual([ask(query, 'en').course, ask(query, 'en').list[0]], [true, '56939-lections'], query);
+  assert.deepEqual([ask('sdlc course', 'en').course, ask('sdlc course', 'en').list[0]], [true, 'secure-lifecycle']);
+  for (const query of ['secure development', 'sdlc', 'secure coding course', 'fuzzing course', 'devsecops course', 'course', 'xyzzy course']) assert.equal(ask(query, 'en').course, false, query);
+});
+
+test('the task behind the words is recognised', () => {
+  const tasks = {
+    ru: { 'внедрить РБПО': 'implement', 'подготовка к сертификации': 'certify', 'приказ 240': 'certify', 'презентация для занятия': 'teach', 'проверить код': 'check-code', 'рбпо с нуля': 'start', 'сертификацыя': 'certify', 'обучение команды': 'team', 'внедрение ии': 'ai', 'SBOM': '', 'КИИ': '', 'astra linux с нуля': '', 'ГОСТ Р 56939-2024': '' },
+    en: { 'implement secure development': 'implement', 'prepare for certification': 'certify', 'slides for a class': 'teach', 'check code': 'check-code', 'SBOM': '', 'classified information': '', 'threat modeling': '' }
+  };
+  for (const lang of LANGS) for (const [query, task] of Object.entries(tasks[lang])) assert.equal(ask(query, lang).task, task, `${lang}: «${query}»`);
+});
+
+test('the name of a task, typed as on its button, opens the materials of that task', () => {
+  const urls = ['https://astra-intro.pikov.expert/', 'https://windows.pikov.expert/'];
+  const lists = [{ id: 'systems', names: ['Настроить Astra Linux, Linux или\u00a0Windows', 'Astra Linux, Linux и Windows'], urls }];
+  const finder = createHomeSearch(materials, words, 'ru', lists), say = (query, kind) => { const answer = finder.search(query, kind); return [answer.mode, answer.task, answer.list.map(item => item.url)]; };
+  for (const query of ['Astra Linux, Linux и Windows', 'astra linux linux и windows', 'настроить Astra Linux, Linux или Windows']) assert.deepEqual(say(query), ['exact', 'systems', urls], query);
+  assert.deepEqual(say('Astra Linux, Linux и Windows', 'reference'), ['none', 'systems', []], 'вид действует и здесь');
+  // Другие слова идут обычным поиском и списком задачи не подменяются.
+  assert.deepEqual(finder.search('astra linux').list, finders.ru.search('astra linux').list);
+  assert.equal(finder.search('astra linux').task, '');
+});
+
+test('a comparison of two or three kinds of analysis shows each of them, in any order', () => {
+  const together = {
+    'sast|dast': ['SAST и DAST', 'DAST и SAST', 'чем отличается SAST от DAST', 'чем отличается DAST от SAST', 'SAST vs DAST', 'статический и динамический анализ', 'динамический и статический анализ', 'static and dynamic analysis'],
+    'sast|dast|kapo': ['sast dast sca', 'SCA, DAST и SAST', 'dast sca sast'], 'sast|kapo': ['sast sca', 'SCA vs SAST'], 'dast|kapo': ['dast и sca', 'sca dast']
+  };
+  let checked = 0;
+  for (const [want, queries] of Object.entries(together)) for (const query of queries) for (const lang of LANGS) {
+    const slugs = want.split('|'), { mode, list } = ask(query, lang);
+    assert.deepEqual([mode, list.slice(0, slugs.length).sort()], ['exact', [...slugs].sort()], `${lang}: «${query}»`);
+    checked++;
+  }
+  assert.equal(checked, 30);
+});
+
+test('“no programming required” is not about programming', () => {
+  for (const query of ['курс программирования', 'курсы по программированию', 'programming course', 'программирование', 'programming']) for (const lang of LANGS) {
+    const { mode, list } = ask(query, lang);
+    assert.deepEqual([mode, list.slice(0, 2)], ['exact', ['secure-lifecycle', 'secure-sql']], `${lang}: «${query}»`);
+    assert.ok(!list.includes('kamaz-ai'), `${lang}: «${query}»`);
+  }
+  // Кто ищет именно «без программирования», этот курс находит.
+  for (const query of ['ии без программирования', 'курс без программирования', 'no programming', 'without programming']) assert.equal(ask(query).list[0], 'kamaz-ai', query);
+  for (const query of ['python', 'курс python', 'python course']) for (const lang of LANGS) assert.deepEqual(ask(query, lang).list, ['secure-sql'], `${lang}: «${query}»`);
+  // Другое отрицание – другое слово.
+  assert.equal(ask('ии без кулинарии').mode, 'partial');
+  assert.equal(ask('ии без программирования').mode, 'exact');
+  // Исправленный запрос показывается обычными словами.
+  assert.equal(ask('пинтест без программирования').word, 'пентест без программирования');
+});
+
+test('typing mistakes are repaired and the repaired query is named', () => {
+  const typos = {
+    'статичесий аналз': ['статический анализ', 'sast'], 'статический анлиз': ['статический анализ', 'sast'], 'рпбо': ['рбпо', 'gost56939'], 'пинтест': ['пентест', 'pentest'],
+    'пентсет': ['пентест', 'pentest'], 'фаззниг': ['фаззинг', 'dast'], 'фсэтк': ['фстэк', 'fstec-sdlc'], 'рбоп': ['рбпо', 'gost56939'], 'fuzing': ['fuzzing', 'dast'],
+    'сертефикация': ['сертификация', 'fstec-sdlc'], 'реверс инжинириг': ['реверс инжиниринг', 'reverse'], 'каталог угорз': ['каталог угроз', 'threats'], 'statci analysis': ['static analysis', 'sast'], 'reverse enginering': ['reverse engineering', 'reverse']
+  };
+  for (const [query, [word, first]] of Object.entries(typos)) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.word, answer.list[0]], ['fixed', word, first], `${lang}: «${query}»`);
+  }
+  // Чужое слово рядом со служебным (кротко – кратко) не правится: служебные слова не ищутся, и вопрос ответил бы так, будто этого слова не было.
+  for (const query of ['кротко рбпо', 'рбпо кротко']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
+  // Верное слово и чужое слово не правятся.
+  for (const query of ['рбпо', 'анализ зависимостей']) assert.deepEqual([ask(query).mode, ask(query).word], ['exact', ''], query);
+  for (const query of ['гость', 'гостями', 'капая', 'капот', 'гостиница', 'капуста', 'cooking']) assert.deepEqual([ask(query).mode, ask(query).list], ['none', []], query);
+});
+
+test('nonsense and topics the site does not have stay empty', () => {
+  const queries = ['xyzzy', 'что такое xyzzy', 'курсы xyzzy', 'обучение кулинарии', 'xyzzy рбпо', 'рбпо xyzzy', 'как пройти', 'капуста', 'ссс', 'gost standards in english', 'english text of gost standards',
+    'ghbdtn', 'рецепт борща', 'расписание электричек', 'weather tomorrow', 'погода завтра', 'купить слона', 'курс доллара', 'ремонт холодильника', 'права на машину', 'работа москва', 'курсы вождения',
+    'йцукен', 'asdf', '12345', 'привет', 'hello', 'football', '<img src=x onerror=alert(1)>', 'xyzzy 7', 'безопасная разработка борща',
+    // одно обычное слово сайта рядом с незнакомым – не повод для ответа
+    'сборка мебели', 'лицензия на оружие', 'компьютерные игры', 'доставка продуктов', 'weather in paris'];
+  for (const query of queries) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.deepEqual([answer.mode, answer.list], ['none', []], `${lang}: «${query}»`);
+  }
+});
+
+test('when not every word matches, the answer says so and shows only close materials', () => {
+  for (const [query, first] of [['sbom xyzzy', 'kapo'], ['лицензия gpl для стартапа', 'spdx'], ['категорирование кии в больнице', 'risk']]) for (const lang of LANGS) {
+    const answer = ask(query, lang);
+    assert.equal(answer.mode, 'partial', `${lang}: «${query}»`);
+    assert.equal(answer.list[0], first, `${lang}: «${query}»`);
+    assert.ok(answer.list.length <= 12, `${lang}: «${query}» – ${answer.list.length}`);
+  }
+  // Близкие материалы – не слабее 60 % лучшего, включая саму границу; выбранный вид действует и на них.
+  assert.deepEqual(ask('харденинг linux кии').list, ['astra-hardening', 'risk', 'threats-kii']);
+  for (const [kind, list] of [['', ['obs', 'mossecos-lessons']], ['course', ['mossecos-lessons']], ['reference', ['obs']], ['lecture', []]]) assert.deepEqual(ask('open build service для стартапа', 'ru', kind).list, list, kind);
+  // Термин словаря отвечает и рядом с незнакомым словом, даже если оборота о нём в указателе нет.
+  assert.deepEqual([ask('операционные системы для стартапа').mode, ask('операционные системы для стартапа').list[0]], ['partial', 'astralinux02']);
+  // Точное совпадение и близкое не путаются.
+  assert.equal(ask('sbom').mode, 'exact');
+  // причина: раньше в выдаче не должно было быть rubin, теперь он стоит там честно, как материал об ИИ.
+  // Требование прежнее: ОС не совпадает со словом «остановки», иначе rubin подошёл бы полностью.
+  assert.equal(ask('ИИ ОС').mode, 'partial');
+});
+
+test('an empty query, a question without a topic and a bare kind', () => {
+  for (const query of ['', '  ', 'р', '!!!', '???']) assert.deepEqual([ask(query).mode, ask(query).list], ['empty', []], JSON.stringify(query));
+  for (const query of ['с чего начать', 'что такое', 'что это', 'как', 'what is', 'for the', 'where to start']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['start', []], query);
+  const kinds = kind => materials.filter(item => item.kind === kind).map(item => short(item.url)).sort();
+  for (const [kind, asked] of Object.entries({ course: ['курс', 'курсы', 'обучение', 'бесплатные курсы', 'training', 'course'], lecture: ['лекции', 'lecture'], practice: ['практикум', 'workshops'], reference: ['справочник', 'reference'] })) {
+    assert.ok(kinds(kind).length > 4, kind);
+    for (const query of asked) {
+      const answer = ask(query);
+      assert.equal(answer.mode, 'exact', query);
+      assert.deepEqual([...answer.list].sort(), kinds(kind), query);
+    }
+    assert.equal(ask('', 'ru', kind).mode, 'kind');
+    assert.deepEqual([...ask('', 'ru', kind).list].sort(), kinds(kind), kind);
+  }
+  // «Курс» и «обучение» отвечают одинаково, программы стоят после открытых курсов.
+  assert.deepEqual(ask('обучение').list, ask('курс').list);
+  for (const list of [ask('курс').list, ask('', 'ru', 'course').list]) assert.deepEqual(list.slice(-4).map(slug => slug.split('/')[0]), Array(4).fill('new-courses'));
+});
+
+test('service words change nothing next to a topic, a kind narrows it', () => {
+  for (const [plain, asked] of [['sbom', 'что такое sbom'], ['sbom', 'sbom это'], ['dast', 'what is dast'], ['гост р 56939-2024', 'гост р 56939-2024 скачать']]) assert.deepEqual(ask(asked).list, ask(plain).list, asked);
+  assert.ok(ask('курсы рбпо').list.length < ask('рбпо').list.length);
+  assert.ok(!ask('курсы рбпо').list.includes('threats'), 'a reference is not a course');
+  assert.deepEqual(ask('обучение белла лападулы').list, ['astralinux02'], 'no course on the topic: the topic itself');
+});
+
+test('programmes by arrangement stand after open materials unless they are named', () => {
+  for (const query of ['фаззинг', 'пентест', 'статический анализ', 'libfuzzer', 'курс по фаззингу']) {
+    const { list } = ask(query), programme = list.findIndex(slug => slug.startsWith('new-courses/'));
+    assert.ok(programme > 0, `«${query}»: ${list}`);
+  }
+  // Слово есть и у открытого материала, и у программы, а в указателе его нет.
+  for (const query of ['методологии', 'модулей']) {
+    const access = finders.ru.search(query).list.map(item => item.access);
+    assert.ok(access.includes('programme') && access.includes('open'), query);
+    assert.ok(access.lastIndexOf('open') < access.indexOf('programme'), `«${query}»: ${access}`);
+  }
+  assert.equal(ask('pvs-studio').list[0], 'new-courses/#pvsstat');
+});
+
+test('equal answers keep the order of the catalogue', () => {
+  const card = name => ({ url: `https://${name}.pikov.expert/`, kind: 'lecture', category: 'os', access: 'open', title: 'Ядро', titleEn: 'Kernel', format: 'Лекция', formatEn: 'Lecture', description: 'Ядро системы', descriptionEn: 'The kernel', queries: { ru: [], en: [] } });
+  const finder = createHomeSearch(['one', 'two', 'three', 'four'].map(card), { ...words, keys: [] }, 'ru');
+  assert.deepEqual(finder.search('ядро').list.map(item => short(item.url)), ['one', 'two', 'three', 'four']);
+});
+
+test('the kind filter applies to every way of finding', () => {
+  assert.deepEqual(ask('seclab', 'ru', 'practice').list, ['seclab']);
+  assert.deepEqual(ask('ИИ', 'ru', 'course').list, ['kamaz-ai', 'local-triage']);
+  assert.deepEqual(ask('категориров', 'ru', 'course').list, []);
+  for (const [query, kind] of [['лекции пентест', 'lecture'], ['https://tests.pikov.expert/', 'lecture'], ['gpl', 'course']]) assert.deepEqual([ask(query, 'ru', kind).mode, ask(query, 'ru', kind).list], ['none', []], query);
+  assert.deepEqual(ask('фаззинг', 'ru', 'programme').list, ['new-courses/#fuzzing']);
+  assert.deepEqual(ask('статический анлиз', 'ru', 'course').list.every(slug => materials.find(item => short(item.url) === slug).kind === 'course'), true);
+  assert.ok(ask('se', 'ru', 'course').list.length > 0 && ask('As', 'ru', 'practice').list.length > 0);
+});
+
+test('a pasted address opens its material and a foreign one does not', () => {
+  const address = {
+    'rubin.pikov.expert': ['rubin'], 'https://kamaz-ai.pikov.expert/': ['kamaz-ai'], 'https://tests.pikov.expert/': ['tests'], 'https://www.sast.pikov.expert/': ['sast'], 'https://kapo.pikov.expert/lesson/': ['kapo'],
+    'https://new-courses.pikov.expert/#pvsstat': ['new-courses/#pvsstat'], 'https://new-courses.pikov.expert/?utm_source=mail#pvsstat': ['new-courses/#pvsstat'], 'https://new-courses.pikov.expert:443/?x=1#pvsstat': ['new-courses/#pvsstat'],
+    'https://appsec-lections.pikov.expert/practice.html': ['appsec-lections/practice.html']
+  };
+  for (const [query, list] of Object.entries(address)) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], query);
+  for (const query of ['https://tests.pikov.expert.example.org/', 'https://example.org/tests.pikov.expert/', 'https://tests.pikov.expert@example.org/', 'https://tests.pikov.expert%40example.org/', 'https://tests.pikov.expert_x.example.org/', 'https://tests.pikov.expert\\@example.org/']) {
+    const answer = ask(query);
+    // причина: раньше чужой адрес мог дать либо не один материал, либо не тот; теперь есть частичная
+    // выдача, и требование прямое – за точное совпадение чужой адрес не выдаётся.
+    assert.notEqual(answer.mode, 'exact', query);
+  }
+});
+
+test('word forms, abbreviations and synonyms', () => {
+  const same = [['нейросеть', 'нейросетями', 'нейронными сетями', 'нейронных сетей', 'машинным обучением', 'искусственного интеллекта', 'языковыми моделями', 'neural networks', 'LLM', 'ИИ'],
+    ['ФСТЭК', 'FSTEC', 'ФСТЭК России', 'FSTEC of Russia'], ['astra', 'астра', 'Astra Linux'], ['пентест', 'Pentesting', 'тестирование на проникновение'], ['КИИ', 'CII'], ['ГОСТ', 'GOST'], ['license', 'licenses'], ['facility', 'facilities']];
+  for (const [first, ...rest] of same) {
+    const want = [...ask(first).list].sort();
+    assert.ok(want.length > 1, first);
+    for (const query of rest) assert.deepEqual([...ask(query).list].sort(), want, `${query} = ${first}`);
+  }
+  assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
+  assert.deepEqual(ask('dast').list, ['dast']);
+  assert.deepEqual(ask('ии для инженеров').list, ['kamaz-ai']);
+  for (const query of ['декомпиляция', 'decompilation']) assert.deepEqual(ask(query).list, ['reverse'], query);
+  for (const query of ['испытательными лабораториями', 'testing laboratories']) assert.deepEqual([...ask(query, 'ru', 'practice').list].sort(), ['reverse', 'seclab'], query);
+  for (const query of ['Local Triage', 'локальный триаж', 'триаж', 'Juice Shop', 'Ollama']) assert.ok(ask(query, 'ru', 'course').list.includes('local-triage'), query);
+  assert.deepEqual(ask('КИИ').list, ['risk', 'threats-kii']);
+  assert.equal(ask('astra').list.length, 5);
+  // причина: было 15; к словам материала добавились обороты его карточки, у scaner-vs и threats в них есть ФСТЭК России.
+  assert.equal(ask('ФСТЭК').list.length, 17);
+  assert.ok(ask('ОС').list.length < 15, 'the short word does not match inside other words');
+  assert.ok(!ask('studies').list.includes('new-courses/#pvsstat') && !ask('grades').list.includes('vkr'));
+  assert.deepEqual(ask('ИИ' + ' '.repeat(130) + 'xyzzy').list, ask('ИИ').list, 'queries are cut to MAX_QUERY');
+  assert.equal(finders.ru.MAX_QUERY, 120);
+});
+
+test('typing letter by letter narrows without noise', () => {
+  assert.deepEqual(ask('Руб').list, ['rubin']);
+  assert.deepEqual(ask('категориров').list, ['risk', 'threats-kii']);
+  assert.deepEqual(ask('гриф дс').list, ['5485-1']);
+  assert.deepEqual(ask('мандатное управ').list, ['astralinux02']);
+  assert.ok(ask('FSTEC of ru', 'ru', 'lecture').list.length > 0);
+  let checked = 0;
+  for (const { terms } of words.synonyms) for (const term of terms) {
+    if (!term.includes(' ') || !ask(term).list.length) continue;
+    for (let k = 4; k <= term.length; k++) {
+      const prefix = term.slice(0, k);
+      if (prefix.endsWith(' ')) continue;
+      assert.ok(ask(prefix).list.length > 0, `«${prefix}» from «${term}» gives nothing`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 500, `prefixes checked: ${checked}`);
+});
+
+test('the question index points at existing cards and has no dead or repeated phrases', () => {
+  const slugs = new Set(materials.map(item => short(item.url))), seen = new Map();
+  assert.ok(words.keys.length > 60);
+  for (const key of words.keys) {
+    assert.ok(key.to.length > 0 && key.q.length > 0, JSON.stringify(key));
+    for (const slug of key.to) assert.ok(slugs.has(slug), `no card for ${slug}`);
+    for (const phrase of key.q) {
+      assert.equal(phrase, phrase.toLowerCase(), phrase);
+      assert.ok(!seen.has(phrase), `«${phrase}» is listed twice: ${seen.get(phrase)} and ${key.to[0]}`);
+      seen.set(phrase, key.to[0]);
+      for (const lang of LANGS) {
+        const { list, mode } = ask(phrase, lang);
+        assert.equal(mode, 'exact', `${lang}: «${phrase}»`);
+        assert.equal(list[0], key.to[0], `${lang}: «${phrase}»`);
+      }
+    }
+  }
+});
+
+test('dictionary hygiene', () => {
+  const tags = new Set(words.synonyms.filter(group => group.tag).map(group => group.tag)), terms = new Map();
+  for (const item of materials) for (const tag of item.tags || []) assert.ok(tags.has(tag), `${short(item.url)}: unknown tag ${tag}`);
+  for (const group of words.synonyms) for (const term of group.terms) {
+    assert.equal(term, term.toLowerCase(), term);
+    assert.ok(!terms.has(term), `«${term}» is in two groups`);
+    terms.set(term, group);
+    for (const word of term.split(/\s+/)) assert.ok(!(/[а-яё]/.test(word) && /[a-z]/.test(word)), `mixed alphabets: ${term}`);
+  }
+  const intents = new Set(words.intents.flatMap(intent => intent.words));
+  for (const list of Object.values(words.service)) {
+    assert.equal(new Set(list).size, list.length, 'repeated service word');
+    for (const word of list) assert.ok(!intents.has(word) && !terms.has(word), `«${word}» is a service word and a topic`);
+  }
+  assert.deepEqual(Object.keys(words.tasks.ru).sort(), Object.keys(words.tasks.en).sort());
+});

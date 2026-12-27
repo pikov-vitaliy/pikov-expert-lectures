@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -106,6 +106,8 @@ test('CI runs the static content and workflow regression tests', () => {
     'test-deploy-manifest-boundary.mjs',
     'test-root-learning-paths.mjs',
     'test-root-bilingual.mjs',
+    'test-home-search.mjs',
+    'test-catalogue-coverage.mjs',
     'test-pentest-materials.mjs',
     'test-course-map.mjs',
     'test-27-07-accessible-handout.mjs',
@@ -152,7 +154,8 @@ test('CI runs the static content and workflow regression tests', () => {
   assert.match(
     workflow,
     /node\s+\.\\_PROJECT\\build-root-locales\.mjs\s+--check/,
-    'CI must reject a stale generated Russian root document',
+    // причина: обе главные собирает home/build.py, за этим сценарием осталась карта курсов
+    'CI must reject a stale generated Russian course map',
   );
   assert.match(
     workflow,
@@ -169,6 +172,46 @@ test('CI runs the static content and workflow regression tests', () => {
     /python\s+-X\s+utf8\s+\.\\_PROJECT\\related_materials\.py\s+--check/,
     'CI must check that every page carries the current "what next" block',
   );
+});
+
+test('CI rebuilds the homepage from the registry before the browser checks and the release', () => {
+  // Команда занимает строку целиком: упоминание в комментарии запуском не считается.
+  const lines = workflow.split(/\r?\n/u).map(line => line.trim());
+  const only = command => {
+    assert.equal(lines.filter(line => line === command).length, 1, `${command}: expected exactly one workflow command`);
+    return lines.indexOf(command);
+  };
+  const homepage = only(String.raw`python -X utf8 .\_PROJECT\home\build.py --check`);
+  const search = only(String.raw`node --test .\_PROJECT\test-home-search.mjs`);
+  const browser = only(String.raw`node .\_PROJECT\qa-root-index.mjs`);
+  const release = only('- name: Build release archives');
+  assert.ok(homepage < browser && search < browser, 'the homepage must be checked before it is opened in a browser');
+  assert.ok(browser < release, 'the release must be built from a checked homepage');
+});
+
+test('every script the workflow runs exists in the repository', () => {
+  const scripts = [...new Set([...workflow.matchAll(/ \.\\([\w.\\-]+\.(?:mjs|py|ps1))\b/gu)].map(match => match[1].replaceAll('\\', '/')))];
+  assert.ok(scripts.length > 60, `only ${scripts.length} scripts found: the pattern no longer matches the workflow`);
+  assert.deepEqual(scripts.filter(name => !existsSync(resolve(projectDir, '..', name))), []);
+});
+
+test('runbook edits the registry and rebuilds the homepage before the release chain', () => {
+  const chain = runbook.slice(runbook.indexOf('## 4.'), runbook.indexOf('## 5.'));
+  const order = [
+    String.raw`python -X utf8 .\_PROJECT\home\build.py`,
+    String.raw`python -X utf8 .\_PROJECT\home\build.py --check`,
+    String.raw`node .\_PROJECT\build-new-site.mjs`,
+    'update-site-control-files.ps1',
+    'smoke-check.ps1',
+    'build-release.ps1',
+  ];
+  const lines = chain.split(/\r?\n/u);
+  const offsets = order.map(command => lines.findIndex(line => line === command || (!command.includes(' ') && line.startsWith('powershell ') && line.includes(command))));
+  assert.deepEqual(order.filter((_, index) => offsets[index] < 0), [], 'commands missing from the chain');
+  assert.deepEqual([...offsets].sort((a, b) => a - b), offsets, 'the homepage must be rebuilt before the release chain');
+  const homepage = runbook.slice(runbook.indexOf('## 8.'), runbook.indexOf('## 9.'));
+  assert.match(homepage, /_PROJECT\/lectures\.json/);
+  assert.match(homepage, /`card`/);
 });
 
 test('CI exposes a manual exact-ref recovery trigger', () => {

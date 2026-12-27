@@ -3,98 +3,149 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { parseCatalogue } from "./new-site-catalogue.mjs";
+import { readCatalogue } from "./new-site-catalogue.mjs";
+import { attribute, elementsBy, openAddress, readPages, textOf, typography } from "./root-page.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(projectDir, "..");
-const englishPath = resolve(rootDir, "index.html");
-const russianPath = resolve(rootDir, "ru", "index.html");
-const english = readFileSync(englishPath, "utf8");
-
-function jsonLdById(html, id) {
-  const source = html.match(new RegExp(`<script[^>]*id="${id}"[^>]*>([\\s\\S]*?)<\\/script>`))?.[1];
-  assert.ok(source, `${id} JSON-LD block is missing`);
-  return JSON.parse(source);
-}
+const [englishPage, russianPage] = readPages(rootDir);
+const pages = [englishPage, russianPage];
+const cyrillic = /[Ѐ-ӿ]/;
 
 test("English and Russian routes have static self-canonical metadata", () => {
-  assert.ok(existsSync(russianPath), "ru/index.html must be a real static Russian document");
-  const russian = readFileSync(russianPath, "utf8");
+  const english = englishPage.html, russian = russianPage.html;
 
-  assert.match(english, /<html lang="en" data-lang="en">/);
+  // причина: страница собрана на одном языке, пометка data-lang для переключения не нужна.
+  assert.match(english, /<html lang="en">/);
   assert.match(english, /<link rel="canonical" href="https:\/\/pikov\.expert\/">/);
   assert.match(english, /hreflang="ru" href="https:\/\/pikov\.expert\/ru\/">/);
   assert.match(english, /property="og:url" content="https:\/\/pikov\.expert\/">/);
   assert.match(english, /property="og:locale" content="en_US"/);
 
-  assert.match(russian, /<html lang="ru" data-lang="ru">/);
+  assert.match(russian, /<html lang="ru">/);
   assert.match(russian, /<link rel="canonical" href="https:\/\/pikov\.expert\/ru\/">/);
   assert.match(russian, /hreflang="ru" href="https:\/\/pikov\.expert\/ru\/">/);
   assert.match(russian, /property="og:url" content="https:\/\/pikov\.expert\/ru\/">/);
   assert.match(russian, /property="og:locale" content="ru_RU"/);
 });
 
-test("the current homepage offers a localized parallel version above its unchanged header", () => {
-  for (const html of [english, readFileSync(russianPath, "utf8")]) {
-    const notice = html.match(/<div class="new-site-notice">([\s\S]*?)<header class="site-header">/)?.[1];
-    assert.ok(notice, "the parallel-version notice must appear above the existing header");
-    assert.match(notice, /<span data-l="en"><a href="\/new\/">Explore the new website/);
-    assert.match(notice, /<span data-l="ru"><a href="\/new\/ru\/">Новая версия сайта/);
-    assert.doesNotMatch(html, /http-equiv="refresh"/i, "the current homepage must not automatically redirect");
+test("the current homepage offers a localized parallel version in the footer", () => {
+  // причина: полоса со ссылкой над шапкой снята, ссылка осталась внизу страницы (решение 27.12.2026).
+  for (const [page, href, text] of [[englishPage, "/new/", "Explore the new website"], [russianPage, "/new/ru/", "Новая версия сайта"]]) {
+    const links = elementsBy(page.html, '<a\\b[^>]*\\shref="(?:https://pikov\\.expert)?/new/[^"]*"');
+    assert.deepEqual(links.map(link => [attribute(link, "href"), textOf(link)]), [[href, text]], `${page.file}: ссылка на другую версию`);
+    assert.ok(page.html.indexOf(links[0]) > page.html.indexOf("<footer"), `${page.file}: ссылка на другую версию должна стоять в подвале`);
+    assert.doesNotMatch(page.html, /http-equiv="refresh"/i, "the current homepage must not automatically redirect");
   }
   const htaccess = readFileSync(resolve(rootDir, ".htaccess"), "utf8");
   assert.doesNotMatch(htaccess, /RewriteRule[^\r\n]*\/new\//, "the current homepage remains the default");
 });
 
 test("static profile JSON-LD follows each document language", () => {
-  assert.ok(existsSync(russianPath), "ru/index.html must exist before JSON-LD can be checked");
-  const russian = readFileSync(russianPath, "utf8");
-  const enProfile = jsonLdById(english, "ld-profile");
-  const ruProfile = jsonLdById(russian, "ld-profile");
-  const enPerson = enProfile["@graph"].find(node => node["@type"] === "Person");
-  const ruPerson = ruProfile["@graph"].find(node => node["@type"] === "Person");
-  const enSite = enProfile["@graph"].find(node => node["@type"] === "WebSite");
-  const ruSite = ruProfile["@graph"].find(node => node["@type"] === "WebSite");
+  const node = (page, type) => page.json("ld-profile")["@graph"].find(item => item["@type"] === type);
+  const enPerson = node(englishPage, "Person"), ruPerson = node(russianPage, "Person");
+  const enSite = node(englishPage, "WebSite"), ruSite = node(russianPage, "WebSite");
 
   assert.equal(enPerson.name, "Vitaliy Pikov");
-  assert.doesNotMatch(enPerson.jobTitle, /[Ѐ-ӿ]/);
-  assert.ok(enPerson.knowsAbout.every(value => !/[Ѐ-ӿ]/.test(value)));
-  assert.doesNotMatch(enSite.description, /[Ѐ-ӿ]/);
+  assert.doesNotMatch(enPerson.jobTitle, cyrillic);
+  assert.ok(enPerson.knowsAbout.every(value => !cyrillic.test(value)));
+  assert.doesNotMatch(enSite.description, cyrillic);
 
   assert.equal(ruPerson.name, "Пиков Виталий Александрович");
-  assert.match(ruPerson.jobTitle, /[Ѐ-ӿ]/);
-  assert.ok(ruPerson.knowsAbout.some(value => /[Ѐ-ӿ]/.test(value)));
-  assert.match(ruSite.description, /[Ѐ-ӿ]/);
+  assert.match(ruPerson.jobTitle, cyrillic);
+  assert.ok(ruPerson.knowsAbout.some(value => cyrillic.test(value)));
+  assert.match(ruSite.description, cyrillic);
 });
 
-test("language-dependent ARIA surfaces are explicitly translated", () => {
-  const keys = [
-    "pathBeginnerLabel",
-    "pathAdminLabel",
-    "pathDeveloperLabel",
-    "profileAreasLabel",
-    "standardsLabel",
-    "independentLabel",
-  ];
-  for (const key of keys) {
-    assert.match(english, new RegExp(`data-i18n-aria="${key}"`), `missing data-i18n-aria=${key}`);
+test("the material list for search engines matches the cards on the page", t => {
+  // причина: список теперь собирается заранее, поэтому его содержание проверяется прямо в разметке.
+  const byUrl = new Map(readCatalogue(rootDir).lectures.map(item => [item.url, item]));
+  let items = 0;
+  for (const page of pages) {
+    const list = page.json("ld-lectures"), cards = page.cards();
+    assert.equal(list["@type"], "ItemList");
+    assert.ok(list["@id"] && list.name, `${page.file}: у списка нет @id или названия`);
+    assert.equal(cyrillic.test(list.name), page.lang === "ru", `${page.file}: язык названия «${list.name}»`);
+    assert.equal(list.inLanguage, page.lang);
+    assert.equal(list.numberOfItems, cards.length, `${page.file}: numberOfItems не равно числу карточек`);
+    assert.deepEqual(list.itemListElement.map(item => item.position), cards.map((_, index) => index + 1), `${page.file}: номера списка`);
+    const entries = list.itemListElement.map(item => item.item ?? item);
+    assert.deepEqual(entries.map(item => item.url).sort(), cards.map(card => card.url).sort(), `${page.file}: адреса списка`);
+    const titles = new Map(cards.map(card => [card.url, card.title]));
+    for (const item of entries) {
+      const place = `${page.file}: ${item.url}`;
+      assert.equal(item.name, titles.get(item.url), `${place}: название`);
+      assert.ok(item["@type"] && item["@type"] !== "ListItem", `${place}: тип записи`);
+      // Разметка Course – только у курсов.
+      assert.equal([item["@type"]].flat().includes("Course"), byUrl.get(item.url).kind === "course", `${place}: тип ${item["@type"]}`);
+      // Полное описание материала, как раньше в списке для просмотра без скрипта.
+      const full = byUrl.get(item.url)[page.lang === "en" ? "descriptionEn" : "description"];
+      assert.equal(typography(item.description), typography(full), `${place}: описание`);
+      assert.deepEqual([item.inLanguage].flat(), byUrl.get(item.url).languages ?? ["ru"], `${place}: язык материала`);
+      assert.deepEqual(item.provider, { "@type": "Person", name: page.lang === "en" ? "Vitaliy Pikov" : "Пиков Виталий Александрович", url: "https://pikov.expert/" }, `${place}: автор`);
+      items++;
+    }
   }
-  assert.match(english, /querySelectorAll\('\[data-i18n-aria\]'\)/);
-  assert.match(english, /langButton:\s*"Switch the site to Russian"/);
-  assert.match(english, /langButton:\s*"Переключить сайт на английский язык"/);
+  assert.ok(items > 100);
+  t.diagnostic(`записей ${items}`);
 });
 
-test("language switching normalizes a durable path without losing query or hash", () => {
-  assert.match(english, /function syncLanguageUrl\s*\(/);
-  assert.match(english, /history\.replaceState/);
-  assert.match(english, /searchParams\.delete\("lang"\)/);
-  assert.match(english, /"\/ru\/"/);
-  assert.match(english, /location\.hash/);
-  assert.doesNotMatch(
-    english,
-    /pathLang\s*===\s*"en"[^\n]+stored/,
-    "stored language must not override an explicitly requested route",
-  );
+test("accessible names follow the language of the page", t => {
+  // причина: словаря подписей с переключением нет, у каждой страницы свои готовые подписи.
+  let labels = 0;
+  for (const page of pages) {
+    const local = (value, label) => {
+      assert.ok(value, `${page.file}: нет подписи: ${label}`);
+      assert.equal(cyrillic.test(value), page.lang === "ru", `${page.file}: ${label} не на языке страницы: ${value}`);
+      labels++;
+    };
+    const opening = html => html.slice(0, html.indexOf(">") + 1);
+    local(attribute(opening(page.byId("nav")), "aria-label"), "меню");
+    local(attribute(opening(page.byId("themeBtn")), "aria-label"), "кнопка темы");
+    local(textOf(elementsBy(page.html, '<label [^>]*for="q"')[0]), "поле поиска");
+    local(textOf(elementsBy(page.html, '<a class="skip"')[0]), "переход к содержанию");
+    const about = page.byId("about");
+    for (const [name, pattern] of [["направления", '<ul class="profile-chips"'], ["стандарты", '<ul class="standards-list"']]) local(attribute(opening(elementsBy(about, pattern)[0]), "aria-label"), name);
+    const independent = elementsBy(about, '<[a-z]+\\b[^>]*\\saria-label="[^"]*"').map(html => attribute(opening(html), "aria-label")).filter(value => /project|проект/i.test(value));
+    assert.equal(independent.length, 1, `${page.file}: подпись о статусе проекта`);
+    local(independent[0], "статус проекта");
+    for (const image of page.html.match(/<img\b[^>]*>/g)) local(attribute(image, "alt"), "фото");
+    // Все прежние подписи со сменой языка: ни одной без перевода.
+    for (const tag of page.html.slice(page.html.indexOf("<body")).match(/<[a-z][^>]*\saria-label="[^"]*"[^>]*>/g)) if (!tag.includes('id="langLink"') && !tag.includes("lang=")) local(attribute(tag, "aria-label"), "aria-label");
+  }
+  const language = page => attribute(elementsBy(page.html, '<a class="[^"]*" id="langLink"')[0], "aria-label");
+  assert.match(language(englishPage), /switch to the Russian version/i);
+  assert.match(language(russianPage), /перейти на английскую версию/i);
+  assert.ok(labels > 16, `проверено только ${labels} подписей`);
+  t.diagnostic(`подписей ${labels}`);
+});
+
+test("legacy ?lang= normalizes to a durable path without losing query or hash", t => {
+  // причина: язык больше не переключается на месте, ссылка ведёт на другую страницу. Требование
+  // то же: итоговый адрес без lang, остальные параметры и якорь целы.
+  const cases = [
+    [englishPage, "/?lang=ru", "/ru/"],
+    [englishPage, "/?lang=ru&utm_source=t#about", "/ru/?utm_source=t#about"],
+    [englishPage, "/?utm_source=t&lang=ru&q=%D0%BA%D0%B8%D0%B8#cat-os", "/ru/?utm_source=t&q=%D0%BA%D0%B8%D0%B8#cat-os"],
+    [englishPage, "/?lang=en&kind=course#lectures", "/?kind=course#lectures"],
+    [russianPage, "/ru/?lang=en&q=sbom#contacts", "/?q=sbom#contacts"],
+    [russianPage, "/ru/?lang=ru&kind=practice", "/ru/?kind=practice"],
+  ];
+  for (const [page, address, expected] of cases) assert.equal(openAddress(page, address).address, expected, `${page.file}: ${address}`);
+  // Похожие параметры языком не считаются и остаются на месте.
+  for (const address of ["/?slang=ru", "/?lang=rus", "/?q=lang%3Dru", "/#lang=ru"]) assert.deepEqual(openAddress(englishPage, address, "ru-RU"), { address, moves: [], lang: "en" }, address);
+  t.diagnostic(`адресов ${cases.length + 4}`);
+});
+
+test("addresses saved by readers still open the same place", t => {
+  const anchors = ["sections", "lectures", "learning-paths", "about", "contacts", "cat-rbpo", "cat-os", "cat-reg", "cat-offense", "cat-edu"];
+  for (const page of pages) {
+    for (const id of anchors) assert.match(page.byId(id), /^<(?:section|div|details)\b/, `${page.file}: #${id}`);
+    const script = page.scripts(page.html.slice(page.html.indexOf("</head>"))).join("\n");
+    // Чтение ?q= и ?kind= выполняет скрипт страницы; саму выдачу открывает qa-root-locale-routes.mjs.
+    for (const name of ["q", "kind"]) assert.match(script, new RegExp(`\\.get\\("${name}"\\)`), `${page.file}: параметр ${name}`);
+  }
+  t.diagnostic(`якорей ${anchors.length} на каждой странице`);
 });
 
 test("legacy query and sitemap generation point to the Russian route", () => {
@@ -115,16 +166,25 @@ test("legacy query and sitemap generation point to the Russian route", () => {
     /RewriteRule \^\$ https:\/\/pikov\.expert\/ru\/\? \[R=302,L\]/,
     "the server-side legacy redirect must preserve HTTPS, 302 status, and query removal",
   );
+  assert.match(sitemap, /<loc>https:\/\/pikov\.expert\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/pikov\.expert\/ru\/<\/loc>/);
 });
 
-test("the Russian document is generated deterministically from the English source", () => {
+test("both homepages and the course map are generated and checked in CI", () => {
+  // причина: главную собирает home/build.py из реестра, за build-root-locales.mjs осталась карта курсов.
+  const workflow = readFileSync(resolve(rootDir, ".github", "workflows", "site-checks.yml"), "utf8").split(/\r?\n/).map(line => line.trim());
+  const home = readFileSync(resolve(projectDir, "home", "build.py"), "utf8");
+  assert.match(home, /--check/);
+  assert.match(home, /["']index\.html["']/);
+  assert.match(home, /["']ru\/index\.html["']|["']ru["']\s*\/\s*["']index\.html["']/);
+  assert.ok(workflow.includes("python -X utf8 .\\_PROJECT\\home\\build.py --check"), "CI must rebuild both homepages");
   const generatorPath = resolve(projectDir, "build-root-locales.mjs");
   assert.ok(existsSync(generatorPath), "missing _PROJECT/build-root-locales.mjs");
   const generator = readFileSync(generatorPath, "utf8");
   assert.match(generator, /--check/);
   assert.match(generator, /--write/);
-  assert.match(generator, /path\.join\(rootDir, "ru", "index\.html"\)/);
+  assert.match(generator, /path\.join\(rootDir, "ru", "course-map\.html"\)/);
+  assert.ok(workflow.includes("node .\\_PROJECT\\build-root-locales.mjs --check"), "CI must reject a stale Russian course map");
 });
 
 test("the smoke boundary permits only the generated Russian locale entry point", () => {
@@ -134,16 +194,17 @@ test("the smoke boundary permits only the generated Russian locale entry point",
   assert.match(smoke, /ru[\\/]index\.html/);
 });
 
-/* Заголовок и описание для поисковиков записаны здесь буквально: статическая
-   разметка, словарь UI и сборщик русской версии обязаны давать одно и то же. */
+/* Заголовок и описание для поисковиков записаны здесь буквально: их утверждает владелец,
+   сборщик обязан ставить именно эти тексты.
+   причина: тексты двух главных изменены вместе со страницей (решение 27.12.2026). */
 const SEARCH_TEXTS = {
   "index.html": {
-    title: "Secure software development courses and lectures – Vitaliy Pikov",
-    description: "Courses, lectures and workshops on secure software development (SSDLC), GOST R 56939-2024, certification under FSTEC of Russia order No. 240, SAST, DAST, SBOM and fuzzing, plus Astra Linux hardening. Most materials are in Russian.",
+    title: "Secure software development courses, GOST R 56939 – Vitaliy Pikov",
+    description: "Free courses, lectures and workshops on secure software development: SSDLC, GOST R 56939-2024, SAST, DAST, SBOM, fuzzing, Astra Linux hardening. Most materials are in Russian.",
   },
   "ru/index.html": {
-    title: "Курсы и лекции по РБПО и ГОСТ Р 56939-2024 – Виталий Пиков",
-    description: "Курсы, лекции и практикумы по разработке безопасного программного обеспечения (РБПО, БРПО): ГОСТ Р 56939-2024, сертификация по приказу ФСТЭК России № 240, SAST, DAST, SBOM, фаззинг. Отдельно – Astra Linux, КИИ, ИИ для инженеров.",
+    title: "Учебные курсы по РБПО и ГОСТ Р 56939-2024 – Виталий Пиков",
+    description: "Бесплатные учебные курсы, лекции и практикумы по безопасной разработке ПО (РБПО, БРПО): ГОСТ Р 56939-2024, сертификация по приказу ФСТЭК России № 240, SAST, DAST, SBOM. Также Astra Linux, КИИ и ИИ для инженеров.",
   },
   "course-map.html": {
     title: "Course map: secure development and information security – Vitaliy Pikov",
@@ -164,30 +225,22 @@ test("search engines and shared links get one title and one description per page
       assert.deepEqual(values(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)">`, "g")), [value], `${file}: ${name}`);
     }
   }
-  // Скрипт главной переписывает заголовок и описание при смене языка: тексты в словаре те же.
-  for (const [lang, file] of [["ru", "ru/index.html"], ["en", "index.html"]]) {
-    const start = english.indexOf(`\n  ${lang}: {\n    htmlTitle: `);
-    assert.ok(start > 0, `UI.${lang}`);
-    const block = english.slice(start, start + 1200);
-    assert.ok(block.includes(`htmlTitle: ${JSON.stringify(SEARCH_TEXTS[file].title)},`), `UI.${lang}.htmlTitle`);
-    assert.ok(block.includes(`metaDescription: ${JSON.stringify(SEARCH_TEXTS[file].description)},`), `UI.${lang}.metaDescription`);
-  }
+  // Скрипты главной заголовок и описание не переписывают.
+  for (const page of pages) assert.doesNotMatch(page.scripts().join("\n"), /document\.title\s*=|meta\[(?:name|property)=\\?["']?(?:og:|twitter:|description)/, page.file);
 });
 
-test("the catalogue without JavaScript describes every material in both languages", () => {
-  const { lectures } = parseCatalogue(english);
-  assert.ok(lectures.length > 50);
-  const escape = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-  for (const page of [english, readFileSync(russianPath, "utf8")]) {
-    const fallback = page.match(/<noscript>([\s\S]*?)<\/noscript>/)[1];
-    const items = fallback.split("<li>").slice(1);
-    assert.equal(items.length, lectures.length);
-    for (const lecture of lectures) {
-      const item = items.find(html => html.startsWith(`<a href="${escape(lecture.url)}">`));
-      assert.ok(item, lecture.url);
-      assert.ok(item.includes(`<p><span data-l="ru">${escape(lecture.description)}</span><span data-l="en">${escape(lecture.descriptionEn)}</span></p>`), `${lecture.url}: description`);
-    }
+test("the words people search for stand in the title, the description and the section headings", () => {
+  // Слово владельца 27.12.2026: «учебный курс», «РБПО» и номер стандарта – в заголовке, описании и заголовках разделов.
+  const words = [/учебн\S+ курс/i, /РБПО/, /ГОСТ Р 56939-2024/];
+  const { html } = russianPage;
+  const headings = [...html.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/g)].map(match => textOf(match[1]));
+  assert.ok(headings.length > 10);
+  for (const word of words) {
+    assert.match(SEARCH_TEXTS["ru/index.html"].title, word);
+    assert.match(SEARCH_TEXTS["ru/index.html"].description, word);
+    assert.ok(headings.some(heading => word.test(heading)), `${word} нет ни в одном заголовке раздела`);
   }
+  for (const page of pages) assert.equal((page.html.match(/<h1[ >]/g) || []).length, 1, `${page.file}: один h1`);
 });
 
 test("the course map returns to the catalogue in its own language", () => {
