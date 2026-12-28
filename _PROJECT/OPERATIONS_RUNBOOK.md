@@ -405,6 +405,13 @@ node .\_PROJECT\qa-related-materials.mjs
 записаны в таблице `CLICKED` сценария `qa-related-materials.mjs`: добавил или убрал
 ссылку в слайде – поправь число там же.
 
+Она же проверяет пробел и Enter на кнопках, полный экран, колесо на длинном слайде и
+низ слайда на телефоне.
+
+У `astralinux01` и `astralinux02` стиль и сценарий лежат отдельными файлами с версией
+в адресе, `styles.css?v=…`: это первые 10 знаков SHA-256 файла. Изменил файл – поставь
+новую версию в `index.html`; верное значение подскажет `test-related-materials.mjs`.
+
 Сборщики `is`, `isprasopen-2026-day-01`, `isprasopen-2026-day-02`, `kapo`,
 `fstec-sdlc`, `mossecos-lessons`, `gost56939-webinars`, `tz` и `threats` ставят
 блок сами. После правки списка запустить ещё

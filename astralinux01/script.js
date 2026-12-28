@@ -45,6 +45,7 @@
   nextBtn.addEventListener('click', () => goTo(getCurrentIndex() + 1));
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === ' ' && e.target.closest('a, button, summary')) return; // пробел нажимает кнопку, а не листает
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
       e.preventDefault();
       goTo(getCurrentIndex() + 1);

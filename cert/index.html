@@ -653,9 +653,12 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     if(e.key === 'End'){ e.preventDefault(); last(); }
   });
 
+  let downX = 0, downY = 0;
+  document.addEventListener('mousedown', function(e){ downX = e.clientX; downY = e.clientY; });
   document.addEventListener('click', function(e){
-    // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
-    if(e.target.closest('.nav,a,button') || (e.detail < 2 && !getSelection().isCollapsed)) return;
+    // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if(e.target.closest('.nav,a,button') || (drawn && !getSelection().isCollapsed)) return;
     const x = e.clientX;
     if(x > window.innerWidth / 2){ next(); }
     else { prev(); }

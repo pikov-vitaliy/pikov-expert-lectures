@@ -2303,6 +2303,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function onKey(e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.closest('a, button, summary')) return; // пробел нажимает кнопку, а не листает
     if (overview.classList.contains('is-open')) {
       if (e.key === 'Escape') { e.preventDefault(); closeOverview(); }
       return;
@@ -2318,8 +2319,15 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     else if (e.key.toLowerCase() === 'a') { e.preventDefault(); cycleFs(); }
   }
   function onWheel(e) {
-    if (mode !== 'slides' || overview.classList.contains('is-open') || wheelLock) return;
-    if (Math.abs(e.deltaY) < 22) return;
+    if (mode !== 'slides' || overview.classList.contains('is-open')) return;
+    // Длинный слайд сначала прокручивается сам, следующий открывается только от его края
+    const slide = slides[current - 1];
+    const rest = e.deltaY > 0 ? slide.scrollHeight - slide.clientHeight - slide.scrollTop : slide.scrollTop;
+    if (rest > 1) {
+      if (!slide.contains(e.target)) slide.scrollTop += e.deltaY; // указатель над шапкой или кнопками
+      return;
+    }
+    if (wheelLock || Math.abs(e.deltaY) < 22) return;
     e.preventDefault();
     wheelLock = true;
     e.deltaY > 0 ? next() : prev();
@@ -2384,9 +2392,13 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   btnFs.addEventListener('click', cycleFs);
   // Щелчок у края экрана листает, если это не ссылка, не элемент управления и не выделение текста.
   // В режиме чтения подряд, на последнем слайде и на узком экране не листает.
-  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
-  document.getElementById('deck').addEventListener('click', e => {
-    if (mode !== 'slides' || current === TOTAL || window.innerWidth <= 720 || (e.detail < 2 && !getSelection().isCollapsed)) return;
+  // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+  const deck = document.getElementById('deck');
+  let downX = 0, downY = 0;
+  deck.addEventListener('mousedown', e => { downX = e.clientX; downY = e.clientY; });
+  deck.addEventListener('click', e => {
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if (mode !== 'slides' || current === TOTAL || window.innerWidth <= 720 || (drawn && !getSelection().isCollapsed)) return;
     if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return;
     if (e.clientX < window.innerWidth * 0.28) prev();
     else if (e.clientX >= window.innerWidth * 0.72) next();

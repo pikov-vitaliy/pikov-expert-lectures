@@ -808,9 +808,10 @@ a { color: var(--accent); text-decoration: none; }
     }
     if (helpOpen) return;
     if (overviewOpen) {
-      if (key === 'Enter' || key === ' ') { e.preventDefault(); closeOverview(); }
+      if ((key === 'Enter' || key === ' ') && !e.target.closest('#overview button')) { e.preventDefault(); closeOverview(); }
       return;
     }
+    if (key === ' ' && e.target.closest('a, button, summary')) return; // пробел нажимает кнопку, а не листает
 
     switch (key) {
       case 'ArrowRight':

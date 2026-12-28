@@ -2182,11 +2182,14 @@ help cd         <span class="cm"># встроенная команда bash</spa
   document.getElementById('nav-prev').addEventListener('click', prev);
 
   /* клик по краям слайда (хит-тест: игнорируем интерактив и выделение текста) */
+  var downX=0,downY=0;
+  deck.addEventListener('mousedown', function(e){ downX=e.clientX; downY=e.clientY; });
   deck.addEventListener('click', function(e){
     if(mode!=='slides') return;
     if(e.target.closest('a,button,summary,details,input,textarea,select,label,.cmd,.tbl-wrap,table,dl,.cz-hint')) return;
-    /* Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает */
-    if(e.detail<2 && window.getSelection && String(window.getSelection()).length>0) return;
+    /* Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает */
+    var drawn=e.detail<2 || Math.hypot(e.clientX-downX, e.clientY-downY)>4;
+    if(drawn && window.getSelection && String(window.getSelection()).length>0) return;
     var w = window.innerWidth;
     if(e.clientX < w*0.14) prev();
     else if(e.clientX > w*0.86) next();
@@ -2198,6 +2201,7 @@ help cd         <span class="cm"># встроенная команда bash</spa
     var ov = document.getElementById('overview');
     if(e.key==='Escape'){ if(ov.classList.contains('open')){ closeOverview(); } else { openOverview(); } e.preventDefault(); return; }
     if(ov.classList.contains('open')) return;
+    if(e.key===' ' && e.target.closest('a,button,summary')) return; /* пробел нажимает кнопку, а не листает */
     switch(e.key){
       case 'ArrowRight': case 'PageDown': case ' ':
         if(mode==='slides'){ next(); e.preventDefault(); } break;
@@ -2213,7 +2217,11 @@ help cd         <span class="cm"># встроенная команда bash</spa
   });
 
   /* ============================ ПОЛНЫЙ ЭКРАН ============================ */
-  function toggleFs(){ if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){})(); } else { document.exitFullscreen(); } }
+  function toggleFs(){
+    var root=document.documentElement;
+    if(document.fullscreenElement) document.exitFullscreen();
+    else if(root.requestFullscreen) root.requestFullscreen().catch(function(){}); /* браузер может отказать: слайды остаются в окне */
+  }
   document.getElementById('btn-fs').addEventListener('click', toggleFs);
 
   /* ============================ КОЛЕСО (умное) ============================ */

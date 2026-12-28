@@ -112,6 +112,8 @@
       .slide-header { flex-direction: column; gap: 8px; }
       .nav-buttons { bottom: 15px; right: 15px; }
     }
+    /* На телефоне кнопки листания лежат поверх слайда: последние строки можно прокрутить из-под них */
+    @media screen and (max-width: 768px), screen and (max-height: 500px) { .slide-content { padding-bottom: 60px; } #slide-1 .speaker { bottom: 76px; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; transform: none !important; } }
     @media print {
       .nav-buttons { display: none !important; }
@@ -736,11 +738,16 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function prevSlide() { goToSlide(currentIndex - 1); }
 
   // Щелчок у края экрана листает, если это не ссылка и не выделение текста.
-  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
-  document.getElementById('presentation').addEventListener('click', (e) => {
-    if (e.target.closest('a') || (e.detail < 2 && !getSelection().isCollapsed)) return;
-    if (e.clientX > window.innerWidth * 0.65) nextSlide();
-    else if (e.clientX < window.innerWidth * 0.35) prevSlide();
+  // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+  const presentation = document.getElementById('presentation');
+  let downX = 0, downY = 0;
+  presentation.addEventListener('mousedown', (e) => { downX = e.clientX; downY = e.clientY; });
+  presentation.addEventListener('click', (e) => {
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if (e.target.closest('a') || (drawn && !getSelection().isCollapsed)) return;
+    const edge = window.innerWidth <= 768 ? 0.45 : 0.35;
+    if (e.clientX >= window.innerWidth * (1 - edge)) nextSlide();
+    else if (e.clientX < window.innerWidth * edge) prevSlide();
   });
   btnFirst.addEventListener('click', () => goToSlide(0));
   btnLast.addEventListener('click', () => goToSlide(totalSlides - 1));

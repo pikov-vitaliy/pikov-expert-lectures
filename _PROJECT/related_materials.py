@@ -15,6 +15,7 @@ import os
 import re
 import sys
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,11 +79,25 @@ def load(root=ROOT):
     return config
 
 
+class Root(HTMLParser):
+    """Атрибуты первого тега html: рядом с lang бывает data-lang, кавычки бывают любые."""
+    attributes = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'html' and self.attributes is None:
+            self.attributes = dict(attrs)
+
+
 def language(html, page):
-    found = re.search(r'<html\b[^>]*\blang="([a-z]+)', html)
-    if not found or found[1] not in WORDS:
+    root = Root()
+    for line in html.splitlines(keepends=True):
+        root.feed(line)
+        if root.attributes is not None:
+            break
+    lang = ((root.attributes or {}).get('lang') or '').lower().split('-')[0]
+    if lang not in WORDS:
         raise RelatedError(f'{page}: у страницы не указан язык ru или en')
-    return found[1]
+    return lang
 
 
 def links(page, lang, config):
@@ -135,6 +150,9 @@ def apply(html, page, config=None):
     block = (f'<div id="rel-next" role="navigation" aria-labelledby="rel-next-title">\n<h2 id="rel-next-title">{word["head"]}</h2>\n'
              f'<ul class="n{len(items)}" role="list">\n{cards}\n</ul>\n<p><a href="{word["url"]}">{word["all"]}</a></p>\n</div>')
     def put(text, where):
+        for field in ('before', 'go'):
+            if (field == 'before' or field in where) and not (isinstance(where.get(field), str) and where[field].strip()):
+                raise RelatedError(f'{page}: поле «{field}» в related-materials.json пустое, нужно место на странице')
         plain = '\n'.join([PLAIN, *where['plain']]) if 'plain' in where else None
         go = where.get('go')
         return insert(text, page, where['before'], '\n'.join([CSS, *([GO] if go else []), *where.get('css', [])]), block, plain, go)
@@ -162,6 +180,26 @@ def read(path):
         return path.read_bytes().decode('utf-8')
     except (OSError, UnicodeDecodeError) as error:
         raise RelatedError(f'{path}: не прочитать – {error}') from error
+
+
+def write(root, pages):
+    """Записать страницы. Сначала готовятся все временные файлы: если какой-то не записать, ни одна страница не меняется."""
+    ready, done, path = [], 0, root
+    try:
+        for name, text in pages.items():
+            path = root / f'{name}.related.tmp'
+            with open(path, 'wb') as out:
+                ready.append(path)
+                out.write(text.encode('utf-8'))
+        for name, temporary in zip(pages, ready):
+            path = root / name
+            os.replace(temporary, path)
+            done += 1
+    except OSError as error:
+        raise RelatedError(f'{path}: не записать – {error.strerror or error}. Обновлено страниц: {done} из {len(pages)}') from error
+    finally:
+        for temporary in ready[done:]:
+            temporary.unlink(missing_ok=True)
 
 
 def main(args):
@@ -193,10 +231,7 @@ def main(args):
             print(f'{name}: блок «Что дальше» не соответствует related-materials.json, запустите python -X utf8 _PROJECT/related_materials.py')
         print(f'Проверено страниц: {len(config["pages"])}, устарело: {len(stale)}')
         return 1 if stale else 0
-    for name, text in stale.items():
-        temporary = root / f'{name}.related.tmp'
-        temporary.write_bytes(text.encode('utf-8'))
-        os.replace(temporary, root / name)
+    write(root, stale)
     print(f'Страниц с блоком: {len(config["pages"])}, обновлено: {len(stale)}')
     return 0
 
@@ -204,6 +239,6 @@ def main(args):
 if __name__ == '__main__':
     try:
         sys.exit(main(sys.argv[1:]))
-    except RelatedError as error:
+    except (RelatedError, OSError) as error:
         print(error, file=sys.stderr)
         sys.exit(3)

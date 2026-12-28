@@ -1308,9 +1308,12 @@ function ub(){var bp=document.getElementById('btnPrev'),bn=document.getElementBy
 function un(){slides.forEach(function(s,i){var e=s.querySelector('.slide-number-corner')||s.querySelector('.sl');if(e){var n=i+1;if(n===1)e.textContent='';else e.textContent=n+' из '+ts;}});}
 document.addEventListener('keydown',function(e){switch(e.key){case'ArrowRight':case'PageDown':e.preventDefault();next();break;case'ArrowLeft':case'PageUp':e.preventDefault();prev();break;case'Home':e.preventDefault();first();break;case'End':e.preventDefault();last();break;}});
 // Щелчок у края экрана листает, если это не ссылка, не элемент управления и не выделение текста. На последнем слайде не листает.
-// Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
-document.getElementById('presentation').addEventListener('click',function(e){
-if(cs===ts||(e.detail<2&&!getSelection().isCollapsed)||e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]'))return;
+// Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+var pres=document.getElementById('presentation'),dx=0,dy=0;
+pres.addEventListener('mousedown',function(e){dx=e.clientX;dy=e.clientY;});
+pres.addEventListener('click',function(e){
+var drawn=e.detail<2||Math.hypot(e.clientX-dx,e.clientY-dy)>4;
+if(cs===ts||(drawn&&!getSelection().isCollapsed)||e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]'))return;
 if(e.clientX<window.innerWidth*.22)prev();else if(e.clientX>=window.innerWidth*.78)next();});
 var bf=document.getElementById('btnFirst'),bp=document.getElementById('btnPrev'),bn=document.getElementById('btnNext'),bl=document.getElementById('btnLast');
 if(bf)bf.addEventListener('click',first);if(bp)bp.addEventListener('click',prev);if(bn)bn.addEventListener('click',next);if(bl)bl.addEventListener('click',last);

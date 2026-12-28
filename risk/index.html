@@ -4471,6 +4471,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function onKey(e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.closest('a, button, summary')) return; // пробел нажимает кнопку, а не листает
 
     if ($overview.classList.contains('is-open')) {
       if (e.key === 'Escape') { closeOverview(); e.preventDefault(); }
@@ -4567,7 +4568,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 
   // ---- Щелчок у края экрана листает, если это не ссылка, не элемент управления
   // и не выделение текста. В режиме чтения подряд и на последнем слайде не листает.
-  // Второй частый щелчок (detail 2) сам выделяет слово под указателем, но листает
+  // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
   function edgeAt(e) {
     if (mode !== 'slides' || current === TOTAL) return 0;
     if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return 0;
@@ -4578,8 +4579,11 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     $zonePrev.classList.toggle('is-near', edge < 0);
     $zoneNext.classList.toggle('is-near', edge > 0);
   }
+  let downX = 0, downY = 0;
+  $deck.addEventListener('mousedown', e => { downX = e.clientX; downY = e.clientY; });
   $deck.addEventListener('click', e => {
-    if (e.detail < 2 && !getSelection().isCollapsed) return;
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if (drawn && !getSelection().isCollapsed) return;
     const edge = edgeAt(e);
     if (edge < 0) prev(); else if (edge > 0) next();
   });

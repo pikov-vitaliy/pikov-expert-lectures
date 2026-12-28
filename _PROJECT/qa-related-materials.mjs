@@ -18,7 +18,8 @@ if (!existsSync(library)) unable(`нет Playwright в ${library}`);
 const { chromium } = createRequire(import.meta.url)(library);
 const only = process.argv[2] ?? '';
 const names = Object.keys(JSON.parse(readFileSync(join(project, 'related-materials.json'), 'utf8')).pages).filter(x => x.startsWith(only));
-if (!names.length) unable('список страниц пуст');
+const VKR = 'vkr/index.html'; // блока «Что дальше» здесь нет, проверяются только кнопки с клавиатуры
+if (!names.length && !VKR.startsWith(only)) unable('список страниц пуст');
 
 // Колоды: блок лежит на последнем слайде.
 const DECKS = ['astra-intro', 'astralinux01', 'astralinux02', 'windows', 'pc-elbrus', 'cert', 'lic-tzi', 'tzi-dept', 'risk', 'threats-kii', 'tz', 'pentest'];
@@ -30,8 +31,8 @@ const CLICKED = {
   windows: { screens: [[1366, 768, .22], [390, 844, .22]], links: [4, 9], back: false, reading: false },
   'pc-elbrus': { screens: [[1366, 768, .4], [1025, 700, .4], [1024, 700, .45], [390, 844, .45]], links: [1, 8], back: false, reading: false },
   cert: { screens: [[1366, 768, .5], [390, 844, .5]], links: [0, 7], back: true, reading: false },
-  'lic-tzi': { screens: [[1366, 768, .35], [390, 844, .35], [360, 800, .35], [844, 390, .35]], links: [4, 8], back: true, reading: false },
-  'tzi-dept': { screens: [[1366, 768, .35], [390, 844, .35]], links: [1, 8], back: true, reading: false },
+  'lic-tzi': { screens: [[1366, 768, .35], [769, 900, .35], [768, 900, .45], [390, 844, .45], [360, 800, .45], [844, 390, .35]], links: [4, 8], back: true, reading: false },
+  'tzi-dept': { screens: [[1366, 768, .35], [769, 900, .35], [768, 900, .45], [390, 844, .45]], links: [1, 8], back: true, reading: false },
   risk: { screens: [[1366, 768, .33], [390, 844, .33]], links: [7, 11], back: false, reading: true },
   'threats-kii': { screens: [[1366, 768, .28], [390, 844, .28]], links: [10, 12], back: false, reading: true },
   tz: { screens: [[1366, 768, .28], [721, 900, .28], [720, 900, 0], [390, 844, 0]], links: [7, 10], back: false, reading: true },
@@ -153,6 +154,24 @@ const unseen = (page, selector) => page.evaluate(selector => {
   return '';
 }, selector);
 
+/** Переходы наружу: сети нет, поэтому на запрос страницы приходит пустой ответ 204 и презентация остаётся открытой.
+ *  Возвращает функцию: запросила ли страница этот адрес после её прошлого вызова. */
+async function visits(page) {
+  let asked = [];
+  await page.context().route('**/*', route => {
+    if (!route.request().isNavigationRequest()) return route.fallback();
+    asked.push(route.request().url());
+    return route.fulfill({ status: 204 });
+  });
+  page.on('download', file => asked.push(file.url())); // ссылка с атрибутом download
+  return async address => {
+    for (let i = 0; i < 60 && !asked.includes(address); i++) await page.waitForTimeout(50);
+    const seen = asked;
+    asked = [];
+    return seen.length === 1 && seen[0] === address ? '' : `вместо ${address} открывается ${seen.join(', ') || 'ничего'}`;
+  };
+}
+
 // Последний слайд: читатель сразу видит блок или ссылку на него, ссылка ничего не накрывает и приводит к блоку.
 const BLOCK = ['#rel-next h2', '#rel-next li a b'];
 async function ending(page) {
@@ -204,18 +223,17 @@ async function ending(page) {
   await link.click({ timeout: 5000 });
   await arrive('щелчок');
   if (bad.length) return bad;
-  // Enter и Ctrl+щелчок по карточке открывают материал, а презентация остаётся на месте. Сам переход отменён: сети нет.
-  await page.evaluate(() => { window.opened = 0; window.addEventListener('click', event => { if (event.target.closest('#rel-next a')) { event.preventDefault(); window.opened++; } }, true); });
-  const card = page.locator('#rel-next li a').first();
+  // Enter и Ctrl+щелчок по карточке открывают материал, а презентация остаётся на месте.
+  const visited = await visits(page), card = page.locator('#rel-next li a').first(), material = await card.evaluate(node => node.href);
   for (const [how, act] of [['Enter', () => page.keyboard.press('Enter')], ['Ctrl+щелчок', () => card.click({ modifiers: ['Control'], position: { x: 20, y: 20 }, timeout: 5000 })]]) {
     await act();
-    await page.waitForTimeout(500);
+    const why = await visited(material);
+    if (why) bad.push(`${how} по карточке: ${why}`);
+    await page.waitForTimeout(300);
     const missing = await block();
     if (missing) bad.push(`${how} по карточке листает презентацию: ${missing}`);
     if (bad.length) return bad;
   }
-  const opened = await page.evaluate(() => window.opened);
-  if (opened !== 2) return [`карточка сработала ${opened} раз из 2`];
   // Листание после перехода работает, и на других слайдах ссылки нет.
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(600);
@@ -308,6 +326,15 @@ async function clicking(page, [name, width, , , height]) {
     await page.mouse.up();
     await expect('выделение текста мышью', plain);
     if (await place() === plain && !await page.evaluate(() => String(getSelection()))) bad.push('текст мышью не выделяется');
+    // Двойное нажатие с протягиванием выделяет по словам: второй щелчок частый, но листать не должен.
+    await page.evaluate(() => getSelection().removeAllRanges());
+    await page.mouse.click(line.from, line.y);
+    await go(plain);
+    await page.mouse.move(line.from, line.y);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.move(line.to, line.y, { steps: 5 });
+    await page.mouse.up({ clickCount: 2 });
+    await expect('выделение двойным нажатием', plain);
   } else bad.push('текст у левого края закрыт: мышью его не выделить');
   await go(plain);
   const title = page.locator(`${shown} :is(h1, h2, h3)`).first();
@@ -347,31 +374,34 @@ async function clicking(page, [name, width, , , height]) {
     await expect('щелчок в обзоре слайдов', plain);
   }
   // Все ссылки подряд. Ссылка открыта, если не закрыты три точки каждой её строки. Нажимается ближайшая к краю экрана:
-  // там щелчок мимо ссылки листал бы слайд. Наружу переход отменён: сети нет. Ссылка на другой слайд открывает именно его.
+  // там щелчок мимо ссылки листал бы слайд. Ссылка наружу запрашивает свой адрес, ссылка на другой слайд открывает именно его.
   const aim = node => node.evaluate(node => {
     node.scrollIntoView({ block: 'center', behavior: 'instant' });
     const points = [...node.getClientRects()].filter(box => box.width > 1 && box.height > 1).flatMap(box => [.1, .5, .9].map(part => [box.left + box.width * part, box.top + box.height / 2]));
     const over = points.map(point => document.elementFromPoint(...point)).filter(top => !node.contains(top)).map(top => (top ? `${top.tagName}.${top.getAttribute('class')}` : 'край экрана'));
     const side = ([x]) => Math.min(x, innerWidth - x);
-    return { over: points.length ? over[0] : 'не видно', at: points.sort((a, b) => side(a) - side(b))[0], target: Number(/^#slide-(\d+)$/.exec(node.getAttribute('href'))?.[1]), text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) };
+    const seen = points.length && node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    const link = node.localName === 'a', address = node.getAttribute('href') ?? '';
+    return { why: !seen ? 'не видно' : over.length ? `закрыто: ${over[0]}` : link && !address ? 'ссылка без адреса' : '', link, href: link && !address.startsWith('#') ? node.href : '', at: points.sort((a, b) => side(a) - side(b))[0], target: Number(/^#slide-(\d+)$/.exec(address)?.[1]), text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) };
   });
-  await page.evaluate(() => {
-    window.opened = 0;
-    addEventListener('click', event => {
-      const link = event.target.closest('.slide a');
-      if (link) window.opened++;
-      if (link && !/^#slide-/.test(link.getAttribute('href'))) event.preventDefault();
-    }, true);
-  });
-  const total = await page.locator('.slide').count();
-  let early = 0;
+  // Почтовую программу открывать нельзя: у такой ссылки переход отменяется, но отмену самой страницей видно отдельно.
+  await page.evaluate(() => addEventListener('click', event => {
+    if (!event.target.closest('a[href^="mailto:"]')) return;
+    window.refused = false;
+    event.preventDefault();
+    event.preventDefault = () => { window.refused = true; };
+  }, true));
+  const visited = await visits(page), total = await page.locator('.slide').count(), worked = [0, 0];
   await go(1);
   for (let slide = 1; slide <= total; slide++) {
     for (const node of await page.locator(`${shown} :is(a, button, summary)`).all()) {
       await calm();
-      const { over, at, target, text } = await aim(node);
-      if (over) { bad.push(`слайд ${slide}: «${text}» закрыто: ${over}`); continue; }
+      const { why, at, link, href, target, text } = await aim(node);
+      if (why) { bad.push(`слайд ${slide}: «${text}» ${why}`); continue; }
       await page.mouse.click(...at);
+      const lost = href.startsWith('mailto:') ? await page.evaluate(() => (window.refused === false ? '' : 'письмо не открывается')) : href ? await visited(href.split('#')[0]) : '';
+      if (lost) bad.push(`слайд ${slide}, «${text}»: ${lost}`);
+      else if (link) worked[Number(slide === total)]++;
       if (target) await reach(target);
       await expect(`слайд ${slide}, «${text}»`, target || slide);
       if (target) {
@@ -380,11 +410,9 @@ async function clicking(page, [name, width, , , height]) {
       }
       await go(slide);
     }
-    if (slide === total - 1) early = await page.evaluate(() => window.opened);
     if (slide < total) await key('ArrowRight');
   }
-  const late = await page.evaluate(() => window.opened) - early;
-  if (early !== links[0] || late !== links[1]) bad.push(`сработало ссылок ${early} и ${late}, а нужно ${links.join(' и ')}`);
+  if (worked.join() !== links.join()) bad.push(`сработало ссылок ${worked.join(' и ')}, а нужно ${links.join(' и ')}`);
   for (const [x, step] of [[6, back && edge ? -1 : 0], [width - 6, 0]]) {
     await go(total);
     if (await what(x) !== 'слайд') bad.push(`последний слайд: на ${x} px ${await what(x)}`);
@@ -399,22 +427,29 @@ async function arrows(page, [, width, , , height]) {
   const bad = [], y = height / 2;
   const look = async (what, move, want) => {
     await move();
-    await page.waitForTimeout(400);
-    const now = await page.evaluate(() => ['zone-prev', 'zone-next'].map(id => { const zone = document.getElementById(id); return zone.checkVisibility() ? getComputedStyle(zone, '::after').opacity : 'нет'; }).join(' '));
+    // Стрелка проявляется плавно: ждём, пока все переходы кончатся и вид станет нужным.
+    const state = () => page.evaluate(() => (document.getAnimations().some(x => x instanceof CSSTransition && x.playState === 'running') ? 'ещё меняются' : ['zone-prev', 'zone-next'].map(id => {
+      const zone = document.getElementById(id), { opacity, content } = getComputedStyle(zone, '::after');
+      return !zone.checkVisibility() ? 'нет' : opacity === '0' ? '0' : `${opacity}${content.slice(1, -1) || ' без знака'}`;
+    }).join(' ')));
+    let now = await state();
+    for (let i = 0; i < 60 && now !== want; i++) { await page.waitForTimeout(50); now = await state(); }
     if (now !== want) bad.push(`${what}: стрелки ${now}, а нужно ${want}`);
   };
   const to = (x, y) => () => page.mouse.move(x, y);
-  await look('указатель слева', to(20, y), '0.8 0');
+  await look('указатель слева', to(20, y), '0.8‹ 0');
   await look('указатель посередине', to(width / 2, y), '0 0');
-  await look('указатель справа', to(width - 20, y), '0 0.8');
+  await look('указатель справа', to(width - 20, y), '0 0.8›');
   await look('указатель в шапке', to(width - 20, 20), '0 0');
   await page.evaluate(() => { location.hash = '#slide-26'; });
-  await look('указатель у края', to(20, y), '0.8 0');
+  await page.waitForFunction(() => document.getElementById('slide-26').matches('.is-current'));
+  await look('указатель у края', to(20, y), '0.8‹ 0');
   const [left, top] = await page.locator('#slide-26 a').evaluate(node => { const [box] = node.getClientRects(); return [box.left + 20, box.top + box.height / 2]; });
   await look('указатель над ссылкой', to(left, top), '0 0');
   await page.keyboard.press('End');
   await look('последний слайд', to(20, y), 'нет нет');
   await page.keyboard.press('g');
+  await page.waitForFunction(() => document.body.matches('.mode-longread'));
   await look('чтение подряд', to(width - 20, y), 'нет нет');
   return bad;
 }
@@ -463,6 +498,123 @@ async function finger(page) {
   return bad;
 }
 
+/** Пробел и Enter нажимают то, на чём стоит фокус, и не листают вместо этого. Без фокуса на кнопке пробел листает там, где листал. */
+const SPACED = ['astra-intro', 'astralinux01', 'astralinux02', 'risk', 'threats-kii', 'tz', 'pentest', 'vkr'];
+async function keys(page, [name]) {
+  const bad = [], site = name.split('/')[0], press = key => page.keyboard.press(key);
+  const place = () => page.evaluate(() => { const now = document.querySelector('.slide.active, .slide.is-current'); return now ? String([...document.querySelectorAll('.slide')].indexOf(now) + 1) : location.hash; });
+  // Три колоды прокручиваются плавно: номер верен, когда всё остановилось.
+  const rest = async () => {
+    for (let last, i = 0; i < 40; i++) {
+      await page.waitForTimeout(200);
+      const now = `${await place()} ${await page.evaluate(() => (document.querySelector('.slide') ?? document.body).getBoundingClientRect().top)}`;
+      if (now === last) return place();
+      last = now;
+    }
+    throw new Error(`${name}: слайды не остановились за 8 секунд`);
+  };
+  const back = page.locator('#btnPrev, #btn-prev, #nav-prev, #prev, #slide-prev');
+  await press('PageDown');
+  const second = await rest();
+  await press('PageDown');
+  const third = await rest();
+  if (second === third) return ['клавиша PageDown не листает'];
+  for (const key of ['Space', 'Enter']) {
+    await back.focus();
+    await press(key);
+    const now = await rest();
+    if (now !== second) bad.push(`${key} на кнопке «Назад»: открыт ${now}, а нужен ${second}`);
+    while (await place() !== third && await place() !== second) { await press('PageUp'); await rest(); }
+    if (await place() === second) { await press('PageDown'); await rest(); }
+  }
+  await page.evaluate(() => document.activeElement.blur());
+  await press('Space');
+  const now = await rest();
+  if ((now !== third) !== SPACED.includes(site)) bad.push(`пробел без фокуса на кнопке: ${now === third ? 'не листает' : 'листает'}`);
+  const link = page.locator('a.site-home-link, a.back-link, a[href^="https://pikov.expert/"]').filter({ visible: true }).first();
+  await link.focus();
+  await press('Space');
+  const after = await rest();
+  if (after !== now) bad.push(`пробел на ссылке: открыт ${after}, а был ${now}`);
+  const summary = page.locator('.slide summary').first();
+  if (await summary.count()) {
+    await page.evaluate(() => { location.hash = `#${document.querySelector('.slide:has(summary)').id}`; });
+    const here = await rest();
+    await summary.focus();
+    await press('Space');
+    if (await rest() !== here || !await summary.evaluate(node => node.parentElement.open)) bad.push('пробел не раскрывает пояснение');
+  }
+  // Обзор vkr: Enter и пробел открывают выбранную миниатюру, а с кнопки позади обзора закрывают его.
+  if (site === 'vkr') for (const [key, target, want] of [['Enter', '.thumb[data-n="7"]', '#7'], ['Space', '.thumb[data-n="9"]', '#9'], ['Enter', '#next', '#9']]) {
+    await press('Escape');
+    await page.locator(target).focus();
+    await press(key);
+    const now = await rest(), open = await page.evaluate(() => document.getElementById('overview').matches('.is-open'));
+    if (now !== want || open) bad.push(`${key} на ${target} в обзоре: открыт ${now}, а нужен ${want}${open ? ', обзор не закрыт' : ''}`);
+  }
+  const full = page.locator('#btn-fullscreen, #toggle-fullscreen, #btn-fs[title^="Полный экран"]');
+  if (await full.count()) for (const [key, on] of [['Space', true], ['Enter', false]]) {
+    await full.focus();
+    await press(key);
+    let state = !on;
+    for (let i = 0; i < 40 && state !== on; i++) { await page.waitForTimeout(50); state = await page.evaluate(() => Boolean(document.fullscreenElement)); }
+    if (state !== on) bad.push(`${key} на кнопке полного экрана: экран ${state ? 'остался полным' : 'не стал полным'}`);
+  }
+  return bad;
+}
+
+/** Колесо: длинный слайд сначала прокручивается, соседний открывается только от края. */
+async function wheel(page, [name, width, , , height]) {
+  const bad = [], turn = async (dy, y = height / 2) => { await page.mouse.move(width / 2, y); await page.mouse.wheel(0, dy); await page.waitForTimeout(800); }; // дольше самой долгой паузы между слайдами
+  const long = await page.evaluate(async () => {
+    for (const slide of [...document.querySelectorAll('.slide')].slice(1, -1)) {
+      location.hash = `#${slide.id}`;
+      while (!slide.matches('.active, .is-current')) await new Promise(done => setTimeout(done, 10));
+      if (slide.scrollHeight - slide.clientHeight > 120) return Number(slide.id.slice(6));
+    }
+  });
+  if (!long) return ['длинного слайда нет: проверять нечего'];
+  const state = () => page.evaluate(() => { const now = document.querySelector('.slide.active, .slide.is-current'); return [Number(now.id.slice(6)), Math.round(now.scrollTop)]; });
+  const expect = async (what, slide, moved) => { const [now, top] = await state(); if (now !== slide || (moved && !moved(top))) bad.push(`${what}: слайд ${now}, прокручено ${top} px, а нужен слайд ${slide}`); };
+  await turn(60);
+  await expect('колесо вниз на длинном слайде', long, top => top > 0);
+  await turn(-40);
+  await expect('колесо вверх на середине слайда', long, top => top < 60);
+  if (name.startsWith('tz/')) {
+    await page.evaluate(() => { document.querySelector('.slide.is-current').scrollTop = 0; });
+    await turn(60, 20);
+    await expect('колесо вниз над шапкой', long, top => top > 0);
+  }
+  const end = () => page.evaluate(() => { const now = document.querySelector('.slide.active, .slide.is-current'); now.scrollTo({ top: now.scrollHeight, behavior: 'instant' }); });
+  await end();
+  await turn(60);
+  await expect('колесо вниз от нижнего края', long + 1);
+  await turn(-60);
+  await expect('колесо вверх от верхнего края', long);
+  return bad;
+}
+
+/** Телефон: последние строки любого слайда можно прокрутить из-под кнопок листания. */
+async function foot(page) {
+  const bad = [], total = await page.locator('.slide').count();
+  for (let slide = 1; slide <= total; slide++) {
+    const under = await page.evaluate(() => {
+      const now = document.querySelector('.slide.active'), bar = document.querySelector('.nav-buttons').getBoundingClientRect(), range = document.createRange();
+      for (const node of [now, ...now.querySelectorAll('.slide-content')]) node.scrollTo({ top: node.scrollHeight, behavior: 'instant' });
+      const walk = document.createTreeWalker(now, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        if (!walk.currentNode.data.trim() || !walk.currentNode.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
+        range.selectNodeContents(walk.currentNode);
+        if ([...range.getClientRects()].some(box => box.right > bar.left + 1 && box.left < bar.right - 1 && box.bottom > bar.top + 1 && box.top < bar.bottom - 1)) return walk.currentNode.data.trim().slice(0, 30);
+      }
+      return '';
+    });
+    if (under) bad.push(`слайд ${slide}: «${under}» остаётся под кнопками`);
+    await page.keyboard.press('ArrowRight');
+  }
+  return bad;
+}
+
 // Первый экран: со страницы, на которую пришли из поиска, выход ко всем материалам виден без прокрутки.
 const entrance = page => page.evaluate(() => {
   const seen = [...document.querySelectorAll('a[href]')].filter(a => /^https:\/\/pikov\.expert\/(ru\/)?(#.*)?$/.test(a.href)).some(a => {
@@ -497,7 +649,7 @@ const still = page => page.evaluate(() => {
 });
 
 // Эти проверки начинают с первого слайда, остальные – с последнего.
-const START = ['top', 'click', 'arrows', 'heading', 'finger'];
+const START = ['top', 'click', 'arrows', 'heading', 'finger', 'keys', 'wheel', 'foot'];
 async function open(browser, name, width, theme, script = true, height = width > 1000 ? 900 : 844, device = {}) {
   const [site, ...rest] = name.split('/');
   const { port } = (await serve(site)).address();
@@ -529,7 +681,7 @@ async function open(browser, name, width, theme, script = true, height = width >
 }
 
 // Вид проверки: чем проверять и как назвать в отчёте. Без вида – сам блок.
-const KINDS = { top: [entrance, ', первый экран'], last: [ending, ', последний слайд'], tab: [tabbing, ', клавиша Tab'], click: [clicking, ', щелчок'], arrows: [arrows, ', стрелки у краёв'], heading: [heading, ', имя в шапке'], finger: [finger, ', палец'], false: [still, ', без JavaScript'] };
+const KINDS = { top: [entrance, ', первый экран'], last: [ending, ', последний слайд'], tab: [tabbing, ', клавиша Tab'], click: [clicking, ', щелчок'], arrows: [arrows, ', стрелки у краёв'], heading: [heading, ', имя в шапке'], finger: [finger, ', палец'], keys: [keys, ', кнопки с клавиатуры'], wheel: [wheel, ', колесо'], foot: [foot, ', низ слайда'], false: [still, ', без JavaScript'] };
 const browser = await chromium.launch().catch(error => unable(error.message));
 let failures = 0, done = 0;
 try {
@@ -602,6 +754,11 @@ try {
   const click = name => [name, 1366, 'light', 'click', 768];
   for (const [job, spoil, words, argument] of [
     [click('windows/index.html'), () => { for (const slide of [1, 13]) { const zone = document.createElement('div'); zone.className = 'zone'; zone.style.cssText = 'position:fixed;inset:0 auto 0 0;width:22%;z-index:999'; document.querySelectorAll('.slide')[slide].append(zone); } }, /^текст у левого края закрыт: мышью его не выделить; слайд 14: «NIST SP 800-63B-4» закрыто: DIV\.zone; сработало ссылок 3 и 9, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].addEventListener('click', event => { event.stopPropagation(); if (event.target.closest('a')) event.preventDefault(); }), /^слайд 14, «NIST SP 800-63B-4»: вместо https:\S+ открывается ничего; сработало ссылок 3 и 9, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].querySelector('a').removeAttribute('href'), /^слайд 14: «NIST SP 800-63B-4» ссылка без адреса; сработало ссылок 3 и 9, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].querySelector('a').style.setProperty('opacity', '0'), /^слайд 14: «NIST SP 800-63B-4» не видно; сработало ссылок 3 и 9, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.querySelector('.slide:last-of-type a[href^="mailto:"]').addEventListener('click', event => event.preventDefault()), /письмо не открывается; сработало ссылок 4 и 8, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.getElementById('presentation').addEventListener('click', event => { if (event.detail === 2 && String(getSelection()).length > 11) document.getElementById('btnNext').click(); }), /^выделение двойным нажатием: открыт слайд 3, а нужен 2$/],
     [click('windows/index.html'), () => document.getElementById('presentation').addEventListener('click', event => { if (event.target.closest('a')) document.getElementById('btnPrev').click(); }), /^слайд 14, «NIST SP 800-63B-4»: открыт слайд 13, а нужен 14/],
     [click('windows/index.html'), () => document.getElementById('presentation').addEventListener('click', event => { if (event.clientX > innerWidth * .7 && event.clientX < innerWidth * .78) document.getElementById('btnNext').click(); }), /^щелчок на 1061 px: открыт слайд \d+, а нужен \d+$/],
     [click('windows/index.html'), () => document.getElementById('presentation').addEventListener('click', () => { if (!getSelection().isCollapsed) document.getElementById('btnNext').click(); }), /^выделение текста мышью: .*щелчок справа при выделенном тексте: /],
@@ -609,14 +766,21 @@ try {
     [click('windows/index.html'), () => document.getElementById('presentation').addEventListener('click', event => { if (event.clientX < 300 && document.querySelector('.slide-contact.active') && !event.target.closest('a')) document.getElementById('btnPrev').click(); }), /^последний слайд, щелчок на 6 px: открыт слайд 44, а нужен 45$/],
     [click('tz/index.html'), () => document.getElementById('deck').addEventListener('click', () => { if (document.body.matches('.mode-longread')) document.getElementById('nav-next').click(); }), /^чтение подряд: щелчок слева прокручивает страницу; чтение подряд: щелчок слева меняет слайд; чтение подряд: щелчок справа прокручивает страницу; чтение подряд: щелчок справа меняет слайд$/],
     // Стрелки не показываются; имя под кнопкой; палец листает слайд вместе с таблицей.
-    [['risk/index.html', 1366, 'light', 'arrows', 768], style, /^указатель слева: стрелки 0 0, а нужно 0\.8 0; /, '.click-zone::after{opacity:0!important}'],
+    [['risk/index.html', 1366, 'light', 'arrows', 768], style, /^указатель слева: стрелки 0 0, а нужно 0\.8‹ 0; /, '.click-zone::after{opacity:0!important}'],
+    [['risk/index.html', 1366, 'light', 'arrows', 768], style, /^указатель слева: стрелки 0\.8 без знака 0, а нужно 0\.8‹ 0; /, '.click-zone::after{content:""!important}'],
+    [['risk/index.html', 1366, 'light', 'arrows', 768], style, /^$/, '.click-zone::after{transition-duration:1s!important}'], // медленная стрелка – не ошибка
     [['astralinux01/index.html', 1366, 'light', 'heading', 768], style, /1366×768: имя в шапке закрыто: A#\.brand-back site-home-link; 1366×768: от кнопки «Все материалы» до имени -\d+ px/, '.chrome .brand{left:30px!important}'],
+    // Пробел листает с кнопки; полный экран не включается; колесо листает длинный слайд; последние строки под кнопками.
+    [['tz/index.html', 1366, 'light', 'keys', 768], () => addEventListener('keydown', event => { if (event.key === ' ') { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById('nav-next').click(); } }, true), /^Space на кнопке «Назад»: открыт 4, а нужен 2; пробел на ссылке: открыт 5, а был 4; Space на кнопке полного экрана: экран не стал полным; Enter на кнопке полного экрана: экран остался полным$/],
+    [['vkr/index.html', 1366, 'light', 'keys', 768], () => addEventListener('keydown', event => { if (event.target.closest('#overview button')) { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById('btn-close-overview').click(); } }, true), /^Enter на \.thumb\[data-n="7"\] в обзоре: открыт #\d, а нужен #7; Space на /],
+    [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById(event.deltaY > 0 ? 'nav-next' : 'nav-prev').click(); }, { capture: true, passive: false }), /^колесо вниз на длинном слайде: слайд 3, прокручено 0 px, а нужен слайд 2; /],
+    [['lic-tzi/index.html', 390, 'light', 'foot', 844], style, /^слайд \d+: «.+» остаётся под кнопками/, '.slide-content{padding-bottom:0!important}'],
     [['astra-intro/index.html', 390, 'light', 'finger', 844, { hasTouch: true, isMobile: true }], () => document.getElementById('deck').addEventListener('touchend', () => document.getElementById('nav-next').click()), /^прокрутка расписания пальцем открывает слайд 3$/],
   ]) {
     const page = await open(browser, ...job);
     await page.evaluate(spoil, argument);
     const found = (await KINDS[job[3]][0](page, job)).join('; ');
-    if (!words.test(found)) unable(`испорченный образец не замечен (${words}): ${found || 'нарушений нет'}`);
+    if (!words.test(found)) unable(`${job[0]}: ${words.source === '^$' ? 'верный образец не проходит' : `испорченный образец не замечен (${words})`}: ${found || 'нарушений нет'}`);
     await page.context().close();
   }
   // Два вида сверх основных: первый экран на ноутбуке и чтение без JavaScript на ноутбуке и телефоне.
@@ -627,6 +791,9 @@ try {
   for (const name of decks) queue.push([name, 1366, 'light', 'tab', 768]);
   for (const name of decks) for (const [width, height] of CLICKED[name.split('/')[0]]?.screens ?? []) queue.push([name, width, 'light', 'click', height]);
   for (const job of [['risk/index.html', 1366, 'light', 'arrows', 768], ['astralinux01/index.html', 1366, 'light', 'heading', 768], ['astralinux02/index.html', 1366, 'light', 'heading', 768], ['astra-intro/index.html', 390, 'light', 'finger', 844, { hasTouch: true, isMobile: true }]]) if (decks.includes(job[0])) queue.push(job);
+  for (const name of [...decks, VKR]) if (name.startsWith(only)) queue.push([name, 1366, 'light', 'keys', 768]);
+  for (const site of ['astra-intro', 'risk', 'threats-kii', 'tz']) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 1366, 'light', 'wheel', 768]);
+  for (const site of ['lic-tzi', 'tzi-dept', 'pc-elbrus']) for (const [width, height] of [[390, 844], [360, 800], [667, 375], [800, 360], [844, 390]]) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, width, 'light', 'foot', height]);
   const total = queue.length;
   measured = 0; // без надписей с испорченных образцов
   await Promise.all(Array.from({ length: 4 }, async () => {
