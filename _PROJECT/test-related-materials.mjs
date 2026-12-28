@@ -1,6 +1,7 @@
 // Блок «Что дальше» на страницах материалов: разбирает готовые страницы, а не код вставки.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -119,6 +120,24 @@ test('На каждую карточку каталога ведёт хотя б
   const reached = new Set([...incoming].map(x => folderOf.get(new URL(x).hostname)));
   assert.deepEqual(folders.filter(x => !reached.has(x)), NOT_LISTED);
   for (const folder of NOT_LISTED) assert.ok(!catalogue.some(x => folderOf.get(new URL(x).hostname) === folder), folder);
+});
+
+// Презентации, где блок лежит ниже видимой части последнего слайда. У pentest End и стрелки приводят к самому блоку.
+const WITH_LINK = ['astra-intro', 'astralinux01', 'astralinux02', 'cert', 'lic-tzi', 'pc-elbrus', 'risk', 'threats-kii', 'tz', 'tzi-dept', 'windows'];
+// Обработчик записан буквально: без клавиш Ctrl, Cmd и Shift прокрутка к блоку и фокус на первой ссылке, адрес прежний.
+const GO_LINK = `<a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a>`;
+test('На последнем слайде презентаций стоит ссылка на блок, на других страницах её нет', () => {
+  const found = pages.filter(name => {
+    const html = read(name), links = html.match(/<a\b[^>]*\bid="rel-go"[^>]*>[\s\S]*?<\/a>/g) ?? [];
+    if (!links.length) { assert.doesNotMatch(html, /rel-go/, `${name}: стиль без ссылки`); return false; }
+    assert.deepEqual(links, [GO_LINK], name);
+    assert.match(html, /\n#rel-go\{all:unset;/, `${name}: ссылка без оформления`);
+    const slides = [...html.matchAll(/<(?:section|div) class="slide(?:"| )/g)], at = html.indexOf(links[0]);
+    assert.ok(slides.length > 20, `${name}: слайдов ${slides.length}`);
+    assert.ok(slides.at(-1).index < at && at < html.indexOf('<div id="rel-next"'), `${name}: ссылка не на последнем слайде`);
+    return true;
+  });
+  assert.deepEqual(found, WITH_LINK.map(x => `${x}/index.html`));
 });
 
 // Связки между словами подписи: сами ничего не обещают.
@@ -301,6 +320,10 @@ test('Сценарий вставки замечает устаревший бл
   const refuse = (value, words) => { save(value); const bad = run(['--check']); assert.equal(bad.status, 3, bad.stdout); assert.match(bad.stderr, words); };
   const mai = extra => ({ ...some, pages: { 'mai/index.html': { ...some.pages['mai/index.html'], ...extra } } });
   refuse(mai({ before: '</p>' }), /mai\/index\.html: место «<\/p>» встречается \d+ раз, нужен один/);
+  const risk = some.pages['risk/index.html'];
+  refuse({ ...some, pages: { 'risk/index.html': { ...risk, go: 'нет такого места' } } }, /risk\/index\.html: место «нет такого места» встречается 0 раз, нужен один/);
+  for (const before of ['', ' ', null]) refuse(mai({ before }), /mai\/index\.html: поле «before» в related-materials\.json пустое/);
+  refuse({ ...some, pages: { 'risk/index.html': { ...risk, go: '' } } }, /risk\/index\.html: поле «go» в related-materials\.json пустое/);
   refuse(mai({ next: ['tz', 'tz', 'cert'] }), /нужно три или четыре разных материала/);
   refuse(mai({ next: ['tz', 'cert'] }), /а не 2/);
   refuse(mai({ next: ['tz', 'cert', 'nope'] }), /нет «nope»/);
@@ -325,9 +348,73 @@ test('Сценарий вставки замечает устаревший бл
   out = run(['--apply', 'mai/index.html'], bare.replace(' lang="ru"', ''));
   assert.equal(out.status, 3);
   assert.match(out.stderr, /не указан язык/);
+  assert.equal(run(['--apply', 'mai/index.html'], bare.replace('lang=', 'data-lang=')).status, 3, 'data-lang языка страницы не задаёт');
+  assert.equal(run(['--apply', 'mai/index.html'], bare.replace('<html lang="ru">', '<title lang="ru">x</title><html>')).status, 3, 'язык другого тега языка страницы не задаёт');
+  for (const own of ['lang="ru" data-lang="en"', 'data-lang="en" lang="ru"', "lang='ru'", 'LANG="RU-ru"']) {
+    out = run(['--apply', 'mai/index.html'], bare.replace('lang="ru"', own));
+    assert.equal(out.status, 0, `${own}: ${out.stderr}`);
+    assert.match(out.stdout, /<h2 id="rel-next-title">Что дальше<\/h2>/, own);
+  }
   out = run(['--apply', 'vkr/index.html'], bare);
   assert.equal(out.status, 3);
   assert.match(out.stderr, /vkr\/index\.html: страницы нет/);
+});
+
+test('Запись не удалась: страницы целы или названы, временных файлов нет, код 3', t => {
+  const box = mkdtempSync(join(tmpdir(), 'related-'));
+  t.after(() => rmSync(box, { recursive: true, force: true }));
+  const names = ['is/index.html', 'mai/index.html', 'risk/index.html'], old = {};
+  mkdirSync(join(box, '_PROJECT'));
+  writeFileSync(join(box, '_PROJECT/related-materials.json'), JSON.stringify({ ...config, pages: Object.fromEntries(names.map(x => [x, config.pages[x]])) }));
+  for (const name of names) {
+    mkdirSync(join(box, dirname(name)));
+    writeFileSync(join(box, name), old[name] = read(name).replace('<h2 id="rel-next-title">Что дальше', '<h2 id="rel-next-title">Что раньше'));
+  }
+  const script = join(root, '_PROJECT/related_materials.py');
+  const left = () => names.map(x => `${x}.related.tmp`).filter(x => existsSync(join(box, x)));
+  const changed = () => names.filter(x => readFileSync(join(box, x), 'utf8') !== old[x]);
+  const run = (patch = '') => spawnSync('python', ['-X', 'utf8', '-c', `import os, runpy, sys\n${patch}\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')`, script, '--root', box], { encoding: 'utf8', windowsHide: true });
+
+  // Место второго временного файла занято папкой: ни одна страница не меняется.
+  mkdirSync(join(box, 'mai/index.html.related.tmp'));
+  let out = run();
+  assert.equal(out.status, 3, out.stderr);
+  assert.match(out.stderr, /mai[\\/]index\.html\.related\.tmp: не записать – .+\. Обновлено страниц: 0 из 3/);
+  assert.deepEqual([changed(), left()], [[], ['mai/index.html.related.tmp']]);
+  rmSync(join(box, 'mai/index.html.related.tmp'), { recursive: true });
+
+  // Место на диске кончилось на второй странице: начатый временный файл тоже убран.
+  out = run(`import builtins, io\nreal = open\nclass Full(io.FileIO):\n    def write(self, data): raise OSError(28, 'No space left on device')\nbuiltins.open = lambda name, mode='r', *more, **named: Full(name, 'w') if 'mai' in str(name) and 'w' in mode else real(name, mode, *more, **named)`);
+  assert.equal(out.status, 3, out.stderr);
+  assert.match(out.stderr, /mai[\\/]index\.html\.related\.tmp: не записать – No space left on device\. Обновлено страниц: 0 из 3/);
+  assert.deepEqual([changed(), left()], [[], []]);
+
+  // Вторая страница занята другой программой: в сообщении она и число уже обновлённых.
+  out = run(`real = os.replace\ndef busy(source, target):\n    if 'mai' in str(target): raise PermissionError(13, 'Permission denied')\n    real(source, target)\nos.replace = busy`);
+  assert.equal(out.status, 3, out.stderr);
+  assert.match(out.stderr, /mai[\\/]index\.html: не записать – Permission denied\. Обновлено страниц: 1 из 3/);
+  assert.deepEqual([changed(), left()], [['is/index.html'], []]);
+
+  // И один временный файл не удалить: главное сообщение остаётся первым, остальные файлы убраны.
+  writeFileSync(join(box, 'is/index.html'), old['is/index.html']);
+  out = run(`import pathlib\nreal = os.replace\ndef busy(source, target):\n    if 'mai' in str(target): raise PermissionError(13, 'Permission denied')\n    real(source, target)\nos.replace = busy\ngone = pathlib.Path.unlink\ndef held(self, *more, **named):\n    if 'mai' in str(self): raise PermissionError(13, 'File in use')\n    gone(self, *more, **named)\npathlib.Path.unlink = held`);
+  assert.equal(out.status, 3, out.stderr);
+  assert.match(out.stderr, /^\S.*mai[\\/]index\.html: не записать – Permission denied\. Обновлено страниц: 1 из 3\r?\n.*mai[\\/]index\.html\.related\.tmp: временный файл не удалён – File in use\s*$/);
+  assert.deepEqual([changed(), left()], [['is/index.html'], ['mai/index.html.related.tmp']]);
+  rmSync(join(box, 'mai/index.html.related.tmp'));
+
+  out = run();
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /Страниц с блоком: 3, обновлено: 2/);
+  for (const name of names) assert.equal(readFileSync(join(box, name), 'utf8'), read(name));
+});
+
+// Стили и сценарий этих двух презентаций лежат отдельно: без новой версии в адресе вернувшийся читатель видит старые из кеша.
+test('Версия в адресе стиля и сценария astralinux равна хешу файла', () => {
+  for (const site of ['astralinux01', 'astralinux02']) for (const [file, place] of [['styles.css', 'href'], ['script.js', 'src']]) {
+    const hash = createHash('sha256').update(read(`${site}/${file}`)).digest('hex').slice(0, 10);
+    assert.ok(read(`${site}/index.html`).includes(`${place}="${file}?v=${hash}"`), `${site}/index.html: у ${file} должна быть версия ${hash}`);
+  }
 });
 
 test('Сборщик вебинаров с --check ничего не пишет и называет разошедшийся файл', t => {

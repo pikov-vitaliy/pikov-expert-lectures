@@ -1,14 +1,19 @@
 """Рисует assets/og.png (1200×630) – картинку для ссылок в мессенджерах. Нужен Playwright с Chromium.
 
-    python -X utf8 build-og.py
+    python -X utf8 kapo/_build/build-og.py            нарисовать
+    python -X utf8 kapo/_build/build-og.py --check    ничего не менять, сказать, не устарела ли картинка
 
-Коды выхода: 0 готово, 3 нарисовать не удалось.
+Коды выхода: 0 готово, 1 картинка устарела или её нет, 2 незнакомый ключ, 3 нарисовать не удалось.
 """
 import importlib.util
 import json
-import os
 import sys
+import tempfile
 from pathlib import Path
+
+sys.dont_write_bytecode = True    # --check не оставляет в репозитории даже __pycache__
+sys.path.append(str(Path(__file__).resolve().parents[2] / '_PROJECT'))
+from builder_check import run  # после строки с путём: модуль лежит в _PROJECT
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / 'assets'
@@ -22,35 +27,29 @@ body{width:1200px;height:630px;padding:26px;overflow:hidden}
 <div class="s"><span>КАПО · SCA · SBOM</span><span>catalog-training 1.0.0</span><span>kapo.pikov.expert</span></div></div></html>'''
 
 
-def main():
-    temp = ASSETS / 'og.tmp.png'
-    try:
-        from playwright.sync_api import sync_playwright
-        spec = importlib.util.spec_from_file_location('hero_svg', HERE / 'hero_svg.py')
-        hero = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(hero)
-        parts = json.loads((HERE / 'home-data.json').read_text(encoding='utf-8'))['parts']
-        css = (ASSETS / 'tokens.css').read_text(encoding='utf-8').replace("url('fonts/", f"url('{(ASSETS / 'fonts').as_uri()}/")
-        html = PAGE % {'css': css + (ASSETS / 'home.css').read_text(encoding='utf-8'), 'svg': hero.draw({p['n']: p['state'] for p in parts})}
-        source = ASSETS / 'og.tmp.html'
+def build(settle):
+    from playwright.sync_api import sync_playwright  # здесь, а не наверху: нет Playwright – это код 3 с причиной
+    spec = importlib.util.spec_from_file_location('hero_svg', HERE / 'hero_svg.py')
+    hero = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hero)
+    parts = json.loads((HERE / 'home-data.json').read_text(encoding='utf-8'))['parts']
+    css = (ASSETS / 'tokens.css').read_text(encoding='utf-8').replace("url('fonts/", f"url('{(ASSETS / 'fonts').as_uri()}/")
+    html = PAGE % {'css': css + (ASSETS / 'home.css').read_text(encoding='utf-8'), 'svg': hero.draw({p['n']: p['state'] for p in parts})}
+    with tempfile.TemporaryDirectory(prefix='kapo-og-') as folder, sync_playwright() as p:
+        source = Path(folder) / 'og.html'
         source.write_text(html, encoding='utf-8')
-        try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={'width': 1200, 'height': 630})
-                page.goto(source.as_uri())
-                page.evaluate('document.fonts.ready')
-                page.screenshot(path=str(temp))
-                browser.close()
-        finally:
-            source.unlink()
-        os.replace(temp, ASSETS / 'og.png')
-    except Exception as error:  # причина: любая ошибка браузера или файлов здесь означает одно – картинки нет, код 3
-        print(f'og.png не нарисован. {type(error).__name__}: {error}', file=sys.stderr)
-        return 3
-    print('assets/og.png нарисован')
-    return 0
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={'width': 1200, 'height': 630})
+        page.goto(source.as_uri())
+        page.evaluate('document.fonts.ready')
+        # Без шрифта браузер молча взял бы запасной: --check сравнил бы картинку с чужими буквами.
+        broken = page.evaluate("[...document.fonts].filter(font => font.status === 'error').map(font => font.family)")
+        if broken:
+            raise RuntimeError(f'не загрузились шрифты: {", ".join(broken)}. Проверьте kapo/assets/fonts')
+        picture = page.screenshot()
+        browser.close()
+    return {ASSETS / 'og.png': picture}, ['assets/og.png нарисован']
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(run(sys.argv[1:], __file__, build, 'Если исходники не менялись, сверьте версию Playwright с kapo/_build/requirements.txt: другой Chromium рисует буквы иначе'))

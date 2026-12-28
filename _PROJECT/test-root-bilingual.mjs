@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 import { readCatalogue } from "./new-site-catalogue.mjs";
-import { attribute, elementsBy, openAddress, readPages, siteRoot, textOf } from "./root-page.mjs";
+import { attribute, elementsBy, openAddress, pageOf, readPages, siteRoot, textOf } from "./root-page.mjs";
 
 // причина: каталог больше не лежит в скрипте index.html, его источник – реестр. Обе страницы
 // собраны заранее, каждая на своём языке, поэтому словари подписей и функции переключения
@@ -17,8 +17,9 @@ const cyrillic = /[Ѐ-ӿ]/;
 test("every page script parses as valid JavaScript", t => {
   let scripts = 0;
   for (const page of pages) {
-    const sources = page.scripts();
-    assert.ok(sources.length >= 2, `${page.file}: ожидались скрипт до отрисовки и скрипт страницы, найдено ${sources.length}`);
+    const sources = page.scripts(page.live, true);
+    assert.ok(sources.length >= 3, `${page.file}: ожидались скрипт до отрисовки, скрипт страницы и счётчик посещений, найдено ${sources.length}`);
+    assert.equal(page.scripts().length, sources.length - 1, `${page.file}: счётчик посещений должен быть один, без него берут скрипты остальные проверки`);
     for (const source of sources) {
       assert.doesNotThrow(() => new vm.Script(source), `${page.file}: скрипт не разбирается`);
       scripts++;
@@ -29,7 +30,7 @@ test("every page script parses as valid JavaScript", t => {
 
 test("the requested route is the durable language source of truth", () => {
   for (const [page, path] of [[english, "/"], [russian, "/ru/"]]) {
-    assert.equal(attribute(page.html.match(/<html\b[^>]*>/)[0], "lang"), page.lang, `${page.file}: язык документа`);
+    assert.equal(attribute(page.live.match(/<html\b[^>]*>/)[0], "lang"), page.lang, `${page.file}: язык документа`);
     // Слово владельца 27.12.2026: / – английская страница, /ru/ – русская; язык браузера её не меняет.
     for (const language of ["ru-RU", "ru", "en-US", "de-DE"]) {
       for (const address of [path, `${path}?q=sbom&utm_source=mail#about`]) {
@@ -38,7 +39,7 @@ test("the requested route is the durable language source of truth", () => {
     }
     assert.doesNotMatch(page.html, /localStorage\.(?:getItem|setItem)\(["']lang["']/, "language storage must not override a durable route");
     // Обычный скрипт страницы никуда не уводит: переход по ?lang= делает только скрипт в head.
-    const body = page.scripts(page.html.slice(page.html.indexOf("</head>"))).join("\n");
+    const body = page.scripts(page.live.slice(page.live.indexOf("</head>"))).join("\n");
     assert.ok(body.length > 5000, `${page.file}: скрипт страницы не найден`);
     assert.doesNotMatch(body, /location\s*=[^=]|location\.(?:href\s*=[^=]|(?:replace|assign)\s*\()/, `${page.file}: скрипт страницы не должен менять страницу`);
   }
@@ -166,10 +167,65 @@ test("numbers and nouns agree on both pages", t => {
   t.diagnostic(`сочетаний ${checked}`);
 });
 
+const MONTHS = {
+  ru: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+/** Что страница говорит о ГОСТ Р 56939-2024 и академическом часе: даты, число процессов, минуты. Дата бывает цифрами и с названием месяца. */
+function standardFacts(page) {
+  const answer = textOf(page.byId("faq-gost")), months = MONTHS[page.lang], unique = values => [...new Set(values)].sort();
+  const numbers = (text, pattern) => unique([...text.matchAll(pattern)].map(match => Number(match[1])));
+  const iso = (year, month, day) => [year, String(month).padStart(2, "0"), day.padStart(2, "0")].join("-");
+  return {
+    dates: unique([
+      ...[...answer.matchAll(/(\d{1,2})\.(\d{2})\.(\d{4})/g)].map(([, day, month, year]) => iso(year, month, day)),
+      ...[...answer.matchAll(/(\d{1,2}) (\p{L}+) (\d{4})/gu)].filter(([, , month]) => months.includes(month)).map(([, day, month, year]) => iso(year, months.indexOf(month) + 1, day)),
+    ]),
+    processes: numbers(answer, /(\d+) (?:процесс|process)/g),
+    minutes: numbers(textOf(page.byId("lectures")), /1 (?:ак\. ч|academic hour) = (\d+) (?:минут|minutes)/g),
+  };
+}
+
+/** Дата введения в действие и 25 процессов – по самому стандарту, академический час на сайте – 45 минут. Обе страницы называют одни и те же числа. */
+function standardProblems(pair) {
+  const facts = pair.map(standardFacts), expected = { dates: "2024-12-20", processes: 25, minutes: 45 };
+  return Object.entries(expected).flatMap(([name, value]) => [
+    ...pair.flatMap(({ file }, n) => (facts[n][name].includes(value) ? [] : [`${file}, ${name}: нет ${value}, есть ${facts[n][name].join(", ") || "пусто"}`])),
+    ...(facts[0][name].join() === facts[1][name].join() ? [] : [`${name}: на двух страницах разное`]),
+  ]);
+}
+
+test("both pages give the same start date of the standard, number of processes and academic hour", t => {
+  assert.deepEqual(standardProblems(pages), []);
+  // Ошибка вносится в число на его месте, какими бы словами оно ни было окружено.
+  const inAnswer = change => page => { const answer = page.byId("faq-gost"); return page.live.replace(answer, () => change(answer)); };
+  const DATE = /\d{1,2}(?:\.\d{2}\.| \p{L}+ )\d{4}/u, HOUR = /(1 (?:ак\. ч|academic hour) = )\d+/;
+  const planted = [
+    ["другой месяц цифрами", /dates: нет 2024-12-20, есть 2024-10-24/, inAnswer(answer => answer.replace(DATE, "24.10.2024"))],
+    ["другой месяц словом", /dates: нет 2024-12-20, есть 2024-11-20/, page => inAnswer(answer => answer.replace(DATE, `20 ${MONTHS[page.lang][10]} 2024`))(page)],
+    ["даты нет", /dates: нет 2024-12-20, есть пусто/, inAnswer(answer => answer.replace(DATE, ""))],
+    ["вторая дата только на одной странице", /^dates: на двух страницах разное$/, inAnswer(answer => answer.replace(DATE, "$&, 24.10.2024"))],
+    ["другое число процессов", /processes: нет 25, есть 24/, inAnswer(answer => answer.replace(/\d+(?= (?:процесс|process))/, "24"))],
+    ["число процессов не названо", /processes: нет 25, есть пусто/, inAnswer(answer => answer.replace(/\d+(?= (?:процесс|process))/, ""))],
+    ["другой академический час", /minutes: нет 45, есть 40/, page => page.live.replace(HOUR, "$140")],
+  ];
+  for (const [name, words, spoil] of planted) for (const [n, page] of pages.entries()) {
+    const html = spoil(page), spoiled = pageOf(html, page.lang);
+    assert.notEqual(html, page.live, `${page.file}: ошибка «${name}» не внеслась`);
+    assert.match(standardProblems(pages.map((other, k) => (k === n ? spoiled : other))).join("; "), words, `${page.file}: не замечено – ${name}`);
+  }
+  // Та же дата, записанная иначе, ошибкой не считается.
+  for (const page of pages) for (const same of ["20.12.2024", `20 ${MONTHS[page.lang][11]} 2024`]) {
+    const spoiled = pageOf(inAnswer(answer => answer.replace(DATE, same))(page), page.lang);
+    assert.deepEqual(standardProblems(pages.map(other => (other === page ? spoiled : other))), [], `${page.file}: ${same}`);
+  }
+  t.diagnostic(`внесённых ошибок ${planted.length * pages.length}`);
+});
+
 test("head declares both languages for search engines", () => {
   for (const [page, own, locale, other] of [[english, "https://pikov.expert/", "en_US", "ru_RU"], [russian, "https://pikov.expert/ru/", "ru_RU", "en_US"]]) {
     const only = (pattern, expected) => assert.deepEqual([...page.head().matchAll(pattern)].map(match => match[1]), expected, `${page.file}: ${pattern}`);
-    assert.match(page.html, new RegExp(`<html lang="${page.lang}"[ >]`));
+    assert.match(page.live, new RegExp(`<html lang="${page.lang}"[ >]`));
     only(/<link rel="alternate" hreflang="en" href="([^"]*)">/g, ["https://pikov.expert/"]);
     only(/<link rel="alternate" hreflang="ru" href="([^"]*)">/g, ["https://pikov.expert/ru/"]);
     only(/<link rel="alternate" hreflang="x-default" href="([^"]*)">/g, ["https://pikov.expert/"]);
@@ -183,14 +239,14 @@ test("head declares both languages for search engines", () => {
 });
 
 test("the English page accurately distinguishes mostly Russian teaching and English EP01", () => {
-  assert.match(textOf(english.html.match(/<p class="what">[\s\S]*?<\/p>/)[0]), /Most are in Russian/, "первый экран должен называть язык материалов");
+  assert.match(textOf(english.live.match(/<p class="what">[\s\S]*?<\/p>/)[0]), /Most are in Russian/, "первый экран должен называть язык материалов");
   const available = english.byId("english");
   assert.match(textOf(available), /EP01/);
   // причина: общая страница курса на русском языке, поэтому кнопка раздела ведёт сразу на английскую презентацию.
   assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/", "https://neural-network-digit-recognition.pikov.expert/"]);
   const deck = readFileSync(resolve(siteRoot, "56939-lections/EP01/index.html"), "utf8");
   assert.match(deck, /<html lang="en">/, "презентация по ссылке должна быть на английском");
-  assert.deepEqual([...english.html.matchAll(/<a href="([^"]+)">English deck<\/a>/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/"], "ссылка в ответе о стандарте");
+  assert.deepEqual([...english.live.matchAll(/<a href="([^"]+)">English deck<\/a>/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/"], "ссылка в ответе о стандарте");
   assert.match(english.byId("contacts"), /href="mailto:vitaly@pikov\.expert"/);
   // Язык каждого материала назван в его карточке и совпадает с реестром.
   const languages = new Map(LECTURES.map(item => [item.url, item.languages ?? ["ru"]]));
@@ -206,11 +262,11 @@ test("the English page accurately distinguishes mostly Russian teaching and Engl
 
 test("the language switch is visible in every theme state", () => {
   for (const page of pages) {
-    const link = elementsBy(page.html, '<a class="[^"]*" id="langLink"');
+    const link = elementsBy(page.live, '<a class="[^"]*" id="langLink"');
     assert.equal(link.length, 1, `${page.file}: ссылка на другой язык`);
     assert.equal(attribute(link[0], "href"), page.lang === "en" ? "/ru/" : "/");
     assert.equal(attribute(link[0], "hreflang"), page.lang === "en" ? "ru" : "en");
-    const style = page.html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+    const style = page.live.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
     const rule = style.match(/\.hbtn\s*\{([^}]*)\}/)?.[1] ?? "";
     const tokens = [...new Set([...rule.matchAll(/(?:background|color|border)[^:;]*:[^;]*?var\((--[\w-]+)\)/g)].map(match => match[1]))];
     assert.ok(tokens.length >= 3, `${page.file}: рамка, фон и текст переключателя заданы токенами, найдено ${tokens.join(", ")}`);

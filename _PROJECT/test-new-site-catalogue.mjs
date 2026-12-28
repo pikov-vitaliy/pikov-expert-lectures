@@ -98,6 +98,18 @@ test('non-HTTPS and credential-bearing links are rejected', () => {
   }
 });
 
+test('an address is written in one way, because the search and the groups use it as a key', () => {
+  const judge = url => { const value = fixture(); value.lectures[0].url = url; return validateCatalogue(value); };
+  for (const url of ['https://example.test', 'https://example.test/', 'https://a-1.example.test/page.html', 'https://example.test/part/#two', 'https://example.test/a/b/?x=1&y=2#z']) assert.doesNotThrow(() => judge(url), url);
+  for (const url of ['https://', 'https:///page.html', 'https://example..test/', 'https://exa mple.test/']) assert.throws(() => judge(url), /invalid URL|expected an address/, url);
+  for (const url of ['HTTPS://example.test/', 'https://Example.test/', 'https://example.test:8443/', 'https://localhost/', 'https://example.test//page.html', 'https://example.test/../page.html', 'https://example.test/a b', ' https://example.test/', 'https://example.test#one']) {
+    assert.throws(() => judge(url), /expected an address like/, url);
+  }
+  const twice = fixture();
+  twice.lectures.push({ ...twice.lectures[0], url: 'https://example.test/part/' }, { ...twice.lectures[0], url: 'https://example.test/part' });
+  assert.throws(() => validateCatalogue(twice), /Duplicate material URL/);
+});
+
 /* Реестр: объект card у каждой записи _PROJECT/lectures.json. */
 const card = (order, extra = {}) => ({
   order, category: 'rbpo', kind: 'lecture', access: 'open', format: 'Лекция', formatEn: 'Lecture', titleEn: 'Lecture',
@@ -106,9 +118,9 @@ const card = (order, extra = {}) => ({
 });
 const registryFixture = () => ({
   lectures: [
-    { title: 'Вторая', url: 'https://two.example.test/', card: card(2) },
-    { title: 'Скрытая', url: 'https://hidden.example.test/', catalogueHidden: true },
-    { title: 'Первая', url: 'https://one.example.test/', card: card(1) },
+    { position: 1, title: 'Вторая', url: 'https://two.example.test/', card: card(2) },
+    { position: 2, title: 'Скрытая', url: 'https://hidden.example.test/', catalogueHidden: true },
+    { position: 3, title: 'Первая', url: 'https://one.example.test/', card: card(1) },
   ],
 });
 
@@ -167,6 +179,23 @@ test('an incomplete or misspelt card stops the build and names the material', ()
   delete lost.lectures[0].card;
   assert.throws(() => catalogueFromRegistry(lost), /Card https:\/\/two\.example\.test\/: missing card/);
   assert.throws(() => catalogueFromRegistry({}), /lectures must be an array/);
+});
+
+test('records are numbered 1…N together with the hidden ones', () => {
+  for (const [change, message] of [
+    [list => { list[0].position = 0; }, /Record position: expected 1…3 without gaps, got 0, 2, 3/],
+    [list => { list[1].position = 1; }, /Record position: expected 1…3 without gaps, got 1, 1, 3/],
+    [list => { list[2].position = 4; }, /Record position: expected 1…3 without gaps, got 1, 2, 4/],
+    [list => { list[2].position = '3'; }, /Record position/],
+    [list => { delete list[1].position; }, /Record position/],
+    [list => { list.splice(1, 1); }, /Record position: expected 1…2 without gaps, got 1, 3/],
+    [list => { list[1].catalogueHidden = 'false'; }, /Card https:\/\/hidden\.example\.test\/: catalogueHidden must be true or absent/],
+    [list => { list[0].catalogueHidden = false; }, /Card https:\/\/two\.example\.test\/: catalogueHidden must be true or absent/],
+  ]) {
+    const value = registryFixture();
+    change(value.lectures);
+    assert.throws(() => catalogueFromRegistry(value), message);
+  }
 });
 
 test('a missing or damaged registry is an error with its path, not an empty catalogue', () => {

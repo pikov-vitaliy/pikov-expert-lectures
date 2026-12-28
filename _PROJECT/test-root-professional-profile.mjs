@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 // Названия прежнего работодателя в файле не записаны: они раскодируются из
 // former-employer-terms.mjs (слово владельца 28.11.2026).
 import { TERMS, DOMAIN_TOKEN, LOGO_TOKEN, MAIN_PARITY_SOURCE, MAIN_PARITY_VISIBLE, escapeRe, fixtureHelpers } from "./former-employer-terms.mjs";
-import { readPage, textOf } from "./root-page.mjs";
+import { PAGE_FILES, attribute, elementsBy, liveMarkup, pageOf, readPage, textOf } from "./root-page.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 // причина: главная больше не двуязычная, у каждого языка своя собранная страница. Русские
@@ -152,7 +152,7 @@ const HIDDEN_ATTR = /\shidden(?=[\s=>/]|$)|\sinert(?=[\s=>/]|$)|aria-hidden\s*=\
 const SERVICE_SENTENCE = { ru: /Единолично создал/, en: /I independently built/ };
 function serviceParagraph(html, lang) {
   const sentence = SERVICE_SENTENCE[lang];
-  const section = removeComments(html).replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, " ").match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
+  const section = liveMarkup(html).replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ").match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
   if (!section) return { error: "about section not found" };
   if (HIDDEN_ATTR.test(section[0].match(/^<section\b[^>]*>/i)[0])) return { error: "about section is hidden" };
   const articles = [...section[1].matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/gi)];
@@ -208,7 +208,7 @@ test("public biography uses the approved neutral state-sector wording", () => {
   // Решение владельца 21.11.2026: биография совпадает с LinkedIn – государственная
   // компания, без «места службы» и испытательной лаборатории.
   assert.match(aboutText, /С 2001 по 2022 год работал в государственной компании/i);
-  assert.match(rawRoot, /From 2001 to 2022 I worked at a state-owned company/);
+  assert.match(textOf(english.byId("about")), /From 2001 to 2022 I worked at a state-owned company/);
   // причина: в данных поиска лежат запросы читателей, среди них «testing laboratory» у курса
   // для испытательных лабораторий; биографии там нет, остальная страница проверяется целиком.
   const outsideSearch = [english, russian].map(page => page.html.replace(page.byId("materials"), "")).join("\n");
@@ -324,13 +324,172 @@ test("credentials are accurate and the personal site is explicitly independent",
   for (const page of [english, russian]) assert.deepEqual(serviceClaimProblems(page.html, page.lang), [], `service paragraph in ${page.file}`);
 });
 
+/* Почта и Telegram стоят на обеих главных и в трёх источниках. Сами значения здесь не записаны: верным
+   считается то, что стоит в большинстве мест, и другого не должно быть нигде. */
+const CONTACT_SOURCES = ["_PROJECT/home/texts.json", "_PROJECT/home/profile.json", "_PROJECT/home/about.html"];
+const CONTACT_FILES = [...Object.values(PAGE_FILES), ...CONTACT_SOURCES];
+const CONTACT_VALUES = {
+  почта: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
+  Telegram: /(?<=\bt(?:elegram)?\.me\/|Telegram[\s·]*@|"telegram":")\w+/g,
+};
+const CONTACT_LINKS = { почта: /^\s*mailto:/i, Telegram: /^\s*(?:tg:|(?:https?:)?\/\/(?:www\.)?t(?:elegram)?\.me\b)/i };
+const projectFile = name => readFileSync(resolve(projectDir, "..", name), "utf8");
+/** JSON сначала разбирается: отступы, пробелы и буквы, записанные кодами, значений не меняют. */
+const contactText = (name, text) => (name.endsWith(".json") ? JSON.stringify(JSON.parse(text)) : text);
+
+/** Что не так с контактами в файлах { имя: текст }. Пустой список – почта и Telegram везде одни и те же, и каждая ссылка на них полная. */
+function contactProblems(files) {
+  const problems = [], common = {};
+  const same = (place, got, want) => { if (got !== want) problems.push(`${place}: «${got ?? ""}», а нужно ${want}`); };
+  for (const [kind, pattern] of Object.entries(CONTACT_VALUES)) {
+    const places = Object.entries(files).flatMap(([file, text]) => [...contactText(file, text).matchAll(pattern)].map(match => ({ file, value: match[0] })));
+    const times = value => places.filter(place => place.value === value).length;
+    common[kind] = places.map(place => place.value).sort((a, b) => times(b) - times(a))[0];
+    for (const { file, value } of places) if (value !== common[kind]) problems.push(`${file}, ${kind}: ${value}, а в остальных местах ${common[kind]}`);
+    for (const file of CONTACT_FILES) if (!places.some(place => place.file === file)) problems.push(`${file}, ${kind}: не найдено`);
+  }
+  // Пустой адрес значения не содержит, и поиск выше его не видит. Поэтому каждое место сверяется целиком.
+  const addresses = { почта: `mailto:${common["почта"]}`, Telegram: `https://t.me/${common.Telegram}` }, captions = { почта: common["почта"], Telegram: `@${common.Telegram}` };
+  const linksIn = html => elementsBy(liveMarkup(html), "<a\\b[^>]*>").flatMap(link => {
+    const href = attribute(link, "href") ?? "", kind = Object.keys(CONTACT_LINKS).find(name => CONTACT_LINKS[name].test(href));
+    return kind ? [{ kind, href, caption: textOf(link) }] : [];
+  });
+  const complete = (place, link) => {
+    same(`${place}, ссылка, ${link.kind}`, link.href, addresses[link.kind]);
+    if (!link.caption.split(" ").includes(captions[link.kind])) problems.push(`${place}, подпись ссылки, ${link.kind}: «${link.caption}», в ней нет ${captions[link.kind]}`);
+  };
+  const person = (place, record) => {
+    same(`${place}, данные об авторе, email`, record.email, addresses["почта"]);
+    same(`${place}, данные об авторе, sameAs`, [record.sameAs].flat().join(", "), addresses.Telegram);
+  };
+  // Адрес и подпись верны у каждой ссылки, даже в заготовке и в noscript. Доступными ниже считаются только действующие.
+  const opened = html => html.replace(/<\/?(?:template|noscript)\b[^>]*>/gi, "");
+  for (const [file, text] of Object.entries(files)) if (file.endsWith(".html")) for (const link of linksIn(opened(text))) complete(file, link);
+  for (const [lang, file] of Object.entries(PAGE_FILES)) {
+    const page = pageOf(files[file], lang);
+    for (const id of ["about", "contacts"]) {
+      const kinds = linksIn(page.byId(id)).map(link => link.kind);
+      for (const kind of Object.keys(CONTACT_LINKS)) same(`${file}, #${id}, ссылок, ${kind}`, String(kinds.filter(name => name === kind).length), "1");
+    }
+    person(file, page.json("ld-profile")["@graph"][0]);
+    person(`_PROJECT/home/profile.json, ${lang}`, JSON.parse(files["_PROJECT/home/profile.json"])[lang]["@graph"][0]);
+  }
+  const { mail, telegram } = JSON.parse(files["_PROJECT/home/texts.json"]);
+  same("_PROJECT/home/texts.json, mail", mail, common["почта"]);
+  same("_PROJECT/home/texts.json, telegram", telegram, common.Telegram);
+  return problems;
+}
+
+test("the mail address and the Telegram name are the same on both pages and in every source", t => {
+  // Новая версия сайта и карта курсов берут те же контакты, поэтому сверяются заодно.
+  const others = ["new/index.html", "new/ru/index.html", "course-map.html", "ru/course-map.html"];
+  const files = Object.fromEntries([...CONTACT_FILES, ...others].map(name => [name, projectFile(name)]));
+  assert.deepEqual(contactProblems(files), []);
+  // Те же источники, записанные с другими отступами и пробелами, – те же контакты.
+  const [dense, loose] = [JSON.stringify, value => JSON.stringify(value, null, 4).replaceAll('": ', '"  :   ')].map(write =>
+    Object.fromEntries(CONTACT_SOURCES.filter(name => name.endsWith(".json")).map(name => [name, write(JSON.parse(files[name]))])));
+  for (const name of Object.keys(dense)) assert.notEqual(dense[name], loose[name], `${name}: способы записи совпали`);
+  for (const rewritten of [dense, loose]) assert.deepEqual(contactProblems({ ...files, ...rewritten }), []);
+
+  // Другое значение в любом одном месте обязано найтись, и названы должны быть это место и только этот файл.
+  let planted = 0;
+  for (const [name, text] of Object.entries(files)) for (const [kind, pattern] of Object.entries(CONTACT_VALUES)) for (const match of contactText(name, text).matchAll(pattern)) {
+    const source = contactText(name, text), problems = contactProblems({ ...files, [name]: `${source.slice(0, match.index)}x${source.slice(match.index)}` });
+    assert.ok(problems[0]?.startsWith(`${name}, ${kind}: x`) && problems.every(problem => problem.startsWith(`${name}, `)), `${name}, знак ${match.index}: ${problems.join("; ") || "не замечено"}`);
+    planted++;
+  }
+  assert.ok(planted > 30, `мест с контактами только ${planted}`);
+  // Адрес пропал из одного места, остальные верны. where – номер этого места в файле.
+  const lose = (from, to, where = 0) => text => { const place = [...text.matchAll(from)][where]; return place ? text.slice(0, place.index) + to + text.slice(place.index + place[0].length) : text; };
+  const inJson = change => text => { const value = JSON.parse(text); change(value); return JSON.stringify(value); };
+  const MAIL_HREF = /href="mailto:[^"]+"/g, TELEGRAM_HREF = /href="https:\/\/t\.me\/[^"]+"/g;
+  for (const [name, words, spoil] of [
+    ["index.html", /index\.html, ссылка, почта: «mailto:»/, lose(MAIL_HREF, 'href="mailto:"')],
+    ["ru/index.html", /ссылка, почта: «mailto:»/, lose(MAIL_HREF, 'href="mailto:"', 1)],
+    ["index.html", /ссылка, Telegram: «https:\/\/t\.me\/»/, lose(TELEGRAM_HREF, 'href="https://t.me/"', 1)],
+    ["ru/index.html", /ссылка, Telegram: «https:\/\/t\.me»/, lose(TELEGRAM_HREF, 'href="https://t.me"')],
+    ["index.html", /#about, ссылок, почта: «0»/, lose(MAIL_HREF, 'href=""')],
+    ["ru/index.html", /#contacts, ссылок, Telegram: «0»/, lose(TELEGRAM_HREF, "", 1)],
+    ["ru/index.html", /#about, ссылок, Telegram: «0»/, lose(/<a\b[^>]*href="https:\/\/t\.me\/[^"]+"[^>]*>[^<]*<\/a>/g, "<!-- $& -->")],
+    ["ru/index.html", /ссылка, Telegram: «http:/, lose(/href="https:\/\/t\.me\//g, 'href="http://t.me/')],
+    ["index.html", /подпись ссылки, почта: «»/, lose(/(?<=href="mailto:[^"]+">)[^<]+/g, "")],
+    ["ru/index.html", /подпись ссылки, Telegram: «Telegram»/, lose(/(?<=>Telegram)[\s·]*@\w+/g, "", 1)],
+    ["index.html", /данные об авторе, email: «mailto:»/, lose(/"email":"mailto:[^"]+"/g, '"email":"mailto:"')],
+    ["ru/index.html", /данные об авторе, email: «[^m]/, lose(/"email":"mailto:/g, '"email":"')],
+    ["index.html", /данные об авторе, sameAs: «»/, lose(/"sameAs":\["[^"]*"\]/g, '"sameAs":[]')],
+    ["ru/index.html", /данные об авторе, sameAs: «https:\/\/t\.me\/»/, lose(/"sameAs":\["[^"]*"\]/g, '"sameAs":["https://t.me/"]')],
+    ["_PROJECT/home/profile.json", /profile\.json, ru, данные об авторе, email: «mailto:»/, inJson(value => { value.ru["@graph"][0].email = "mailto:"; })],
+    ["_PROJECT/home/profile.json", /profile\.json, en, данные об авторе, sameAs: «»/, inJson(value => { delete value.en["@graph"][0].sameAs; })],
+    ["_PROJECT/home/about.html", /about\.html, ссылка, Telegram: «https:\/\/t\.me\/»/, lose(TELEGRAM_HREF, 'href="https://t.me/"', 1)],
+    ["_PROJECT/home/texts.json", /texts\.json, Telegram: не найдено/, inJson(value => { delete value.telegram; })],
+    ["_PROJECT/home/texts.json", /texts\.json, mail: «»/, inJson(value => { value.lead = value.mail; value.mail = ""; })],
+    ["new/index.html", /new\/index\.html, ссылка, почта: «mailto:»/, lose(MAIL_HREF, 'href="mailto:"')],
+  ]) {
+    const spoiled = spoil(files[name]);
+    assert.notEqual(spoiled, files[name], `${name}: ошибка не внеслась: ${words}`);
+    assert.match(contactProblems({ ...files, [name]: spoiled }).join("; "), words);
+    planted++;
+  }
+  // Ссылка записана, но человек её не видит: она в заготовке или в тексте для браузера без сценариев.
+  const LINKS = { почта: /<a\b[^>]*href="mailto:[^"]+"[^>]*>[^]*?<\/a>/g, Telegram: /<a\b[^>]*href="https:\/\/t\.me\/[^"]+"[^>]*>[^]*?<\/a>/g };
+  for (const name of Object.values(PAGE_FILES)) for (const [kind, link] of Object.entries(LINKS)) for (const [open, close] of [["<template>", "</template>"], ["<template><template></template>", "</template>"], ["<noscript>", "</noscript>"]]) {
+    for (const [where, id] of ["about", "contacts"].entries()) {
+      let n = 0;
+      const spoiled = files[name].replace(link, tag => (n++ === where ? open + tag + close : tag));
+      assert.deepEqual(contactProblems({ ...files, [name]: spoiled }), [`${name}, #${id}, ссылок, ${kind}: «0», а нужно 1`], `${open}: не замечено`);
+      const wrong = spoiled.replace(open + files[name].match(link)[where], place => place.replace(/href="[^"]+"/, kind === "почта" ? 'href="mailto:"' : 'href="https://t.me/"'));
+      assert.notEqual(wrong, spoiled);
+      assert.ok(contactProblems({ ...files, [name]: wrong }).some(problem => problem.startsWith(`${name}, ссылка, ${kind}: «`)), `${open}: неполный адрес не замечен`);
+      planted += 2;
+    }
+  }
+  t.diagnostic(`внесённых ошибок ${planted}`);
+});
+
+/** Числа текста по возрастанию. «130 тыс.» и «130,000» – одно число, «18 млн» и «18 million» тоже. */
+function numbersIn(text) {
+  const units = [[/^\s*(?:тыс|thousand)/i, 1e3], [/^\s*(?:млн|million)/i, 1e6], [/^\s*(?:млрд|billion)/i, 1e9]];
+  return [...text.matchAll(/\d{1,3}(?:[ \u00a0,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?/g)].map(match => {
+    const number = Number(/[ \u00a0,]\d{3}/.test(match[0]) ? match[0].replace(/\D/g, "") : match[0].replace(",", "."));
+    return number * (units.find(([unit]) => unit.test(text.slice(match.index + match[0].length)))?.[1] ?? 1);
+  }).sort((a, b) => a - b);
+}
+
+/** Пары «русский текст – английский текст» из источника «Обо мне», в которых разошлись числа. */
+function differentNumbers(source) {
+  const pairs = [...source.matchAll(/data-l="ru">([\s\S]*?)<\/span>\s*<span(?: class="[^"]*")? data-l="en">([\s\S]*?)<\/span>/g)].map(match => [textOf(match[1]), textOf(match[2])]);
+  assert.equal(pairs.length, source.split('data-l="ru"').length - 1, "about.html: у русского текста нет английского рядом");
+  return pairs.filter(([ru, en]) => numbersIn(ru).join() !== numbersIn(en).join()).map(pair => pair.join(" | "));
+}
+
+test("the biography gives the same numbers in both languages", t => {
+  const source = projectFile("_PROJECT/home/about.html");
+  assert.deepEqual(numbersIn("130 тыс. строк, 18 млн ₽, 25 лет"), numbersIn("RUB 18 million, 130,000 lines, 25 years"));
+  assert.deepEqual(numbersIn("1.8 и 12 500"), [1.8, 12500]);
+  assert.deepEqual(differentNumbers(source), []);
+  // Каждое число по очереди меняется в одном языке: расхождение обязано найтись.
+  let planted = 0;
+  for (const span of source.matchAll(/data-l="(?:ru|en)">([\s\S]*?)<\/span>/g)) for (const digit of span[1].matchAll(/(?<![\d&#])\d/g)) {
+    const at = span.index + span[0].indexOf(">") + 1 + digit.index;
+    const spoiled = `${source.slice(0, at)}${(Number(digit[0]) + 1) % 10}${source.slice(at + 1)}`;
+    assert.equal(differentNumbers(spoiled).length, 1, `не замечено: ${source.slice(at - 20, at + 20)}`);
+    planted++;
+  }
+  assert.ok(planted > 20, `чисел в парах только ${planted}`);
+  // То же на готовых страницах: на каждую попадает весь раздел, включая числа вне пар.
+  const shown = [english, russian].map(page => numbersIn(textOf(page.byId("about"))));
+  assert.ok(shown[0].length > planted / 2);
+  assert.deepEqual(shown[0], shown[1], "числа раздела на двух страницах");
+  t.diagnostic(`внесённых ошибок ${planted}, чисел в разделе ${shown[0].length}`);
+});
+
 test("every public page lists the same Microsoft certifications", () => {
   // Расхождение уже случалось: главную правил один агент, лекционные страницы
   // остались с прежним списком, и сайт сам себе противоречил.
   const expected = ["MCT", "MCITP", "MCPS", "MCSA", "MCTS"];
   const sources = [
-    [english.file, english.html],
-    [russian.file, russian.html],
+    [english.file, english.live],
+    [russian.file, russian.live],
     ...["astralinux01", "astralinux02"].map(folder => [
       `${folder}/index.html`,
       readFileSync(resolve(projectDir, "..", folder, "index.html"), "utf8"),
@@ -351,7 +510,7 @@ test("hero and Person schema use language-consistent professional positioning", 
   const jobEn = "Information security architect";
   const personOf = page => page.json("ld-profile")["@graph"].find(node => node["@type"] === "Person");
   for (const [page, role] of [[russian, roleRu], [english, roleEn]]) {
-    const shown = [...page.html.matchAll(/<p class="role">([\s\S]*?)<\/p>/g)].map(match => match[1]);
+    const shown = [...page.live.matchAll(/<p class="role">([\s\S]*?)<\/p>/g)].map(match => match[1]);
     assert.deepEqual(shown, [role], `${page.file}: role under the name`);
   }
   assert.equal(personOf(english).jobTitle, jobEn, "the English default document must ship English static JSON-LD");
@@ -422,6 +581,8 @@ test("service paragraph guard rejects hidden, commented and contradictory varian
   const ruStart = "<p>Выстраиваю РБПО", enStart = "<p>I build a secure development lifecycle";
   const variants = {
     commentedEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<!-- $& -->"],
+    innerTemplate: ["ru", /<p>Выстраиваю РБПО[\s\S]*?<\/p>/, "<template><template></template>$&</template>"],
+    noscriptEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<noscript>$&</noscript>"],
     hiddenParagraph: ["ru", ruStart, "<p hidden>Выстраиваю РБПО"],
     hiddenEnglish: ["en", enStart, "<p aria-hidden=\"true\">I build a secure development lifecycle"],
     hiddenAmount: ["ru", "порядка 18 млн ₽ в год", "<span hidden>порядка 18 млн ₽ в год</span>"],

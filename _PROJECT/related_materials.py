@@ -15,6 +15,7 @@ import os
 import re
 import sys
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,18 @@ CSS = '''#rel-next{box-sizing:border-box;width:100%;max-width:1120px;margin:56px
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}'''
+# Ссылка на блок в правом верхнем углу последнего слайда («go» в related-materials.json): сам блок бывает ниже экрана.
+# Стоит в пустом поле слайда и прокручивается вместе с ним. Пара цветов своя, от темы страницы не зависит.
+GO = '''#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}'''
+# Щелчок и Enter прокручивают к блоку и ставят фокус на его первую ссылку, адрес страницы не меняется.
+# С Ctrl, Cmd или Shift ссылка открывается как обычная.
+GO_CLICK = ("if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();"
+            "const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})")
 # Колода показывает по одному слайду и листает их сценарием. Без JavaScript видна была бы одна обложка, а блок – нет:
 # эти стили раскладывают все слайды подряд и убирают кнопки, которые без сценария не работают.
 PLAIN = '''html,body{height:auto!important;overflow:visible!important}
@@ -66,11 +79,25 @@ def load(root=ROOT):
     return config
 
 
+class Root(HTMLParser):
+    """Атрибуты первого тега html: рядом с lang бывает data-lang, кавычки бывают любые."""
+    attributes = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'html' and self.attributes is None:
+            self.attributes = dict(attrs)
+
+
 def language(html, page):
-    found = re.search(r'<html\b[^>]*\blang="([a-z]+)', html)
-    if not found or found[1] not in WORDS:
+    root = Root()
+    for line in html.splitlines(keepends=True):
+        root.feed(line)
+        if root.attributes is not None:
+            break
+    lang = ((root.attributes or {}).get('lang') or '').lower().split('-')[0]
+    if lang not in WORDS:
         raise RelatedError(f'{page}: у страницы не указан язык ru или en')
-    return found[1]
+    return lang
 
 
 def links(page, lang, config):
@@ -90,19 +117,23 @@ def links(page, lang, config):
     return out
 
 
-def insert(html, page, before, css, block, plain=None):
-    """Стиль – в конец <head>, блок – перед указанным местом страницы."""
+def insert(html, page, before, css, block, plain=None, go=None):
+    """Стиль – в конец <head>, блок – перед указанным местом страницы, ссылка на него (если нужна) – перед местом go."""
     html = PIECE.sub('', html)
     if START in html or END in html:
         raise RelatedError(f'{page}: метка блока без пары, удалите её')
-    for place in ('</head>', before):
+    for place in filter(None, ('</head>', before, go)):
         if html.count(place) != 1:
             raise RelatedError(f'{page}: место «{place}» встречается {html.count(place)} раз, нужен один')
     eol = '\r\n' if '\r\n' in html else '\n'
     head = f'<style>\n{css}\n</style>'
     if plain:
         head += f'\n<noscript><style>\n{plain}\n</style></noscript>'
-    for place, piece in (('</head>', head), (before, block)):
+    pieces = [('</head>', head), (before, block)]
+    if go:
+        title = re.search('<h2[^>]*>([^<]+)</h2>', block)[1]
+        pieces.append((go, f'<a id="rel-go" href="#rel-next" onclick="{GO_CLICK}">{title}</a>'))
+    for place, piece in pieces:
         html = html.replace(place, f'{START}{piece}{END}\n'.replace('\n', eol) + place)
     return html
 
@@ -119,8 +150,12 @@ def apply(html, page, config=None):
     block = (f'<div id="rel-next" role="navigation" aria-labelledby="rel-next-title">\n<h2 id="rel-next-title">{word["head"]}</h2>\n'
              f'<ul class="n{len(items)}" role="list">\n{cards}\n</ul>\n<p><a href="{word["url"]}">{word["all"]}</a></p>\n</div>')
     def put(text, where):
+        for field in ('before', 'go'):
+            if (field == 'before' or field in where) and not (isinstance(where.get(field), str) and where[field].strip()):
+                raise RelatedError(f'{page}: поле «{field}» в related-materials.json пустое, нужно место на странице')
         plain = '\n'.join([PLAIN, *where['plain']]) if 'plain' in where else None
-        return insert(text, page, where['before'], '\n'.join([CSS, *where.get('css', [])]), block, plain)
+        go = where.get('go')
+        return insert(text, page, where['before'], '\n'.join([CSS, *([GO] if go else []), *where.get('css', [])]), block, plain, go)
 
     if 'template' not in place:
         return put(html, place)
@@ -145,6 +180,31 @@ def read(path):
         return path.read_bytes().decode('utf-8')
     except (OSError, UnicodeDecodeError) as error:
         raise RelatedError(f'{path}: не прочитать – {error}') from error
+
+
+def write(root, pages):
+    """Записать страницы. Сначала готовятся все временные файлы: если какой-то не записать, ни одна страница не меняется."""
+    ready, done, path, trouble = [], 0, root, []
+    try:
+        for name, text in pages.items():
+            path = root / f'{name}.related.tmp'
+            with open(path, 'wb') as out:
+                ready.append(path)
+                out.write(text.encode('utf-8'))
+        for name, temporary in zip(pages, ready):
+            path = root / name
+            os.replace(temporary, path)
+            done += 1
+    except OSError as error:
+        trouble.append(f'{path}: не записать – {error.strerror or error}. Обновлено страниц: {done} из {len(pages)}')
+    finally:
+        for temporary in ready[done:]:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError as error:
+                trouble.append(f'{temporary}: временный файл не удалён – {error.strerror or error}')
+    if trouble:
+        raise RelatedError('\n'.join(trouble))
 
 
 def main(args):
@@ -176,10 +236,7 @@ def main(args):
             print(f'{name}: блок «Что дальше» не соответствует related-materials.json, запустите python -X utf8 _PROJECT/related_materials.py')
         print(f'Проверено страниц: {len(config["pages"])}, устарело: {len(stale)}')
         return 1 if stale else 0
-    for name, text in stale.items():
-        temporary = root / f'{name}.related.tmp'
-        temporary.write_bytes(text.encode('utf-8'))
-        os.replace(temporary, root / name)
+    write(root, stale)
     print(f'Страниц с блоком: {len(config["pages"])}, обновлено: {len(stale)}')
     return 0
 
@@ -187,6 +244,6 @@ def main(args):
 if __name__ == '__main__':
     try:
         sys.exit(main(sys.argv[1:]))
-    except RelatedError as error:
+    except (RelatedError, OSError) as error:
         print(error, file=sys.stderr)
         sys.exit(3)

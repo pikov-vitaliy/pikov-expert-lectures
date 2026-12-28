@@ -924,9 +924,9 @@ add({
 add({
   block: 'Блок 6 · РБПО',
   label: '80 Что требует регламент',
-  eyebrow: 'Из авторской транскрипции',
+  eyebrow: 'Регламент процесса',
   title: 'Регламент определяет состав, порядок, ответственность и контроль',
-  lead: 'В лекции отдельно подчеркивается: регламент не должен быть формальностью, он описывает, кто, что, как и когда делает.',
+  lead: 'Регламент не должен быть формальностью: он описывает, кто, что, как и когда делает.',
   body: checklist(['Область действия процесса.', 'Порядок выполнения задач.', 'Ответственные лица и полномочия.', 'Необходимые ресурсы и инструменты.', 'Критерии качества процесса.', 'Порядок контроля и эскалации.'])
 });
 add({
@@ -1707,7 +1707,7 @@ body.mode-longread main { display: grid; grid-template-columns: 280px minmax(0, 
 body.mode-longread .deck { min-width: 0; }
 body.mode-longread .slide { min-height: auto; padding-top: 44px; padding-bottom: 64px; }
 body.mode-longread .slide-meta { position: static; }
-body.mode-longread .nav-controls, body.mode-longread .click-zone { display: none; }
+body.mode-longread .nav-controls { display: none; }
 .toc-sidebar {
   display: none;
   position: sticky;
@@ -1730,9 +1730,6 @@ body.mode-longread .toc-sidebar { display: block; }
   font-weight: 650;
 }
 .toc-sidebar a:hover, .toc-sidebar a.is-active { background: var(--accent-soft); color: var(--accent-strong); text-decoration: none; }
-.click-zone { position: fixed; top: var(--header-h); bottom: 0; width: 28%; z-index: 40; }
-.click-zone.left { left: 0; cursor: w-resize; }
-.click-zone.right { right: 0; cursor: e-resize; }
 .nav-controls {
   position: fixed;
   right: 18px;
@@ -1834,10 +1831,9 @@ body.mode-longread .toc-sidebar { display: block; }
   .materials-cta { padding: 22px; }
   .materials-cta b { display: none; }
   .nav-controls { left: 12px; right: 12px; justify-content: center; }
-  .click-zone { display: none; }
 }
 @media print {
-  .app-header, .progress, .nav-controls, .click-zone, .toc-sidebar, .overview { display: none !important; }
+  .app-header, .progress, .nav-controls, .toc-sidebar, .overview { display: none !important; }
   main { padding-top: 0 !important; display: block !important; }
   .slide { page-break-after: always; min-height: auto !important; max-height: none !important; display: block !important; border-bottom: none; }
   body.mode-slides { overflow: auto; }
@@ -1875,13 +1871,17 @@ const js = String.raw`
   const btnNext = document.getElementById('nav-next');
   const btnFirst = document.getElementById('nav-first');
   const btnLast = document.getElementById('nav-last');
-  const zonePrev = document.getElementById('zone-prev');
-  const zoneNext = document.getElementById('zone-next');
   let current = 1;
   let mode = 'slides';
   let fsIndex = 1;
   let overviewBuilt = false;
   let wheelLock = false;
+  let wheelAt = 0;
+  let wheelSize = 0;
+  let turnedAt = 0;
+  let tail = false; // идёт остаток жеста, который перелистнул слайд
+  let side = null;
+  let sideX = 0;
   let touchStartX = 0;
   let touchStartY = 0;
   let scrollTicking = false;
@@ -2007,6 +2007,7 @@ const js = String.raw`
   function onKey(e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.closest('a, button, summary')) return; // пробел нажимает кнопку, а не листает
     if (overview.classList.contains('is-open')) {
       if (e.key === 'Escape') { e.preventDefault(); closeOverview(); }
       return;
@@ -2022,10 +2023,26 @@ const js = String.raw`
     else if (e.key.toLowerCase() === 'a') { e.preventDefault(); cycleFs(); }
   }
   function onWheel(e) {
-    if (mode !== 'slides' || overview.classList.contains('is-open') || wheelLock) return;
-    if (Math.abs(e.deltaY) < 22) return;
+    if (mode !== 'slides' || overview.classList.contains('is-open') || e.ctrlKey) return; // Ctrl и колесо меняют масштаб
+    // Длинный слайд сначала прокручивается сам, следующий открывается только от его края
+    const slide = slides[current - 1];
+    const rest = e.deltaY > 0 ? slide.scrollHeight - slide.clientHeight - slide.scrollTop : slide.scrollTop;
+    // Сенсорная панель шлёт затухающие события и после перехода: до паузы новый слайд стоит на месте.
+    // Колесо мыши, которое крутят не останавливаясь, прокручивает его через секунду
+    const size = Math.abs(e.deltaY);
+    if (e.timeStamp - wheelAt > 150 || (e.timeStamp - turnedAt > 1000 && size >= Math.max(22, wheelSize))) tail = false;
+    wheelAt = e.timeStamp;
+    wheelSize = size;
+    if (wheelLock || (rest > 1 && tail)) { e.preventDefault(); return; }
+    if (rest > 1) {
+      if (!slide.contains(e.target)) slide.scrollTop += e.deltaY; // указатель над шапкой или кнопками
+      return;
+    }
+    if (size < 22) return;
     e.preventDefault();
     wheelLock = true;
+    tail = true;
+    turnedAt = e.timeStamp;
     e.deltaY > 0 ? next() : prev();
     setTimeout(() => { wheelLock = false; }, 360);
   }
@@ -2034,9 +2051,12 @@ const js = String.raw`
     const t = e.touches[0];
     touchStartX = t.clientX;
     touchStartY = t.clientY;
+    side = e.target.closest('.tbl-wrap, pre');
+    sideX = side ? side.scrollLeft : 0;
   }
   function onTouchEnd(e) {
     if (mode !== 'slides') return;
+    if (side && side.scrollLeft !== sideX) return; // палец прокрутил вбок таблицу или код, а не слайд
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;
@@ -2086,8 +2106,19 @@ const js = String.raw`
   btnFullscreen.addEventListener('click', toggleFullscreen);
   btnTheme.addEventListener('click', toggleTheme);
   btnFs.addEventListener('click', cycleFs);
-  zonePrev.addEventListener('click', prev);
-  zoneNext.addEventListener('click', next);
+  // Щелчок у края экрана листает, если это не ссылка, не элемент управления и не выделение текста.
+  // В режиме чтения подряд, на последнем слайде и на узком экране не листает.
+  // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+  const deck = document.getElementById('deck');
+  let downX = 0, downY = 0;
+  deck.addEventListener('mousedown', e => { downX = e.clientX; downY = e.clientY; });
+  deck.addEventListener('click', e => {
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if (mode !== 'slides' || current === TOTAL || window.innerWidth <= 720 || (drawn && !getSelection().isCollapsed)) return;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return;
+    if (e.clientX < window.innerWidth * 0.28) prev();
+    else if (e.clientX >= window.innerWidth * 0.72) next();
+  });
   readState();
   applyFs();
   setMode(mode);
@@ -2175,8 +2206,6 @@ let html = `<!DOCTYPE html>
   </div>
 </header>
 <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
-<div class="click-zone left" id="zone-prev" aria-hidden="true"></div>
-<div class="click-zone right" id="zone-next" aria-hidden="true"></div>
 <main id="main">
   <aside class="toc-sidebar" aria-label="Содержание">${toc}</aside>
   <div class="deck" id="deck">
