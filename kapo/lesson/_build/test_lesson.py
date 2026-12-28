@@ -2,7 +2,7 @@
 
     python -X utf8 test_lesson.py [Lesson.test_words …] [папка образца fstec-sdlc]
 
-Содержание настоящих занятий здесь не проверяется: его сверяют build-lesson.py --check и _PROJECT/test-kapo-lesson.mjs.
+Содержание настоящих занятий сверяют build-lesson.py --check и _PROJECT/test-kapo-lesson.mjs. Здесь на настоящих данных проверяется полнота общего суфлёра (класс Real): всё, что есть в исходниках, дошло до обеих копий.
 """
 import functools
 import importlib.util
@@ -64,13 +64,186 @@ def sample(root):
     for name in ('lessons', 'kit'):
         shutil.rmtree(src / name)
         shutil.copytree(own / name, src / name)
-    shutil.copy(own / 'day.json', src / 'day.json')
+    for name in ('day.json', 'qa.json', 'norms.json', 'norm-texts.json'):
+        shutil.copy(own / name, src / name)
     for file in (own / 'schemes').iterdir():
         shutil.copy(file, src / 'schemes')
     (root / 'lesson/_build/files.json').unlink(missing_ok=True)
-    code, said = tool(root / 'lesson/_build/build-lesson.py', '--accept')
+    build = root / 'lesson/_build/build-lesson.py'
+    text = read(build)
+    if "1: ('09:30', '11:00')" not in text:
+        raise AssertionError('в build-lesson.py нет времени занятия 1: поправьте пробное расписание')
+    build.write_text(text.replace("1: ('09:30', '11:00')", "1: ('09:30', '09:40')"), encoding='utf-8', newline='\n')      # пробное занятие длится 10 минут, общий суфлёр сверяет слайды с расписанием
+    code, said = tool(build, '--accept')
     if code:
         raise AssertionError(said)
+
+
+# Что открывают и раздают на слайде: занятие, слайд, папка «Практики», файлы, лист тетради, слайд варианта на 45 минут. Выписано вручную по слайдам и заданиям тетради, а не из day.json.
+HANDED = (
+    ('1', 's14', 'lab', ('bom.json',), '', ''),
+    ('1', 's19', 'lab', ('bom.json', 'check.py', 'pravka-1.json', 'pravka-2.json', 'pravka-3.json', 'pravka-4.json'), '', ''),
+    ('2', 's08', 'syft', ('demo/node_modules/semver/package.json',), 'Шаг 1', 's07'),
+    ('2', 's10', 'syft', ('package-lock.json',), 'Шаг 2', 's09'),
+    ('2', 's16', 'calc', ('calc.py',), '', ''),
+    ('2', 's24', 'p23', ('run.sh',), '', ''),
+    ('2', 's25', 'p23', ('run.sh', 'run2.sh'), 'Задание 4', ''),
+    ('3', 's11', 'p35', ('openvex.json',), '', ''),
+    ('3', 's25', 'gate', ('gate.sh',), '', ''),
+    ('3', 's26', 'gate', ('bom.json', 'check.py', 'licenses.py', 'pravka-purl.json', 'pravka-license.json'), '', ''),
+    ('3', 's29', 'p30', ('expiry.py',), '', ''),
+    ('4', 's33', 'p41', ('catalog-a.json', 'catalog-b.json'), '', ''))
+# Слайды варианта на 45 минут, где полная речь просит то, чего в нём нет, и слова, по которым это видно. Выписано при чтении речи всех слайдов варианта.
+ONLY_IN_FULL = {
+    ('1', 's01'): ('За полтора часа', 'Компьютер понадобится один раз'), ('1', 's07'): ('который был на схеме',), ('1', 's18'): ('Компьютеры пока не трогаем',), ('1', 's20'): ('вы увидели Traceback',),
+    ('1', 's32'): ('Суммы архивов разные', 'Считаем долю записей', 'в другом GHSA'),
+    ('2', 's01'): ('сами построим', 'Syft нужен один на двоих'), ('2', 's06'): ('у каждой пары открыта папка syft', 'к концу пары вы увидите'), ('2', 's07'): ('убедитесь, что вы стоите', 'Есть вопросы по команде'),
+    ('2', 's09'): ('Если у вас semver', 'с соседом версию Syft'), ('2', 's11'): ('Если у соседа строк больше', 'ваша фраза'), ('2', 's15'): ('На этом шаге', 'программа понадобится позже'),
+    ('2', 's17'): ('Кто предположил',), ('2', 's33'): ('Первый, про два отчёта',),
+    ('3', 's01'): ('За полтора часа', 'остановим учебный выпуск', 'нужен Python'), ('3', 's15'): ('сегодня он нам ещё встретится',), ('3', 's20'): ('дорисуете сами',), ('3', 's33'): ('незаметно не пройти', 'gate.sh', 'На варианте в 45 минут правки для CI не спрашивать'),
+    ('4', 's01'): ('За полтора часа',)}
+
+
+def misplaced(day):
+    """Чем записи day.json отличаются от выписанных вручную: чужой файл, чужой лист, другой слайд короткого варианта."""
+    got = {(n, f['slide'], f['folder'], tuple(sorted(f['names'])), f['sheet'], f.get('short', {}).get('slide', '')) for n, x in day.items() for f in x['files']}
+    return sorted(got ^ {(*x[:3], tuple(sorted(x[3])), *x[4:]) for x in HANDED})
+
+
+class Real(unittest.TestCase):
+    """Настоящий общий суфлёр против настоящих исходников. Функции сборщика не вызываются: потерянное при сборке здесь и видно."""
+
+    @staticmethod
+    def flat(t):
+        return re.sub(r'[\s`]', '', t.replace('\u2011', '-'))
+
+    def test_nothing_is_lost(self):
+        from bs4 import BeautifulSoup
+        flat, load = self.flat, lambda name: json.loads(read(SITE / 'lesson/_src' / name))
+        lessons, qa, norms, day = [load(f'lessons/lesson-{n}.json') for n in range(1, 5)], load('qa.json'), load('norms.json'), load('day.json')['lessons']
+        slides = [(x['n'], i, s) for x in lessons for i, s in enumerate(x['slides'], 1)]
+        place = {(n, s['id']): k for k, (n, _, s) in enumerate(slides)}
+        self.assertGreater(len(slides), 130)
+        self.assertEqual({f['folder'] for x in day.values() for f in x['files']}, {x.split('/')[0] for x in PRACTICE}, 'папка «Практики» не названа ни у одного слайда')
+        for name in ('prompter-all.html', 'files/prompter-all.html'):
+            with self.subTest(name):
+                doc = BeautifulSoup(read(SITE / 'lesson' / name), 'html.parser')
+                self.assertEqual([x['data-id'] for x in doc.select('.thumb .slide')], [s['id'] for _, _, s in slides])
+                talk = json.loads(doc.find(id='talk').string)['slides']
+                for x, (n, i, s) in zip(talk, slides, strict=True):
+                    said = [flat(t) for t in x['say']]
+                    self.assertEqual((x['n'], x['i'], flat(x['title']), x['min'], flat(x['warn'])), (n, i, flat(s['title']), s['min'], flat(s.get('warn') or '')))
+                    self.assertEqual(said[:len(s['say'])], [flat(t) for t in s['say']])
+
+                heard = lambda t: flat(re.sub(r'\[([^\[\]]+)\]', r'\1', t))
+                cards = [(flat(d.summary.span.get_text()), d) for d in doc.select('#v-questions .x-q')]
+                asked = dict(cards)
+                want = [(q['q'], q['a'], [], str(place[n, s['id']])) for n, _, s in slides for q in s.get('qa', [])] + [(q['q'], q['a'], [], '') for x in lessons for q in x['questions']] + [(q['q'], q['short'], q['more'], str(place[q['lesson'], q['slide']])) for q in qa]
+                self.assertEqual(sorted(k for k, _ in cards), sorted(flat(x[0]) for x in want))
+                for title, short, more, at in want:
+                    d = asked[flat(title)]
+                    self.assertEqual((''.join(flat(p.get_text()) for p in d.select('.x-ans > p:not(.basis)')), d.get('data-s', '')), (heard(short + ''.join(more)), at))
+                    self.assertTrue(d.select('.basis a') or re.search(r'пп?\. \d|приложени', d.select_one('.basis').get_text().replace('\u00a0', ' ')), f'у ответа нет источника: {title}')
+                for q in qa:
+                    line = asked[flat(q['q'])].select_one('.basis')
+                    basis = flat(line.get_text())
+                    self.assertEqual((basis.startswith('Основание:'), 'советавтора' in basis, len(line.select('a'))), (True, {'advice': True} in q['basis'], sum(isinstance(b, str) for b in q['basis'])), q['id'])
+                    for b in q['basis']:
+                        if isinstance(b, dict) and 'norm' in b:
+                            self.assertIn(flat(f'{b["norm"]}, {b["p"]}'), basis, q['id'])
+                order = [int(d['data-s']) for _, d in cards if d.get('data-s')]
+                self.assertEqual(order, sorted(order), 'вопросы стоят не в порядке слайдов')
+
+                groups = dict.fromkeys(flat(x['group']) for x in norms)
+                got = [(flat(x.h4.get_text()), flat(x.blockquote.get_text()), ''.join(flat(p.get_text()) for p in x.find_all('p', recursive=False)), [int(b['data-go']) for b in x.select('.x-go')]) for x in doc.select('#v-norms .x-norm')]
+                self.assertEqual(got, [(flat(f'{x["doc"]}, {x["p"]}'), flat(x['quote']), flat(x['note']), [place[y['lesson'], y['slide']] for y in x['slides']]) for g in groups for x in norms if flat(x['group']) == g])
+
+                rows = [(int(r['data-go']), flat(r.span.find(string=True)), bool(r.select('.x-late')), 'нетввариантена45минут' in flat(r.span.get_text())) for r in doc.select('#v-plan .row')]
+                self.assertEqual(rows, [(k, flat(s['title']), i in day[str(n)]['late']['slides'], i not in day[str(n)]['short']['slides']) for k, (n, i, s) in enumerate(slides)])
+                self.assertEqual([flat(p.get_text(' ')) for p in doc.select('.pause')], [flat(t) for t in ('11:00–11:10 Перерыв, 10 минут сейчас', '12:40–13:30 Обед, 50 минут сейчас', '15:00–15:10 Перерыв, 10 минут сейчас')])
+
+                text, checked, own = flat(doc.find(id='v-materials').get_text()), 0, 0
+                for kit in ('teacher-plan', 'workbook', 'blanks'):
+                    skip = False
+                    for x in BeautifulSoup(read(SITE / f'lesson/_src/kit/{kit}.html'), 'html.parser').select('section :is(h2, h3, h4, p, li, td, th)'):
+                        if x.name in ('h2', 'h3', 'h4'):                                   # единственное исключение: раздел «Если времени мало» суфлёр собирает из day.json, кнопками к слайдам
+                            skip = kit == 'teacher-plan' and x.get_text().startswith('Если времени мало')
+                            own += skip
+                        if skip or x.name == 'h2' or x.find(['p', 'li', 'td', 'pre']):
+                            continue
+                        for ref in x.select('ref'):
+                            ref.replace_with('\x00')                                       # на месте отметки стоят ссылки на справочник
+                        for part in filter(None, map(flat, x.get_text().split('\x00'))):
+                            self.assertIn(part, text, f'{kit}.html')
+                            checked += 1
+                self.assertGreater(checked, 400)
+                self.assertEqual(own, 4)
+                for x in day.values():
+                    for t in (x['short']['t'], *(f['t'] for f in x['files']), *(f['short']['t'] for f in x['files'] if 'short' in f)):
+                        self.assertIn(flat(t), text)
+                brief = {(str(x['n']), slides[k][2]['id']): x['brief'] for k, x in enumerate(talk) if 'brief' in x}
+                extra = {(str(x['n']), slides[k][2]['id']): x['say'][len(slides[k][2]['say']):] for k, x in enumerate(talk)}      # описание схемы, которое сборщик дописывает к любой речи
+                self.assertEqual({k: [flat(t) for t in v] for k, v in brief.items()}, {(n, s): [flat(t) for t in v + extra[n, s]] for n, x in day.items() for s, v in x['short'].get('say', {}).items()})
+
+    def test_files_and_sheets_are_where_they_are_used(self):
+        """Файлы, листы и слайды сверяются со списком, который выписан отдельно, и в day.json, и на готовой странице; обмен файлами и лист после разбора список замечает."""
+        from bs4 import BeautifulSoup
+        load = lambda: json.loads(read(SITE / 'lesson/_src/day.json'))['lessons']
+        self.assertEqual(misplaced(load()), [])
+        find = lambda day, slide: next(f for f in day['2']['files'] if f['slide'] == slide)
+        day = load()
+        a, b = find(day, 's08'), find(day, 's10')
+        a['names'], b['names'] = b['names'], a['names']
+        self.assertEqual({x[1] for x in misplaced(day)}, {'s08', 's10'}, 'обмен файлами s08 и s10 не замечен')
+        day = load()
+        find(day, 's10')['short']['slide'] = 's11'
+        self.assertEqual([x[5] for x in misplaced(day)], ['s09', 's11'], 'лист «Шаг 2» после разбора не замечен')
+
+        place = {(str(n), s['id']): k for k, (n, s) in enumerate((n, s) for n in range(1, 5) for s in json.loads(read(SITE / f'lesson/_src/lessons/lesson-{n}.json'))['slides'])}
+        for name in ('prompter-all.html', 'files/prompter-all.html'):
+            with self.subTest(name):
+                doc = BeautifulSoup(read(SITE / 'lesson' / name), 'html.parser')
+                cards = {(int(x['data-s']), x.has_attr('data-brief'), *(c.get_text() for c in x.p.select('code')), *re.findall('лист «(.+?)»', ''.join(y.get_text() for y in x.select('.x-sheet')).replace('\u00a0', ' '))) for x in doc.select('#v-materials .x-take') if x.p.select('code')}
+                self.assertEqual(cards, {(place[n, at], brief, f'Практика/{folder}', *names, *filter(None, [sheet])) for n, slide, folder, names, sheet, short in HANDED for at, brief in ((slide, False), (short, True)) if at})
+
+    def test_short_speech_fits_the_short_variant(self):
+        """Речь каждого слайда варианта на 45 минут: своя ровно там, где полная зовёт к пропущенному; ни одна такая просьба в варианте не звучит."""
+        load = lambda name: json.loads(read(SITE / 'lesson/_src' / name))
+        day, heard = load('day.json')['lessons'], 0
+        self.assertEqual({(n, k) for n, x in day.items() for k in x['short'].get('say', {})}, set(ONLY_IN_FULL))
+        for n, x in day.items():
+            slides, short = load(f'lessons/lesson-{n}.json')['slides'], x['short']
+            for s in (slides[i - 1] for i in short['slides']):
+                full, own, gone = ' '.join(s['say']), short['say'].get(s['id']), ONLY_IN_FULL.get((n, s['id']), ())
+                self.assertEqual([w for w in gone if w not in full], [], f'занятие {n}, {s["id"]}: слов уже нет и в полной речи, проверять нечего')
+                said = ' '.join(own or s['say'])
+                self.assertNotEqual(own, s['say'], (n, s['id']))
+                self.assertEqual([w for w in {w for k in ONLY_IN_FULL.values() for w in k} if w in said], [], f'занятие {n}, {s["id"]}: просят то, чего в варианте нет')
+                heard += 1
+        self.assertEqual(heard, 70)
+        said = ' '.join(t for k in ('s07', 's09') for t in day['2']['short']['say'][k])       # прогноз и раздача листа заданий 1.1 и 1.2, которые в варианте пропущены
+        for t in ('Сколько компонентов найдёт Syft?', 'раздать лист «Шаг 1» каждому', 'Сколько компонентов будет на этот раз?', 'раздать лист «Шаг 2» каждому'):
+            self.assertIn(t, said)
+
+    def test_short_speech_asks_only_what_is_left(self):
+        """Где в варианте на 45 минут задают не все вопросы, речь называет их номера и ответы повторяет дословно; ответов на остальные в ней нет."""
+        load = lambda name: json.loads(read(SITE / 'lesson/_src' / name))
+        day, seen = load('day.json')['lessons'], 0
+        for n, x in day.items():
+            m = re.search(r'На слайде (\d+) задают вопросы (\d)(–| и )(\d)', x['short']['t'])
+            if not m:
+                self.assertNotIn('задают вопрос', x['short']['t'])
+                continue
+            slide = load(f'lessons/lesson-{n}.json')['slides'][int(m[1]) - 1]
+            left = {*range(int(m[2]), int(m[4]) + 1)}
+            self.assertTrue(m[3] == '–' or len(left) == 2)
+            asked = [t for t in slide['say'] if not t.startswith('[')][1:6]               # после вступления – пять ответов по порядку
+            self.assertEqual(len(slide['items']), len(asked))
+            said = x['short']['say'][slide['id']]
+            self.assertIn(f'[Задать вопросы {m[2]}{m[3]}{m[4]}', ' '.join(said))
+            self.assertEqual([i for i, t in enumerate(asked, 1) if t in said], sorted(left))
+            seen += 1
+        self.assertEqual(seen, 2)
 
 
 class Lesson(unittest.TestCase):
@@ -117,7 +290,7 @@ class Lesson(unittest.TestCase):
     def test_good(self):
         code, said = self.run_it('--check')
         self.assertEqual(code, 0, said)
-        self.assertIn('слайдов 3, страниц 6, раздаток 3, заметок справочника 4; нарушений 0', said)
+        self.assertIn('слайдов 3, страниц 8, раздаток 3, заметок справочника 4; нарушений 0', said)
 
     def test_five_minutes(self):
         def longer(d):
@@ -330,7 +503,7 @@ class Lesson(unittest.TestCase):
         self.assertIn('href="teacher.html"', day)
         self.assertNotIn('content="noindex"', day)
         self.assertIn('<meta name="robots" content="noindex">', teacher)
-        for text in ('href="files/lesson-1.pptx" download', 'href="files/prompter-1.html" download', 'href="files/teacher.zip" download', 'href="files/teacher-plan.pdf" download', '<td>1 на 4 мин</td>', '09:30–11:00',
+        for text in ('href="files/lesson-1.pptx" download', 'href="files/prompter-1.html" download', 'href="files/teacher.zip" download', 'href="files/teacher-plan.pdf" download', '<td>1 на 4 мин</td>', '09:30–09:40',
                      '<td><a href="lesson-1.html#slide-2">2</a>. Строки графа связывают приложение с библиотеками</td><td>3 мин</td>', 'Слайды <a href="lesson-1.html#slide-1">1</a>. Всего 3 мин.', '<code>python check.py</code>'):
             self.assertIn(text, teacher)
 
@@ -430,7 +603,7 @@ class Lesson(unittest.TestCase):
                 inside[kind] = {i.filename: z.read(i) for i in z.infolist()}
         own = {'Прочитайте.txt', 'Рабочая тетрадь.docx', 'Рабочая тетрадь.pdf', 'Бланки.docx', 'После занятия/Слайды занятия 1.pdf', *(f'Практика/{x}' for x in PRACTICE)}
         self.assertEqual(set(inside['student']), own)
-        self.assertEqual(set(inside['teacher']), {'Прочитайте.txt', 'План преподавателя.docx', 'План преподавателя.pdf', 'Презентации/Занятие 1.pptx', 'Суфлёр/Занятие 1.html', *(f'Слушателям/{x}' for x in own - {'Прочитайте.txt'})})
+        self.assertEqual(set(inside['teacher']), {'Прочитайте.txt', 'План преподавателя.docx', 'План преподавателя.pdf', 'Презентации/Занятие 1.pptx', 'Суфлёр/Все занятия.html', 'Суфлёр/Занятие 1.html', *(f'Слушателям/{x}' for x in own - {'Прочитайте.txt'})})
         self.assertNotIn(b'\r', inside['student']['Практика/p23/run.sh'])
         self.assertEqual(inside['student']['Практика/lab/check.py'].decode().replace('\r', ''), read(self.src / 'practice/lab/check.py'))
         self.assertIn('Практика – файлы для заданий', inside['student']['Прочитайте.txt'].decode())
@@ -722,6 +895,319 @@ except PermissionError as x:
                     page.close()
             browser.close()
 
+    def data(self, name, make):
+        path = self.src / name
+        items = json.loads(read(path))
+        make(items)
+        path.write_text(json.dumps(items, ensure_ascii=False), encoding='utf-8')
+
+    def refuse_data(self, name, make, why, code=3):
+        keep = read(self.src / name)
+        self.data(name, make)
+        self.stop(code, why)
+        (self.src / name).write_text(keep, encoding='utf-8')
+
+    def test_common_prompter_content(self):
+        """В общем суфлёре всё, что есть в исходниках: слайды, вопросы, нормы, план с пометками, файлы «Практики» и раздатки. Обе копии."""
+        from bs4 import BeautifulSoup
+        clean = lambda x: ' '.join(x.get_text(' ').replace('\u00a0', ' ').replace('\u2011', '-').split())
+        for name, base in (('prompter-all.html', ''), ('files/prompter-all.html', 'https://kapo.pikov.expert/lesson/')):
+            with self.subTest(name):
+                doc = BeautifulSoup(read(self.root / 'lesson' / name), 'html.parser')
+                self.assertEqual([x['id'] for x in doc.select('.thumb .slide')], ['a1-1', 'a1-2', 'a1-3'])
+                self.assertEqual([clean(x) for x in doc.select('.a-tabs button')], ['Слайды речь', 'Вопросы 5 с ответами', 'Нормы 2 выписок', 'План весь день', 'Материалы ответы, раздатки'])
+                asked = [clean(x.summary) for x in doc.select('#v-questions .x-q')]
+                self.assertEqual(asked, ['слайд 1 Кто решает, можно ли выпускать?', 'слайд 2 Что означает номер version в начале файла?', 'слайд 2 Можно читать файл без сканера?', 'Что означает пустой список dependsOn?', 'Проверка файла прошла. Полон ли перечень?'])
+                first = doc.select_one('#v-questions .x-q')
+                self.assertEqual(clean(first.select_one('.x-cue')), 'Показать решение на схеме.')
+                self.assertRegex(clean(first.select_one('.basis')), r'^Основание: Лаборатория.*«1\. Восстановите состав» ?; ГОСТ Р 56939-2024, п\. 4\.14; совет автора$')
+                self.assertRegex(clean(doc.select('#v-questions .x-q')[1].select_one('.basis')), r'^Источники слайда: .+')
+                self.assertTrue(first.select_one('.basis a')['href'].startswith((base or '../lesson/').replace('lesson/', 'library/')), first.select_one('.basis a')['href'])
+                self.assertEqual([x['data-point'].replace('\u00a0', ' ') for x in doc.select('.x-norm')], ['п. 5.16.1.1', 'п. 5.16.2.1'])
+                self.assertEqual([x['data-go'] for x in doc.select('.x-norm')[0].select('.x-go')], ['0', '2'])
+                self.assertEqual([[clean(y) for y in x.select('span > i')] for x in doc.select('#v-plan .row')], [[], ['можно пропустить', 'нет в варианте на 45 минут'], ['нет в варианте на 45 минут']])
+                take = doc.select('#v-materials .x-take')
+                self.assertEqual([(x['data-s'], x.has_attr('data-brief')) for x in take], [('0', True), ('1', False), ('2', False)])
+                for text in ('Папка Практика/lab : bom.json , check.py', 'Вариант на 45 минут, после прогноза: лист «Шаг 1»', 'Запустите python check.py сами и раздайте лист каждому.', 'только в варианте на 45 минут, на слайде 1'):
+                    self.assertIn(text, clean(take[0]))
+                take = take[1:]
+                for text in ('Папка Практика/lab : bom.json , check.py', 'После прогноза: лист «Шаг 1»', 'Запустить python check.py .'):
+                    self.assertIn(text, clean(take[0]))
+                self.assertIn('Тетрадь, занятие 1: «Задание 1. Таблица связей»', clean(take[1]))
+                titles = [clean(x.summary) for x in doc.select('#v-materials .x-doc')]
+                for text in ('ответы Задание 1. Таблица связей. Ответ', 'ход Ход занятия по минутам', 'время Если времени мало', 'занятие 1 Задание 1. Таблица связей', 'занятие 1 Лист «Шаг 1». Откройте после прогноза'):
+                    self.assertIn(text, titles)
+                jumps = next(x for x in doc.select('#v-materials .x-doc') if clean(x.summary) == 'время Если времени мало').select('.x-jumps')
+                self.assertEqual([[y['data-go'] for y in x.select('button')] for x in jumps], [['1'], ['0']])
+                self.assertIn(read(self.src / 'practice/lab/check.py').strip()[:200], doc.select_one('#v-materials pre').get_text())
+                self.assertEqual(len(doc.select('#v-materials figure svg')), 1)
+                talk = json.loads(doc.select_one('#talk').string)
+                self.assertEqual([talk['lessons'][0][k] for k in ('late', 'short', 'start', 'end')], [[1], [0], 570, 580])
+                self.assertIn('[На схеме показать. ', talk['slides'][0]['say'][-1].replace('\u00a0', ' '))
+                self.assertEqual([[t.replace('\u00a0', ' ') for t in x.get('brief', [])][:1] for x in talk['slides']], [['Проследим за одним компонентом коротко.'], [], []])
+                self.assertIn('[На схеме показать. ', talk['slides'][0]['brief'][-1].replace('\u00a0', ' '))
+                self.assertEqual(talk['slides'][2]['warn'].replace('\u00a0', ' '), 'Не называйте ответ до проверки.')
+                ids = [x['id'] for x in doc.select('[id]')]
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertTrue(all(x.get('target') == '_blank' or x.has_attr('download') for x in doc.select('a[href]') if not x['href'].startswith('#')))
+                if base:
+                    self.assertEqual([x['href'] for x in doc.select('a[href]') if not x['href'].startswith(('https://', '#'))], [])
+
+    def test_common_prompter_minutes_fit_the_timetable(self):
+        self.edit(self.root / 'lesson/_build/build-lesson.py', "1: ('09:30', '09:40')", "1: ('09:30', '09:45')")
+        self.stop(1, 'занятие 1: длится 10 мин, а по расписанию 15')
+
+    def test_common_prompter_on_the_teacher_page(self):
+        teacher = read(self.root / 'lesson/teacher.html').replace('\u00a0', ' ')
+        self.assertLess(teacher.index('id="common"'), teacher.index('id="lead"'))
+        self.assertIn('<a class="btn main" href="prompter-all.html">Открыть</a>', teacher)
+        size = (self.root / 'lesson/files/prompter-all.html').stat().st_size
+        self.assertIn(f'<small>HTML, {round(size / 1024)} КБ</small>', teacher)
+        self.assertLess(size, 2 ** 20)
+        self.assertNotIn('{размер', teacher)
+        self.assertIn('href="files/prompter-1.html" download', teacher)
+
+    def test_common_prompter_has_its_own_names(self):
+        """Суфлёры двух сайтов и суфлёры к занятиям не мешают друг другу: ключ памяти, вид сообщений и имя окна у каждого свои."""
+        ours, theirs = read(self.root / 'lesson/assets/prompter-all.js'), read(ENGINE / 'assets/prompter-all.js')
+        names = lambda t: re.search(r"KEY = '([^']+)', KIND = '([^']+)'", t).groups() + (re.search(r"'_blank' : '([^']+)'", t)[1],)
+        self.assertEqual(names(ours), ('kapo-prompter-all', 'kapo-all', 'kapo-show-all'))
+        self.assertFalse(set(names(ours)) & set(names(theirs)))
+        self.assertNotIn('fstec', ours)
+
+    def test_questions_are_checked(self):
+        put = lambda **k: lambda d: d[0].update(k)
+        for make, why in ((lambda d: d.clear(), 'нужен непустой список записей'), (lambda d: d[0].pop('more'), 'qa.json, q-01: нет поля more'), (put(hint='а'), 'q-01: незнакомое поле hint'), (put(id='q-02'), 'q-02: id повторяется'), (put(id=''), 'у записи 1 нет id'),
+                          (put(slide='net'), "в занятии 1 нет слайда 'net'"), (put(lesson=2), 'занятия 2 нет'), (put(lesson=True), 'занятия True нет'), (put(q=' '), 'пустое поле q'), (put(short=''), 'пустое поле short'), (put(more=['']), 'поле more'), (put(more='текст'), 'поле more'),
+                          (put(basis=[]), 'нет основания ответа'), (put(basis=[{'advice': True}]), 'только совет, источника нет'), (put(basis=[{'advice': 1}, 'Лаборатория']), 'нужна заметка, norm и p или advice'), (put(basis=['П99']), 'страницы «П99» нет'), (put(basis=['Лаборатория:Нет такого']), 'нет раздела «Нет такого»'),
+                          (put(basis=[{'norm': 'ГОСТ Р 1', 'p': 'п. 1'}]), "документа 'ГОСТ Р 1' нет"), (put(basis=[{'norm': 'ГОСТ Р 56939-2024', 'p': 'п. 5.16.9'}]), 'пункта 5.16.9 нет'), (put(basis=[{'norm': 'ГОСТ Р 56939-2024', 'p': 'раздел'}]), 'не назван пункт'), (put(basis=[{'norm': 'ГОСТ Р 56939-2024', 'p': 'п. 4.1'}]), 'пункта 4.1 нет'),
+                          (put(q='можно читать файл БЕЗ сканера'), 'такой вопрос уже есть: qa.json, q-01'), (put(q='Что означает пустой список dependsOn'), 'такой вопрос уже есть: занятие 1'), (put(short='[Показать схему. Ответ такой.'), 'непарная квадратная скобка'), (put(more=['Ответ] такой.']), 'непарная квадратная скобка'), (put(id='k2-01'), 'по номеру это вопрос занятия 2, а записан в занятие 1'),
+                          (put(basis=[{'norm': 'ГОСТ Р 56939-2024', 'p': 'пп. 4.14, 4.95'}]), 'пункта 4.95 нет'), (put(basis=[{'norm': 'ГОСТ Р 56939-2024', 'p': 'приложение 9, п. 4.14'}]), 'приложение 9 нет'),
+                          (put(short='Ответ <b>да</b>.'), 'разметка HTML в тексте'), (put(more=['Строка.<br/>Ещё строка.']), 'разметка HTML в тексте'), (put(short='Состав — это'), 'длинное тире'), (put(more=['Приказ ФСТЭК № 240']), '«ФСТЭК» без «России»')):
+            with self.subTest(why):
+                self.refuse_data('qa.json', make, why)
+        self.data('qa.json', put(basis=[{'norm': 'ГОСТ Р 56939-2024', 'p': 'п. 5.16.1'}, {'norm': 'ГОСТ Р 56939-2024', 'p': 'п. 5.16'}]))      # раздел стандарта назвать можно
+        self.assertEqual(self.run_it()[0], 0)
+
+    def test_norms_are_checked(self):
+        put = lambda **k: lambda d: d[0].update(k)
+        quote = json.loads(read(self.src / 'norms.json'))[0]['quote']
+        for make, why in ((lambda d: d[0].pop('note'), 'norms.json, n-01: нет поля note'), (put(doc='ГОСТ Р 1'), "документа 'ГОСТ Р 1' нет"), (put(p='п. 5.16.1.2'), 'пункта 5.16.1.2 нет'), (put(p='п. 5.1'), 'текста пункта'), (put(p='п. 5.16.1.1, п. 5.16.9.9'), 'пункта 5.16.9.9 нет'), (put(group='Приказ ФСТЭК России № 240'), 'про другой документ'), (put(ref='П01'), 'страница «П01» не об этом документе'),
+                          (lambda d: d[0]['slides'].append(dict(d[0]['slides'][0])), 'слайд put занятия 1 назван дважды'), (put(quote=quote.replace('при использовании', 'не при использовании')), 'цитаты нет в тексте пункта'), (put(quote=quote.replace('рисков', 'риска')), 'цитаты нет в тексте пункта'),
+                          (put(quote='«при использовании заимствованного кода … Создание условий»'), 'цитаты нет в тексте пункта'), (put(quote='«Создание условий … »'), 'цитаты нет в тексте пункта'), (put(quote='Создание условий'), 'цитата без кавычек'), (put(slides=[]), 'поле slides'),
+                          (put(slides=[{'lesson': 1, 'slide': 'net'}]), "нет слайда 'net'"), (put(ref='П99'), 'страницы «П99» нет'), (put(note='Приказ ФСТЭК'), '«ФСТЭК» без «России»'), (put(note=5), 'поле note')):
+            with self.subTest(why):
+                self.refuse_data('norms.json', make, why)
+        self.refuse_data('norm-texts.json', lambda d: d.clear(), 'нужна непустая запись')
+        self.refuse_data('norm-texts.json', lambda d: d['ГОСТ Р 56939-2024'].update(points=[]), 'непустой список номеров')
+        self.refuse_data('norm-texts.json', lambda d: d['ГОСТ Р 56939-2024']['points'].remove('5.16.2.1'), 'есть текст, а в points пункта нет: п. 5.16.2.1')
+        for name in ('qa.json', 'norms.json', 'norm-texts.json'):                 # файла нет или он испорчен – это не «вопросов нет»
+            keep = (self.src / name).read_bytes()
+            (self.src / name).unlink()
+            self.stop(3, name)
+            (self.src / name).write_bytes(b'\xff\xfe[')
+            self.stop(3, name)
+            (self.src / name).write_bytes(keep)
+
+    def test_quote_stands_where_it_is_said_to(self):
+        """Абзац и подпункт сверяются с самим текстом. Выписки и тексты настоящие, слайд и страница – из пробного занятия."""
+        docs, real = (json.loads(read(SITE / 'lesson/_src' / name)) for name in ('norm-texts.json', 'norms.json'))
+        kept = [{**x, 'ref': 'Лаборатория', 'slides': [{'lesson': 1, 'slide': 'put'}]} for x in real]
+        placed = [x['id'] for x in kept if re.search(r'абзац|подпункт|перечисление', x['p'])]
+        self.assertGreater(len(placed), 6)
+        (self.src / 'norm-texts.json').write_text(json.dumps({k: {**v, 'pages': ['Лаборатория']} for k, v in docs.items()}, ensure_ascii=False), encoding='utf-8')
+        self.data('norms.json', lambda d: d.__setitem__(slice(None), kept))
+        code, said = self.run_it()
+        self.assertEqual(code, 0, said)
+        for key, change, why in (('kn44', {'p': 'п. 19, абзац 7'}, 'в абзаце 7 этой цитаты нет'), ('kn44', {'p': 'п. 19, абзац 99'}, 'в абзаце 99 этой цитаты нет'), ('kn45', {'p': 'п. 19, абзац 3'}, 'в абзаце 3 этой цитаты нет'),
+                                 ('kn37', {'p': 'п. 4.1.2, данные разработчика, подпункт ж)'}, 'взята из подпункта а), а назван ж)'), ('kn36', {'p': 'п. 4.1.2, источники, подпункт а)'}, 'взята из подпункта а), б), а назван а)'), ('kn35', {'p': 'п. 2.3, подпункт д)'}, 'взята из подпункта е), а назван д)'),
+                                 ('kn13', {'p': 'п. 5.16.3.5, перечисление а)'}, 'взята из подпункта б), а назван а)'), ('kn39', {'p': 'приложение 9, вводный абзац и таблица П.1'}, 'приложение 9 нет в документе'), ('kn39', {'p': 'приложение 1, вводный абзац и таблица П.77'}, 'пункта П.77 нет')):
+            with self.subTest(key=key, why=why):
+                self.assertTrue(any(x['id'] == key for x in kept))
+                self.refuse_data('norms.json', lambda d: next(x for x in d if x['id'] == key).update(change), why)
+        hidden = 0
+        for x in kept:                                                            # «не» подменили многоточием: цитата дословна, а смысл обратный
+            if ' не ' in x['quote'] and x['id'] != 'kn38':
+                self.refuse_data('norms.json', lambda d: next(y for y in d if y['id'] == x['id']).update(quote=x['quote'].replace(' не ', ' … ', 1)), 'многоточие скрывает «не»')
+                hidden += 1
+        self.assertGreater(hidden, 1)
+
+    def test_every_part_of_the_kit_has_its_card(self):
+        """В разделе занятия и в разделе бланков может быть несколько подразделов: в «Материалах» есть каждый."""
+        from bs4 import BeautifulSoup
+        clean = lambda x: ' '.join(x.get_text(' ').replace('\u00a0', ' ').split())
+        self.edit(self.src / 'kit/teacher-plan.html', '<h3>Задание 1. Таблица связей. Ответ</h3>', '<h3>Как рассадить группу</h3><p>По двое за компьютер.</p><h3>Задание 1. Таблица связей. Ответ</h3>')
+        self.edit(self.src / 'kit/blanks.html', '</table>', '</table><h3>Обратная сторона</h3><p>Место для схемы.</p>')
+        code, said = self.run_it()
+        self.assertEqual(code, 0, said)
+        for name in ('prompter-all.html', 'files/prompter-all.html'):
+            doc = BeautifulSoup(read(self.root / 'lesson' / name), 'html.parser')
+            cards = {clean(x.summary): clean(x.select_one('.doc-in')) for x in doc.select('#v-materials .x-doc')}
+            self.assertEqual({k: v for k, v in cards.items() if 'рассадить' in k or 'сторона' in k}, {'совет Как рассадить группу': 'По двое за компьютер.', 'Обратная сторона': 'Место для схемы.'})
+
+    def test_files_of_the_day_match_the_tasks(self):
+        """Лист тетради выдают один раз, папка задания названа и на слайде или в тетради, и в списке файлов."""
+        one = lambda **k: lambda d: d['lessons']['1']['files'][0].update(k)
+        self.refuse_data('day.json', one(sheet=''), 'лист тетради «Шаг 1» выдают 0 раз')
+        self.refuse_data('day.json', lambda d: d['lessons']['1']['files'].append({**d['lessons']['1']['files'][0], 'slide': 'put'}), 'лист тетради «Шаг 1» выдают 2 раз')
+        path = self.src / 'kit/workbook.html'
+        self.edit(path, '<h3>Задание 1. Таблица связей</h3>', '<h3>Задание 1. Таблица связей</h3><p>Откройте папку <code>gate</code>.</p>')
+        self.stop(3, 'в задании 1 названа папка gate, а записи в files нет')
+        extra = lambda folder, name: lambda d: d['lessons']['1']['files'].append({'slide': 'rabota', 'folder': folder, 'names': [name], 'sheet': '', 't': 'Открыть.'})
+        self.refuse_data('day.json', extra('lab', 'bom.json'), 'к заданию 1 записана папка lab, а в нём названа gate')
+        self.data('day.json', extra('gate', 'bom.json'))
+        self.assertEqual(self.run_it()[0], 0)
+
+    def test_sheet_and_files_belong_to_the_slide(self):
+        """Настоящий день: переставленный лист и чужой, хотя и существующий, файл не проходят. Проверка сверяет запись с текстом слайда и тетради, а не с самой собой."""
+        shutil.copytree(SITE / 'lesson/_src', self.src, dirs_exist_ok=True)
+        code = '''
+import json
+sys.path.insert(0, str(root.parent / '_build'))
+import prompter_all as p
+from bs4 import BeautifulSoup
+src = root / '_src'
+lessons = [json.loads((src / f'lessons/lesson-{n}.json').read_text(encoding='utf-8')) for n in range(1, 5)]
+book = {}
+for s in BeautifulSoup((src / 'kit/workbook.html').read_text(encoding='utf-8'), 'html.parser').find_all('section'):
+    for x in s.children:
+        if x.name in ('h2', 'h3'):
+            book.setdefault(s['id'], []).append((x.get_text(' ', strip=True), ''))
+        elif s['id'] in book:
+            t, inside = book[s['id']][-1]
+            book[s['id']][-1] = (t, inside + str(x))
+sys.stdout.reconfigure(encoding='utf-8')
+for change in json.loads(sys.stdin.read()):
+    day = json.loads((src / 'day.json').read_text(encoding='utf-8'))
+    for n, slide, field, value in change:
+        next(f for f in day['lessons'][n]['files'] if f['slide'] == slide)[field] = value
+    try:
+        p.check_files(lessons, day, src / 'practice', book)
+        print('ПРИНЯТО')
+    except p.BuildError as x:
+        print(x)
+'''
+        cases = (([], r'^ПРИНЯТО$'), ([['2', 's08', 'sheet', 'Шаг 2'], ['2', 's10', 'sheet', 'Шаг 1']], r'слайд s08: лист «Шаг 2» на этом слайде не назван; .*слайд s10: лист «Шаг 1»'),
+                 ([['2', 's08', 'slide', 's09']], r'слайд s09: лист «Шаг 1» на этом слайде не назван'),
+                 ([['2', 's08', 'names', ['package-lock.json']], ['2', 's10', 'names', ['demo/node_modules/semver/package.json']]], r'слайд s08: .*не названы package-lock\.json; .*слайд s10: .*не названы demo/node_modules/semver/package\.json$'),
+                 ([['2', 's10', 'names', ['demo/node_modules/semver/package.json']]], r'^[^;]*слайд s10: .*не названы demo/node_modules/semver/package\.json$'),
+                 ([['2', 's10', 'short', {'slide': 's11', 't': 'Раздать.'}]], r'слайд s10 пропускают, .* это s09, а записан s11$'), ([['2', 's08', 'short', {'slide': 's06', 't': 'Раздать.'}]], r'это s07, а записан s06$'), ([['1', 's14', 'names', ['pravka-1.json']]], r'слайд s14: ни на слайде, ни в задании тетради не названы pravka-1\.json$'),
+                 ([['1', 's19', 'names', ['bom.json', 'schema_check.py']]], r'не названы schema_check\.py$'), ([['4', 's33', 'names', ['catalog-a.json']]], r'слайд s33: .*не названы catalog-a\.json$'),
+                 ([['3', 's25', 'names', ['licenses.py']]], r'слайд s25: .*не названы licenses\.py$'))
+        path = self.root / 'drive.py'
+        path.write_text('import sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nsys.path.insert(0, str(root / "_build"))\n' + code, encoding='utf-8')
+        r = subprocess.run([sys.executable, '-X', 'utf8', '-B', str(path), str(self.root / 'lesson')], input=json.dumps([c for c, _ in cases]), capture_output=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for (change, why), line in zip(cases, r.stdout.splitlines(), strict=True):
+            with self.subTest(change):
+                self.assertRegex(line, why)
+
+    def test_short_variant_is_complete(self):
+        """Вариант на 45 минут: обещанный лист выдают на одном из его слайдов, своя речь – только у его слайдов."""
+        day = lambda make: lambda d: make(d['lessons']['1'])
+        for make, why in ((lambda x: x['files'][0].pop('short'), 'лист «Шаг 1» обещан, а слайда kod в нём нет'), (lambda x: x['files'][0]['short'].update(slide='rabota'), "слайда 'rabota' в нём нет"),
+                          (lambda x: x['files'][0]['short'].update(t=' '), 'поле short – это slide и t'), (lambda x: x['files'][0].update(short='put'), 'поле short – это slide и t'), (lambda x: x['files'][0]['short'].update(note='а'), 'поле short – это slide и t'),
+                          (lambda x: (x['late'].update(slides=[3], min=4), x['short'].update(slides=[2]), x['files'][0]['short'].update(slide='kod'), x['short'].pop('say')), 'слайд kod в нём есть, вторая карточка не нужна'),
+                          (lambda x: x['short'].update(say={'kod': ['Речь.']}), "речь записана к слайду 'kod', а его в варианте нет"), (lambda x: x['short'].update(say={'put': []}), 'непустой список абзацев речи'), (lambda x: x['short'].update(say={'put': 'Речь.'}), 'непустой список абзацев речи'),
+                          (lambda x: x['short'].update(say=['Речь.']), 'непустой список абзацев речи')):
+            with self.subTest(why):
+                self.refuse_data('day.json', day(make), why)
+
+    def test_files_of_the_day_are_checked(self):
+        one = lambda **k: lambda d: d['lessons']['1']['files'][0].update(k)
+        for make, why in ((lambda d: d['lessons']['1'].pop('files'), 'нужен непустой список files'), (lambda d: d['lessons']['1'].update(files=[]), 'нужен непустой список files'), (one(slide='net'), "нет слайда 'net'"), (one(names=['net.json']), 'нет файла lab/net.json'), (one(folder='net'), 'нет файла net/bom.json'),
+                          (one(sheet='Шаг 9'), 'в тетради нет листа «Шаг 9»'), (one(names=[]), 'names – непустой список'), (one(t=''), 'непустые строки'), (one(note='а'), 'нужны поля'), (lambda d: d['lessons']['1']['files'].append(dict(d['lessons']['1']['files'][0])), 'слайд kod уже описан')):
+            with self.subTest(why):
+                self.refuse_data('day.json', make, why)
+
+    def test_kit_matches_the_tasks(self):
+        """У задания на слайде есть лист в тетради и ответ в плане; текст раздатки вне заголовков не теряется."""
+        for name, a, b, why in (('workbook', '<h3>Задание 1. Таблица связей</h3>', '<h3>Таблица связей</h3>', 'workbook.html, раздел lesson-1: нет подзаголовков «Задание 1.'), ('teacher-plan', '<h3>Задание 1. Таблица связей. Ответ</h3>', '<h3>Задание 10. Таблица связей. Ответ</h3>', 'teacher-plan.html, раздел lesson-1: нет подзаголовков «Задание 1.'),
+                                ('teacher-plan', '<p>Десять минут: шесть на разбор ведомости, четыре на задание.</p>', '', 'нет хода занятия'), ('teacher-plan', '<h2>Занятие 1</h2>', '<p>Потерянный абзац.</p><h2>Занятие 1</h2>', 'текст до заголовка h2')):
+            with self.subTest(why):
+                path = self.src / f'kit/{name}.html'
+                keep = read(path)
+                self.edit(path, a, b)
+                self.stop(3, why)
+                path.write_text(keep, encoding='utf-8', newline='\n')
+        self.refuse(lambda d: d['slides'][2].update(title='Составьте таблицу связей'), 3, 'нет подзаголовков «Задание 0.')
+
+    def test_common_prompter_is_rebuilt_after_its_data(self):
+        """Вопросы, нормы и «Практика» меняют страницы, но не презентации и не раздатки с Word."""
+        self.ready()
+        code, said = self.drive('engine.write_record(root, {step: (engine.sums(root, s[2]), {f: engine.digest(root / f) for f in s[3]}) for step, s in engine.STEPS.items()})')
+        self.assertEqual(code, 0, said)
+        code, said = self.drive("print('files/prompter-all.html' in engine.STEPS['архивы'][2])")          # страницу без сети кладут в архив преподавателя: сменилась она – архив собирают заново
+        self.assertEqual(said.strip().splitlines()[-1], 'True')
+        for name, steps in (('qa.json', {'страницы', 'архивы'}), ('norms.json', {'страницы', 'архивы'}), ('norm-texts.json', {'страницы', 'архивы'}), ('practice/lab/check.py', {'страницы', 'раздатки', 'архивы'})):
+            with self.subTest(name):
+                path = self.src / name
+                keep = path.read_bytes()
+                path.write_bytes(keep + b'\n')
+                code, said = tool(self.root / 'lesson/_build/lesson-all.py', '--check')
+                self.assertEqual(code, 1, said)
+                self.assertEqual({m[1] for m in re.finditer(rf'УСТАРЕЛО: ([^:]+): после сборки изменился \S*{path.name}', said)}, steps, said)
+                path.write_bytes(keep)
+
+    STUBS = '''
+def fake(names):
+    def action(root):
+        for n in names:
+            engine.save(root / n, f'{n}: новая редакция'.encode())
+    return action
+for step in ('слайды PDF', 'презентации', 'раздатки'):
+    before, _, patterns, files = engine.STEPS[step]
+    engine.STEPS[step] = (before, fake(files), patterns, files)
+'''
+
+    def fresh(self):
+        """Всё собрано и записано; шаги с Word и PowerPoint дальше подменяет STUBS."""
+        files = self.ready()
+        code, said = self.drive('engine.write_record(root, {step: (engine.sums(root, s[2]), {f: engine.digest(root / f) for f in s[3]}) for step, s in engine.STEPS.items()})')
+        self.assertEqual(code, 0, said)
+        return files
+
+    def test_teacher_archive_is_fresh_after_one_pass(self):
+        """Правка вопроса, выписки или значка сайта: после одной сборки в архиве преподавателя тот же суфлёр, что в files/."""
+        files = self.fresh()
+        self.data('qa.json', lambda d: d[0].update(short='Ответ новой редакции.'))
+        for change, word in ((lambda: None, 'Ответ новой редакции.'), (lambda: self.data('norms.json', lambda d: d[0].update(note='Пояснение новой редакции.')), 'Пояснение новой редакции.'),
+                             (lambda: self.edit(self.root / '_build/build-library.py', 'ICON =', "ICON = 'data:,new' or"), 'data:,new')):
+            change()
+            code, said = self.drive(self.STUBS + 'sys.exit(engine.main([]))')
+            self.assertEqual(code, 0, said)
+            with zipfile.ZipFile(files / 'teacher.zip') as z:
+                inside = z.read('Суфлёр/Все занятия.html').decode()
+            self.assertIn(word, inside.replace('\u00a0', ' '))
+            self.assertEqual(inside, read(files / 'prompter-all.html'))
+
+    def test_bad_data_stops_the_build_before_the_first_file(self):
+        """Тетрадь изменили, а в данных ошибка: отказ приходит до первой записи, ни один готовый файл и запись о сборке не меняются."""
+        self.fresh()
+        self.edit(self.src / 'kit/workbook.html', 'Здесь исходные данные и место для ответа.', 'Здесь условия и место для ответа.')
+        ready = lambda: {p.relative_to(self.root).as_posix(): p.read_bytes() for p in (*(self.root / 'lesson/files').iterdir(), *(self.root / 'lesson').glob('*.html'), self.root / 'lesson/_build/files.json')}
+        before = ready()
+        self.assertGreater(len(before), 15)
+        long = 'Очень длинный заголовок слайда, который не помещается ни в две, ни в три строки, ' * 4
+        for name, make, why in (('qa.json', lambda d: d[0].update(short=''), 'пустое поле short'), ('norms.json', lambda d: d[0].update(p='п. 5.16.1.2'), 'пункта 5.16.1.2 нет'), ('day.json', lambda d: d['lessons']['1']['late'].update(min=4), 'написано 4 мин'),
+                                ('lessons/lesson-1.json', lambda d: d['slides'][0].update(title=long), 'заголовок не помещается'), ('kit/blanks.html', '</table>', 'в строках разное число ячеек')):
+            with self.subTest(name):
+                keep = read(self.src / name)
+                if callable(make):
+                    self.data(name, make)
+                else:
+                    self.edit(self.src / name, make, make + '<table class="t"><thead><tr><th>Кто</th><th>Когда</th></tr></thead><tbody><tr><td>Один столбец</td></tr></tbody></table>')
+                code, said = self.drive(self.STUBS + 'sys.exit(engine.main([]))')
+                self.assertEqual(code, 3, said)
+                self.assertIn(why, said)
+                self.assertIn('готовые файлы не тронуты', said)
+                self.assertEqual({k for k, v in ready().items() if before.get(k) != v}, set())
+                self.assertEqual(set(ready()), set(before))
+                (self.src / name).write_text(keep, encoding='utf-8')
+        code, said = self.drive(self.STUBS + 'sys.exit(engine.main([]))')                  # те же правки без ошибок проходят
+        self.assertEqual(code, 0, said)
+        self.assertNotEqual(ready()['lesson/files/workbook.docx'], before['lesson/files/workbook.docx'])
+
     def test_slides_pdf(self):
         """PDF слайдов: лист на слайд, свои свойства, фон ровный – линейка фона в PDF ложится полосами поверх строк."""
         import pymupdf
@@ -736,6 +1222,7 @@ except PermissionError as x:
     def test_docs(self):
         """DOCX из раздатки: три файла, раздел занятия с новой страницы, ссылки на справочник, автор вместо имени учётной записи."""
         from docx import Document
+        self.edit(self.src / 'kit/workbook.html', '<ref s="П02"', '<ref s="04 Инструменты/Syft"></ref> <ref s="П02"')      # заметка по пути, как на слайдах: сборщик страниц такую ссылку принимает, значит, и документы должны
         code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
         self.assertEqual(code, 0, said)
         files = self.root / 'lesson/files'
@@ -760,6 +1247,8 @@ except PermissionError as x:
         self.assertEqual(str(doc.styles['Heading 1'].font.color.rgb), '0A5F73')
         links = {r.target_ref for r in doc.part.rels.values() if r.is_external}
         page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'].startswith('03 Практикум/П02.'))
+        self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
+        page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'] == '04 Инструменты/Syft.md')
         self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
         self.assertTrue(any(re.search(r'Проверено.\d\d\.\d\d\.20\d\d$', p.text) for p in doc.paragraphs))
         (self.src / 'kit/blanks.html').unlink()

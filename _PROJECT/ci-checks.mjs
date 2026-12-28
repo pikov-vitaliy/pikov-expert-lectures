@@ -90,6 +90,7 @@ export const BROWSER_COMMANDS = [
   'python -X utf8 .\\kapo\\_build\\test_ui.py',
   'python -X utf8 .\\kapo\\_build\\test_home.py',
   'python -X utf8 .\\kapo\\lesson\\_build\\test_lesson.py',
+  'python -X utf8 .\\kapo\\lesson\\_build\\test_prompter_all.py own brief search time keys asks field',
 ];
 
 /* Сборка выпуска – не список вызовов, а сценарий с ветвями, поэтому он сверяется дословно и целиком: return, отключённая ветвь

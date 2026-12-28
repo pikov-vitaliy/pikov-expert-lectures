@@ -1,6 +1,6 @@
 """Презентации занятия: движок make_pptx.py без правок, здесь только палитра КАПО, источники, схемы и слайд с кодом.
 
-    python -X utf8 lesson-pptx.py [N …] [--no-office]
+    python -X utf8 lesson-pptx.py [N …] [--no-office] [--out ПАПКА]
 """
 import importlib.util
 import re
@@ -101,6 +101,6 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     sys.stderr.reconfigure(encoding='utf-8')
     argv = sys.argv[1:]
-    if not any(x.isdigit() for x in argv):
+    if not any(x.isdigit() for i, x in enumerate(argv) if argv[i - 1:i] != ['--out']):
         argv = [str(x['n']) for x in context().lessons] + argv
-    sys.exit(engine.main([*argv, '--out', str(engine.ROOT / 'files')]))
+    sys.exit(engine.main([*([] if '--out' in argv else ['--out', str(engine.ROOT / 'files')]), *argv]))
