@@ -8,6 +8,7 @@
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import make_all as engine
@@ -22,7 +23,7 @@ DOCS = [f'files/{x}' for x in ('workbook.docx', 'workbook.pdf', 'blanks.docx', '
 HTML = ['index.html', 'teacher.html', 'prompter-all.html', *(f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in FOUR)]
 CODE = ['_build/[!t]*.py', '../assets/tokens.css', '../assets/theme.js', '../assets/fonts/*', '../_build/home-data.json', '../_build/hero_svg.py', '../_build/scheme_svg.py', '../_build/shared.py', '_build/read-notes.json']      # все сборщики, кроме test_lesson.py, и модули справочника, которые рисуют обложку и схемы; read-notes.json: только те заметки, из которых взят материал
 TEXT = ['_src/lessons/*', '_src/schemes/*', '_src/day.json', 'assets/*']
-COMMON = ['_src/qa.json', '_src/norms.json', '_src/norm-texts.json', '_src/practice/**/*']                  # кроме слайдов и раздаток, общий суфлёр берёт вопросы, нормы и листинги «Практики»
+COMMON = ['../_build/build-library.py', '_src/kit/*', '_src/qa.json', '_src/norms.json', '_src/norm-texts.json', '_src/practice/**/*']                  # кроме слайдов, общий суфлёр берёт вопросы, нормы, раздатки, листинги «Практики» и значок сайта; его копия без сети лежит в архиве
 
 engine.TEXT.add('.sh')                                                   # сценарии в архиве – всегда с LF, иначе Bash их не выполнит
 engine.SITE, engine.PROMPTER = 'https://kapo.pikov.expert/lesson/', PROMPTER
@@ -35,6 +36,20 @@ def edition(root):
 
 
 engine.edition = edition
+engine_fit = engine.fit
+
+
+def fit(root):
+    """До первой записи проверены и сами данные: слайды, вопросы, нормы, день – сборкой страниц в памяти, раздатки и презентации – пробной сборкой в стороне, без Word и PowerPoint.
+    Иначе отказ пришёл бы после того, как часть готовых файлов уже сменилась."""
+    engine_fit(root)
+    with tempfile.TemporaryDirectory(prefix='kapo-probe-') as aside:
+        for command in (['build-lesson.py', '--ready'], ['lesson-docs.py', '--no-office', '--out', aside], ['lesson-pptx.py', '--no-office', '--out', aside]):
+            if engine.run(root, command):
+                raise SystemExit(f'ОШИБКА: данные не годятся, {command[0]} их не принял, готовые файлы не тронуты. Исправьте названное выше и повторите')
+
+
+engine.fit = fit
 engine.STUDENT = {'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Бланки.docx': 'blanks.docx', **{f'После занятия/Слайды занятия {n}.pdf': f'slides-{n}.pdf' for n in FOUR},
                   **{f'Практика/{name}': f'../_src/practice/{name}' for name in PRACTICE}}
 engine.TEACHER = {'План преподавателя.docx': 'teacher-plan.docx', 'План преподавателя.pdf': 'teacher-plan.pdf',
@@ -62,8 +77,8 @@ engine.STEPS = {
     'слайды PDF': (['build-lesson.py'], ['lesson-media.py'], [*TEXT, *CODE], PDF),
     'презентации': (None, ['lesson-pptx.py'], [*TEXT, *CODE], PPTX),
     'раздатки': (None, ['lesson-docs.py'], ['_src/kit/*', '_src/practice/**/*', *CODE, '_build/office.ps1', '../_build/library-index.json'], DOCS),
-    'архивы': (['build-lesson.py'], engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, '_src/practice/**/*', '_build/lesson-all.py', '_build/make_all.py', '../_build/library-index.json'], ZIPS),
-    'страницы': (None, ['build-lesson.py'], [*TEXT, *COMMON, '_src/kit/*', *CODE, '../_build/library-index.json', '../_build/build-library.py', *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
+    'архивы': (['build-lesson.py'], engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, *COMMON, '_build/lesson-all.py', '_build/make_all.py', '../_build/library-index.json'], ZIPS),
+    'страницы': (None, ['build-lesson.py'], [*TEXT, *COMMON, *CODE, '../_build/library-index.json', *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
 }
 
 

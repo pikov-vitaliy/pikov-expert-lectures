@@ -344,6 +344,7 @@
     let i = 0, view = 'slides';
     let card = null;                                                                     // карточка, с которой ушли к слайду: { view, button }
     let drawnTimes = '';                                                                 // для какого хода занятий расставлено время
+    let drawnBrief = false;                                                              // слайд показан для варианта на 45 минут
     const scrolled = {};                                                                 // где остановились в каждом разделе
     const say = (text, offer = false) => { told.textContent = text; told.hidden = !text; $('.a-offer').hidden = !offer; };   // offer – предложить вариант на 45 минут
     const el = (tag, text, cls) => { const x = document.createElement(tag); x.textContent = text; if (cls) x.className = cls; return x; };
@@ -393,6 +394,7 @@
       const course = JSON.stringify(D.lessons.map(x => plan(x)));
       if (course !== drawnTimes) {                                                       // наступили другие сутки, пересчитали или свой ход забылся
         drawnTimes = course;
+        if (drawnBrief !== p.brief) drawSlide();                                         // у варианта на 45 минут бывают своя речь и своя раздача листов
         drawTimes();
         drawFoot();                                                                      // в варианте на 45 минут следующий слайд другой
       }
@@ -414,6 +416,7 @@
     }
     function drawSlide() {
       const s = D.slides[i];
+      drawnBrief = plan(lessonOf(i)).brief;
       const copyTo = (list, box) => {
         box.replaceChildren(...list.map(x => { const copy = x.cloneNode(true); copy.hidden = false; copy.open = false; return copy; }));
         return list.length;
@@ -423,14 +426,14 @@
       $('.a-pos small').textContent = 'занятие ' + s.n + ', слайд ' + s.i;
       $('.s-block').textContent = 'Занятие ' + s.n + ', слайд ' + s.i + ' · ' + s.block;
       $('.s-head h2').textContent = s.title;
-      $('.s-say').replaceChildren(...s.say.map(text => {
+      $('.s-say').replaceChildren(...(drawnBrief && s.brief || s.say).map(text => {
         const cue = /^\[([^]*)\]$/.exec(text);                                           // в квадратных скобках – подсказка ведущему, вслух её не читают
         return el('p', cue ? cue[1] : text, cue ? 'x-cue' : '');
       }));
       const L = lessonOf(i), marks = [L.late.includes(i) && 'можно пропустить, если отстаёте', !L.short.includes(i) && 'нет в варианте на 45 минут'].filter(Boolean);
       $('.s-marks').replaceChildren(...marks.map(text => el('span', text)));
       $('.s-marks').hidden = !marks.length;
-      $('.s-take').hidden = !copyTo(takes.filter(x => Number(x.dataset.s) === i), $('.s-take div'));
+      $('.s-take').hidden = !copyTo(takes.filter(x => Number(x.dataset.s) === i && (drawnBrief || !x.hasAttribute('data-brief'))), $('.s-take div'));
       $('.s-qa').hidden = !copyTo(asks.filter(x => Number(x.dataset.s) === i), $('.s-qa div'));
       $('.s-no').hidden = !s.warn;
       $('.s-no p').textContent = s.warn;
@@ -693,25 +696,30 @@
       const drop = skip.length ? ' Можно пропустить ' + (skip.length > 1 ? 'слайды ' : 'слайд ') + skip.map(k => k + 1).join(', ') + ': это ' + long(free) + '.' : '';
       const cut = left < rest * .7 ? ' По плану на них нужно ' + long(rest) + '.' + drop + (brief ? '' : ' Как сократить занятие, написано в «Материалах»: «Если времени мало».') : '';
       say('Пересчитано до ' + clock(p.end) + ': осталось ' + long(left) + ', слайдов ' + inPlay(L).length + share(left / rest) + cut, canShorten(L));
+      onward();
     }
     const inPlay = L => D.slides.map((_, k) => k).filter(k => k >= i && lessonOf(k) === L && !isOut(k));
     const share = rate => isOut(i) ? '. Этого слайда в варианте на 45 минут нет, «Вперёд» откроет слайд ' + (along(i, 1) + 1) + '.' : ', на этот – ' + minSec(lengthOf(i) * rate) + '.';
     const canShorten = L => { const need = restOf(L, i, true); return !plan(L).brief && need > 0 && need < restOf(L, i, false); };
-    /* «Вариант на 45 минут»: времени не хватает – слайды варианта занимают всё, что осталось; хватает – столько, сколько им нужно */
+    /* Время пошло по-новому: дальше пробел должен листать, а не нажимать ту же кнопку ещё раз или её соседку «Сброс» */
+    function onward() {
+      (view === 'slides' ? $('.s-head') : button('fit')).focus({ preventScroll: true });
+    }
+    /* «Вариант на 45 минут»: слайды варианта идут столько, сколько им нужно, но не дольше самого занятия */
     function shorten() {
       const L = lessonOf(i), p = plan(L), t = now(), on = isOn(L), need = restOf(L, i, true);
-      const wanted = t + need * MIN, tight = p.end - t < restOf(L, i, false) * .7 * MIN, end = !on ? wanted : tight ? p.end : Math.min(p.end, wanted);
+      const wanted = t + need * MIN, end = on ? Math.min(p.end, wanted) : wanted;
       setShift(L, { from: i, t, begin: on ? p.begin : t, end, brief: true });
       tick();
       say('Занятие ' + L.n + ' идёт в варианте на 45 минут, до ' + clock(end) + ': слайдов ' + inPlay(L).length + share((end - t) / MIN / need) + ' Остальные «Вперёд» и «Назад» пропускают, вернёт их «Сброс».' + (on ? '' : runsInto(L, t, end)));
-      (button('reset').offsetParent ? button('reset') : $('.s-head')).focus();
+      onward();
     }
     function startNow() {
       const L = lessonOf(i), t = now(), end = t + restOf(L, i, false) * MIN;
       setShift(L, { from: i, t, begin: t, end, brief: false });
       tick();
       say('Занятие ' + L.n + ' идёт с ' + clock(t) + ' до ' + clock(end) + (i > L.first ? ', начиная со слайда ' + D.slides[i].i : '') + '.' + runsInto(L, t, end), canShorten(L));
-      button('reset').focus();
+      onward();
     }
     function resetTime() {
       const L = lessonOf(i);
@@ -719,7 +727,7 @@
       save();
       tick();
       say('Занятие ' + L.n + ' снова по расписанию: ' + span(plan(L).begin, plan(L).end) + '.');
-      button('start').focus();
+      onward();
     }
     const act = {
       where: () => open(view === 'plan' ? 'slides' : 'plan'),

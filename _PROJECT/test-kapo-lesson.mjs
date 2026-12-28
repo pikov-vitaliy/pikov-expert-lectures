@@ -179,10 +179,12 @@ test('Общий суфлёр: все слайды, вопросы, нормы �
   const late = lessons.reduce((sum, x) => sum + day.lessons[x.n].late.slides.length, 0);
   const total = lessons.reduce((sum, x) => sum + x.slides.length, 0);
   const taken = lessons.reduce((sum, x) => sum + x.slides.filter(s => s.kind === 'task' || day.lessons[x.n].files.some(f => f.slide === s.id)).length, 0);
+  const brief = lessons.reduce((sum, x) => sum + day.lessons[x.n].files.filter(f => f.short).length, 0);       // ещё по карточке – листам, которые в варианте на 45 минут выдают на другом слайде
+  assert.equal(brief, 2, 'листов со своим местом в варианте на 45 минут');
   assert.deepEqual([total, questions > 200, norms.length > 40, late > 4, taken > 25], [133, true, true, true, true], `слайдов ${total}, вопросов ${questions}, норм ${norms.length}, можно пропустить ${late}, с файлами ${taken}`);
   const count = (page, what) => page.split(what).length - 1;
   for (const [where, page] of [['сайт', html['prompter-all.html']], ['без сети', read('lesson/files/prompter-all.html')]]) {
-    for (const [what, times] of [['<article class="slide', total], ['<li data-item data-s="', total], ['<details class="x-q"', questions], ['<article class="x-norm"', norms.length], [' data-point="', norms.length], ['<i class="x-late">', late], ['<div class="x-take"', taken],
+    for (const [what, times] of [['<article class="slide', total], ['<li data-item data-s="', total], ['<details class="x-q"', questions], ['<article class="x-norm"', norms.length], [' data-point="', norms.length], ['<i class="x-late">', late], ['<div class="x-take"', taken + brief], ['" data-brief>', brief],
       ['class="x-found"', 4], ['data-act="all"', 4], ['data-act="place"', 1], ['data-act="forget"', 1], ['class="lost"', 1], ['data-act="take"', 1]]) assert.equal(count(page, what), times, `${where}: ${what}`);
   }
 });

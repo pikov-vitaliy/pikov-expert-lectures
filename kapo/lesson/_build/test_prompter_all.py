@@ -378,7 +378,7 @@ def common_time(browser, base):
     page.reload()
     check(row(1) == 'пройден' and row(2) == '10:00' and page.locator('.a-pos b').inner_text() == '2', 'пересчёт или место не пережили перезагрузку')
     page.click('[data-act=reset]')
-    check([row(k) for k in range(1, 134)] == plan and page.locator('[data-act=reset]').is_hidden() and page.evaluate('document.activeElement.dataset.act') == 'start', '«Сброс» не вернул план или потерял фокус')
+    check([row(k) for k in range(1, 134)] == plan and page.locator('[data-act=reset]').is_hidden() and page.evaluate('document.activeElement.className') == 's-head', '«Сброс» не вернул план или потерял фокус')
     check(told().replace('\u00a0', ' ') == 'Занятие 1 снова по расписанию: 9:30–11:00.', f'сброс: {told()}')
     page.click('[data-view=plan]')
     page.locator('#v-plan .row').nth(33).click()                                        # занятие 2 ещё не началось
@@ -386,7 +386,7 @@ def common_time(browser, base):
     check('Занятие 2 начнётся в 11:10' in told() and 'Начинаем сейчас' in told() and page.locator('[data-act=reset]').is_hidden(), f'пересчёт до начала: {told()}')
     page.click('[data-act=start]')
     check('Занятие 2 идёт с 10:00 до 11:30' in told() and row(34) == '10:00' and row(68) == '13:30' and 'идёт занятие 2, ещё 1 ч 30 мин' in page.locator('.a-day').inner_text() and page.evaluate(look)['due'] == [34], f'«Начинаем сейчас»: {told()}, {page.evaluate(look)}')
-    check(page.locator('[data-act=start]').is_hidden() and page.evaluate('document.activeElement.dataset.act') == 'reset', 'после «Начинаем сейчас» нет «Сброса» или потерян фокус')
+    check(page.locator('[data-act=start]').is_hidden() and page.evaluate('document.activeElement.className') == 's-head', 'после «Начинаем сейчас» нет «Сброса» или потерян фокус')
     c.clock.fast_forward(20 * 60000)
     check('отстаём' in state(), f'через 20 минут на том же слайде: {state()}')
     page.click('[data-act=fit]')
@@ -1751,7 +1751,8 @@ def common_brief(browser, where, name):
         page.click('[data-act=fit]')
         check(f'слайдов {total}' in text('.a-told') and page.locator('.a-offer').is_visible(), f'{name}, занятие {n}: осталась половина времени, а вариант на 45 минут не предложен: {text(".a-told")}')
         page.click('[data-act=brief]')
-        check('в варианте на 45 минут' in text('.a-told') and f'слайдов {len(short)},' in text('.a-told') and page.locator('.a-offer').is_hidden() and page.evaluate('document.activeElement.dataset.act') == 'reset', f'{name}, занятие {n}, вариант на 45 минут: {text(".a-told")}')
+        check('в варианте на 45 минут' in text('.a-told') and f'слайдов {len(short)},' in text('.a-told') and page.locator('.a-offer').is_hidden() and page.evaluate('document.activeElement.className') == 's-head', f'{name}, занятие {n}, вариант на 45 минут: {text(".a-told")}')
+        sheets = []
         for j, i in enumerate(short):
             walked += 1
             whole = slides[i - 1]['min'] * 60000
@@ -1759,6 +1760,7 @@ def common_brief(browser, where, name):
             last = j == len(short) - 1
             after = first + short[j + 1] if not last else first + total + 1 if n < 4 else 0
             hint = text('.a-next p')
+            sheets += [(slides[i - 1]['kind'], x) for x in re.findall('лист «(.+?)»', ' '.join(map(plain, page.locator('.s-take .x-sheet:visible').all_inner_texts())))]
             check(pos() == first + i and text('.a-state').startswith('по плану') and 'вариант на 45 минут' in text('.s-time') and (hint.startswith(f'Дальше: {after}. ') if after else 'последний слайд' in hint), f'{name}, занятие {n}, вариант на 45 минут: слайд {pos()}, а нужен {first + i}; «{text(".a-state")}», «{hint}»')
             if j == 3:                                                                   # перезагрузка посередине
                 page.reload()
@@ -1766,6 +1768,8 @@ def common_brief(browser, where, name):
             c.clock.fast_forward(int(whole - whole / 2))
             if not last:
                 page.keyboard.press('ArrowRight')
+        promised = re.findall(r'«(Шаг \d|Задание \d+)»', day[str(n)]['short']['t'])           # листы, которые короткий вариант обещает раздать
+        check([x for _, x in sheets] == promised and len(promised) == (2 if n == 2 else 0), f'{name}, занятие {n}, вариант на 45 минут: по ходу раздали листы {sheets}, а обещаны {promised}')
         check(page.locator('[data-act=on]').is_enabled() == bool(after), f'{name}, занятие {n}: после последнего слайда варианта «Вперёд» ведёт не туда')
         for i in range(1, total + 1):                                                        # в плане у лишних слайдов вместо времени «пропуск»
             told = row(i).locator('time').text_content()
@@ -1793,9 +1797,7 @@ def common_brief(browser, where, name):
     page.click('[data-act=on]')
     check(pos() == after, f'{name}: с лишнего слайда «Вперёд» ведёт на {pos()}, а нужен {after}')
     c.clock.fast_forward(20 * 60000)
-    skip = [k for k in day['1']['late']['slides'] if k > after and k in short]
-    state = text('.a-state')
-    check(state.startswith('отстаём') and (', '.join(map(str, skip)) if skip else 'пропустить') in state + ('' if skip else 'пропустить') and not any(re.search(rf'(?<!\d){k}(?!\d)', state.split('пропустить: ')[1]) for k in day['1']['late']['slides'] if k not in short and 'пропустить: ' in state), f'{name}: в варианте на 45 минут советуют пропустить слайды, которых в нём нет: {state}')
+    check(not set(day['1']['late']['slides']) & set(short) and text('.a-state').startswith('отстаём') and 'пропустить' not in text('.a-state'), f'{name}: в варианте на 45 минут советуют пропустить слайды, которых в нём нет: {text(".a-state")}')
     page.click('[data-act=reset]')
     check(times() == before and 'вариант' not in text('.s-time') and page.locator('[data-act=on]').is_enabled(), f'{name}: «Сброс» не вернул все слайды')
     page.click('[data-act=fit]')
@@ -1804,6 +1806,80 @@ def common_brief(browser, where, name):
     page.reload()
     check('вариант' not in text('.s-time') and page.locator('[data-act=reset]').is_visible(), f'{name}: негодная пометка в памяти включила вариант на 45 минут')
     c.close()
+
+    c = context(browser, clock='2026-01-15T12:55:00Z')                                    # 15:55, занятие 4: слайд 11 есть и в варианте, и в списке «можно пропустить»; 27 и 30 – только во втором
+    page = c.new_page()
+    page.goto(where)
+    page.locator('#v-plan .row').nth(100).evaluate('b => b.click()')
+    state = lambda: plain(page.locator('.a-state').inner_text())
+    check(state().startswith('отстаём') and state().endswith('можно пропустить: 111, 127, 130'), f'{name}, занятие 4, отстали: {state()}')
+    page.click('[data-act=fit]')
+    page.click('[data-act=brief]')
+    c.clock.fast_forward(5 * 60000)
+    check(state().startswith('отстаём') and state().endswith('можно пропустить: 111'), f'{name}, занятие 4, отстали в варианте на 45 минут: {state()}')
+    c.close()
+
+    for left in (30, 44, 45, 46, 60, 63, 64, 90):                                         # сколько минут до конца занятия 1: вариант идёт до его конца, но не дольше 45 минут
+        at = 11 * 60 - left - 180
+        c = context(browser, clock=f'2026-01-15T{at // 60:02}:{at % 60:02}:00Z')
+        page = c.new_page()
+        page.goto(where)
+        page.click('[data-act=fit]')
+        page.click('[data-act=brief]')
+        length = min(left, 45)
+        end, whole = at + 180 + length, round(lessons[0][0]['min'] * 60 * length / 45)
+        told, time = plain(page.locator('.a-told').inner_text()), plain(page.locator('.s-time').inner_text())
+        check(f'до {end // 60}:{end % 60:02}:' in told and time.startswith(f'на слайд {whole // 60}:{whole % 60:02},') and f'ещё {length} мин' in plain(page.locator('.a-day').inner_text()), f'{name}, до конца занятия {left} мин, вариант на 45 минут: «{told}», «{time}», а нужно {length} мин')
+        c.close()
+
+    c = context(browser, clock='2026-01-15T07:15:00Z')                                    # пробел сразу после каждой кнопки времени листает дальше и ничего не отменяет
+    page = c.new_page()
+    page.goto(where)
+    pos, own = lambda: int(page.locator('.a-pos b').inner_text()), lambda: page.locator('[data-act=reset]').is_visible()
+    for act, want, mine, brief in (('fit', 2, True, False), ('brief', 4, True, True), ('reset', 5, False, False), ('start', 6, True, False), ('brief', 7, True, True)):
+        if act == 'brief':
+            page.evaluate("document.querySelector('.a-offer').hidden = false")            # сообщение с кнопкой ушло вместе с прежним слайдом
+        page.click(f'[data-act={act}]')
+        page.keyboard.press('Space')
+        check((pos(), own(), 'вариант на 45 минут' in plain(page.locator('.s-time').inner_text())) == (want, mine, brief), f'{name}, пробел после «{act}»: слайд {pos()}, а нужен {want}; свой ход {own()}; {page.locator(".s-time").inner_text()}')
+    page.click('[data-view=plan]')
+    page.click('[data-act=reset]')
+    check(page.evaluate('document.activeElement.dataset.act') == 'fit', f'{name}: в плане после «Сброса» фокус потерян')
+    c.close()
+
+    for n, clock in ((1, '07:15'), (2, '08:55')):                                         # не все вопросы: речь и выдача листов меняются вместе с вариантом, на том же слайде
+        c = context(browser, clock=f'2026-01-15T{clock}:00Z')
+        page = c.new_page()
+        page.goto(where)
+        first, asks = sum(len(x) for x in lessons[:n - 1]), day[str(n)]['short']['say']
+        spoken = lambda: [flat_text(x) for x in page.locator('.s-say p').all_inner_texts()]
+        for key, words in asks.items():
+            i = next(i for i, s in enumerate(lessons[n - 1]) if s['id'] == key)
+            page.locator('#v-plan .row').nth(first + i).evaluate('b => b.click()')
+            bare = lambda list_: [flat_text(re.sub(r'^\[|\]$', '', x)) for x in list_]
+            check(spoken() == bare(lessons[n - 1][i]['say']), f'{name}, занятие {n}, слайд {i + 1}: полная речь {spoken()[:2]}')
+            page.locator('#v-plan .row').nth(first).evaluate('b => b.click()')
+            page.click('[data-act=fit]')
+            page.click('[data-act=brief]')
+            page.locator('#v-plan .row').nth(first + i).evaluate('b => b.click()')
+            check(spoken() == bare(words) and len(words) < len(lessons[n - 1][i]['say']) + 1, f'{name}, занятие {n}, слайд {i + 1}: речь варианта на 45 минут {spoken()[:2]}')
+            page.reload()
+            check(spoken() == bare(words), f'{name}, занятие {n}, слайд {i + 1}: перезагрузка вернула полную речь')
+            page.click('[data-act=reset]')
+            check(spoken() == bare(lessons[n - 1][i]['say']), f'{name}, занятие {n}, слайд {i + 1}: «Сброс» не вернул полную речь')
+        check(len(asks) == 1, f'{name}, занятие {n}: слайдов со своей речью {len(asks)}')
+        early = [f for f in day[str(n)]['files'] if 'short' in f]                         # лист на слайде варианта появляется сразу, без перехода, и уходит вместе с вариантом
+        for f in early:
+            page.locator('#v-plan .row').nth(first + next(i for i, s in enumerate(lessons[n - 1]) if s['id'] == f['short']['slide'])).evaluate('b => b.click()')
+            seen = [page.locator('.s-take').is_visible()]
+            page.click('[data-act=fit]')
+            page.click('[data-act=brief]')
+            seen.append(f'лист «{f["sheet"]}»' in plain(page.locator('.s-take').inner_text()))
+            page.click('[data-act=reset]')
+            seen.append(page.locator('.s-take').is_visible())
+            check(seen == [False, True, False], f'{name}, занятие {n}, лист «{f["sheet"]}» в варианте на 45 минут: {seen}')
+        check(len(early) == (2 if n == 2 else 0), f'{name}, занятие {n}: листов со своим местом {len(early)}')
+        c.close()
 
     c = context(browser, clock='2026-01-15T13:00:00Z')                                    # 16:00, занятие 4: слайды варианта кончились, а время есть – «Пересчитать» берёт оставшиеся
     page = c.new_page()

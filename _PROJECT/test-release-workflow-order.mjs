@@ -149,6 +149,7 @@ const BROWSER_COMMANDS = [
   'node .\\_PROJECT\\qa-related-materials.mjs',
   'node .\\_PROJECT\\qa-former-employer.mjs',
   'node .\\_PROJECT\\qa-pentest-ui.mjs',
+  'python -X utf8 .\\kapo\\lesson\\_build\\test_prompter_all.py own brief search time keys asks field',
 ];
 const REQUIRED_NAMES = [
   'test-international-content-currentness.mjs',
@@ -200,16 +201,18 @@ test('A required CI command that is commented out, moved or skipped is noticed',
   const text = workflow.replace(/\r\n/gu, '\n');
   const check = '          python -X utf8 .\\_PROJECT\\related_materials.py --check\n';
   const browserCheck = '          node .\\_PROJECT\\qa-related-materials.mjs\n';
+  const prompter = '          python -X utf8 .\\kapo\\lesson\\_build\\test_prompter_all.py own brief search time keys asks field\n';
   const nodeCheck = '          node --test .\\_PROJECT\\test-related-materials.mjs\n';
   const content = '      - name: Run content regression tests\n';
   const releaseQa = '          node .\\_PROJECT\\browser-qa.mjs\n';
-  for (const piece of [check, browserCheck, nodeCheck, content, releaseQa]) assert.equal(text.split(piece).length, 2, piece);
+  for (const piece of [check, browserCheck, prompter, nodeCheck, content, releaseQa]) assert.equal(text.split(piece).length, 2, piece);
   const stepText = name => { const from = text.indexOf(`      - name: ${name}\n`); return text.slice(from, text.indexOf('      - name: ', from + 10)); };
   const browserStep = stepText('Run focused browser regression tests'), releaseStep = stepText('Build release archives');
   for (const [broken, words] of [
     [text.replace(check, check.replace('python', '# python')), /не выполняется «python -X utf8 .*related_materials\.py --check»/],
     [text.replace(check, check.replace(' --check', '')), /не выполняется «python -X utf8 .*related_materials\.py --check»/],
     [text.replace(check, check.replace('\n', ' || $true\n')), /не выполняется «python/],
+    ...['own', 'brief', 'search', 'time', 'keys', 'asks', 'field'].map(step => [text.replace(prompter, prompter.replace(` ${step}`, '')), /не выполняется «python -X utf8 .*test_prompter_all\.py own brief search time keys asks field»/]),
     [text.replace(nodeCheck, nodeCheck.replace('node', '#node')), /test-related-materials\.mjs: не выполняется до сборки/],
     [text.replace(nodeCheck, `          Write-Host "skipped" # ${nodeCheck.trim()}\n`), /test-related-materials\.mjs: не выполняется до сборки/],
     [text.replace(browserStep, `        if: false\n${browserStep}`), /может быть пропущен/],

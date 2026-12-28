@@ -16,6 +16,7 @@ from core import SRC, BuildError, nbsp, pack, read_fragment, read_json, read_tex
 QA = {'id', 'lesson', 'slide', 'q', 'short', 'more', 'basis'}
 NORM = {'id', 'group', 'doc', 'p', 'quote', 'note', 'ref', 'slides'}
 FILE = {'slide', 'folder', 'names', 'sheet', 't'}
+BRIEF = {'slide', 't'}                                                            # необязательное поле short: на каком слайде варианта на 45 минут выдать то же самое
 DOCS = {'workbook': ('Рабочая тетрадь', ('docx', 'pdf')), 'blanks': ('Бланки', ('docx',)), 'teacher-plan': ('План преподавателя', ('docx', 'pdf'))}
 KINDS = {'task': 'задание', 'answer': 'разбор', 'question': 'вопрос залу'}
 CHECK = 'Проверьте себя'                                                         # подзаголовок с ответами в плане преподавателя
@@ -203,8 +204,46 @@ def folders_in(t, folders):
     return {f for f in folders if re.search(rf'(?:`|<code>){re.escape(f)}(?:`|</code>)|(?<![\w./-]){re.escape(f)}/[\w.-]', t)}
 
 
+def names_in(t):
+    """Имена файлов в тексте. «pravka-1.json … pravka-4.json» – это все четыре."""
+    out = set(re.findall(r'[\w-]+\.\w+', t))
+    for a, b, tail, c, d, end in re.findall(r'([\w-]*?)(\d+)(\.\w+) … ([\w-]*?)(\d+)(\.\w+)', t):
+        if (a, tail) == (c, end):
+            out |= {f'{a}{k}{tail}' for k in range(int(b), int(d) + 1)}
+    return out
+
+
+def strange(f, slide, inside, folder):
+    """Что в записи не подтверждают ни слайд, ни задание тетради: переставленный лист или чужой файл. inside – текст задания в тетради, folder – все файлы папки."""
+    own = json.dumps({k: v for k, v in slide.items() if k != 'src'}, ensure_ascii=False)
+    out = [f'лист «{f["sheet"]}» на этом слайде не назван'] if f['sheet'] and f'«{f["sheet"]}»' not in own else []
+    lost = [x for x in f['names'] if x.split('/')[-1] not in names_in(own) | names_in(inside)]
+    whole = set(f['names']) == folder and re.search(rf'(?<![\w-]){re.escape(f["folder"])}(?![\w-])', own)        # названа только папка – тогда перечислены все её файлы
+    return out + ([f'ни на слайде, ни в задании тетради не названы {", ".join(lost)}'] if lost and not whole else [])
+
+
+def check_brief(x, own, items):
+    """Вариант на 45 минут: лист, который он обещает раздать, выдают на одном из его слайдов; своя речь есть только у его слайдов."""
+    at, ids, short = f'day.json, занятие {x["n"]}, короткий вариант', [s['id'] for s in x['slides']], own['short']
+    there = {ids[i - 1] for i in short['slides']}
+    bad = []
+    for f in items:
+        if 'short' in f:
+            b = f['short']
+            if not isinstance(b, dict) or set(b) != BRIEF or not all(map(text, b.values())):
+                raise BuildError(f'{at}: в записи files к слайду {f["slide"]} поле short – это slide и t, непустые строки')
+            bad += [f'{at}: слайда {b["slide"]!r} в нём нет'] if b['slide'] not in there else []
+            bad += [f'{at}: слайд {f["slide"]} в нём есть, вторая карточка не нужна'] if f['slide'] in there else []
+        elif f['sheet'] and f'«{f["sheet"]}»' in short['t'] and f['slide'] not in there:
+            bad.append(f'{at}: лист «{f["sheet"]}» обещан, а слайда {f["slide"]} в нём нет. Добавьте в запись files поле short')
+    say = short.get('say', {})
+    if not isinstance(say, dict) or not all(isinstance(v, list) and v and all(map(text, v)) for v in say.values()):
+        raise BuildError(f'{at}: say – запись «слайд: непустой список абзацев речи»')
+    return bad + [f'{at}: речь записана к слайду {k!r}, а его в варианте нет' for k in say if k not in there]
+
+
 def check_files(lessons, day, practice, book):
-    """Файлы «Практики» к слайдам (day.json): слайд, файл и лист тетради существуют; у каждого листа «Откройте после прогноза» и у каждой папки, названной в задании, есть запись."""
+    """Файлы «Практики» к слайдам (day.json): слайд, файл и лист тетради существуют и названы в том же задании; у каждого листа «Откройте после прогноза» и у каждой папки, названной в задании, есть запись."""
     bad, folders = [], sorted(p.name for p in practice.iterdir() if p.is_dir())
     for x in lessons:
         ids, items, seen = [s['id'] for s in x['slides']], day['lessons'][str(x['n'])].get('files'), []
@@ -214,7 +253,7 @@ def check_files(lessons, day, practice, book):
             raise BuildError(f'day.json, занятие {x["n"]}: нужен непустой список files – какие файлы открывают на каких слайдах')
         for i, f in enumerate(items, 1):
             at = f'day.json, занятие {x["n"]}, files, запись {i}'
-            if not isinstance(f, dict) or set(f) != FILE:
+            if not isinstance(f, dict) or set(f) - {'short'} != FILE:
                 raise BuildError(f'{at}: нужны поля {", ".join(sorted(FILE))}')
             if not all(map(text, (f['slide'], f['folder'], f['t']))) or not isinstance(f['sheet'], str) or not isinstance(f['names'], list) or not f['names'] or not all(map(text, f['names'])):
                 raise BuildError(f'{at}: slide, folder и t – непустые строки, sheet – строка, names – непустой список имён')
@@ -222,9 +261,14 @@ def check_files(lessons, day, practice, book):
             bad += [f'{at}: в «Практике» нет файла {f["folder"]}/{name}' for name in f['names'] if not (practice / f['folder'] / name).is_file()]
             if f['sheet'] and f['sheet'] not in sheets:
                 bad.append(f'{at}: в тетради нет листа «{f["sheet"]}»')
+            elif f['slide'] in ids:
+                s, home = x['slides'][ids.index(f['slide'])], practice / f['folder']
+                no = task_no(s['title']) if s['kind'] == 'task' else None
+                bad += [f'{at}, слайд {f["slide"]}: {why}' for why in strange(f, s, ''.join(inside for t, inside in parts if no and task_no(t) == no), {p.relative_to(home).as_posix() for p in home.rglob('*') if p.is_file()})]
             seen.append(f['slide'])
         given = Counter(f['sheet'] for f in items if f['sheet'])
         bad += [f'day.json, занятие {x["n"]}: лист тетради «{s}» выдают {given[s]} раз, а нужно один' for s in sheets if given[s] != 1]
+        bad += check_brief(x, day['lessons'][str(x['n'])], items)
         tasks = {}
         for s in x['slides']:
             if s['kind'] == 'task':
@@ -411,12 +455,17 @@ def links(name, base):
 
 def handout(site, x, book):
     """К каким слайдам что открыть и раздать. Время ставит сценарий – оно меняется после пересчёта; к своему слайду карточку он показывает ещё раз."""
-    rows, n, files = '', x['n'], {f['slide']: f for f in site.ctx.day['lessons'][str(x['n'])]['files']}
+    rows, n, items = '', x['n'], site.ctx.day['lessons'][str(x['n'])]['files']
+    files = {f['slide']: f for f in items}
+    where = lambda f: f'<p>Папка <code>Практика/{e(f["folder"])}</code>: {", ".join(f"<code>{e(name)}</code>" for name in f["names"])}</p>'
     for s in x['slides']:
         f, k, no = files.get(s['id']), site.deck.index[n, s['id']], task_no(s['title']) if s['kind'] == 'task' else None
+        for b in (b for b in items if b.get('short', {}).get('slide') == s['id']):                    # на самом слайде эту карточку видно только в варианте на 45 минут
+            rows += (f'<div class="x-take" data-s="{k}" data-brief><h4>{e(s["title"])}</h4>{where(b)}' + (f'<p class="x-sheet">Вариант на 45 минут, после прогноза: лист «{e(b["sheet"])}»</p>' if b['sheet'] else '<p class="x-sheet">Вариант на 45 минут</p>')
+                     + f'<p>{site.rich(b["short"]["t"])}</p><p class="when">Когда: только в варианте на 45 минут, на слайде {k + 1} {site.deck.go(n, s["id"])}</p></div>')
         if not f and no is None:
             continue
-        said = f'<p>Папка <code>Практика/{e(f["folder"])}</code>: {", ".join(f"<code>{e(name)}</code>" for name in f["names"])}</p>' if f else ''
+        said = where(f) if f else ''
         if no is not None:
             said += f'<p>Тетрадь, занятие {n}: {", ".join(f"«{e(t)}»" for t, _ in book[f"lesson-{n}"] if task_no(t) == no)}</p>'
         if f and f['sheet']:
@@ -472,14 +521,15 @@ def talk(site):
     rows, lessons = [], []
     for x in site.ctx.lessons:
         n, blocks = x['n'], {b['id']: b['t'] for b in x['plan']}
+        brief = site.ctx.day['lessons'][str(n)]['short'].get('say', {})                  # речь слайда в варианте на 45 минут, если она другая
         marks = {key: [site.deck.index[n, x['slides'][i - 1]['id']] for i in site.of_day(n, key)] for key in ('late', 'short')}
-        rows += [dict(n=n, i=i, title=nbsp(s['title']), min=s['min'], block=nbsp(blocks[s['b']]), say=[nbsp(t) for t in site.said(s)], warn=nbsp(s.get('warn') or '')) for i, s in enumerate(x['slides'], 1)]
+        rows += [dict(n=n, i=i, title=nbsp(s['title']), min=s['min'], block=nbsp(blocks[s['b']]), say=[nbsp(t) for t in site.said(s)], warn=nbsp(s.get('warn') or ''), **({'brief': [nbsp(t) for t in site.said({**s, 'say': brief[s['id']]})]} if s['id'] in brief else {})) for i, s in enumerate(x['slides'], 1)]
         lessons.append(dict(n=n, title=nbsp(x['title']), start=minutes(site.times[n][0]), end=minutes(site.times[n][1]), **marks))
     return dict(lessons=lessons, pauses=[dict(after=b['after'], start=minutes(b['start']), end=minutes(b['end']), name=b['name'].lower()) for b in day(site.times)], slides=rows)
 
 
 def body(site):
-    ctx, base, deck = site.ctx, site.base, site.deck
+    ctx, base, deck, kit = site.ctx, site.base, site.deck, materials(site)                   # раздатки первыми: здесь проверяются данные дня, из них же берётся короткий вариант
     show = '\n'.join(re.sub(r' id="s(\d+)" data-id=', rf' id="a{x["n"]}-\1" data-id=', slides.deck(x, ctx)) for x in ctx.lessons)
     data = pack(talk(site), 'общий суфлёр')
     total, asked = questions(site)
@@ -504,7 +554,7 @@ def body(site):
 {view("questions", "Вопросы и ответы", "На зелёном – что сказать сразу, ниже подробности.", asked)}
 {view("norms", "Нормы дословно", "Цитаты с номерами пунктов. Поиск понимает номер: 5.16 найдёт 5.16.2.2, но не 5.1.", norms(site))}
 {view("plan", "План дня", "Время московское. Нажмите на строку – откроется слайд. Начали позже или отстали – откройте свой слайд и нажмите «Пересчитать»: оставшиеся слайды уложатся до конца занятия. Если занятие идёт не по расписанию, нажмите «Начинаем сейчас». «Сброс» вернёт расписание. Отмечены слайды, которые можно пропустить, и те, которых нет в варианте на 45 минут. Кнопка этого варианта появляется под сообщением после «Пересчитать» и «Начинаем сейчас».", plan(site))}
-{view("materials", "Материалы", f'{here}<span class="x-wide"> {where}</span>', materials(site) + f'<p class="lead x-slim">{where}</p>')}
+{view("materials", "Материалы", f'{here}<span class="x-wide"> {where}</span>', kit + f'<p class="lead x-slim">{where}</p>')}
 </main>
 <footer class="a-nav"><div class="a-next"><button type="button" data-act="return" hidden></button><span class="a-place" hidden><button type="button" data-act="place"></button><button type="button" data-act="forget" aria-label="Не возвращаться, убрать кнопку" title="Не возвращаться, убрать кнопку">×</button></span><p></p></div><button type="button" data-act="back"></button><button type="button" class="main" data-act="on"></button></footer>
 <div class="screen"><div class="mat"></div><p class="lost" hidden>Связь с суфлёром потеряна. Это окно можно закрыть.</p></div>

@@ -2,6 +2,7 @@
 
     python -X utf8 build-lesson.py            собрать и записать
     python -X utf8 build-lesson.py --check    сравнить с диском и со справочником, ничего не менять
+    python -X utf8 build-lesson.py --ready    проверить данные, с диском не сравнивать, ничего не менять
     python -X utf8 build-lesson.py --accept   слайды перечитаны: запомнить нынешние редакции заметок
 
 Коды выхода: 0 готово, 1 найдено нарушение или расхождение, 2 неверный вызов, 3 собрать не удалось.
@@ -472,7 +473,7 @@ def write(path, text):
 
 
 def main(argv):
-    if len(argv) > 1 or set(argv) - {'--check', '--accept'}:
+    if len(argv) > 1 or set(argv) - {'--check', '--accept', '--ready'}:
         print(__doc__)
         return 2
     try:
@@ -492,7 +493,7 @@ def main(argv):
                 bad += stale
         if '--check' in argv:
             bad += [f'{OUT}/{k}: {"расходится со сборкой" if (ROOT / OUT / k).exists() else "нет на диске"}. Запустите build-lesson.py' for k, v in sorted(out.items()) if not (ROOT / OUT / k).exists() or read(ROOT / OUT / k) != v]
-        elif not bad:
+        elif not bad and '--ready' not in argv:
             for k, v in out.items():
                 write(ROOT / OUT / k, v)
     except (BuildError, SetupError) as error:
