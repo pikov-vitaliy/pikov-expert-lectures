@@ -247,6 +247,7 @@ body.mode-slides #deck:hover .clickzone .cz-hint{opacity:.45}
 .overview-grid{flex:1; overflow-y:auto; padding:24px; display:grid; gap:16px;
   grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); align-content:start}
 .ov-card{border:2px solid var(--border); border-radius:12px; background:var(--surface); cursor:pointer;
+  padding:0; color:inherit; font:inherit; text-align:left;
   overflow:hidden; transition:all .13s; display:flex; flex-direction:column; min-height:128px}
 .ov-card:hover{border-color:var(--accent); transform:translateY(-3px); box-shadow:var(--shadow-md)}
 .ov-card.current{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
@@ -2227,7 +2228,7 @@ help cd         <span class="cm"># встроенная команда bash</spa
   /* ============================ КОЛЕСО (умное) ============================ */
   var wheelLock=false;
   deck.addEventListener('wheel', function(e){
-    if(mode!=='slides') return;
+    if(mode!=='slides' || e.ctrlKey) return; /* Ctrl и колесо меняют масштаб */
     var el = slides[current]; if(!el) return;
     var atTop = el.scrollTop<=0, atBottom = el.scrollTop+el.clientHeight>=el.scrollHeight-2;
     var canScroll = el.scrollHeight>el.clientHeight+2;
@@ -2272,16 +2273,27 @@ help cd         <span class="cm"># встроенная команда bash</spa
       var kind = s.getAttribute('data-kind')||'open';
       var title = s.getAttribute('data-toc') || (s.querySelector('h1,h2,h3')||{}).textContent || ('Слайд '+(i+1));
       var kindLabel = {lecture:'Лекция',lab:'Практикум',open:'Открытие',close:'Итоги'}[kind]||'';
-      var card = document.createElement('div');
+      var card = document.createElement('button');
+      card.type='button';
       card.className='ov-card'+(i===current?' current':'');
-      card.innerHTML = '<div class="ov-num">'+(i+1)+'</div><div class="ov-ttl">'+escapeHtml(title)+'</div>'+
+      card.innerHTML = '<span class="ov-num">'+(i+1)+'</span><span class="ov-ttl">'+escapeHtml(title)+'</span>'+
         (kindLabel?'<span class="ov-kind k-'+kind+'">'+kindLabel+'</span>':'');
       card.addEventListener('click', function(){ closeOverview(); if(mode!=='slides') applyMode('slides'); showSlide(i,true); });
       ovGrid.appendChild(card);
     });
   }
-  function openOverview(){ buildOverview(); document.getElementById('overview').classList.add('open'); document.getElementById('overview').setAttribute('aria-hidden','false'); }
-  function closeOverview(){ document.getElementById('overview').classList.remove('open'); document.getElementById('overview').setAttribute('aria-hidden','true'); }
+  var beforeOverview = null; /* где был фокус до обзора */
+  function openOverview(){
+    buildOverview();
+    beforeOverview = document.activeElement;
+    document.getElementById('overview').classList.add('open'); document.getElementById('overview').setAttribute('aria-hidden','false');
+    ovGrid.querySelector('.current').focus();
+  }
+  function closeOverview(){
+    document.activeElement.blur(); /* обзор открыт клавишей: фокус снова на странице, пробел листает */
+    beforeOverview.focus({preventScroll:true});
+    document.getElementById('overview').classList.remove('open'); document.getElementById('overview').setAttribute('aria-hidden','true');
+  }
   document.getElementById('btn-overview').addEventListener('click', openOverview);
   document.getElementById('ov-close').addEventListener('click', closeOverview);
 

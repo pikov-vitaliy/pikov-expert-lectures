@@ -1876,6 +1876,12 @@ const js = String.raw`
   let fsIndex = 1;
   let overviewBuilt = false;
   let wheelLock = false;
+  let wheelAt = 0;
+  let wheelSize = 0;
+  let turnedAt = 0;
+  let tail = false; // идёт остаток жеста, который перелистнул слайд
+  let side = null;
+  let sideX = 0;
   let touchStartX = 0;
   let touchStartY = 0;
   let scrollTicking = false;
@@ -2017,17 +2023,26 @@ const js = String.raw`
     else if (e.key.toLowerCase() === 'a') { e.preventDefault(); cycleFs(); }
   }
   function onWheel(e) {
-    if (mode !== 'slides' || overview.classList.contains('is-open')) return;
+    if (mode !== 'slides' || overview.classList.contains('is-open') || e.ctrlKey) return; // Ctrl и колесо меняют масштаб
     // Длинный слайд сначала прокручивается сам, следующий открывается только от его края
     const slide = slides[current - 1];
     const rest = e.deltaY > 0 ? slide.scrollHeight - slide.clientHeight - slide.scrollTop : slide.scrollTop;
+    // Сенсорная панель шлёт затухающие события и после перехода: до паузы новый слайд стоит на месте.
+    // Колесо мыши, которое крутят не останавливаясь, прокручивает его через секунду
+    const size = Math.abs(e.deltaY);
+    if (e.timeStamp - wheelAt > 150 || (e.timeStamp - turnedAt > 1000 && size >= Math.max(22, wheelSize))) tail = false;
+    wheelAt = e.timeStamp;
+    wheelSize = size;
+    if (wheelLock || (rest > 1 && tail)) { e.preventDefault(); return; }
     if (rest > 1) {
       if (!slide.contains(e.target)) slide.scrollTop += e.deltaY; // указатель над шапкой или кнопками
       return;
     }
-    if (wheelLock || Math.abs(e.deltaY) < 22) return;
+    if (size < 22) return;
     e.preventDefault();
     wheelLock = true;
+    tail = true;
+    turnedAt = e.timeStamp;
     e.deltaY > 0 ? next() : prev();
     setTimeout(() => { wheelLock = false; }, 360);
   }
@@ -2036,9 +2051,12 @@ const js = String.raw`
     const t = e.touches[0];
     touchStartX = t.clientX;
     touchStartY = t.clientY;
+    side = e.target.closest('.tbl-wrap, pre');
+    sideX = side ? side.scrollLeft : 0;
   }
   function onTouchEnd(e) {
     if (mode !== 'slides') return;
+    if (side && side.scrollLeft !== sideX) return; // палец прокрутил вбок таблицу или код, а не слайд
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;

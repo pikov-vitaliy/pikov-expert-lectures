@@ -702,6 +702,7 @@ body.mode-longread .toc-sidebar { display: block; }
   border-radius: var(--radius);
   background: var(--surface);
   padding: 14px;
+  color: inherit; font: inherit; text-align: left;
   cursor: pointer;
   display: flex; flex-direction: column; gap: 6px;
   overflow: hidden; position: relative;
@@ -4080,19 +4081,20 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
       const heading = s.querySelector('h1, h2, h3');
       const eyebrowText = eyebrow ? eyebrow.textContent.trim() : '';
       const titleText = heading ? heading.textContent.trim() : '';
-      const div = document.createElement('div');
-      div.className = 'thumb block-' + blk;
-      div.dataset.target = String(num);
-      div.innerHTML =
-        '<div class="t-num">' + pad(num) + ' / ' + TOTAL + '</div>' +
-        '<div class="t-block">' + (blk === '0' ? 'Открытие' : blk === '6' ? 'Закрытие' : 'Блок ' + blk) + '</div>' +
-        (eyebrowText ? '<div class="t-eyebrow">' + escapeHtml(eyebrowText) + '</div>' : '') +
-        '<div class="t-title">' + escapeHtml(titleText) + '</div>';
-      div.addEventListener('click', () => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'thumb block-' + blk;
+      card.dataset.target = String(num);
+      card.innerHTML =
+        '<span class="t-num">' + pad(num) + ' / ' + TOTAL + '</span>' +
+        '<span class="t-block">' + (blk === '0' ? 'Открытие' : blk === '6' ? 'Закрытие' : 'Блок ' + blk) + '</span>' +
+        (eyebrowText ? '<span class="t-eyebrow">' + escapeHtml(eyebrowText) + '</span>' : '') +
+        '<span class="t-title">' + escapeHtml(titleText) + '</span>';
+      card.addEventListener('click', () => {
         closeOverview();
         goTo(num);
       });
-      frag.appendChild(div);
+      frag.appendChild(card);
     });
     $overviewGrid.appendChild(frag);
     overviewBuilt = true;
@@ -4100,12 +4102,17 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
+  let beforeOverview = null; // где был фокус до обзора
   function openOverview() {
     buildOverview();
+    beforeOverview = document.activeElement;
     $overview.classList.add('is-open');
     $btnOverview.classList.add('is-active');
+    $overviewGrid.querySelector('[data-target="' + current + '"]').focus();
   }
   function closeOverview() {
+    document.activeElement.blur(); // обзор открыт клавишей: фокус снова на странице, пробел листает
+    beforeOverview.focus({ preventScroll: true });
     $overview.classList.remove('is-open');
     $btnOverview.classList.remove('is-active');
   }
@@ -4138,7 +4145,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     return document.getElementById('slide-' + current);
   }
   function onWheel(e) {
-    if (mode !== 'slides') return;
+    if (mode !== 'slides' || e.ctrlKey) return; // Ctrl и колесо меняют масштаб
     if ($overview.classList.contains('is-open')) return;
 
     const slideEl = getCurrentSlideEl();
@@ -4212,14 +4219,16 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   }
 
   // ---- Touch (swipe)
-  let touchStartX = 0, touchStartY = 0, touchTime = 0;
+  let touchStartX = 0, touchStartY = 0, touchTime = 0, side = null, sideX = 0;
   function onTouchStart(e) {
     if (mode !== 'slides') return;
     const t = e.touches[0];
     touchStartX = t.clientX; touchStartY = t.clientY; touchTime = Date.now();
+    side = e.target.closest('.tbl-wrap'); sideX = side ? side.scrollLeft : 0;
   }
   function onTouchEnd(e) {
     if (mode !== 'slides') return;
+    if (side && side.scrollLeft !== sideX) return; // палец прокрутил вбок таблицу, а не слайд
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;

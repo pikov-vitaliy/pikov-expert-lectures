@@ -61,6 +61,9 @@
     }
   });
 
+  // На узком экране слайд бывает длиннее окна: вертикальное движение пальца только прокручивает его
+  const phone = matchMedia('(max-width: 720px)');
+
   // Tap zones for mobile / touchscreen during lecture
   let touchStartY = null;
   stage.addEventListener('touchstart', (e) => {
@@ -69,7 +72,7 @@
   stage.addEventListener('touchend', (e) => {
     if (touchStartY === null) return;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dy) > 60) {
+    if (Math.abs(dy) > 60 && !phone.matches) {
       if (dy < 0) goTo(getCurrentIndex() + 1);
       else goTo(getCurrentIndex() - 1);
     }
@@ -88,20 +91,26 @@
     }
   });
 
+  let width = innerWidth;
   window.addEventListener('resize', () => {
+    if (phone.matches && innerWidth === width) return; // спряталась адресная строка: место чтения не меняется
+    width = innerWidth;
     const i = getCurrentIndex();
     stage.scrollTo({ top: slides[i].offsetTop, behavior: 'auto' });
   });
 
-  // Deep link via hash
-  window.addEventListener('load', () => {
-    const m = location.hash.match(/^#s(\d+)$/);
+  // Deep link via hash: сначала открыть слайд, потом updateUI, иначе она заменит адрес на #s1
+  function openHash(hash) {
+    const m = hash.match(/^#s(\d+)$/);
     if (m) {
       const i = Math.max(0, Math.min(total - 1, parseInt(m[1], 10) - 1));
-      stage.scrollTo({ top: slides[i].offsetTop, behavior: 'auto' });
+      stage.scrollTo({ top: slides[i].offsetTop, behavior: 'instant' });
     }
     updateUI();
-  });
-
-  updateUI();
+  }
+  const asked = location.hash;
+  openHash(asked);
+  window.addEventListener('hashchange', () => openHash(location.hash));
+  // Шрифты и картинки могли сдвинуть слайды
+  window.addEventListener('load', () => { if (location.hash === asked) openHash(asked); });
 })();

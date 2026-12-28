@@ -1317,9 +1317,11 @@ if(cs===ts||(drawn&&!getSelection().isCollapsed)||e.target.closest('a, button, i
 if(e.clientX<window.innerWidth*.22)prev();else if(e.clientX>=window.innerWidth*.78)next();});
 var bf=document.getElementById('btnFirst'),bp=document.getElementById('btnPrev'),bn=document.getElementById('btnNext'),bl=document.getElementById('btnLast');
 if(bf)bf.addEventListener('click',first);if(bp)bp.addEventListener('click',prev);if(bn)bn.addEventListener('click',next);if(bl)bl.addEventListener('click',last);
-var sx=0,sx2=0;
-document.addEventListener('touchstart',function(e){sx=e.changedTouches[0].screenX},{passive:true});
-document.addEventListener('touchend',function(e){sx2=e.changedTouches[0].screenX;var d=sx-sx2;if(Math.abs(d)>50){if(d>0)next();else prev();}},{passive:true});
+var sx=0,sx2=0,side=null,sideX=0;
+document.addEventListener('touchstart',function(e){sx=e.changedTouches[0].screenX;side=e.target.closest('.slide-body');sideX=side?side.scrollLeft:0;},{passive:true});
+document.addEventListener('touchend',function(e){
+if(side&&side.scrollLeft!==sideX)return; // палец прокрутил вбок таблицу, а не слайд
+sx2=e.changedTouches[0].screenX;var d=sx-sx2;if(Math.abs(d)>50){if(d>0)next();else prev();}},{passive:true});
 up();ub();un();
 })();
 </script>

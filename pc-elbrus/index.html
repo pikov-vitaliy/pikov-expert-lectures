@@ -132,7 +132,22 @@
       .nav-btn { width: 44px; height: 44px; font-size: 18px; }
     }
     /* На телефоне кнопки листания лежат поверх слайда: последние строки можно прокрутить из-под них */
-    @media screen and (max-width: 768px), screen and (max-height: 500px) { .slide-content { padding-bottom: 60px; } #slide-1 .speaker { bottom: 76px; } }
+    @media screen and (max-width: 768px), screen and (max-height: 500px) {
+      .slide-content { padding-bottom: 60px; }
+      /* Титул: год сверху, подпись над кнопками, свободное место делится между ними. Не помещается – слайд прокручивается */
+      #slide-1 { justify-content: flex-start; padding-bottom: 76px; overflow-y: auto; }
+      #slide-1 .year, #slide-1 .speaker { position: static; }
+      #slide-1 .title, #slide-1 .speaker { margin-top: auto; }
+      #slide-1 .year, #slide-1 .subtitle { margin-bottom: 20px; }
+    }
+    /* Повёрнутый телефон: титул мельче, чтобы подпись была видна над кнопками без прокрутки */
+    @media screen and (max-height: 500px) {
+      #slide-1 { padding-top: 14px; }
+      #slide-1 .year { font-size: 20px; margin-bottom: 6px; }
+      #slide-1 .title { font-size: 26px; margin-bottom: 10px; }
+      #slide-1 .subtitle { font-size: 17px; margin-bottom: 10px; }
+      #slide-1 .speaker { font-size: 16px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; transform: none !important; }
     }

@@ -382,7 +382,7 @@ async function clicking(page, [name, width, , , height]) {
     const side = ([x]) => Math.min(x, innerWidth - x);
     const seen = points.length && node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     const link = node.localName === 'a', address = node.getAttribute('href') ?? '';
-    return { why: !seen ? 'не видно' : over.length ? `закрыто: ${over[0]}` : link && !address ? 'ссылка без адреса' : '', link, href: link && !address.startsWith('#') ? node.href : '', at: points.sort((a, b) => side(a) - side(b))[0], target: Number(/^#slide-(\d+)$/.exec(address)?.[1]), text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) };
+    return { why: !seen ? 'не видно' : over.length ? `закрыто: ${over[0]}` : link && !address ? 'ссылка без адреса' : link && address.startsWith('#') && !document.getElementById(decodeURIComponent(address.slice(1))) ? `ссылка ведёт на ${address}, такого места нет` : '', link, href: link && !address.startsWith('#') ? node.href : '', at: points.sort((a, b) => side(a) - side(b))[0], target: Number(/^#slide-(\d+)$/.exec(address)?.[1]), text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) };
   });
   // Почтовую программу открывать нельзя: у такой ссылки переход отменяется, но отмену самой страницей видно отдельно.
   await page.evaluate(() => addEventListener('click', event => {
@@ -468,21 +468,104 @@ async function heading(page) {
   return bad;
 }
 
-/** astra-intro на телефоне: палец прокручивает расписание вбок, слайд остаётся, и ссылка в правом столбце нажимается. */
-async function finger(page) {
-  const bad = [], touch = await page.context().newCDPSession(page);
-  const swipe = async y => {
-    const send = (type, ...points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    await send('touchStart', { x: 330, y });
-    for (let x = 310; x >= 130; x -= 20) {
-      await send('touchMove', { x, y });
+/** Палец проходит по экрану от точки к точке, останавливается и отрывается. Остановка нужна, чтобы не было инерции:
+ *  иначе следующее касание только гасит прокрутку. */
+async function swiper(page) {
+  const touch = await page.context().newCDPSession(page), send = (type, ...points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  return async (from, to) => {
+    await send('touchStart', from);
+    for (let step = 1; step <= 10; step++) {
+      await send('touchMove', { x: from.x + (to.x - from.x) * step / 10, y: from.y + (to.y - from.y) * step / 10 });
       await page.waitForTimeout(16);
     }
-    await page.waitForTimeout(200); // палец остановился: без инерции, иначе касание только гасит прокрутку
+    await page.waitForTimeout(200);
     await send('touchEnd');
     await page.waitForTimeout(300);
-    return page.evaluate(() => [...document.querySelectorAll('.slide')].findIndex(x => x.matches('.active')) + 1);
   };
+}
+/** Номер открытого слайда. */
+const opened = page => page.evaluate(() => [...document.querySelectorAll('.slide')].findIndex(x => x.matches('.active, .is-current')) + 1);
+
+/** Телефон: широкая таблица или код прокручивается пальцем вбок, а слайд остаётся. Смахивание мимо таблицы листает. */
+const WIDE = { tz: [[13, '.tbl-wrap'], [39, 'pre']], risk: [[2, '.tbl-wrap']], 'threats-kii': [[3, '.tbl-wrap']], windows: [[7, '.slide-body']] };
+async function sideways(page, [name]) {
+  const bad = [], drag = await swiper(page);
+  for (const [slide, selector] of WIDE[name.split('/')[0]]) {
+    for (let i = 0; i < 120 && await opened(page) !== slide; i++) await page.keyboard.press('ArrowRight');
+    if (await opened(page) !== slide) return [`слайд ${slide} не открывается`];
+    await page.waitForTimeout(700);
+    const box = page.locator(`.slide:is(.active, .is-current) ${selector}`).first();
+    await box.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const { top, height, extra } = await box.evaluate(node => { const { top, height } = node.getBoundingClientRect(); return { top, height, extra: node.scrollWidth - node.clientWidth }; });
+    if (extra < 3) { bad.push(`слайд ${slide}: ${selector} помещается на экран, прокручивать нечего`); continue; }
+    const y = Math.max(top, 0) + Math.min(height, 300) / 2;
+    await drag({ x: 330, y }, { x: 130, y });
+    if (await opened(page) !== slide) { bad.push(`слайд ${slide}: палец по ${selector} открывает слайд ${await opened(page)}`); continue; }
+    if (!await box.evaluate(node => node.scrollLeft)) bad.push(`слайд ${slide}: ${selector} не прокручивается`);
+    // Дальше прокручивать некуда: то же движение открывает следующий слайд.
+    await box.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+    await page.waitForTimeout(200);
+    await drag({ x: 330, y }, { x: 130, y });
+    if (await opened(page) !== slide + 1) bad.push(`слайд ${slide}: у правого края ${selector} открыт слайд ${await opened(page)}, а нужен ${slide + 1}`);
+  }
+  // Слайд 1 без таблиц: там смахивание по-прежнему листает.
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(700);
+  await drag({ x: 330, y: 400 }, { x: 130, y: 400 });
+  if (await opened(page) !== 2) bad.push(`смахивание по слайду 1 открывает слайд ${await opened(page)}, а нужен 2`);
+  return bad;
+}
+
+/** astralinux01 и astralinux02. Прямая ссылка открывает свой слайд; на телефоне палец только прокручивает длинный слайд,
+ *  а спрятавшаяся адресная строка не сбивает место чтения; на широком экране смахивание листает. */
+async function reading(page, [, width, , , height]) {
+  const bad = [], total = await page.locator('.slide').count(), address = page.url().split('#')[0];
+  const state = () => page.evaluate(() => { const stage = document.getElementById('stage'); return { top: Math.round(stage.scrollTop), at: [...document.querySelectorAll('.slide')].map(x => Math.round(x.offsetTop)), counter: document.getElementById('counter').textContent, hash: location.hash }; });
+  const stop = async () => { for (let last, i = 0; i < 40; i++) { const { top } = await state(); if (top === last) return; last = top; await page.waitForTimeout(150); } throw new Error('astralinux: прокрутка не остановилась'); };
+  const expect = async (what, slide) => {
+    await stop();
+    const { top, at, counter, hash } = await state();
+    // Ниже последнего слайда экрана может не быть: он виден, но не у самого верха.
+    if (Math.abs(top - at[slide - 1]) > 2 || Number(counter.split('/')[0]) !== slide || hash !== `#s${slide}`) bad.push(`${what}: открыт ${counter}, адрес ${hash}, а нужен слайд ${slide}`);
+  };
+  for (const slide of [3, total]) {
+    await page.goto('about:blank');
+    await page.goto(`${address}#s${slide}`, { waitUntil: 'load' });
+    await expect(`прямая ссылка на слайд ${slide}`, slide);
+  }
+  await page.evaluate(() => { location.hash = '#s4'; });
+  await expect('адрес слайда 4 в открытой презентации', 4);
+  const drag = await swiper(page);
+  if (width > 720) {
+    await drag({ x: 400, y: height - 150 }, { x: 400, y: height - 350 });
+    await expect('смахивание вверх', 5);
+    return bad;
+  }
+  // Место чтения посередине слайда, который длиннее экрана хотя бы на 100 px.
+  const start = await page.evaluate(() => {
+    const stage = document.getElementById('stage'), slide = [...document.querySelectorAll('.slide')].find((x, i) => i && x.offsetHeight > innerHeight + 100);
+    if (!slide) return 0;
+    stage.scrollTo({ top: slide.offsetTop + 60, behavior: 'instant' });
+    return stage.scrollTop;
+  });
+  if (!start) return [...bad, 'длинного слайда нет: проверять нечего'];
+  await drag({ x: 200, y: 600 }, { x: 200, y: 450 });
+  await stop();
+  const moved = (await state()).top - start;
+  if (moved < 80 || moved > 160) bad.push(`палец прошёл 150 px, а слайд прокрутился на ${Math.round(moved)}`);
+  const before = (await state()).top;
+  await page.setViewportSize({ width, height: height - 60 });
+  await page.waitForTimeout(300);
+  await stop();
+  const shift = Math.abs((await state()).top - before);
+  if (shift > 70) bad.push(`адресная строка сдвигает текст на ${shift} px`);
+  return bad;
+}
+
+/** astra-intro на телефоне: палец прокручивает расписание вбок, слайд остаётся, и ссылка в правом столбце нажимается. */
+async function finger(page) {
+  const bad = [], drag = await swiper(page);
+  const swipe = async y => { await drag({ x: 330, y }, { x: 130, y }); return opened(page); };
   await page.keyboard.press('ArrowRight');
   const table = await page.locator('#slide-2 .tbl-wrap').boundingBox(), link = page.locator('#slide-2 a').first();
   const reached = () => link.evaluate(node => { const [box] = node.getClientRects(); return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)); });
@@ -524,8 +607,9 @@ async function keys(page, [name]) {
     await press(key);
     const now = await rest();
     if (now !== second) bad.push(`${key} на кнопке «Назад»: открыт ${now}, а нужен ${second}`);
-    while (await place() !== third && await place() !== second) { await press('PageUp'); await rest(); }
+    for (let i = 0; i < 5 && await place() !== third && await place() !== second; i++) { await press('PageUp'); await rest(); }
     if (await place() === second) { await press('PageDown'); await rest(); }
+    if (await place() !== third) return [...bad, `${key} на кнопке «Назад»: к слайду ${third} не вернуться, открыт ${await place()}`];
   }
   await page.evaluate(() => document.activeElement.blur());
   await press('Space');
@@ -552,6 +636,32 @@ async function keys(page, [name]) {
     const now = await rest(), open = await page.evaluate(() => document.getElementById('overview').matches('.is-open'));
     if (now !== want || open) bad.push(`${key} на ${target} в обзоре: открыт ${now}, а нужен ${want}${open ? ', обзор не закрыт' : ''}`);
   }
+  // Обзор: фокус сразу на текущей миниатюре, Tab, Enter и пробел выбирают слайд, а после закрытия фокус там же, где был.
+  if (['risk', 'threats-kii', 'astra-intro'].includes(site)) {
+    const cards = page.locator('#overview-grid > *'), shut = () => page.evaluate(() => !document.getElementById('overview').matches('.open, .is-open'));
+    const focus = () => cards.evaluateAll(all => all.indexOf(document.activeElement) + 1), here = () => page.evaluate(() => document.activeElement.id || document.activeElement.localName);
+    await press('Home');
+    await press('PageDown');
+    for (const [key, want] of [['Enter', 3], ['Space', 4]]) {
+      await page.evaluate(() => document.activeElement.blur());
+      await press('Escape');
+      if (await focus() !== want - 1) bad.push(`обзор: фокус на миниатюре ${await focus()}, а нужен на ${want - 1}`);
+      await press('Tab');
+      await press(key);
+      const now = await rest();
+      if (now !== String(want) || !await shut()) bad.push(`обзор: ${key} на миниатюре ${want} открывает слайд ${now}`);
+      if (await here() !== 'body') bad.push(`обзор: после выбора фокус на ${await here()}`);
+    }
+    // Фокус уходит с миниатюры сразу, а не когда браузер заметит, что её не видно: Firefox этого не делает.
+    await press('Escape');
+    const left = await page.evaluate(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return document.activeElement.localName; });
+    if (left !== 'body' || !await shut()) bad.push(`обзор: сразу после закрытия фокус на ${left}`);
+    await page.locator('#btn-overview').focus();
+    await press('Enter');
+    if (await shut()) bad.push('обзор не открывается кнопкой');
+    await press('Escape');
+    if (!await shut() || await here() !== 'btn-overview') bad.push(`обзор: после закрытия фокус на ${await here()}, а нужен на кнопке обзора`);
+  }
   const full = page.locator('#btn-fullscreen, #toggle-fullscreen, #btn-fs[title^="Полный экран"]');
   if (await full.count()) for (const [key, on] of [['Space', true], ['Enter', false]]) {
     await full.focus();
@@ -563,13 +673,40 @@ async function keys(page, [name]) {
   return bad;
 }
 
-/** Колесо: длинный слайд сначала прокручивается, соседний открывается только от края. */
+/** Колесо: длинный слайд сначала прокручивается, соседний открывается только от края, с Ctrl не листает ничего. */
 async function wheel(page, [name, width, , , height]) {
-  const bad = [], turn = async (dy, y = height / 2) => { await page.mouse.move(width / 2, y); await page.mouse.wheel(0, dy); await page.waitForTimeout(800); }; // дольше самой долгой паузы между слайдами
+  const bad = [];
+  // Ctrl и колесо меняют масштаб: слайд остаётся, и страница этому не мешает.
+  await page.evaluate(() => { addEventListener('wheel', event => { window.stopped += Number(event.defaultPrevented); }, { passive: true }); });
+  const zoom = async place => {
+    const was = await place();
+    await page.evaluate(() => { window.stopped = 0; });
+    await page.mouse.move(width / 2, height / 2);
+    await page.keyboard.down('Control');
+    for (const dy of [120, -120]) {
+      await page.mouse.wheel(0, dy);
+      await page.waitForTimeout(800);
+      const now = await place();
+      if (now !== was) bad.push(`Ctrl и колесо ${dy > 0 ? 'вниз' : 'вверх'}: открыт слайд ${now}, а был ${was}`);
+    }
+    await page.keyboard.up('Control');
+    if (await page.evaluate(() => window.stopped)) bad.push('страница мешает менять масштаб колесом');
+  };
+  if (name === VKR) {
+    const place = () => page.evaluate(() => Number(location.hash.slice(1)));
+    await page.keyboard.press('PageDown');
+    await zoom(place);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(300);
+    if (await place() !== 3) bad.push(`колесо вниз: открыт слайд ${await place()}, а нужен 3`);
+    return bad;
+  }
+  const turn = async (dy, y = height / 2) => { await page.mouse.move(width / 2, y); await page.mouse.wheel(0, dy); await page.waitForTimeout(800); }; // дольше самой долгой паузы между слайдами
   const long = await page.evaluate(async () => {
     for (const slide of [...document.querySelectorAll('.slide')].slice(1, -1)) {
       location.hash = `#${slide.id}`;
-      while (!slide.matches('.active, .is-current')) await new Promise(done => setTimeout(done, 10));
+      for (let i = 0; i < 300 && !slide.matches('.active, .is-current'); i++) await new Promise(done => setTimeout(done, 10));
+      if (!slide.matches('.active, .is-current')) throw new Error(`${slide.id} не открывается по адресу`);
       if (slide.scrollHeight - slide.clientHeight > 120) return Number(slide.id.slice(6));
     }
   });
@@ -591,12 +728,48 @@ async function wheel(page, [name, width, , , height]) {
   await expect('колесо вниз от нижнего края', long + 1);
   await turn(-60);
   await expect('колесо вверх от верхнего края', long);
+  // Масштаб у края слайда: там обычное колесо листало бы.
+  await end();
+  await zoom(() => opened(page));
+  // Сенсорная панель: один жест открывает длинный слайд, а остаток жеста его не прокручивает. После паузы колесо прокручивает.
+  if (name.startsWith('tz/')) for (const [where, y] of [['над слайдом', height / 2], ['над шапкой', 20]]) {
+    await page.evaluate(n => { location.hash = `#slide-${n}`; }, long - 1);
+    await page.waitForTimeout(400);
+    await end();
+    await page.mouse.move(width / 2, y);
+    for (let dy = 80; dy > 2; dy *= .9) { // затухает больше секунды
+      await page.mouse.wheel(0, Math.round(dy));
+      await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(300);
+    await expect(`остаток жеста ${where}`, long, top => top === 0);
+    await turn(60, y);
+    await expect(`колесо ${where} после паузы`, long, top => top > 0);
+    // Щелчок колеса открыл слайд, следующий через полсекунды его уже прокручивает.
+    await page.evaluate(n => { location.hash = `#slide-${n}`; }, long - 1);
+    await page.waitForTimeout(400);
+    await end();
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(500);
+    await page.mouse.wheel(0, 60);
+    await page.waitForTimeout(300);
+    await expect(`второй щелчок колеса ${where}`, long, top => top > 0);
+    // Колесо мыши крутят без остановки: слайд открывается и дальше прокручивается без паузы.
+    await page.evaluate(n => { location.hash = `#slide-${n}`; }, long - 1);
+    await page.waitForTimeout(400);
+    await end();
+    for (let i = 0; i < 30; i++) { await page.mouse.wheel(0, 30); await page.waitForTimeout(50); }
+    await page.waitForTimeout(300);
+    const [now, top] = await state();
+    if (now < long || (now === long && !top)) bad.push(`колесо ${where} без остановки: слайд ${now}, прокручено ${top} px`);
+  }
   return bad;
 }
 
-/** Телефон: последние строки любого слайда можно прокрутить из-под кнопок листания. */
+/** Телефон: последние строки любого слайда можно прокрутить из-под кнопок листания, а надписи слайда не лежат друг на друге. */
 async function foot(page) {
   const bad = [], total = await page.locator('.slide').count();
+  if (await page.evaluate(() => { const box = document.querySelector('#slide-1 .speaker').getBoundingClientRect(); return box.bottom > document.querySelector('.nav-buttons').getBoundingClientRect().top; })) bad.push('титул: подпись видна только после прокрутки');
   for (let slide = 1; slide <= total; slide++) {
     const under = await page.evaluate(() => {
       const now = document.querySelector('.slide.active'), bar = document.querySelector('.nav-buttons').getBoundingClientRect(), range = document.createRange();
@@ -610,6 +783,19 @@ async function foot(page) {
       return '';
     });
     if (under) bad.push(`слайд ${slide}: «${under}» остаётся под кнопками`);
+    // Части слайда: заголовок, текст, подпись, номер. У прокручиваемой части считается только видимое.
+    const mixed = await page.evaluate(() => {
+      const range = document.createRange(), parts = [...document.querySelector('.slide.active').children].filter(x => x.id !== 'rel-go' && x.checkVisibility({ checkVisibilityCSS: true })).map(node => {
+        const frame = node.getBoundingClientRect(), clip = getComputedStyle(node).overflowY !== 'visible';
+        range.selectNodeContents(node);
+        return { text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 25), boxes: [...range.getClientRects()].filter(x => x.width > 1 && x.height > 1).map(x => (clip ? { left: x.left, right: x.right, top: Math.max(x.top, frame.top), bottom: Math.min(x.bottom, frame.bottom) } : x)) };
+      });
+      for (const [i, a] of parts.entries()) for (const b of parts.slice(i + 1)) {
+        if (a.boxes.some(x => b.boxes.some(y => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2))) return `«${a.text}» и «${b.text}»`;
+      }
+      return '';
+    });
+    if (mixed) bad.push(`слайд ${slide}: накладываются ${mixed}`);
     await page.keyboard.press('ArrowRight');
   }
   return bad;
@@ -649,7 +835,7 @@ const still = page => page.evaluate(() => {
 });
 
 // Эти проверки начинают с первого слайда, остальные – с последнего.
-const START = ['top', 'click', 'arrows', 'heading', 'finger', 'keys', 'wheel', 'foot'];
+const START = ['top', 'click', 'arrows', 'heading', 'finger', 'keys', 'wheel', 'foot', 'sideways', 'reading'];
 async function open(browser, name, width, theme, script = true, height = width > 1000 ? 900 : 844, device = {}) {
   const [site, ...rest] = name.split('/');
   const { port } = (await serve(site)).address();
@@ -681,7 +867,7 @@ async function open(browser, name, width, theme, script = true, height = width >
 }
 
 // Вид проверки: чем проверять и как назвать в отчёте. Без вида – сам блок.
-const KINDS = { top: [entrance, ', первый экран'], last: [ending, ', последний слайд'], tab: [tabbing, ', клавиша Tab'], click: [clicking, ', щелчок'], arrows: [arrows, ', стрелки у краёв'], heading: [heading, ', имя в шапке'], finger: [finger, ', палец'], keys: [keys, ', кнопки с клавиатуры'], wheel: [wheel, ', колесо'], foot: [foot, ', низ слайда'], false: [still, ', без JavaScript'] };
+const KINDS = { top: [entrance, ', первый экран'], last: [ending, ', последний слайд'], tab: [tabbing, ', клавиша Tab'], click: [clicking, ', щелчок'], arrows: [arrows, ', стрелки у краёв'], heading: [heading, ', имя в шапке'], finger: [finger, ', палец'], keys: [keys, ', кнопки с клавиатуры'], wheel: [wheel, ', колесо'], foot: [foot, ', низ слайда'], sideways: [sideways, ', таблица и палец'], reading: [reading, ', адрес и чтение'], false: [still, ', без JavaScript'] };
 const browser = await chromium.launch().catch(error => unable(error.message));
 let failures = 0, done = 0;
 try {
@@ -756,6 +942,8 @@ try {
     [click('windows/index.html'), () => { for (const slide of [1, 13]) { const zone = document.createElement('div'); zone.className = 'zone'; zone.style.cssText = 'position:fixed;inset:0 auto 0 0;width:22%;z-index:999'; document.querySelectorAll('.slide')[slide].append(zone); } }, /^текст у левого края закрыт: мышью его не выделить; слайд 14: «NIST SP 800-63B-4» закрыто: DIV\.zone; сработало ссылок 3 и 9, а нужно 4 и 9$/],
     [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].addEventListener('click', event => { event.stopPropagation(); if (event.target.closest('a')) event.preventDefault(); }), /^слайд 14, «NIST SP 800-63B-4»: вместо https:\S+ открывается ничего; сработало ссылок 3 и 9, а нужно 4 и 9$/],
     [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].querySelector('a').removeAttribute('href'), /^слайд 14: «NIST SP 800-63B-4» ссылка без адреса; сработало ссылок 3 и 9, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].querySelector('a').setAttribute('href', '#'), /^слайд 14: «NIST SP 800-63B-4» ссылка ведёт на #, такого места нет; сработало ссылок 3 и 9, а нужно 4 и 9$/],
+    [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].querySelector('a').setAttribute('href', '#absent'), /^слайд 14: «NIST SP 800-63B-4» ссылка ведёт на #absent, такого места нет; сработало ссылок 3 и 9, а нужно 4 и 9$/],
     [click('windows/index.html'), () => document.querySelectorAll('.slide')[13].querySelector('a').style.setProperty('opacity', '0'), /^слайд 14: «NIST SP 800-63B-4» не видно; сработало ссылок 3 и 9, а нужно 4 и 9$/],
     [click('windows/index.html'), () => document.querySelector('.slide:last-of-type a[href^="mailto:"]').addEventListener('click', event => event.preventDefault()), /письмо не открывается; сработало ссылок 4 и 8, а нужно 4 и 9$/],
     [click('windows/index.html'), () => document.getElementById('presentation').addEventListener('click', event => { if (event.detail === 2 && String(getSelection()).length > 11) document.getElementById('btnNext').click(); }), /^выделение двойным нажатием: открыт слайд 3, а нужен 2$/],
@@ -774,11 +962,21 @@ try {
     [['tz/index.html', 1366, 'light', 'keys', 768], () => addEventListener('keydown', event => { if (event.key === ' ') { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById('nav-next').click(); } }, true), /^Space на кнопке «Назад»: открыт 4, а нужен 2; пробел на ссылке: открыт 5, а был 4; Space на кнопке полного экрана: экран не стал полным; Enter на кнопке полного экрана: экран остался полным$/],
     [['vkr/index.html', 1366, 'light', 'keys', 768], () => addEventListener('keydown', event => { if (event.target.closest('#overview button')) { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById('btn-close-overview').click(); } }, true), /^Enter на \.thumb\[data-n="7"\] в обзоре: открыт #\d, а нужен #7; Space на /],
     [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById(event.deltaY > 0 ? 'nav-next' : 'nav-prev').click(); }, { capture: true, passive: false }), /^колесо вниз на длинном слайде: слайд 3, прокручено 0 px, а нужен слайд 2; /],
+    // Остаток жеста прокручивает новый слайд; Ctrl и колесо листают; надписи титула друг на друге; таблица листает слайд.
+    [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { if (event.deltaY < 22 && event.deltaY > 0) document.querySelector('.slide.is-current').scrollTop += event.deltaY; }, true), /^остаток жеста над слайдом: слайд 2, прокручено \d+ px, а нужен слайд 2; остаток жеста над шапкой: слайд 2, прокручено \d+ px, а нужен слайд 2$/],
+    [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { if (event.ctrlKey) { event.preventDefault(); document.getElementById('nav-next').click(); } }, { capture: true, passive: false }), /^Ctrl и колесо вниз: открыт слайд 3, а был 2; Ctrl и колесо вверх: открыт слайд 4, а был 2; страница мешает менять масштаб колесом$/],
+    [['lic-tzi/index.html', 667, 'light', 'foot', 375], style, /^слайд 1: накладываются «[^»]+» и «Виталий Александрович Пик»/, '#slide-1 .speaker{position:absolute!important;bottom:120px!important}'],
+    [['lic-tzi/index.html', 667, 'light', 'foot', 375], style, /^титул: подпись видна только после прокрутки/, '#slide-1 .title{margin-bottom:140px!important}'],
+    [['risk/index.html', 390, 'light', 'sideways', 844, { hasTouch: true, isMobile: true }], () => addEventListener('touchend', event => { if (event.target.closest('.tbl-wrap')) document.getElementById('btn-next').click(); }), /^слайд 2: палец по \.tbl-wrap открывает слайд 3$/],
+    [['astralinux01/index.html', 390, 'light', 'reading', 664, { hasTouch: true, isMobile: true }], "document.addEventListener('DOMContentLoaded', () => { const stage = document.getElementById('stage'), next = document.getElementById('next'); stage.addEventListener('touchend', () => next.click()); addEventListener('resize', () => next.click()); });", /^палец прошёл 150 px, а слайд прокрутился на \d+; адресная строка сдвигает текст на \d+ px$/],
+    [['astralinux01/index.html', 390, 'light', 'reading', 664, { hasTouch: true, isMobile: true }], "history.replaceState(null, '', '#s1');", /^прямая ссылка на слайд 3: открыт 01 \/ \d+, адрес #s1, а нужен слайд 3; прямая ссылка на слайд \d+: открыт 01/],
+    [['risk/index.html', 1366, 'light', 'keys', 768], () => addEventListener('focusin', event => { if (event.target.closest('.thumb')) event.target.blur(); }), /^обзор: фокус на миниатюре 0, а нужен на 2; /],
     [['lic-tzi/index.html', 390, 'light', 'foot', 844], style, /^слайд \d+: «.+» остаётся под кнопками/, '.slide-content{padding-bottom:0!important}'],
     [['astra-intro/index.html', 390, 'light', 'finger', 844, { hasTouch: true, isMobile: true }], () => document.getElementById('deck').addEventListener('touchend', () => document.getElementById('nav-next').click()), /^прокрутка расписания пальцем открывает слайд 3$/],
   ]) {
     const page = await open(browser, ...job);
-    await page.evaluate(spoil, argument);
+    if (typeof spoil === 'string') await page.addInitScript(spoil); // проверка сама открывает страницу заново
+    else await page.evaluate(spoil, argument);
     const found = (await KINDS[job[3]][0](page, job)).join('; ');
     if (!words.test(found)) unable(`${job[0]}: ${words.source === '^$' ? 'верный образец не проходит' : `испорченный образец не замечен (${words})`}: ${found || 'нарушений нет'}`);
     await page.context().close();
@@ -792,7 +990,10 @@ try {
   for (const name of decks) for (const [width, height] of CLICKED[name.split('/')[0]]?.screens ?? []) queue.push([name, width, 'light', 'click', height]);
   for (const job of [['risk/index.html', 1366, 'light', 'arrows', 768], ['astralinux01/index.html', 1366, 'light', 'heading', 768], ['astralinux02/index.html', 1366, 'light', 'heading', 768], ['astra-intro/index.html', 390, 'light', 'finger', 844, { hasTouch: true, isMobile: true }]]) if (decks.includes(job[0])) queue.push(job);
   for (const name of [...decks, VKR]) if (name.startsWith(only)) queue.push([name, 1366, 'light', 'keys', 768]);
-  for (const site of ['astra-intro', 'risk', 'threats-kii', 'tz']) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 1366, 'light', 'wheel', 768]);
+  for (const name of [...['astra-intro', 'risk', 'threats-kii', 'tz'].map(site => `${site}/index.html`).filter(name => decks.includes(name)), VKR]) if (name.startsWith(only)) queue.push([name, 1366, 'light', 'wheel', 768]);
+  const phone = { hasTouch: true, isMobile: true };
+  for (const site of Object.keys(WIDE)) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 390, 'light', 'sideways', 844, phone]);
+  for (const site of ['astralinux01', 'astralinux02']) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 390, 'light', 'reading', 664, phone], [`${site}/index.html`, 1024, 'light', 'reading', 768, { hasTouch: true }]);
   for (const site of ['lic-tzi', 'tzi-dept', 'pc-elbrus']) for (const [width, height] of [[390, 844], [360, 800], [667, 375], [800, 360], [844, 390]]) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, width, 'light', 'foot', height]);
   const total = queue.length;
   measured = 0; // без надписей с испорченных образцов

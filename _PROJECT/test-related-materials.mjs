@@ -395,6 +395,14 @@ test('Запись не удалась: страницы целы или наз�
   assert.match(out.stderr, /mai[\\/]index\.html: не записать – Permission denied\. Обновлено страниц: 1 из 3/);
   assert.deepEqual([changed(), left()], [['is/index.html'], []]);
 
+  // И один временный файл не удалить: главное сообщение остаётся первым, остальные файлы убраны.
+  writeFileSync(join(box, 'is/index.html'), old['is/index.html']);
+  out = run(`import pathlib\nreal = os.replace\ndef busy(source, target):\n    if 'mai' in str(target): raise PermissionError(13, 'Permission denied')\n    real(source, target)\nos.replace = busy\ngone = pathlib.Path.unlink\ndef held(self, *more, **named):\n    if 'mai' in str(self): raise PermissionError(13, 'File in use')\n    gone(self, *more, **named)\npathlib.Path.unlink = held`);
+  assert.equal(out.status, 3, out.stderr);
+  assert.match(out.stderr, /^\S.*mai[\\/]index\.html: не записать – Permission denied\. Обновлено страниц: 1 из 3\r?\n.*mai[\\/]index\.html\.related\.tmp: временный файл не удалён – File in use\s*$/);
+  assert.deepEqual([changed(), left()], [['is/index.html'], ['mai/index.html.related.tmp']]);
+  rmSync(join(box, 'mai/index.html.related.tmp'));
+
   out = run();
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /Страниц с блоком: 3, обновлено: 2/);

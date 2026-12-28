@@ -184,7 +184,7 @@ def read(path):
 
 def write(root, pages):
     """Записать страницы. Сначала готовятся все временные файлы: если какой-то не записать, ни одна страница не меняется."""
-    ready, done, path = [], 0, root
+    ready, done, path, trouble = [], 0, root, []
     try:
         for name, text in pages.items():
             path = root / f'{name}.related.tmp'
@@ -196,10 +196,15 @@ def write(root, pages):
             os.replace(temporary, path)
             done += 1
     except OSError as error:
-        raise RelatedError(f'{path}: не записать – {error.strerror or error}. Обновлено страниц: {done} из {len(pages)}') from error
+        trouble.append(f'{path}: не записать – {error.strerror or error}. Обновлено страниц: {done} из {len(pages)}')
     finally:
         for temporary in ready[done:]:
-            temporary.unlink(missing_ok=True)
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError as error:
+                trouble.append(f'{temporary}: временный файл не удалён – {error.strerror or error}')
+    if trouble:
+        raise RelatedError('\n'.join(trouble))
 
 
 def main(args):
