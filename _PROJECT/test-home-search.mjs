@@ -428,13 +428,26 @@ test('a query typed in the other keyboard layout is understood', () => {
   }
   for (const query of ['курс по DC', 'курс по DS', 'курс по dc']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
   // Верное русское слово и сокращение остаются собой, хотя в другой раскладке это dept, are, an, era, in, cd, [er и kb: ни опечаткой, ни раскладкой они не считаются.
-  for (const [query, same] of [['информационная безопасность в вузе', 'информационная безопасность в школе'], ['в вузе', 'в школе'], ['вузе', 'школе'], ['ИБ в ФКУ', 'ИБ в школе'], ['Курс по ФТ', 'курс по школе'], ['защита УКФ', 'защита школе'], ['sast в ФКУ', 'sast в школе']]) for (const lang of LANGS) {
+  for (const [query, same] of [['информационная безопасность в вузе', 'информационная безопасность в школе'], ['в вузе', 'в школе'], ['вузе', 'школе'], ['ИБ в ФКУ', 'ИБ в школе'], ['Курс по ФТ', 'курс по школе'], ['защита УКФ', 'защита школе'], ['sast в ФКУ', 'sast в школе'],
+    // рядом с латинским словом и среди русских слов, набранных латиницей
+    ['SBOM ФКУ', 'SBOM школе'], ['SAST ФТ', 'SAST школе'], ['ФКУ SBOM', 'школе SBOM'], ['sbom фку', 'sbom школе'], ['sast фт', 'sast школе'], ['SBOM УКФ', 'SBOM школе'], ['sbom в вузе', 'sbom в школе']]) for (const lang of LANGS) {
     const answer = ask(query, lang), want = ask(same, lang);
     assert.deepEqual([answer.mode, answer.word, answer.list], [want.mode, '', want.list], `${lang}: «${query}»`);
   }
   // И рядом со словом, которое исправить нужно: меняется только оно.
   for (const [query, right] of [['ыищь в вузе', 'sbom в вузе'], ['ыищь в ФКУ', 'sbom в фку'], ['ыищь по ФТ', 'sbom по фт'], ['ыищь за шт', 'sbom за шт'], ['ыищь в СВ', 'sbom в св'], ['ыищь для хук', 'sbom для хук'], ['ыищь для либ', 'sbom для либ'], ['ыищь в больнице', 'sbom в больнице'],
-    ['курс пше', 'курс git'], ['пентест ыщс', 'пентест soc'], ['лицензия ьше', 'лицензия mit'], ['курс по фш', 'курс по ai'], ['курс акуу', 'курс free'], ['ыуыефшт', '']]) for (const lang of LANGS) assert.equal(ask(query, lang).word, right, `${lang}: «${query}»`);
+    ['курс пше', 'курс git'], ['пентест ыщс', 'пентест soc'], ['лицензия ьше', 'лицензия mit'], ['курс по фш', 'курс по ai'], ['курс акуу', 'курс free'], ['ыуыефшт', ''],
+    ['sbom пгшву', 'sbom guide'], ['курс цщклыефешщт', 'курс workstation'], ['щтдшту курс', 'online курс'], ['what шы sbom', 'what is sbom'], ['sast ащк python', 'sast for python'], ['ЦРФЕ ШЫ ЫИЩЬ', 'what is sbom']]) for (const lang of LANGS) assert.equal(ask(query, lang).word, right, `${lang}: «${query}»`);
+  for (const query of ['rehc gj ФТ', 'rehc gj фт', 'ФТ rehc']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['none', []], `${lang}: «${query}»`);
+  // Название из адреса материала (от четырёх букв) узнаётся и одно, и рядом с русским словом. Совпало с русским только dept: «вузе» остаётся собой.
+  const names = [...new Set([...materials.flatMap(({ url }) => short(url).match(/[a-z]{4,}/g) || []), 'rosnou'])].filter(name => name !== 'dept' && name !== 'html');
+  for (const name of ['kamaz', 'kapo', 'seclab', 'isprasopen', 'pvsstat']) assert.ok(names.includes(name), name);
+  assert.ok(names.length > 40, `названий ${names.length}`);
+  for (const name of names) for (const lang of LANGS) {
+    const want = ask(name, lang), answer = ask(mistyped(name), lang), beside = ask(`${mistyped(name)} рбпо`, lang);
+    assert.deepEqual([answer.word || name, answer.list], [want.word || name, want.list], `${lang}: «${mistyped(name)}» – ${name}`);
+    assert.deepEqual(beside.list, ask(`${name} рбпо`, lang).list, `${lang}: «${mistyped(name)} рбпо»`);
+  }
   // Знак после слова – знак, а не буква, и на «бесплатно» это не влияет. Но «b,» – иб, а «,le,» – бду с запятой.
   for (const [query, right] of [[',tcgkfnyj, пентест', 'бесплатно, пентест'], [',tcgkfnysq, пентест', 'бесплатный, пентест'], ['gtyntcn, бесплатно', 'пентест, бесплатно'], ['pfobnf; rbb', 'защита; кии'], [',le, угрозы', 'бду, угрозы'], ['b, гост', 'иб гост'], ['nt[yjkjub. фстэк', 'технологию фстэк'],
     // без пробела – то же самое: знак между буквами разных алфавитов кончает слово
@@ -442,6 +455,12 @@ test('a query typed in the other keyboard layout is understood', () => {
     for (const lang of LANGS) for (const kind of ['', 'programme', 'course']) assert.deepEqual(ask(query, lang, kind).list, ask(right, lang, kind).list, `${lang} ${kind}: «${query}»`);
     assert.ok(ask(query).list.length > 0, query);
   }
+  // Условие «бесплатно» держится и тогда, когда всё набрано одним алфавитом без пробела.
+  for (const [query, word] of [['акуу,пентест', 'free пентест'], ['пентест,акуу', 'пентест free'], [',tcgkfnyj,pentest', 'бесплатно pentest'], ['pentest,,tcgkfnyj', 'pentest бесплатно']]) for (const lang of LANGS) {
+    assert.deepEqual([ask(query, lang).mode, ask(query, lang).word, ask(query, lang).list], ['fixed', word, ['pentest']], `${lang}: «${query}»`);
+    assert.deepEqual([ask(query, lang, 'programme').mode, ask(query, lang, 'programme').list], ['none', []], `${lang}: «${query}»`);
+  }
+  for (const [query, word] of [['h,gj,,tcgkfnyj', 'рбпо бесплатно'], [',tcgkfnyj,h,gj', 'бесплатно рбпо']]) for (const lang of LANGS) assert.equal(ask(query, lang).word, word, `${lang}: «${query}»`);
   for (const query of [',tcgkfnyj,пентест', 'пентест,,tcgkfnyj', 'бесплатно,пентест']) for (const lang of LANGS) assert.deepEqual([ask(query, lang, 'programme').mode, ask(query, lang, 'programme').list], ['none', []], `${lang}: «${query}»`);
   // Внутри слова запятая – по-прежнему буква «б».
   for (const query of ['h,gj', 'h,gj,фстэк', ',tpjgfcyjcnm']) assert.ok(/б/.test(ask(query).word), `«${query}»: ${ask(query).word}`);
