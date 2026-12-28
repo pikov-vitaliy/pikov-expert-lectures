@@ -28,6 +28,12 @@ test('Ссылка в каталог на другом языке, без адр
   assert.match(catalogueLinkProblem('<html><a class="brand-back" href="https://pikov.expert/ru/">x</a></html>'), /не указан язык/);
 });
 
+test('Язык берётся из lang, а не из data-lang, при любых кавычках и регистре', () => {
+  const link = '<a class="brand-back" href="https://pikov.expert/ru/">x</a>';
+  for (const tag of ['<html data-lang="en" lang="ru">', "<html lang='ru'>", '<html lang=RU-ru dir="ltr">']) assert.equal(catalogueLinkProblem(tag + link), '', tag);
+  assert.match(catalogueLinkProblem('<html data-lang="ru">' + link), /не указан язык/);
+});
+
 test('Первые страницы всех поддоменов ведут в каталог на своём языке', () => {
   const folders = [...new Set(JSON.parse(readFileSync(resolve(root, '_PROJECT/lectures.json'), 'utf8')).lectures.map(x => x.folder))];
   assert.ok(folders.length > 40, `поддоменов ${folders.length}`);
