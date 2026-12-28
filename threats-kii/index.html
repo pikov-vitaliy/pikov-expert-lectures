@@ -4141,6 +4141,8 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 
   // ---- Smart wheel: scroll inside slide first, switch at edges
   let wheelLock = false;
+  let wheelAt = 0, wheelSize = 0, turnedAt = 0;
+  let tail = false; // идёт остаток жеста, который перелистнул слайд
   function getCurrentSlideEl() {
     return document.getElementById('slide-' + current);
   }
@@ -4151,24 +4153,20 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     const slideEl = getCurrentSlideEl();
     if (!slideEl) return;
 
+    // Сенсорная панель шлёт затухающие события и после перехода: до паузы новый слайд стоит на месте.
+    // Колесо мыши, которое крутят не останавливаясь, прокручивает его через секунду
+    const size = Math.abs(e.deltaY);
+    if (e.timeStamp - wheelAt > 150 || (e.timeStamp - turnedAt > 1000 && size >= Math.max(22, wheelSize))) tail = false;
+    wheelAt = e.timeStamp;
+    wheelSize = size;
+
     const dy = e.deltaY;
-    if (Math.abs(dy) < 4) return;
-
-    const maxScroll = slideEl.scrollHeight - slideEl.clientHeight;
-    const atTop = slideEl.scrollTop <= 0;
-    const atBottom = slideEl.scrollTop >= maxScroll - 1;
-
-    // If we can scroll within the slide in the desired direction — let the browser handle it
-    if (dy > 0 && !atBottom) return; // scroll down inside slide
-    if (dy < 0 && !atTop) return;    // scroll up inside slide
-
-    // At the edge — switch slides (debounced)
-    if (wheelLock) {
-      e.preventDefault();
-      return;
-    }
-    if (Math.abs(dy) < 16) return;
+    const rest = dy > 0 ? slideEl.scrollHeight - slideEl.clientHeight - slideEl.scrollTop : slideEl.scrollTop;
+    if (wheelLock || (rest > 1 && tail)) { e.preventDefault(); return; }
+    if (rest > 1 || size < 16) return; // прокрутка внутри слайда
     wheelLock = true;
+    tail = true;
+    turnedAt = e.timeStamp;
     setTimeout(() => { wheelLock = false; }, 600);
     if (dy > 0) next(); else prev();
     e.preventDefault();

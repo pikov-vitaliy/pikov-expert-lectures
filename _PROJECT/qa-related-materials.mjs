@@ -732,7 +732,8 @@ async function wheel(page, [name, width, , , height]) {
   await end();
   await zoom(() => opened(page));
   // Сенсорная панель: один жест открывает длинный слайд, а остаток жеста его не прокручивает. После паузы колесо прокручивает.
-  if (name.startsWith('tz/')) for (const [where, y] of [['над слайдом', height / 2], ['над шапкой', 20]]) {
+  // Над шапкой длинный слайд прокручивает только tz.
+  for (const [where, y] of [['над слайдом', height / 2], ['над шапкой', 20]].slice(0, name.startsWith('tz/') ? 2 : 1)) {
     await page.evaluate(n => { location.hash = `#slide-${n}`; }, long - 1);
     await page.waitForTimeout(400);
     await end();
@@ -745,12 +746,12 @@ async function wheel(page, [name, width, , , height]) {
     await expect(`остаток жеста ${where}`, long, top => top === 0);
     await turn(60, y);
     await expect(`колесо ${where} после паузы`, long, top => top > 0);
-    // Щелчок колеса открыл слайд, следующий через полсекунды его уже прокручивает.
+    // Щелчок колеса открыл слайд, следующий сразу после самой долгой блокировки его уже прокручивает.
     await page.evaluate(n => { location.hash = `#slide-${n}`; }, long - 1);
     await page.waitForTimeout(400);
     await end();
     await page.mouse.wheel(0, 100);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(700);
     await page.mouse.wheel(0, 60);
     await page.waitForTimeout(300);
     await expect(`второй щелчок колеса ${where}`, long, top => top > 0);
@@ -964,6 +965,7 @@ try {
     [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { event.preventDefault(); event.stopImmediatePropagation(); document.getElementById(event.deltaY > 0 ? 'nav-next' : 'nav-prev').click(); }, { capture: true, passive: false }), /^колесо вниз на длинном слайде: слайд 3, прокручено 0 px, а нужен слайд 2; /],
     // Остаток жеста прокручивает новый слайд; Ctrl и колесо листают; надписи титула друг на друге; таблица листает слайд.
     [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { if (event.deltaY < 22 && event.deltaY > 0) document.querySelector('.slide.is-current').scrollTop += event.deltaY; }, true), /^остаток жеста над слайдом: слайд 2, прокручено \d+ px, а нужен слайд 2; остаток жеста над шапкой: слайд 2, прокручено \d+ px, а нужен слайд 2$/],
+    [['risk/index.html', 1366, 'light', 'wheel', 600], () => addEventListener('wheel', event => { if (event.deltaY < 22 && event.deltaY > 0) document.querySelector('.slide.is-current').scrollTop += event.deltaY; }, true), /^остаток жеста над слайдом: слайд (\d+), прокручено \d+ px, а нужен слайд \1$/],
     [['tz/index.html', 1366, 'light', 'wheel', 768], () => addEventListener('wheel', event => { if (event.ctrlKey) { event.preventDefault(); document.getElementById('nav-next').click(); } }, { capture: true, passive: false }), /^Ctrl и колесо вниз: открыт слайд 3, а был 2; Ctrl и колесо вверх: открыт слайд 4, а был 2; страница мешает менять масштаб колесом$/],
     [['lic-tzi/index.html', 667, 'light', 'foot', 375], style, /^слайд 1: накладываются «[^»]+» и «Виталий Александрович Пик»/, '#slide-1 .speaker{position:absolute!important;bottom:120px!important}'],
     [['lic-tzi/index.html', 667, 'light', 'foot', 375], style, /^титул: подпись видна только после прокрутки/, '#slide-1 .title{margin-bottom:140px!important}'],
@@ -991,6 +993,7 @@ try {
   for (const job of [['risk/index.html', 1366, 'light', 'arrows', 768], ['astralinux01/index.html', 1366, 'light', 'heading', 768], ['astralinux02/index.html', 1366, 'light', 'heading', 768], ['astra-intro/index.html', 390, 'light', 'finger', 844, { hasTouch: true, isMobile: true }]]) if (decks.includes(job[0])) queue.push(job);
   for (const name of [...decks, VKR]) if (name.startsWith(only)) queue.push([name, 1366, 'light', 'keys', 768]);
   for (const name of [...['astra-intro', 'risk', 'threats-kii', 'tz'].map(site => `${site}/index.html`).filter(name => decks.includes(name)), VKR]) if (name.startsWith(only)) queue.push([name, 1366, 'light', 'wheel', 768]);
+  for (const site of ['astra-intro', 'risk', 'threats-kii']) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 1366, 'light', 'wheel', 600]);
   const phone = { hasTouch: true, isMobile: true };
   for (const site of Object.keys(WIDE)) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 390, 'light', 'sideways', 844, phone]);
   for (const site of ['astralinux01', 'astralinux02']) if (decks.includes(`${site}/index.html`)) queue.push([`${site}/index.html`, 390, 'light', 'reading', 664, phone], [`${site}/index.html`, 1024, 'light', 'reading', 768, { hasTouch: true }]);

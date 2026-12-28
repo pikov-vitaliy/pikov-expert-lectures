@@ -2226,16 +2226,20 @@ help cd         <span class="cm"># встроенная команда bash</spa
   document.getElementById('btn-fs').addEventListener('click', toggleFs);
 
   /* ============================ КОЛЕСО (умное) ============================ */
-  var wheelLock=false;
+  var wheelLock=false, wheelAt=0, wheelSize=0, turnedAt=0;
+  var tail=false; /* идёт остаток жеста, который перелистнул слайд */
   deck.addEventListener('wheel', function(e){
     if(mode!=='slides' || e.ctrlKey) return; /* Ctrl и колесо меняют масштаб */
     var el = slides[current]; if(!el) return;
-    var atTop = el.scrollTop<=0, atBottom = el.scrollTop+el.clientHeight>=el.scrollHeight-2;
-    var canScroll = el.scrollHeight>el.clientHeight+2;
-    if(canScroll && !((e.deltaY<0&&atTop)||(e.deltaY>0&&atBottom))) return; // прокрутка внутри
-    if(wheelLock) { e.preventDefault(); return; }
-    if(Math.abs(e.deltaY)<8) return;
-    wheelLock=true; setTimeout(function(){wheelLock=false;}, 480);
+    /* Сенсорная панель шлёт затухающие события и после перехода: до паузы новый слайд стоит на месте.
+       Колесо мыши, которое крутят не останавливаясь, прокручивает его через секунду */
+    var size = Math.abs(e.deltaY);
+    if(e.timeStamp-wheelAt>150 || (e.timeStamp-turnedAt>1000 && size>=Math.max(22,wheelSize))) tail=false;
+    wheelAt=e.timeStamp; wheelSize=size;
+    var rest = e.deltaY>0 ? el.scrollHeight-el.clientHeight-el.scrollTop : el.scrollTop;
+    if(wheelLock || (rest>2 && tail)) { e.preventDefault(); return; }
+    if(rest>2 || size<8) return; // прокрутка внутри
+    wheelLock=true; tail=true; turnedAt=e.timeStamp; setTimeout(function(){wheelLock=false;}, 480);
     if(e.deltaY>0) next(); else prev();
     e.preventDefault();
   }, {passive:false});
