@@ -165,10 +165,10 @@ $reviewedPdfHashes = [System.Collections.Generic.HashSet[string]]::new([System.S
   'eec1f062f9ec94fc529b4c82032d02ae565de9d5ab0d6dded1a65097ba92b820', # fstec-sdlc: files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
   '241687343df678ae3003f6bdbf64a84e57101a119771658c5bd1f3cb407497e2', # fstec-sdlc: files/teacher-plan.pdf reviewed teacher plan with answers
   'bbc33e29bcb33d1bde5af7e49a70b2a45dcc78928660e92a3eabc63a76857a35', # fstec-sdlc: files/workbook.pdf reviewed student workbook
-  'fed99f44abd12142b5fa07ce27ba2d8a6efcd0fee144fc15cd865002b867b229', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
-  'bb3e1d53aa0cd85e7b60815f833b86880f611576891a3ee50c394456b02ed5a8', # kapo: lesson/files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
-  '1cc4519c21e33569c782fb61722cc44b3a1960d3b647087428124e6c3686de0d', # kapo: lesson/files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
-  'baca5eab59eed8b2bf092d5b8ee22275a3f0200a9a82e949c3160c8922f4ced9', # kapo: lesson/files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
+  '0feef949cc1528a2ee5aa22be1e7d55159c58679f89635b7197c1d3a1403025c', # kapo: lesson/files/slides-1.pdf reviewed lesson slides, author Vitaliy Pikov
+  'c6de8c92c3b176d2b095752cb54e1dde45f8b0321045021c42490842047190c6', # kapo: lesson/files/slides-2.pdf reviewed lesson slides, author Vitaliy Pikov
+  'fceb105041dba23f43a437051dac96099ec20b14bdd51192a5f6dcef01dfdbac', # kapo: lesson/files/slides-3.pdf reviewed lesson slides, author Vitaliy Pikov
+  '822371b5a7c97acde587b6ad4b462e8f5cf967d2d1c0fe92c0f6a43faebe1b24', # kapo: lesson/files/slides-4.pdf reviewed lesson slides, author Vitaliy Pikov
   '13bc41f7c5aef88298c1c2b208d4449ae2f1925cb493b9636268315577e49e0a', # kapo: lesson/files/teacher-plan.pdf reviewed teacher plan with answers
   '1dab72390c3a8e62beb3959d148685eb18633a614fcd168cfd051ff846a3a37a', # kapo: lesson/files/workbook.pdf reviewed student workbook
   'dcf82f953b06037630793b28d76ceb87820690f0c79448947382354c19d71959' # rubin: rubin-seminar-v005.pdf - author seminar slides v.005, all 94 slides incl. hidden reserve and sources, exported by PowerPoint from the published PPTX (title date removed); sources checked, no personal data of third parties
