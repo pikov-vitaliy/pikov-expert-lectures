@@ -127,6 +127,6 @@ Select-String -LiteralPath .\index.html -Pattern 'src="https://|href="https://fo
 
 - Email: `vitaly@pikov.expert`
 - Telegram: `@UnderLineSecurity`
-- Сайт: `https://pikov.expert/`
+- Сайт: `https://pikov.expert/ru/`
 
 © 2026 Виталий Александрович Пиков. Материалы предназначены для образовательного использования.

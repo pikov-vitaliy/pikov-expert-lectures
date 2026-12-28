@@ -1,18 +1,29 @@
-"""Build the reviewed student ZIP deterministically from repository sources."""
+"""Build the reviewed student ZIP deterministically from repository sources.
+
+    python -X utf8 dast/_build/build-package.py            собрать архив и SHA256SUMS.txt
+    python -X utf8 dast/_build/build-package.py --check    ничего не менять, назвать устаревшее
+
+Коды выхода: 0 готово, 1 файл устарел или его нет, 2 незнакомый ключ, 3 собрать не удалось.
+"""
 from pathlib import Path, PurePosixPath
 import hashlib
 import io
 import json
 import re
 import stat
+import sys
 import zipfile
+
+sys.dont_write_bytecode = True    # --check не оставляет в репозитории даже __pycache__
+sys.path.append(str(Path(__file__).resolve().parents[2] / '_PROJECT'))
+from builder_check import run  # после строки с путём: модуль лежит в _PROJECT
 
 DOMAIN = Path(__file__).resolve().parents[1]
 SOURCE = DOMAIN / '_build' / 'student-source'
 LABS = ('aflpp_fuzzing_windows10_student', 'libfuzzer_main_cpp_student', 'fuzzing_bug_fix_demo')
 
 
-def build():
+def build(settle):
     manifest = json.loads((DOMAIN / '_build' / 'student-source-manifest.json').read_text(encoding='utf-8'))
     entries = {}
     for record in manifest['files']:
@@ -39,7 +50,7 @@ def build():
         entries[name + '.html'] = html.encode('utf-8')
     entries['README.md'] = '''# Практика динамического анализа
 
-Автор методичек: Пиков Виталий Александрович — https://pikov.expert/
+Автор методичек: Пиков Виталий Александрович — https://pikov.expert/ru/
 Лекция и актуальный комплект: https://dast.pikov.expert/
 
 Начните с aflpp_fuzzing_windows10_student.html, затем откройте
@@ -69,11 +80,13 @@ libfuzzer_main_cpp_student.html и fuzzing_bug_fix_demo.html.
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, content, compresslevel=9)
     output = DOMAIN / 'downloads' / 'my-first-python-project-v02.zip'
-    output.write_bytes(buffer.getvalue())
-    downloads = sorted(p for p in output.parent.iterdir() if p.is_file() and p.name != 'SHA256SUMS.txt')
-    (output.parent / 'SHA256SUMS.txt').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in downloads), encoding='utf-8', newline='\n')
-    print(f'DAST PACKAGE OK: {len(entries)} files, {output.stat().st_size} bytes')
+    package, sums = settle(output, buffer.getvalue()), output.parent / 'SHA256SUMS.txt'
+    # .tmp остаётся от прерванной сборки: write() из builder_check пишет через такой файл.
+    downloads = sorted({p for p in output.parent.iterdir() if p.is_file() and p != sums and p.suffix != '.tmp'} | {output})
+    digests = ((hashlib.sha256(package if p == output else p.read_bytes()).hexdigest(), p.name) for p in downloads)
+    outputs = {output: package, sums: ''.join(f'{digest}  {name}\n' for digest, name in digests).encode('utf-8')}
+    return outputs, [f'DAST PACKAGE OK: {len(entries)} files, {len(package)} bytes']
 
 
 if __name__ == '__main__':
-    build()
+    sys.exit(run(sys.argv[1:], __file__, build))

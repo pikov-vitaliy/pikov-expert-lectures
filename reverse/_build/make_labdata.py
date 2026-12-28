@@ -5,8 +5,11 @@
 собирает образцы форматов, учебный журнал сборки и учебный дистрибутив,
 считает ожидаемые ответы и пишет reverse/assets/labdata.js.
 
-Запуск: python reverse/_build/make_labdata.py
-Повторный запуск на тех же входных файлах даёт тот же labdata.js.
+    python -X utf8 reverse/_build/make_labdata.py            собрать labdata.js
+    python -X utf8 reverse/_build/make_labdata.py --check    ничего не менять, сказать, не устарел ли он
+
+Повторный запуск на тех же входных файлах даёт тот же labdata.js, с какими бы окончаниями строк git их ни выложил.
+Коды выхода: 0 готово, 1 файл устарел или его нет, 2 незнакомый ключ, 3 собрать не удалось.
 """
 import base64
 import hashlib
@@ -18,6 +21,10 @@ import sys
 import zipfile
 import zlib
 from pathlib import Path
+
+sys.dont_write_bytecode = True    # --check не оставляет в репозитории даже __pycache__
+sys.path.append(str(Path(__file__).resolve().parents[2] / "_PROJECT"))
+from builder_check import run  # после строки с путём: модуль лежит в _PROJECT
 
 HERE = Path(__file__).resolve().parent
 LABBIN = HERE / "labbin"
@@ -45,6 +52,11 @@ def url_norm(url: str) -> str:
 
 def read(name: str) -> bytes:
     return (LABBIN / name).read_bytes()
+
+
+def source(name: str) -> bytes:
+    """Исходник с LF: в Windows git выкладывает его с CRLF, а слушатель должен получить один и тот же файл."""
+    return (LABSRC / name).read_bytes().replace(b"\r\n", b"\n")
 
 
 def clean_listing(text: str) -> str:
@@ -311,9 +323,7 @@ def lab6_dist(auth: bytes, libcrc: bytes):
 
 # ---------------------------------------------------------------- сборка данных
 
-def main() -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+def build(settle):
     auth_src = (LABSRC / "auth.c").read_text(encoding="utf-8")
     password = re.search(r'ADMIN_PASSWORD\s*=\s*"([^"]+)"', auth_src).group(1)
     update_url = re.search(r'UPDATE_URL\s*=\s*"([^"]+)"', auth_src).group(1)
@@ -339,7 +349,7 @@ def main() -> int:
         "png": sample_png(),
         "ar": libcrc,
         "class": sample_class(),
-        "text": (LABSRC / "echo.c").read_bytes(),
+        "text": source("echo.c"),
     }
     order = ["png", "elf", "text", "zip", "pe", "class", "ar", "pdf"]
     samples = [{"id": i + 1, "b64": b64(samples_src[k][:show]), "len": min(show, len(samples_src[k])),
@@ -347,7 +357,7 @@ def main() -> int:
     folder_names = ["auth.c", "build.sh", "crc.c", "echo.c", "version.c", "wipe.c"]
     folder = []
     for name in folder_names:
-        data = crc_o if name == "crc.c" else (LABSRC / name).read_bytes()
+        data = crc_o if name == "crc.c" else source(name)
         folder.append({"name": name, "b64": b64(data), "size": len(data)})
     odd = [f["name"] for f in folder if base64.b64decode(f["b64"])[:4] == b"\x7fELF"]
     assert odd == ["crc.c"]
@@ -462,15 +472,15 @@ def main() -> int:
     text = ("/* Данные учебных лабораторных: сформировано _build/make_labdata.py из _build/labbin "
             "и _build/labsrc. Не править вручную. */\n"
             "window.LABDATA = " + body + ";\n")
-    OUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"labdata.js: {len(text.encode('utf-8'))} байт, SHA-256 {sha_text(text)}")
-    print("lab3:", {k: v for k, v in exp_h.items()}, {k: v for k, v in exp_p.items()})
-    print("lab4: diffBytes", diff_bytes, "differs", differs)
-    print("lab5:", {k: v["rows"] for k, v in lab5_answers.items()})
-    print("lab7 calls:", calls)
-    print("lab8 instructions:", insn_count)
-    return 0
+    return {OUT: text.encode("utf-8")}, [
+        f"labdata.js: {len(text.encode('utf-8'))} байт, SHA-256 {sha_text(text)}",
+        f"lab3: {exp_h} {exp_p}",
+        f"lab4: diffBytes {diff_bytes} differs {differs}",
+        f"lab5: { {k: v['rows'] for k, v in lab5_answers.items()} }",
+        f"lab7 calls: {calls}",
+        f"lab8 instructions: {insn_count}",
+    ]
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run(sys.argv[1:], __file__, build))

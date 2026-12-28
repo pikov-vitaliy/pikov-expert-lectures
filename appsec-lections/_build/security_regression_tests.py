@@ -2835,6 +2835,10 @@ class UniversalLecturePresentationTests(unittest.TestCase):
                     "components.db",
                 ),
             )
+            root = Path(temp_name)
+            project = root / "_PROJECT"
+            project.mkdir()
+            shutil.copy2(ROOT / "_PROJECT" / "builder_check.py", project / "builder_check.py")
             result = subprocess.run(
                 [
                     "powershell",
@@ -2861,9 +2865,6 @@ class UniversalLecturePresentationTests(unittest.TestCase):
             self.assertIn("code/step3_student_solution.py", entries)
             self.assertFalse(any(Path(name).suffix.lower() in {".db", ".sqlite", ".sqlite3"} for name in entries))
 
-            root = Path(temp_name)
-            project = root / "_PROJECT"
-            project.mkdir()
             install_release_builder(project)
             (project / "build-astra-hardening-labs.ps1").write_text(
                 "param([switch]$Check)\nWrite-Output 'ASTRA FIXTURE OK'\nreturn\n", encoding="utf-8"

@@ -624,14 +624,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: calc(14px * var(-
   color: var(--text-muted); font-weight: 600;
 }
 
-/* Click zones for next/prev (slides mode only) */
-.click-zone {
-  position: fixed; top: var(--header-h); bottom: 0; width: 28%;
-  z-index: 80; cursor: pointer;
-}
-.click-zone.left { left: 0; }
-.click-zone.right { right: 0; }
-
 /* =========================================================================
    MODES: slides vs longread
    ========================================================================= */
@@ -648,7 +640,6 @@ body.mode-slides .slide:not(.is-current) { display: none; }
 body.mode-slides .toc-sidebar { display: none; }
 body.mode-slides main { padding-top: var(--header-h); }
 
-body.mode-longread .click-zone { display: none; }
 body.mode-longread .nav-controls { display: none; }
 body.mode-longread .slide { padding-bottom: 60px; min-height: auto; max-height: none; overflow: visible; display: block; }
 body.mode-longread .slide-meta { position: static; margin-top: 8px; justify-content: flex-start; }
@@ -711,6 +702,7 @@ body.mode-longread .toc-sidebar { display: block; }
   border-radius: var(--radius);
   background: var(--surface);
   padding: 14px;
+  color: inherit; font: inherit; text-align: left;
   cursor: pointer;
   display: flex; flex-direction: column; gap: 6px;
   overflow: hidden; position: relative;
@@ -792,7 +784,7 @@ body.mode-longread .toc-sidebar { display: block; }
 
 /* Print */
 @media print {
-  .app-header, .nav-controls, .click-zone, .toc-sidebar, .overview, .progress { display: none !important; }
+  .app-header, .nav-controls, .toc-sidebar, .overview, .progress { display: none !important; }
   main { padding-top: 0 !important; display: block !important; }
   .slide { page-break-after: always; min-height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; border-bottom: none; }
 }
@@ -833,9 +825,16 @@ body.mode-longread .toc-sidebar { display: block; }
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}
+#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}
 #rel-next{--rel-accent:var(--accent-strong,var(--accent));margin:32px 0 0}
 body.mode-slides #rel-next{padding-bottom:64px}
-body:has(.slide.is-current #rel-next) .click-zone{display:none}
+#rel-go{display:block;position:relative;top:0;right:0;flex:none;align-self:flex-end;width:fit-content;margin:-44px -20px 8px auto}
+body.mode-longread #rel-go{display:none}
 </style>
 <noscript><style>
 html,body{height:auto!important;overflow:visible!important}
@@ -889,8 +888,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 </header>
 
 <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
-<div class="click-zone left" id="zone-prev" aria-hidden="true"></div>
-<div class="click-zone right" id="zone-next" aria-hidden="true"></div>
 
 <main id="main">
   <aside class="toc-sidebar" id="toc-sidebar" aria-label="Содержание">
@@ -3784,6 +3781,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 
     <!-- ──────────────── СЛАЙД 116. Резюме и контакты ──────────────── -->
     <section class="slide cover" id="slide-116" data-block="6" data-screen-label="116 Резюме и контакты">
+<!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
       <div class="slide-inner">
         <span class="eyebrow">Закрытие · резюме дня и контакты</span>
         <h2 class="hero-title">Спасибо.</h2>
@@ -3926,8 +3924,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   const $overview = document.getElementById('overview');
   const $overviewGrid = document.getElementById('overview-grid');
   const $overviewClose = document.getElementById('overview-close');
-  const $zonePrev = document.getElementById('zone-prev');
-  const $zoneNext = document.getElementById('zone-next');
   const $tocLinks = Array.from(document.querySelectorAll('.toc-sidebar a'));
 
   let mode = 'slides';
@@ -4085,19 +4081,20 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
       const heading = s.querySelector('h1, h2, h3');
       const eyebrowText = eyebrow ? eyebrow.textContent.trim() : '';
       const titleText = heading ? heading.textContent.trim() : '';
-      const div = document.createElement('div');
-      div.className = 'thumb block-' + blk;
-      div.dataset.target = String(num);
-      div.innerHTML =
-        '<div class="t-num">' + pad(num) + ' / ' + TOTAL + '</div>' +
-        '<div class="t-block">' + (blk === '0' ? 'Открытие' : blk === '6' ? 'Закрытие' : 'Блок ' + blk) + '</div>' +
-        (eyebrowText ? '<div class="t-eyebrow">' + escapeHtml(eyebrowText) + '</div>' : '') +
-        '<div class="t-title">' + escapeHtml(titleText) + '</div>';
-      div.addEventListener('click', () => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'thumb block-' + blk;
+      card.dataset.target = String(num);
+      card.innerHTML =
+        '<span class="t-num">' + pad(num) + ' / ' + TOTAL + '</span>' +
+        '<span class="t-block">' + (blk === '0' ? 'Открытие' : blk === '6' ? 'Закрытие' : 'Блок ' + blk) + '</span>' +
+        (eyebrowText ? '<span class="t-eyebrow">' + escapeHtml(eyebrowText) + '</span>' : '') +
+        '<span class="t-title">' + escapeHtml(titleText) + '</span>';
+      card.addEventListener('click', () => {
         closeOverview();
         goTo(num);
       });
-      frag.appendChild(div);
+      frag.appendChild(card);
     });
     $overviewGrid.appendChild(frag);
     overviewBuilt = true;
@@ -4105,12 +4102,17 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
+  let beforeOverview = null; // где был фокус до обзора
   function openOverview() {
     buildOverview();
+    beforeOverview = document.activeElement;
     $overview.classList.add('is-open');
     $btnOverview.classList.add('is-active');
+    $overviewGrid.querySelector('[data-target="' + current + '"]').focus();
   }
   function closeOverview() {
+    document.activeElement.blur(); // обзор открыт клавишей: фокус снова на странице, пробел листает
+    beforeOverview.focus({ preventScroll: true });
     $overview.classList.remove('is-open');
     $btnOverview.classList.remove('is-active');
   }
@@ -4143,7 +4145,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     return document.getElementById('slide-' + current);
   }
   function onWheel(e) {
-    if (mode !== 'slides') return;
+    if (mode !== 'slides' || e.ctrlKey) return; // Ctrl и колесо меняют масштаб
     if ($overview.classList.contains('is-open')) return;
 
     const slideEl = getCurrentSlideEl();
@@ -4176,6 +4178,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   function onKey(e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.closest('a, button, summary')) return; // пробел нажимает кнопку, а не листает
 
     if ($overview.classList.contains('is-open')) {
       if (e.key === 'Escape') { closeOverview(); e.preventDefault(); }
@@ -4216,14 +4219,16 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   }
 
   // ---- Touch (swipe)
-  let touchStartX = 0, touchStartY = 0, touchTime = 0;
+  let touchStartX = 0, touchStartY = 0, touchTime = 0, side = null, sideX = 0;
   function onTouchStart(e) {
     if (mode !== 'slides') return;
     const t = e.touches[0];
     touchStartX = t.clientX; touchStartY = t.clientY; touchTime = Date.now();
+    side = e.target.closest('.tbl-wrap'); sideX = side ? side.scrollLeft : 0;
   }
   function onTouchEnd(e) {
     if (mode !== 'slides') return;
+    if (side && side.scrollLeft !== sideX) return; // палец прокрутил вбок таблицу, а не слайд
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;
@@ -4272,9 +4277,19 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     if (m) goTo(parseInt(m[1], 10));
   }
 
-  // ---- Click zones
-  $zonePrev.addEventListener('click', prev);
-  $zoneNext.addEventListener('click', next);
+  // ---- Щелчок у края экрана листает, если это не ссылка, не элемент управления
+  // и не выделение текста. В режиме чтения подряд и на последнем слайде не листает.
+  // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+  const deck = document.getElementById('deck');
+  let downX = 0, downY = 0;
+  deck.addEventListener('mousedown', e => { downX = e.clientX; downY = e.clientY; });
+  deck.addEventListener('click', e => {
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if (mode !== 'slides' || current === TOTAL || (drawn && !getSelection().isCollapsed)) return;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return;
+    if (e.clientX < window.innerWidth * 0.28) prev();
+    else if (e.clientX >= window.innerWidth * 0.72) next();
+  });
 
   // ---- Buttons
   $btnPrev.addEventListener('click', prev);

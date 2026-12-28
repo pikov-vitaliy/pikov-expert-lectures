@@ -247,6 +247,7 @@ body.mode-slides #deck:hover .clickzone .cz-hint{opacity:.45}
 .overview-grid{flex:1; overflow-y:auto; padding:24px; display:grid; gap:16px;
   grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); align-content:start}
 .ov-card{border:2px solid var(--border); border-radius:12px; background:var(--surface); cursor:pointer;
+  padding:0; color:inherit; font:inherit; text-align:left;
   overflow:hidden; transition:all .13s; display:flex; flex-direction:column; min-height:128px}
 .ov-card:hover{border-color:var(--accent); transform:translateY(-3px); box-shadow:var(--shadow-md)}
 .ov-card.current{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
@@ -563,8 +564,16 @@ hr.sep{border:0; border-top:1px solid var(--border); margin:28px 0}
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}
+#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}
 #rel-next{--rel-accent:var(--accent);margin:32px 0 0}
 body.mode-slides #rel-next{padding-bottom:64px}
+#rel-go{display:block;position:relative;top:0;right:0;flex:none;align-self:flex-end;width:fit-content;margin:12px 12px -48px auto}
+body.mode-longread #rel-go{display:none}
 </style>
 <noscript><style>
 html,body{height:auto!important;overflow:visible!important}
@@ -2021,7 +2030,8 @@ help cd         <span class="cm"># встроенная команда bash</spa
 
   <!-- Финальный · материалы + контакты -->
   <section class="slide" data-kind="close" data-toc="Материалы и контакты">
-    <div class="slide-inner">
+    <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
+<div class="slide-inner">
       <span class="eyebrow">Завершение дня I</span>
       <h2>Материалы и контакты</h2>
       <div class="materials-cta">
@@ -2173,10 +2183,14 @@ help cd         <span class="cm"># встроенная команда bash</spa
   document.getElementById('nav-prev').addEventListener('click', prev);
 
   /* клик по краям слайда (хит-тест: игнорируем интерактив и выделение текста) */
+  var downX=0,downY=0;
+  deck.addEventListener('mousedown', function(e){ downX=e.clientX; downY=e.clientY; });
   deck.addEventListener('click', function(e){
     if(mode!=='slides') return;
     if(e.target.closest('a,button,summary,details,input,textarea,select,label,.cmd,.tbl-wrap,table,dl,.cz-hint')) return;
-    if(window.getSelection && String(window.getSelection()).length>0) return;
+    /* Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает */
+    var drawn=e.detail<2 || Math.hypot(e.clientX-downX, e.clientY-downY)>4;
+    if(drawn && window.getSelection && String(window.getSelection()).length>0) return;
     var w = window.innerWidth;
     if(e.clientX < w*0.14) prev();
     else if(e.clientX > w*0.86) next();
@@ -2188,6 +2202,7 @@ help cd         <span class="cm"># встроенная команда bash</spa
     var ov = document.getElementById('overview');
     if(e.key==='Escape'){ if(ov.classList.contains('open')){ closeOverview(); } else { openOverview(); } e.preventDefault(); return; }
     if(ov.classList.contains('open')) return;
+    if(e.key===' ' && e.target.closest('a,button,summary')) return; /* пробел нажимает кнопку, а не листает */
     switch(e.key){
       case 'ArrowRight': case 'PageDown': case ' ':
         if(mode==='slides'){ next(); e.preventDefault(); } break;
@@ -2203,13 +2218,17 @@ help cd         <span class="cm"># встроенная команда bash</spa
   });
 
   /* ============================ ПОЛНЫЙ ЭКРАН ============================ */
-  function toggleFs(){ if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){})(); } else { document.exitFullscreen(); } }
+  function toggleFs(){
+    var root=document.documentElement;
+    if(document.fullscreenElement) document.exitFullscreen();
+    else if(root.requestFullscreen) root.requestFullscreen().catch(function(){}); /* браузер может отказать: слайды остаются в окне */
+  }
   document.getElementById('btn-fs').addEventListener('click', toggleFs);
 
   /* ============================ КОЛЕСО (умное) ============================ */
   var wheelLock=false;
   deck.addEventListener('wheel', function(e){
-    if(mode!=='slides') return;
+    if(mode!=='slides' || e.ctrlKey) return; /* Ctrl и колесо меняют масштаб */
     var el = slides[current]; if(!el) return;
     var atTop = el.scrollTop<=0, atBottom = el.scrollTop+el.clientHeight>=el.scrollHeight-2;
     var canScroll = el.scrollHeight>el.clientHeight+2;
@@ -2222,10 +2241,14 @@ help cd         <span class="cm"># встроенная команда bash</spa
   }, {passive:false});
 
   /* ============================ СВАЙПЫ ============================ */
-  var tsx=0,tsy=0;
-  deck.addEventListener('touchstart', function(e){ tsx=e.touches[0].clientX; tsy=e.touches[0].clientY; }, {passive:true});
+  var tsx=0,tsy=0,side=null,sideX=0;
+  deck.addEventListener('touchstart', function(e){
+    tsx=e.touches[0].clientX; tsy=e.touches[0].clientY;
+    side=e.target.closest('.tbl-wrap,.cmd pre,.diagram,.verline'); sideX=side?side.scrollLeft:0;
+  }, {passive:true});
   deck.addEventListener('touchend', function(e){
     if(mode!=='slides') return;
+    if(side && side.scrollLeft!==sideX) return; /* палец прокрутил вбок таблицу, а не слайд */
     var dx=e.changedTouches[0].clientX-tsx, dy=e.changedTouches[0].clientY-tsy;
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5){ if(dx<0) next(); else prev(); }
   }, {passive:true});
@@ -2250,16 +2273,27 @@ help cd         <span class="cm"># встроенная команда bash</spa
       var kind = s.getAttribute('data-kind')||'open';
       var title = s.getAttribute('data-toc') || (s.querySelector('h1,h2,h3')||{}).textContent || ('Слайд '+(i+1));
       var kindLabel = {lecture:'Лекция',lab:'Практикум',open:'Открытие',close:'Итоги'}[kind]||'';
-      var card = document.createElement('div');
+      var card = document.createElement('button');
+      card.type='button';
       card.className='ov-card'+(i===current?' current':'');
-      card.innerHTML = '<div class="ov-num">'+(i+1)+'</div><div class="ov-ttl">'+escapeHtml(title)+'</div>'+
+      card.innerHTML = '<span class="ov-num">'+(i+1)+'</span><span class="ov-ttl">'+escapeHtml(title)+'</span>'+
         (kindLabel?'<span class="ov-kind k-'+kind+'">'+kindLabel+'</span>':'');
       card.addEventListener('click', function(){ closeOverview(); if(mode!=='slides') applyMode('slides'); showSlide(i,true); });
       ovGrid.appendChild(card);
     });
   }
-  function openOverview(){ buildOverview(); document.getElementById('overview').classList.add('open'); document.getElementById('overview').setAttribute('aria-hidden','false'); }
-  function closeOverview(){ document.getElementById('overview').classList.remove('open'); document.getElementById('overview').setAttribute('aria-hidden','true'); }
+  var beforeOverview = null; /* где был фокус до обзора */
+  function openOverview(){
+    buildOverview();
+    beforeOverview = document.activeElement;
+    document.getElementById('overview').classList.add('open'); document.getElementById('overview').setAttribute('aria-hidden','false');
+    ovGrid.querySelector('.current').focus();
+  }
+  function closeOverview(){
+    document.activeElement.blur(); /* обзор открыт клавишей: фокус снова на странице, пробел листает */
+    beforeOverview.focus({preventScroll:true});
+    document.getElementById('overview').classList.remove('open'); document.getElementById('overview').setAttribute('aria-hidden','true');
+  }
   document.getElementById('btn-overview').addEventListener('click', openOverview);
   document.getElementById('ov-close').addEventListener('click', closeOverview);
 
