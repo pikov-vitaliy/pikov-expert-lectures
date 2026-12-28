@@ -55,7 +55,7 @@ try {
 '@
 
   Write-Raw (Join-Path $fixtureRoot 'alpha\index.html') '<!doctype html><title>Alpha</title>'
-  foreach ($page in @('index', 'lesson\index', 'lesson\lesson-1', 'lesson\teacher', 'lesson\slides-1', 'lesson\prompter-1', 'lesson\files\prompter-1')) {
+  foreach ($page in @('index', 'lesson\index', 'lesson\lesson-1', 'lesson\teacher', 'lesson\slides-1', 'lesson\prompter-1', 'lesson\prompter-all', 'lesson\files\prompter-1')) {
     Write-Raw (Join-Path $fixtureRoot "kapo\$page.html") '<!doctype html><title>Kapo</title>'
   }
   Write-Raw (Join-Path $fixtureRoot 'scaner-vs\index.html') '<!doctype html><title>Scanner</title>'

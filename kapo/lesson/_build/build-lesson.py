@@ -24,14 +24,16 @@ ROOT = HERE.parents[1]                                                          
 BUILD = ROOT / '_build'
 sys.path[:0] = [str(HERE), str(BUILD)]
 import content
+import prompter_all
 import schemes                                                                    # schemes, slides, core – движок занятий, файлы без правок
 import slide_scheme
 import slides
-from core import BuildError, nbsp
+from core import BuildError, nbsp, size_text
 from shared import SetupError, load, read, records
 
 OUT, LESSONS, LOCK = 'lesson', HERE.parent / '_src', HERE / 'read-notes.json'
 SITE = 'https://kapo.pikov.expert/'
+SIZE = '{размер общего суфлёра}'                                                       # подставит assemble: файл собирается позже страницы преподавателя
 TIMES = {1: ('09:30', '11:00'), 2: ('11:10', '12:40'), 3: ('13:30', '15:00'), 4: ('15:10', '16:40')}
 e = lambda t: escape(nbsp(str(t)), quote=False)
 
@@ -323,6 +325,9 @@ def lesson_faults(lesson):
     n = lesson['n']
     out = [f'занятие {n}, слайд {s["id"]}: нет рассказа для слушателя, в say пусто или только ремарки' for s in lesson['slides'] if not told(s)]
     plan, order = [b['id'] for b in lesson['plan']], [b for b, _ in groupby(s['b'] for s in lesson['slides'])]
+    a, b = (int(t[:2]) * 60 + int(t[3:]) for t in TIMES[n])
+    if lesson['min'] != b - a:
+        out.append(f'занятие {n}: длится {lesson["min"]} мин, а по расписанию {b - a}')      # по этим минутам общий суфлёр считает время
     if order != plan:
         out.append(f'занятие {n}: части слайдов идут в порядке {", ".join(order)}, а по плану {", ".join(plan)}. Верните слайд в свою часть')
     return out
@@ -372,9 +377,13 @@ def teacher_page(site, ctx, edition):
     files = downloads(('Всё для преподавателя', 'Презентации, суфлёр, план и полный комплект слушателя', [('teacher.zip', 'ZIP')]),
                       ('План преподавателя', 'Минуты, задания с ответами и критериями, ответы на вопросы', [('teacher-plan.docx', 'DOCX'), ('teacher-plan.pdf', 'PDF')]),
                       ('Презентации', 'Речь лежит в заметках к слайдам', [(f'lesson-{x["n"]}.pptx', f'Занятие {x["n"]}') for x in ctx.lessons]),
+                      ('Общий суфлёр', 'Все занятия, вопросы, нормы, план дня и материалы в одном файле, открывается без сети', [('prompter-all.html', 'HTML')]),
                       ('Суфлёр', 'Один файл на занятие, открывается без сети', [(f'prompter-{x["n"]}.html', f'Занятие {x["n"]}') for x in ctx.lessons]), *HANDOUT)
-    body = f'''<section id="lead"><h2>Четыре занятия</h2>{table(("Занятие", "Время, МСК", "Слайдов", "Заданий", "Слайды для зала", "Суфлёр"), rows)}
-<p>Слайды откройте на экране для зала, суфлёр – на своём. Кнопка «Окно слушателей» в суфлёре открывает слайды сама, дальше оба окна листаются вместе. PageDown и пробел сначала прокручивают речь, а в её конце открывают следующий слайд, стрелки листают сразу. Слайды, которые можно пропустить, помечены в списке и под заголовком, а при отставании названы под часами.</p></section>
+    body = f'''<section id="common"><h2>Общий суфлёр на все занятия</h2><p>Один файл на весь день: {sum(len(x["slides"]) for x in ctx.lessons)} слайда с речью, вопросы слушателей с ответами, выписки из норм, план дня, ответы к заданиям и раздатка. У каждого задания написано, какую папку открыть и какой лист раздать.</p>
+<div class="btns"><a class="btn main" href="prompter-all.html">Открыть</a><a class="btn" href="files/prompter-all.html" download>Скачать, работает без сети<small>HTML, {SIZE}</small></a></div>
+<p>«Окно для слушателей» показывает залу одни слайды. Если отстали, суфлёр назовёт слайды, которые можно пропустить, а «Пересчитать» разложит оставшиеся до конца занятия. Там же появится кнопка «Вариант на 45 минут»: с ней «Вперёд» идёт только по слайдам короткого варианта. Стрелки и PageDown здесь листают сразу.</p></section>
+<section id="lead"><h2>Четыре занятия</h2>{table(("Занятие", "Время, МСК", "Слайдов", "Заданий", "Слайды для зала", "Суфлёр"), rows)}
+<p>Здесь суфлёр к каждому занятию отдельно. Слайды откройте на экране для зала, суфлёр – на своём. Кнопка «Окно слушателей» в суфлёре открывает слайды сама, дальше оба окна листаются вместе. PageDown и пробел сначала прокручивают речь, а в её конце открывают следующий слайд, стрелки листают сразу. Слайды, которые можно пропустить, помечены в списке и под заголовком, а при отставании названы под часами.</p></section>
 <section id="files"><h2>Файлы</h2>{files}<p>Слушателям отдавайте PDF или <a href="files/student.zip" download>student.zip</a>: в презентациях лежит речь с ответами.</p></section>
 <section id="prepare"><h2>Подготовка компьютеров</h2>{table(("Программа", "Кому", "Для чего", "Версия в справочнике"), [[rich(x[k]) for k in ("name", "who", "why", "version")] for x in day["programs"]])}{"".join(f"<p>{rich(t)}</p>" for t in day["notes"])}<h3>Проверка накануне</h3>{bullets(day["check"], "ol")}<p class="from-lib">В справочнике: {ctx.sources.links(day["src"], "страница преподавателя, подготовка")}</p></section>
 <section id="fallback"><h2>Запасной ход</h2>{table(("Что случилось", "Что делать"), [[rich(x["when"]), rich(x["do"])] for x in day["fallback"]])}</section>
@@ -403,10 +412,20 @@ def slides_page(site, lesson, ctx):
                 f'<body class="solo-page"><h1 class="unseen">{escape(title, quote=False)}</h1>{viewer(lesson, ctx, solo=True)}', ('deck.js',))
 
 
+def said(s):
+    """Речь слайда для суфлёра; у схемы последней ремаркой – что на ней показать."""
+    return s['say'] + (['[На схеме показать. ' + ' '.join(t.rstrip('.') + '.' for t in s['notes']) + ']'] if s['kind'] == 'scheme' and s.get('notes') else [])
+
+
+def common_prompter(site, ctx, extra, offline=False):
+    """Общий суфлёр: все слайды, вопросы, нормы, план дня и материалы на одной странице."""
+    body = prompter_all.body(prompter_all.Site(ctx, *extra, TIMES, said, rich, LESSONS / 'practice', f'{SITE}{OUT}/' if offline else ''))
+    return bare(site, 'Общий суфлёр на все занятия', 'Все слайды с речью, вопросы с ответами, выписки из норм, план дня и материалы занятий.', 'prompter-all.html', ('lesson.css', 'deck.css', 'prompter-all.css'), f'<body class="all">{body}', ('prompter-all.js',), offline)
+
+
 def prompter(site, lesson, ctx, offline=False):
     n, blocks, items, last = lesson['n'], {b['id']: b['t'] for b in lesson['plan']}, '', None
     late, short = (ctx.day['lessons'][str(n)][k]['slides'] for k in ('late', 'short'))
-    said = lambda s: s['say'] + (['[На схеме показать. ' + ' '.join(t.rstrip('.') + '.' for t in s['notes']) + ']'] if s['kind'] == 'scheme' and s.get('notes') else [])
     talk = dict(n=n, title=lesson['title'], late=late, short=short, slides=[dict(title=nbsp(s['title']), min=s['min'], block=blocks[s['b']], say=[nbsp(t) for t in said(s)], qa=[dict(q=nbsp(x['q']), a=nbsp(x['a'])) for x in s.get('qa', [])], warn=nbsp(s.get('warn') or '')) for s in lesson['slides']])
     data = json.dumps(talk, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     for i, s in enumerate(lesson['slides']):
@@ -436,6 +455,9 @@ def assemble(ctx):
         out[f'slides-{n}.html'] = slides_page(site, x, ctx)
         out[f'prompter-{n}.html'] = prompter(site, x, ctx)
         out[f'files/prompter-{n}.html'] = prompter(site, x, ctx, offline=True)
+    extra = prompter_all.load_extra(ctx.lessons, ctx.sources)
+    out['prompter-all.html'], out['files/prompter-all.html'] = (common_prompter(site, ctx, extra, offline) for offline in (False, True))
+    out['teacher.html'] = out['teacher.html'].replace(SIZE, size_text(len(out['files/prompter-all.html'].encode('utf-8'))))      # размер из этой же сборки, а не с диска
     return out
 
 
@@ -478,6 +500,7 @@ def main(argv):
         return 3
     for f in bad:
         print('НАРУШЕНИЕ:', f)
+    print(f'вопросов к слайдам без своего основания {sum(len(s.get("qa", [])) for x in ctx.lessons for s in x.get("slides", []))}: в общем суфлёре у них источники слайда')
     print(f'занятий {len(ctx.lessons)}, слайдов {sum(len(x.get("slides", [])) for x in ctx.lessons)}, страниц {len(out)}, раздаток {len(list((LESSONS / "kit").glob("*.html")))}, заметок справочника {len(now)}; нарушений {len(bad)}')
     return 1 if bad else 0
 

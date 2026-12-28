@@ -17,10 +17,12 @@ FOUR = tuple(sorted(int(p.stem[7:]) for p in (SRC / 'lessons').glob('lesson-*.js
 PRACTICE = '''calc/calc.py gate/bom.json gate/check.py gate/gate.sh gate/licenses.py gate/pravka-license.json gate/pravka-purl.json lab/bom.json lab/check.py lab/pravka-1.json lab/pravka-2.json lab/pravka-3.json
 lab/pravka-4.json lab/schema_check.py p23/run.sh p23/run2.sh p30/expiry.py p35/openvex.json p41/catalog-a.json p41/catalog-b.json syft/demo/node_modules/semver/package.json syft/package-lock.json'''.split()      # опись: по ней видно, что файл потерян
 PDF, PPTX, PROMPTER = ([f'files/{name.format(n)}' for n in FOUR] for name in ('slides-{}.pdf', 'lesson-{}.pptx', 'prompter-{}.html'))
+PROMPTER.append('files/prompter-all.html')
 DOCS = [f'files/{x}' for x in ('workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf')]
-HTML = ['index.html', 'teacher.html', *(f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in FOUR)]
+HTML = ['index.html', 'teacher.html', 'prompter-all.html', *(f'{k}-{n}.html' for k in ('lesson', 'slides', 'prompter') for n in FOUR)]
 CODE = ['_build/[!t]*.py', '../assets/tokens.css', '../assets/theme.js', '../assets/fonts/*', '../_build/home-data.json', '../_build/hero_svg.py', '../_build/scheme_svg.py', '../_build/shared.py', '_build/read-notes.json']      # все сборщики, кроме test_lesson.py, и модули справочника, которые рисуют обложку и схемы; read-notes.json: только те заметки, из которых взят материал
 TEXT = ['_src/lessons/*', '_src/schemes/*', '_src/day.json', 'assets/*']
+COMMON = ['_src/qa.json', '_src/norms.json', '_src/norm-texts.json', '_src/practice/**/*']                  # кроме слайдов и раздаток, общий суфлёр берёт вопросы, нормы и листинги «Практики»
 
 engine.TEXT.add('.sh')                                                   # сценарии в архиве – всегда с LF, иначе Bash их не выполнит
 engine.SITE, engine.PROMPTER = 'https://kapo.pikov.expert/lesson/', PROMPTER
@@ -36,7 +38,7 @@ engine.edition = edition
 engine.STUDENT = {'Рабочая тетрадь.docx': 'workbook.docx', 'Рабочая тетрадь.pdf': 'workbook.pdf', 'Бланки.docx': 'blanks.docx', **{f'После занятия/Слайды занятия {n}.pdf': f'slides-{n}.pdf' for n in FOUR},
                   **{f'Практика/{name}': f'../_src/practice/{name}' for name in PRACTICE}}
 engine.TEACHER = {'План преподавателя.docx': 'teacher-plan.docx', 'План преподавателя.pdf': 'teacher-plan.pdf',
-                  **{f'Презентации/Занятие {n}.pptx': f'lesson-{n}.pptx' for n in FOUR}, **{f'Суфлёр/Занятие {n}.html': f'prompter-{n}.html' for n in FOUR},
+                  **{f'Презентации/Занятие {n}.pptx': f'lesson-{n}.pptx' for n in FOUR}, 'Суфлёр/Все занятия.html': 'prompter-all.html', **{f'Суфлёр/Занятие {n}.html': f'prompter-{n}.html' for n in FOUR},
                   **{f'Слушателям/{name}': file for name, file in engine.STUDENT.items()}}
 engine.README = {'student': '''Композиционный анализ. Материалы слушателя
 Редакция от {date}. Новая редакция: {site}
@@ -50,7 +52,7 @@ engine.README = {'student': '''Композиционный анализ. Мат
 
 План преподавателя – ход занятий по минутам, ответы и критерии
 Презентации – слайды в PowerPoint, речь лежит в заметках
-Суфлёр – речь к каждому слайду, открывается в браузере без сети
+Суфлёр – «Все занятия» на весь день: слайды с речью, вопросы, нормы, план и материалы; рядом отдельный файл на каждое занятие. Открываются в браузере без сети
 Слушателям – всё, что получает слушатель
 
 Перед тем как отдать слушателям PPTX, удалите заметки или раздайте слайды в PDF.
@@ -61,7 +63,7 @@ engine.STEPS = {
     'презентации': (None, ['lesson-pptx.py'], [*TEXT, *CODE], PPTX),
     'раздатки': (None, ['lesson-docs.py'], ['_src/kit/*', '_src/practice/**/*', *CODE, '_build/office.ps1', '../_build/library-index.json'], DOCS),
     'архивы': (['build-lesson.py'], engine.make_zips, [*PDF, *PPTX, *DOCS, *PROMPTER, '_src/practice/**/*', '_build/lesson-all.py', '_build/make_all.py', '../_build/library-index.json'], ZIPS),
-    'страницы': (None, ['build-lesson.py'], [*TEXT, '_src/kit/*', *CODE, '../_build/library-index.json', '../_build/build-library.py', *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
+    'страницы': (None, ['build-lesson.py'], [*TEXT, *COMMON, '_src/kit/*', *CODE, '../_build/library-index.json', '../_build/build-library.py', *PDF, *PPTX, *DOCS, *ZIPS], HTML + PROMPTER),
 }
 
 

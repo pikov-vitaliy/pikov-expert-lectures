@@ -10,10 +10,10 @@ const read = name => readFileSync(resolve(site, name), 'utf8');
 const url = 'https://kapo.pikov.expert/lesson/';
 const four = [1, 2, 3, 4];
 const slides = [33, 34, 33, 33];
-const hidden = name => /^(?:teacher|slides-\d|prompter-\d)\.html$/.test(name);
+const hidden = name => /^(?:teacher|slides-\d|prompter-(?:\d|all))\.html$/.test(name);
 const pages = readdirSync(join(site, 'lesson')).filter(name => name.endsWith('.html')).sort();
 const html = Object.fromEntries(pages.map(name => [name, read(`lesson/${name}`)]));
-const downloads = [...four.flatMap(n => [`slides-${n}.pdf`, `lesson-${n}.pptx`, `prompter-${n}.html`]), 'workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf'].sort();
+const downloads = [...four.flatMap(n => [`slides-${n}.pdf`, `lesson-${n}.pptx`, `prompter-${n}.html`]), 'prompter-all.html', 'workbook.docx', 'workbook.pdf', 'blanks.docx', 'teacher-plan.docx', 'teacher-plan.pdf'].sort();
 // абзацы для слушателя, как told() в build-lesson.py: пустые и целиком взятые в скобки ремарки не в счёт
 const told = box => [...box.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(p => p[1].trim()).filter(text => text && !/^\[[\s\S]*\]$/.test(text));
 const untold = boxes => boxes.flatMap((box, at) => (told(box).length ? [] : [at + 1]));     // номера слайдов без рассказа
@@ -26,7 +26,7 @@ test('Рассказом считается всё, кроме пустого а
 });
 
 test('Учебный день из четырёх занятий: 133 слайда, у каждого есть рассказ', () => {
-  assert.deepEqual(pages, ['index.html', 'teacher.html', ...four.flatMap(n => [`lesson-${n}.html`, `slides-${n}.html`, `prompter-${n}.html`])].sort());
+  assert.deepEqual(pages, ['index.html', 'teacher.html', 'prompter-all.html', ...four.flatMap(n => [`lesson-${n}.html`, `slides-${n}.html`, `prompter-${n}.html`])].sort());
   slides.forEach((count, i) => {
     assert.equal((html[`slides-${i + 1}.html`].match(/<article class="slide[ "]/g) || []).length, count, `слайды занятия ${i + 1}`);
     const boxes = html[`lesson-${i + 1}.html`].split('<div class="say-box"').slice(1).map(box => box.split('</div>')[0]);
@@ -162,13 +162,37 @@ test('План преподавателя, тетрадь и слайды гов
 });
 
 test('Суфлёр из архива открывается без сайта', () => {
-  const offline = readdirSync(join(site, 'lesson/files')).filter(name => /^prompter-\d\.html$/.test(name));
+  const offline = readdirSync(join(site, 'lesson/files')).filter(name => /^prompter-(?:\d|all)\.html$/.test(name));
   assert.equal(offline.length, pages.filter(name => name.startsWith('prompter-')).length);
   assert.ok(offline.length > 0);
   for (const name of offline) {
     const page = read(`lesson/files/${name}`);
     assert.doesNotMatch(page, /<script\b[^>]*\ssrc=|<link\b[^>]*rel="stylesheet"/, name);
     assert.doesNotMatch(page, /mc\.yandex/, name);
+  }
+});
+
+test('Общий суфлёр: все слайды, вопросы, нормы и пометки; на сайте и без сети одна разметка', () => {
+  const src = name => JSON.parse(read(`lesson/_src/${name}.json`));
+  const lessons = four.map(n => src(`lessons/lesson-${n}`)), [qa, norms, day] = ['qa', 'norms', 'day'].map(src);
+  const questions = qa.length + lessons.reduce((sum, x) => sum + x.questions.length + x.slides.reduce((k, s) => k + (s.qa ?? []).length, 0), 0);
+  const late = lessons.reduce((sum, x) => sum + day.lessons[x.n].late.slides.length, 0);
+  const total = lessons.reduce((sum, x) => sum + x.slides.length, 0);
+  const taken = lessons.reduce((sum, x) => sum + x.slides.filter(s => s.kind === 'task' || day.lessons[x.n].files.some(f => f.slide === s.id)).length, 0);
+  assert.deepEqual([total, questions > 200, norms.length > 40, late > 4, taken > 25], [133, true, true, true, true], `слайдов ${total}, вопросов ${questions}, норм ${norms.length}, можно пропустить ${late}, с файлами ${taken}`);
+  const count = (page, what) => page.split(what).length - 1;
+  for (const [where, page] of [['сайт', html['prompter-all.html']], ['без сети', read('lesson/files/prompter-all.html')]]) {
+    for (const [what, times] of [['<article class="slide', total], ['<li data-item data-s="', total], ['<details class="x-q"', questions], ['<article class="x-norm"', norms.length], [' data-point="', norms.length], ['<i class="x-late">', late], ['<div class="x-take"', taken],
+      ['class="x-found"', 4], ['data-act="all"', 4], ['data-act="place"', 1], ['data-act="forget"', 1], ['class="lost"', 1], ['data-act="take"', 1]]) assert.equal(count(page, what), times, `${where}: ${what}`);
+  }
+});
+
+test('Страница преподавателя: общий суфлёр стоит первым, четыре отдельных остались', () => {
+  const page = html['teacher.html'], at = page.indexOf('href="prompter-all.html"');
+  assert.ok(at > 0 && page.includes('href="files/prompter-all.html" download'));
+  for (const n of four) {
+    assert.ok(page.indexOf(`href="prompter-${n}.html"`) > at, `суфлёр занятия ${n}`);
+    assert.ok(page.includes(`href="files/prompter-${n}.html" download`), `суфлёр занятия ${n} без сети`);
   }
 });
 

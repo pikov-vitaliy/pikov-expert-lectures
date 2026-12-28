@@ -175,6 +175,7 @@ const REQUIRED_NAMES = [
   'test-related-materials.mjs',
   'qa-related-materials.mjs',
   'test_lesson.py',
+  'test_prompter_all.py',
   'qa-root-locale-routes.mjs',
   'qa-former-employer.mjs',
   'test-public-affiliation-hygiene.mjs',
