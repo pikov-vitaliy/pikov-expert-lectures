@@ -16,7 +16,8 @@ import { PAGE_FILES, SCRIPT_LABELS, pageOf, siteRoot, typography } from './root-
 const BUILDER = '_PROJECT/home/build.py', REGISTRY = '_PROJECT/lectures.json';
 const HOME = name => `_PROJECT/home/${name}`;
 const PAGES = Object.values(PAGE_FILES);
-const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'home-build-'));
+// TEMP бывает записан коротко (RUNNER~1 вместо полного имени), а сборщик называет полный путь
+const copy = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'home-build-')));
 after(() => fs.rmSync(copy, { recursive: true, force: true }));
 const at = name => path.join(copy, name);
 for (const name of ['_PROJECT/home', REGISTRY, ...PAGES]) fs.cpSync(path.join(siteRoot, name), at(name), { recursive: true });
