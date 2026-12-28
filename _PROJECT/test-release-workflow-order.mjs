@@ -102,16 +102,24 @@ test('CI runs the static content and workflow regression tests', () => {
 
 test('A required CI command that is commented out, moved or skipped is noticed', t => {
   const text = workflow.replace(/\r\n/gu, '\n');
+  // Пояснения рядом с «steps:» и именами шагов ничего не меняют, поэтому с ними обязано замечаться всё то же самое.
+  const explained = text.replace(/^( {4}steps:|( {6}- name: .*))$/gmu, '$1 # why');
+  assert.equal(explained.split(' # why\n').length, workflowSteps(text).length + 2);
+  for (const written of [text, explained]) everyDisabledCommandIsNoticed(t, written);
+});
+
+function everyDisabledCommandIsNoticed(t, text) {
   const check = '          python -X utf8 .\\_PROJECT\\related_materials.py --check\n';
   const browserCheck = '          node .\\_PROJECT\\qa-related-materials.mjs\n';
   const nodeCheck = '          node --test .\\_PROJECT\\test-related-materials.mjs\n';
   const builderCheck = '          node --test .\\_PROJECT\\test-home-build.mjs\n';
   const coverageCheck = '          node --test .\\_PROJECT\\test-catalogue-coverage.mjs\n';
   const catalogueCheck = '          node .\\_PROJECT\\qa-catalogue-completeness.mjs\n';
-  const content = '      - name: Run content regression tests\n';
+  const lineOf = opening => text.match(new RegExp(`^${opening}(?: #.*)?\\n`, 'mu'))[0];
+  const content = lineOf(' {6}- name: Run content regression tests'), stepsLine = lineOf(' {4}steps:');
   const releaseQa = '          node .\\_PROJECT\\browser-qa.mjs\n';
   for (const piece of [check, browserCheck, nodeCheck, builderCheck, coverageCheck, catalogueCheck, content, releaseQa]) assert.equal(text.split(piece).length, 2, piece);
-  const stepText = name => { const from = text.indexOf(`      - name: ${name}\n`); return text.slice(from, text.indexOf('      - name: ', from + 10)); };
+  const stepText = name => { const from = text.indexOf(lineOf(` {6}- name: ${name}`)); return text.slice(from, text.indexOf('      - name: ', from + 10)); };
   const browserStep = stepText('Run focused browser regression tests'), releaseStep = stepText('Build release archives');
   for (const [broken, words] of [
     [text.replace(check, check.replace('python', '# python')), /не выполняется «python -X utf8 .*related_materials\.py --check»/],
@@ -155,7 +163,7 @@ test('A required CI command that is commented out, moved or skipped is noticed',
   const spellings = [['if', 'false'], ['continue-on-error', 'true']].flatMap(([key, value]) => [
     [`${key}: ${value}`], [`"${key}": ${value}`], [`'${key}': ${value}`], [`${key} : ${value}`], [`"${key}" : ${value}`], [`"\\x${key.charCodeAt(0).toString(16)}${key.slice(1)}": ${value}`], [`? ${key}`, `: ${value}`], [`!!str ${key}: ${value}`],
   ]).concat([['<<: *skipped']]);
-  const names = workflowSteps(text).map(step => step.name), from = text.indexOf('    steps:\n');
+  const names = workflowSteps(text).map(step => step.name), from = text.indexOf(stepsLine);
   const starts = [...text.slice(from).matchAll(/^ {6}- .*\n/gmu)].map(match => from + match.index + match[0].length);
   assert.equal(starts.length, names.length, 'у каждого шага одна чёрточка');
   for (const lines of spellings) {
@@ -188,7 +196,7 @@ test('A required CI command that is commented out, moved or skipped is noticed',
   for (const [from, to] of [
     ['  workflow_dispatch:\n', '  workflow_dispatch:\n    inputs:\n      reason:\n        description: Why\n        default: check\n'],
     ['  pull_request:\n', "  pull_request:\n    paths-ignore:\n      - '**/*.md'\n"],
-    ['    steps:\n', '    steps: # checks\n'],
+    [stepsLine, '    steps: # every check of the site\n'],
     [browserStep, `${browserStep.trimEnd()}\n        env:\n          CI: true\n\n`],
     [browserStep, browserStep.replace('        shell: pwsh\n', '        env:\n          CI: true\n        shell: pwsh # PowerShell 7\n')],
     [browserStep, browserStep.replace('- name: Run focused browser regression tests', '- name:   "Run focused browser regression tests" # the page itself')],
@@ -197,8 +205,9 @@ test('A required CI command that is commented out, moved or skipped is noticed',
     assert.deepEqual(requiredChecksProblems(text.replace(from, () => to)), [], to.slice(0, 200));
   }
   // С другим отступом свойства задания не видны, поэтому такой файл тоже отклоняется.
+  // причина: сообщение теперь называет и отступ, который ожидается.
   const jobHead = text.slice(text.indexOf('  smoke:\n') + 9, text.indexOf('      - name: '));
-  assert.deepEqual(requiredChecksProblems(text.replace(jobHead, () => `    if: false\n${jobHead}`.replace(/^ {4}(?=\S)/gmu, '      '))), ['у задания другие отступы, его свойства не проверить']);
+  assert.deepEqual(requiredChecksProblems(text.replace(jobHead, () => `    if: false\n${jobHead}`.replace(/^ {4}(?=\S)/gmu, '      '))), ['у задания другие отступы, его свойства не проверить: нужно 4 пробела, как сейчас']);
   // Обычные свойства, их порядок и пояснения рядом с ними ничего не отключают.
   assert.deepEqual(requiredChecksProblems(text.replace(content, `${content}        # if: false\n        id: content\n        timeout-minutes: 30\n`).replace('    runs-on:', '    # if: false\n    timeout-minutes: 60\n    runs-on:')), []);
   assert.deepEqual(requiredChecksProblems(text.replace(browserStep, () => `${browserStep.replace('        shell: pwsh\n', '')}        shell: pwsh\n`)), []);
@@ -231,6 +240,50 @@ test('A required CI command that is commented out, moved or skipped is noticed',
   t.diagnostic(`обязательных команд ${CONTENT_COMMANDS.length + BROWSER_COMMANDS.length + RELEASE_COMMANDS.length}, внесённых ошибок ${planted}; записей отключения ${spellings.length}, мест ${names.length + 1}`);
   assert.deepEqual(requiredChecksProblems(text.replace(check, `          # пояснение\n\n${check}`)), [], 'a comment next to the command changes nothing');
   assert.deepEqual(requiredChecksProblems(text.replaceAll('\n', '\r\n')), [], 'line endings do not matter');
+}
+
+test('The release build step is compared word for word', () => {
+  const text = workflow.replace(/\r\n/gu, '\n'), first = '          $sourceCommit = (git rev-parse --verify HEAD).Trim().ToLowerInvariant()\n';
+  const from = text.indexOf(first), to = text.indexOf('\n      - name: Verify release build', from), body = text.slice(from, to), lines = body.split('\n').filter(Boolean);
+  assert.ok(from > 0 && lines.length === 13, `строк сборки ${lines.length}`);
+  const problems = changed => requiredChecksProblems(text.slice(0, from) + changed + text.slice(to));
+  const line = '          "RELEASE_SOURCE_COMMIT=';
+  for (const [what, changed, words] of [
+    ['return до сборки', `          return\n${body}`, /строка 3: «return», а нужна «\$sourceCommit = /],
+    ['выход из ветви', body.replace('          if ($isAcceptedMain) {\n', '$&            return\n'), /строка 9: «return»/],
+    ['сборка в отключённой ветви', `          if ($false) {\n${body}          }\n`, /строка 3: «if \(\$false\) \{»/],
+    ['обычная ветвь отключена', body.replace('          else {\n', '          elseif ($false) {\n'), /«elseif \(\$false\) \{», а нужна «else \{»/],
+    ['лишняя команда в конце', `${body}          exit 0\n`, /строка 16: «exit 0», а нужна «никакая»/],
+    ['переменная не записана', body.slice(0, body.lastIndexOf('          "RELEASE_ACCEPTED_MAIN')), /строка 15: «нет»/],
+    ...lines.map(one => [`нет строки ${one.trim()}`, body.replace(`${one}\n`, ''), /сценарий сборки не тот/]),
+  ]) {
+    assert.notEqual(changed, body, what);
+    const found = problems(changed);
+    assert.ok(found.length > 0 && words.test(found.join('; ')) && found.every(problem => problem.startsWith('Build release archives: ')), `${what}: ${found.join('; ') || 'не замечено'}`);
+  }
+  // Пояснения и пустые строки сценария не меняют.
+  assert.equal(body.split(line).length, 2);
+  assert.deepEqual(problems(body.replace(line, () => `          # return\n\n${line}`)), []);
+});
+
+test('A command to the left of its run block is a mistake that YAML would not read', () => {
+  const text = workflow.replace(/\r\n/gu, '\n');
+  // Обязательная проверка, сборка выпуска и шаг, команды которого больше нигде не сверяются.
+  for (const [step, command] of [['Run content regression tests', '          node --test .\\_PROJECT\\test-kapo-gost.mjs\n'], ['Build release archives', '          if ($isAcceptedMain) {\n'], ['Build certification course archives', '          python .\\fstec-sdlc\\_build\\make_all.py --check\n']]) {
+    assert.equal(text.split(command).length, 2, command);
+    const name = `${step}: YAML не прочитает «${command.trim()}»: строка левее начала блока run`;
+    assert.deepEqual(requiredChecksProblems(text.replace(command, () => command.slice(1))), [name], 'на пробел левее');
+    // Комментарий левее закрывает блок, поэтому и команда на своём месте после него не прочитается.
+    assert.deepEqual(requiredChecksProblems(text.replace(command, () => `         # why\n${command}`)), [name], 'после комментария левее');
+    assert.deepEqual(requiredChecksProblems(text.replace(command, () => `          # why\n${command}`)), [], 'комментарий на своём месте');
+  }
+  assert.deepEqual(requiredChecksProblems(text.replaceAll('\n      - name: ', '\n      # why\n      - name: ')), [], 'комментарий между шагами');
+});
+
+test('Another indentation is refused, and the message says which one is expected', () => {
+  const text = workflow.replace(/\r\n/gu, '\n'), at = text.indexOf('      - name: '), refused = ['у шагов другие отступы, их не проверить: нужно 6 пробелов перед «- name» и 8 перед остальными свойствами, как сейчас'];
+  for (const change of [list => list.replace(/^ {2}/gmu, ''), list => list.replace(/^(?=.)/gmu, '  ')]) assert.deepEqual(requiredChecksProblems(text.slice(0, at) + change(text.slice(at))), refused);
+  assert.match(requiredChecksProblems(text.replace('      - name: Run smoke check', '      -   name: Run smoke check')).join('; '), /«другой отступ: name: Run smoke check \(нужно пробелов: 8, как сейчас\)»/);
 });
 
 test('CI exposes a manual exact-ref recovery trigger', () => {

@@ -692,6 +692,16 @@ async function search() {
     await settle(page);
     r = await page.evaluate(() => ({ focus: document.activeElement.id, open: document.querySelector("#resultList .btn")?.getBoundingClientRect().bottom, tasks: document.querySelector("#tasks").checkVisibility() }));
     check(`${n}: “Search” shows the first material with its button`, r.focus === "resultHead" && r.open <= size.height && !r.tasks, r);
+    // Исправленный запрос произносится вместе с числом найденного: при вводе, и больше ни разу – «Найти» его не повторяет.
+    const [typo, right] = lang === "ru" ? ["рпбо", "рбпо"] : ["statci analysis", "static analysis"];
+    await go(page, lang);
+    await page.evaluate(() => { window.spoken = []; new MutationObserver(() => spoken.push(document.querySelector("#live").textContent)).observe(document.querySelector("#live"), { childList: true, characterData: true, subtree: true }); });
+    await page.fill("#q", typo);
+    await page.waitForFunction(() => spoken.length > 0, null, { timeout: 5000 }).catch(error => check(`${n}: a repaired query is spoken`, false, error.message));
+    await page.press("#q", "Enter");
+    await settle(page);
+    const said = await page.evaluate(() => ({ spoken, head: document.querySelector("#resultHead").textContent, note: document.querySelector("#resultNote").textContent }));
+    check(`${n}: the live region names the repaired query, once`, said.spoken.length === 1 && said.spoken[0] === `${said.head}. ${said.note}` && said.head.includes(typo) && said.note.includes(right), said);
     await page.goBack();
     await settle(page);
     check(`${n}: Back after a search returns the tasks`, await page.evaluate(() => document.querySelector("#results").hidden && !document.querySelector("#q").value && document.querySelector("#tasks").checkVisibility()));
@@ -1197,6 +1207,24 @@ async function header() {
         check(`${n}: offers the search when the field is above the window (${top})`, now.find, now);
         if (wide) check(`${n}: the menu stays in its place (${top})`, now.menu === before.menu, [before.menu, now.menu]);
       }
+      // Примеры под полем ещё видны, а самого поля уже нет. Пока видна хотя бы его нижняя полоска, кнопка не нужна.
+      for (const [left, want] of [[-3, true], [6, false]]) {
+        await scroll(page, 0);
+        await scroll(page, await page.evaluate(rest => document.querySelector("#q").getBoundingClientRect().bottom - document.querySelector(".site-header").getBoundingClientRect().height - rest, left));
+        const seen = await page.evaluate(() => ({ field: document.querySelector("#q").getBoundingClientRect().bottom - underHeader(), examples: document.querySelector(".examples").getBoundingClientRect().bottom - underHeader() }));
+        const now = await state(page);
+        check(`${n}: ${want ? "offers the search as soon as the field itself is hidden" : "no search button while a part of the field is seen"}`, Math.abs(seen.field - left) <= 1 && seen.examples > 20 && now.find === want && now.height === before.height, { ...seen, find: now.find, height: now.height });
+      }
+      // Кнопка с фокусом остаётся, и шапка от этого не растёт. Фокус ушёл – ушла и она.
+      await scroll(page, 2500);
+      await page.focus(".find-btn");
+      await scroll(page, 0);
+      const held = { ...await state(page), focus: await page.evaluate(() => document.activeElement.className) };
+      check(`${n}: the search button stays while focus is on it`, held.find && held.focus.includes("find-btn") && held.height === before.height && held.dead.length === 0, held);
+      await page.keyboard.press("Tab");
+      const freed = await state(page);
+      check(`${n}: the search button leaves together with focus`, !freed.find && freed.height === before.height && await page.evaluate(() => document.activeElement !== document.body), freed);
+      await scroll(page, 2500);
       await page.click(".find-btn");
       await settle(page);
       const field = await page.evaluate(() => { const b = document.querySelector("#q").getBoundingClientRect(); return { focus: document.activeElement.id, top: b.top - underHeader(), bottom: b.bottom }; });
@@ -1233,6 +1261,18 @@ async function header() {
     await page.context().close();
 
     if (!scope.sizes.includes(PHONE)) return;
+    // Раскрытое меню закрыло бы поле, к которому ведут кнопка и «/».
+    for (const size of [PHONE, { width: 390, height: 470 }]) for (const [way, act] of [["the search button", page => page.click(".find-btn")], ["“/”", page => page.keyboard.press("/")]]) for (const top of [2500, 1e6]) {
+      const hand = await open(lang, { size });
+      await scroll(hand, top);
+      await hand.click("#menuBtn");
+      const opened = await hand.evaluate(() => document.querySelector(".site-nav").checkVisibility() && document.querySelector("#menuBtn").getAttribute("aria-expanded") === "true");
+      await act(hand);
+      await settle(hand);
+      const r = await hand.evaluate(() => { const b = document.querySelector("#q").getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + 3); return { focus: document.activeElement.id, menu: document.querySelector(".site-nav").checkVisibility(), expanded: document.querySelector("#menuBtn").getAttribute("aria-expanded"), top: b.top - underHeader(), bottom: b.bottom - innerHeight, covered: hit?.id !== "q" }; });
+      check(`${lang} ${size.width}x${size.height} header: with the menu open, ${way} closes it and shows the field (${top})`, opened && r.focus === "q" && !r.menu && r.expanded === "false" && r.top >= 0 && r.bottom <= 0 && !r.covered, { opened, ...r });
+      await hand.context().close();
+    }
     const phone = await open(lang, { size: { width: 360, height: 480 } });
     await scroll(phone, 2500);
     await phone.click("#menuBtn");
@@ -1486,8 +1526,18 @@ const PLANTS = [
   ["the search button is always there", "header", /no search button beside the field/, css(`:root.js .find-btn { display: inline-flex; }`)],
   ["the search button never appears", "header", /offers the search/, css(`.site-header .find-btn { display: none !important; }`)],
   ["the search button pushes the menu aside", "header", /the menu stays in its place/, late(`document.querySelector("#langLink").before(document.querySelector(".find-btn"));`), DESKTOP],
-  ["the search button only scrolls", "header", /puts the cursor into the field/, swap("input.focus({ preventScroll: true }); input.select(); reveal(form, form);", "reveal(form, form);"), DESKTOP],
-  ["the search button only focuses", "header", /puts the cursor into the field/, swap("input.select(); reveal(form, form);", "input.select();"), DESKTOP],
+  ["the search button only scrolls", "header", /puts the cursor into the field/, swap("toField(); input.select();", "reveal(form, form);"), DESKTOP],
+  ["the search button only focuses", "header", /puts the cursor into the field/, swap("input.focus({ preventScroll: true }); reveal(form, form);", "input.focus({ preventScroll: true });"), DESKTOP],
+  ["the search button waits until the examples leave", "header", /offers the search as soon as/, swap(".observe(input)", ".observe(form)"), DESKTOP],
+  ["the search button misses a field that has just left", "header", /offers the search as soon as/, swap("last.boundingClientRect.top < 56", "last.boundingClientRect.top < 0"), HAND],
+  ["the search button comes while the field is still seen", "header", /no search button while a part/, swap('rootMargin: "-56px 0px 0px"', 'rootMargin: "-56px 0px 0px", threshold: 1'), DESKTOP],
+  ["the search button vanishes under focus", "header", /stays while focus is on it/, css(`.site-header:not(.past) .find-btn { display: none !important; }`), DESKTOP],
+  ["the held search button makes the header taller", "header", /390px.*stays while focus is on it/, css(`.site-header:not(.past) .brand-name { position: static !important; width: auto !important; height: auto !important; }`), HAND],
+  ["the open menu covers the field", "header", /with the menu open, the search button closes it/, swap("function toField(){ menu(false);", "function toField(){"), HAND],
+  ["“/” forgets the open menu", "header", /with the menu open, “\/” closes it/, swap("e.preventDefault(); toField();", "e.preventDefault(); input.focus();"), HAND],
+  ["the menu button says that the closed menu is open", "header", /with the menu open, the search button closes it.*"expanded":"true"/, swap('$("#menuBtn").setAttribute("aria-expanded", open);', 'if(open){ $("#menuBtn").setAttribute("aria-expanded", open); }'), HAND],
+  ["the repaired query is not spoken", "search", /the live region names the repaired query/, swap('(r.mode === "fixed" ? ". " + notes[0] : "")', '""'), DESKTOP],
+  ["the repaired query is spoken twice", "search", /the live region names the repaired query/, swap("if(live.textContent !== said){ live.textContent = said; }", "live.textContent = said;"), DESKTOP],
   ["focus hides under the header", "header", /focus never hides/, css(`html { scroll-padding-top: 0 !important; }`), DESKTOP],
   ["a low window is half header", "header", /a low window/, css(`.site-header { position: sticky !important; top: 0; }`), DESKTOP],
   ["the open menu does not fit", "header", /the open menu/, css(`.site-nav.open a { min-height: 100px !important; }`), HAND],

@@ -91,6 +91,25 @@ export const BROWSER_COMMANDS = [
   'python -X utf8 .\\kapo\\lesson\\_build\\test_lesson.py',
 ];
 
+/* Сборка выпуска – не список вызовов, а сценарий с ветвями, поэтому он сверяется дословно и целиком: return, отключённая ветвь
+   или лишняя строка меняют его, даже если все нужные команды на месте. Меняется шаг – меняется и этот список. */
+const RELEASE_BUILD = [
+  ...SETTINGS,
+  '$sourceCommit = (git rev-parse --verify HEAD).Trim().ToLowerInvariant()',
+  "if ($sourceCommit -notmatch '^[0-9a-f]{40}$') {",
+  'throw "Could not resolve the exact workflow source commit: $sourceCommit"',
+  '}',
+  "$isAcceptedMain = $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main'",
+  'if ($isAcceptedMain) {',
+  'powershell -NoProfile -ExecutionPolicy Bypass -File .\\_PROJECT\\build-release.ps1 -FailOnIssues -AcceptedSourceCommit $sourceCommit',
+  '}',
+  'else {',
+  'powershell -NoProfile -ExecutionPolicy Bypass -File .\\_PROJECT\\build-release.ps1 -FailOnIssues',
+  '}',
+  '"RELEASE_SOURCE_COMMIT=$sourceCommit" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append',
+  '"RELEASE_ACCEPTED_MAIN=$($isAcceptedMain.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append',
+];
+
 // Проверки уже собранного выпуска.
 export const RELEASE_COMMANDS = ['node .\\_PROJECT\\browser-qa.mjs', 'node .\\_PROJECT\\qa-dast.mjs'];
 
@@ -109,7 +128,7 @@ function properties(lines, indent) {
   for (const line of lines) {
     if (here.test(line)) found.push({ head: line.slice(indent).trimEnd(), lines: [] });
     else if (found.length) found.at(-1).lines.push(line);
-    else if (/^\s*[^\s#]/u.test(line)) found.push({ head: `другой отступ: ${line.trim()}`, lines: [] });
+    else if (/^\s*[^\s#]/u.test(line)) found.push({ head: `другой отступ: ${line.trim()} (нужно пробелов: ${indent}, как сейчас)`, lines: [] });
   }
   return found;
 }
@@ -121,15 +140,18 @@ const valueOf = item => withoutComment(item?.head.replace(/^[\w-]+:/u, '') ?? ''
 function readStep({ head, lines }) {
   const own = properties([`       ${head.slice(1)}`, ...lines], 8); // вместо чёрточки – пробел: первое свойство встаёт на один уровень с остальными
   const run = named(own, 'run'), value = valueOf(run);
-  const commands = (/^\|[-+]?$/u.test(value) ? run.lines : [value]).map(withoutComment).filter(Boolean);
-  return { name: valueOf(named(own, 'name')) || 'без имени', shell: valueOf(named(own, 'shell')), own, commands };
+  const block = /^\|[-+]?$/u.test(value) ? run.lines.filter(line => line.trim()) : null;
+  // Блок «|» кончается на первой строке левее его начала. Дальше YAML ждёт только комментарии, а команду не прочитает.
+  const left = block?.findIndex(line => line.search(/[^ ]/u) < block[0].search(/[^ ]/u)) ?? -1, torn = left < 0 ? undefined : block.slice(left).find(line => !/^\s*#/u.test(line));
+  const commands = (block ?? [value]).map(withoutComment).filter(Boolean);
+  return { name: valueOf(named(own, 'name')) || 'без имени', shell: valueOf(named(own, 'shell')), own, commands, torn };
 }
 
 /** Задание, в котором стоят обязательные проверки: его свойства и шаги по порядку. */
 function checksJob(text) {
   const jobs = properties(named(properties(text.split(/\r?\n/u), 0), 'jobs')?.lines ?? [], 2).map(({ lines }) => {
-    const own = properties(lines, 4);
-    return { own, steps: properties(named(own, 'steps')?.lines ?? [], 6).map(readStep) };
+    const own = properties(lines, 4), items = properties(named(own, 'steps')?.lines ?? [], 6);
+    return { own, listed: items.length > 0 && items.every(({ head }) => head.startsWith('- ')), steps: items.map(readStep) };
   });
   return jobs.find(({ steps }) => steps.some(({ name }) => name === CONTENT_STEP)) ?? jobs[0] ?? { own: [], steps: [] };
 }
@@ -137,8 +159,10 @@ export const workflowSteps = text => checksJob(text).steps;
 
 /** Какие обязательные команды CI не выполнит или выполнит не в своём месте. Пустой список – всё на месте. */
 export function requiredChecksProblems(text) {
-  const { own, steps } = checksJob(text), problems = [];
-  if (!named(own, 'steps')) return ['у задания другие отступы, его свойства не проверить'];
+  const { own, listed, steps } = checksJob(text), problems = [];
+  // YAML допускает и другие отступы, но разбор читает только нынешние: чужую запись он отклоняет, а не угадывает.
+  if (!named(own, 'steps')) return ['у задания другие отступы, его свойства не проверить: нужно 4 пробела, как сейчас'];
+  if (!listed) return ['у шагов другие отступы, их не проверить: нужно 6 пробелов перед «- name» и 8 перед остальными свойствами, как сейчас'];
   const at = name => steps.findIndex(step => step.name === name);
   const places = [CONTENT_STEP, 'Install pinned browser test dependency', 'Run focused browser regression tests', 'Build release archives', 'Run release browser QA'].map(at);
   const [content, install, browser, release, unpacked] = places;
@@ -146,6 +170,7 @@ export function requiredChecksProblems(text) {
   if (text.includes('<#')) problems.push('в командах есть блочный комментарий <# #>, разбор строк его не видит');
   for (const { head } of own) if (!JOB_KEYS.test(head)) problems.push(`всё задание может быть пропущено или не остановит CI: «${head}»`);
   for (const { name, own: keys } of steps) for (const { head } of keys) if (!STEP_KEYS.test(head)) problems.push(`шаг «${name}» может быть пропущен или не остановит CI: «${head}»`);
+  for (const { name, torn } of steps) if (torn) problems.push(`${name}: YAML не прочитает «${torn.trim()}»: строка левее начала блока run`);
   const need = (index, command) => {
     const line = steps[index]?.commands.indexOf(command) ?? -1;
     if (line < 0) problems.push(`${steps[index]?.name}: не выполняется «${command}»`);
@@ -160,6 +185,8 @@ export function requiredChecksProblems(text) {
     // Обе настройки действуют, только если стоят первыми, а ниже их никто не меняет. В другой оболочке их нет вовсе.
     if (SETTINGS.some((line, n) => commands[n] !== line) || commands.slice(SETTINGS.length).some(line => /ErrorActionPreference\s*=/u.test(line)) || shell !== 'pwsh') problems.push(`${name}: шаг не остановится на первой ошибке`);
   }
+  const built = steps[release]?.commands ?? [], other = [...RELEASE_BUILD, undefined].findIndex((line, n) => built[n] !== line);
+  if (other >= 0) problems.push(`Build release archives: сценарий сборки не тот, что записан в ci-checks.mjs; строка ${other + 1}: «${built[other] ?? 'нет'}», а нужна «${RELEASE_BUILD[other] ?? 'никакая'}»`);
   for (const [index, block, listed] of [[content, LESSON_BLOCK, CONTENT_COMMANDS], [install, []], [browser, [], BROWSER_COMMANDS], [unpacked, [], RELEASE_COMMANDS]]) {
     if (!steps[index]) continue;
     const { name, commands } = steps[index], end = commands.length - block.length;

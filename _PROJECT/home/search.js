@@ -301,8 +301,9 @@ function createHomeSearch(materials, words, lang, lists = []) {
   const vocabulary = [...terms].filter(word => word.length >= 4 && !SERVICE.has(word)).sort();
   /* Слова, которые что-то значат и поодиночке, даже короткие: сокращения, термины и обороты из одного слова. */
   const alone = new Set([...ABBREVIATIONS, ...[...groups.flatMap(group => group.terms), ...[...keys, ...own].map(phrase => phrase.tokens)].filter(term => term.length === 1).flat()]);
-  const known = word => SERVICE.has(word) || words.apart.some(term => same(word, term)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
-    vocabulary.some(term => term.startsWith(word) || same(term, word)) || entries.some(entry => entry.body.some(text => text.some(term => term.startsWith(word) || same(term, word))));
+  const bodies = entries.flatMap(entry => entry.body);
+  const known = (word, texts = bodies) => SERVICE.has(word) || words.apart.some(term => same(word, term)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+    vocabulary.some(term => term.startsWith(word) || same(term, word)) || texts.some(text => text.some(term => term.startsWith(word) || same(term, word)));
   /* Число правок: замена, вставка, пропуск, перестановка соседних букв (без swap она идёт за две). */
   function distance(a, b, swap = true) {
     const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
@@ -348,9 +349,18 @@ function createHomeSearch(materials, words, lang, lists = []) {
   }
   /* Слово понятно: стоит в каталоге или словаре (в том числе среди чужих слов, KB) либо чинится как опечатка. Начало чужого слова после смены
      раскладки ничего не значит: ble – не «иду». */
-  const written = new Set([...terms, ...entries.flatMap(entry => entry.body.flat())]);
-  const clear = memo(word => /^\d+$/.test(word) || SERVICE.has(word) || words.apart.includes(word) || (word.length > 1 && written.has(word)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
-    (word.length >= 4 && (known(word) || repair(word) !== word)));
+  const readable = texts => {
+    const written = new Set([...terms, ...ABBREVIATIONS, ...texts.flat()]);
+    return memo(word => /^\d+$/.test(word) || SERVICE.has(word) || words.apart.includes(word) || (word.length > 1 && written.has(word)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+      (word.length >= 4 && (known(word, texts) || repair(word) !== word)));
+  };
+  const clear = readable(bodies);
+  /* Русское слово может совпасть с английским: вузе – dept, ФКУ – are, УКФ – era. Поэтому английским оно становится, только если
+     такое слово стоит в описании, а не в одной подписи или адресе. Среди русских слов условие строже: это термин или слово
+     русского описания (git, mit). Служебное, кроме free, в русском тексте по-английски не пишут, а две буквы – только термин. */
+  const english = readable(entries.flatMap(({ item }) => [split(field(item, 'description', 'ru')), split(field(item, 'description', 'en'))]));
+  const inRussian = readable(entries.map(({ item }) => split(field(item, 'description', 'ru'))));
+  const borrowed = word => FREE.test(word) || (!SERVICE.has(word) && (word.length > 2 || alone.has(word)) && inRussian(word));
   /* Слова смотрятся по одному: «SBOM acn'r» – sbom фстэк, «sbom/acn'r» – тоже. Меняется то, что непонятно как
      набрано и понятно в другой раскладке, а рядом с ним и недописанное: «h,gj ac» – рбпо фс. Одни короткие и
      служебные слова (gj – по, щту – one) ничего не доказывают, кроме сокращений и «бесплатно»: rbb – кии. Но
@@ -363,17 +373,19 @@ function createHomeSearch(materials, words, lang, lists = []) {
     return word && word !== typed && !split(whole).every(word => clear(word) && repair(word) === word) && split(cut).every(clear) ? cut : whole;
   }
   function retype(text) {
-    const parts = text.split(/([\s/-]+)/).map(typed => ({ typed, plain: split(typed).every(clear), from: cyrillic(normalize(typed)) }));
+    /* Знак между буквами разных алфавитов кончает слово и без пробела: «,tcgkfnyj,пентест». */
+    const parts = text.replace(/[a-z][,.;:](?=[а-яё])|[а-яё][,.;:](?=[a-z,.;])/gi, '$& ').split(/([\s/-]+)/).map(typed => ({ typed, plain: split(typed).every(clear), from: cyrillic(normalize(typed)) }));
     const spoken = new Set(parts.filter(({ typed, plain }) => plain && /\p{L}/u.test(typed)).map(({ from }) => from)), sure = new Set();
+    const russian = spoken.has(true), understood = from => !from ? clear : russian ? borrowed : english;
     for (const part of parts) if (!part.plain) {
       part.turned = turn(part.typed);
       const read = split(part.turned), said = read.join('');
-      part.whole = said.length > 1 && read.every(clear);
+      part.whole = said.length > 1 && read.every(understood(part.from));
       part.fits = part.whole && spoken.size > 0 && said === normalize(part.turned) && (said.length > 2 || read.every(word => SERVICE.has(word)));
       if (part.whole && read.some(word => (word.length > 3 && !SERVICE.has(word)) || alone.has(word) || FREE.test(word))) sure.add(part.from);
     }
     if (!sure.size && !parts.some(({ fits }) => fits)) return '';
-    return parts.map(({ typed, turned, plain, from, whole, fits }) => !plain && (fits || (sure.size && whole) || sure.has(from)) ? turned : typed).join('');
+    return parts.map(({ typed, turned, plain, from, whole, fits }) => !plain && (fits || (sure.size && whole) || (sure.has(from) && !(from && russian))) ? turned : typed).join('');
   }
 
   /* ---------- Задача, порядок изучения, адрес ---------- */

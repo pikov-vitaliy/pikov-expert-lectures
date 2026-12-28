@@ -67,7 +67,8 @@ function showResults(){
   var n = r.list.length, course = r.course && (!state.kind || state.kind === "course"), o = { q: state.q, n: n, word: r.word || "", kind: T.kinds[state.kind] || "" };
   head.textContent = fill(r.mode === "start" ? T.hStart : r.mode === "none" ? T.hNone : r.mode === "partial" ? T.hPartial : r.mode === "kind" ? T.hKind : T.hFound, o);
   /* Вид материала вместе с запросом бывает в сохранённой ссылке: говорим, что показано не всё и как увидеть остальное. */
-  note.textContent = [r.mode === "none" ? (/\s/.test(state.q) ? T.nNone : T.nSpell) : r.mode === "partial" ? T.nPartial : r.mode === "fixed" ? T.nFixed : "", state.q && state.kind ? T.nKind : ""].filter(Boolean).map(function(t){ return fill(t, { n: n, word: o.word, kind: o.kind.toLowerCase() }); }).join(" "); note.hidden = !note.textContent;
+  var notes = [r.mode === "none" ? (/\s/.test(state.q) ? T.nNone : T.nSpell) : r.mode === "partial" ? T.nPartial : r.mode === "fixed" ? T.nFixed : "", state.q && state.kind ? T.nKind : ""].map(function(t){ return fill(t, { n: n, word: o.word, kind: o.kind.toLowerCase() }); });
+  note.textContent = notes.filter(Boolean).join(" "); note.hidden = !note.textContent;
   var rows = r.list.map(function(it){ var c = cards.get(it.url).cloneNode(true); var b = $(".btn", c); if(b){ b.classList.remove("main"); } return c; });
   if(rows[0]){ $(".btn", rows[0]).classList.add("main"); }
   if(course){ n += 1; o.n = n; head.textContent = fill(T.hFound, o); rows.unshift($("#courseRow").content.firstElementChild.cloneNode(true)); $$(".btn", rows[1] || rows[0]).forEach(function(b){ if(rows[1]){ b.classList.remove("main"); } }); }
@@ -82,7 +83,8 @@ function showResults(){
   moreBtn.hidden = all || rows.length <= 6; moreBtn.textContent = fill(T.more, { n: rows.length - 6 });
   var ruAsk = $("#askRu"); if(ruAsk){ ruAsk.hidden = !/[а-яё]/i.test(state.q); }
   box.hidden = false; chooser.hidden = !(r.mode === "start" || r.mode === "none");
-  live.textContent = head.textContent;
+  /* Вслух говорится и то, по какому запросу показано. То же самое второй раз не пишется, иначе оно и прозвучит дважды. */
+  var said = head.textContent + (r.mode === "fixed" ? ". " + notes[0] : ""); if(live.textContent !== said){ live.textContent = said; }
 }
 
 /* ---------- Показать результат действия: выбранное и первый материал должны быть в окне ---------- */
@@ -107,7 +109,7 @@ document.addEventListener("click", function(e){
     if(act === "task"){ choose(b.dataset.task); }
     if(act === "back"){ leave(shown()); }
     if(act === "example"){ input.value = b.dataset.q || b.textContent; submit(); }
-    if(act === "find"){ input.focus({ preventScroll: true }); input.select(); reveal(form, form); }
+    if(act === "find"){ toField(); input.select(); }
     if(act === "tasks"){ input.value = ""; go({ q: "", kind: "", task: "" }); $("#ask").focus({ preventScroll: true }); reveal($("#ask"), buttons[0]); }
     if(act === "more"){ var next = $("li[hidden]", listBox); $$("li[hidden]", listBox).forEach(function(x){ x.hidden = false; }); moreBtn.hidden = true; $(".btn", next).focus(); remember(true); }
     if(act === "all"){ var all = $$("#lectures .fold"), open = all.some(function(x){ return !x.open; }); all.forEach(function(x){ x.open = open; }); foldLabel(); }
@@ -115,8 +117,11 @@ document.addEventListener("click", function(e){
   if(!a){ return; }
   var id = anchor(a.hash);
   if(IDS.indexOf(id) >= 0){ e.preventDefault(); var b2 = a.closest(".tbtn"); if(b2 && !wide.matches && b2.classList.contains("on")){ leave(shown()); } else { choose(b2 && b2.classList.contains("on") ? shown() : id, a.closest(".tab")); } return; }
-  openFold(id); $(".site-nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false");
+  openFold(id); menu(false);
 });
+function menu(open){ $(".site-nav").classList.toggle("open", open); $("#menuBtn").setAttribute("aria-expanded", open); }
+/* Раскрытое меню закрыло бы поле, поэтому сначала закрывается оно. */
+function toField(){ menu(false); input.focus({ preventScroll: true }); reveal(form, form); }
 /* Адрес направления из нескольких разделов раскрывает первый, иначе видны одни заголовки. */
 function openFold(id){ var x = id && document.getElementById(id); if(x && x.matches(".group") && !$(".fold[open]", x)){ x = $(".fold", x); } if(x && x.matches(".fold")){ x.open = true; } }
 function foldLabel(){ var b = $("#allBtn"); b.textContent = $$("#lectures .fold").every(function(x){ return x.open; }) ? T.closeAll : T.openAll; }
@@ -131,9 +136,9 @@ var timer = 0;
 input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = typed(); if(q === state.q){ return; } var started = !!state.q; go({ q: q, kind: state.kind, task: "" }, started); /* вид остаётся, во всех ищет «Найти» */
   if(q && innerWidth <= 700){ var y = form.getBoundingClientRect().top; if(y > edge()){ scrollBy_(y - edge() + 6, false); } } }, 140); });
 input.addEventListener("keydown", function(e){ if(e.key === "Escape" && input.value){ e.preventDefault(); clearTimeout(timer); input.value = ""; if(state.q){ go({ q: "", kind: "", task: "" }); } } });
-document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } var nav = $(".site-nav"); if(nav.classList.contains("open")){ nav.classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
+document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } if($(".site-nav").classList.contains("open")){ menu(false); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
 /* «/» ставит курсор в поиск. */
-document.addEventListener("keydown", function(e){ if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.target.closest("input, select, textarea")){ e.preventDefault(); input.focus(); } });
+document.addEventListener("keydown", function(e){ if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.target.closest("input, select, textarea")){ e.preventDefault(); toField(); } });
 document.addEventListener("click", function(e){ var a = e.target.closest("a[href]"); if(a && (a.origin !== location.origin || a.pathname !== location.pathname)){ remember(!!kept() && kept().all, Math.round(scrollY)); } }, true);
 wide.addEventListener("change", render);
 /* В записи истории – что было раскрыто. Нет записи (переход по якорю) – раскрытое остаётся как есть. */
@@ -145,9 +150,9 @@ function themeLabel(){ $("#themeBtn").setAttribute("aria-label", document.docume
 $("#themeBtn").addEventListener("click", function(){ peTheme.toggle(); themeLabel(); });
 (function tick(){ setTimeout(function(){ peTheme.apply(); themeLabel(); tick(); }, peTheme.wait()); })();
 document.addEventListener("visibilitychange", function(){ if(!document.hidden){ peTheme.apply(); themeLabel(); } });
-/* Поле поиска ушло за верх окна – в шапке появляется кнопка, которая к нему возвращает. */
-new IntersectionObserver(function(seen){ var last = seen[seen.length - 1]; $(".site-header").classList.toggle("past", !last.isIntersecting && last.boundingClientRect.top < 0); }, { rootMargin: "-56px 0px 0px" }).observe(form);
-$("#menuBtn").addEventListener("click", function(){ var o = $(".site-nav").classList.toggle("open"); this.setAttribute("aria-expanded", o); });
+/* Поле поиска ушло под шапку (она высотой 56 px) – в ней появляется кнопка, которая к нему возвращает. */
+new IntersectionObserver(function(seen){ var last = seen[seen.length - 1]; $(".site-header").classList.toggle("past", !last.isIntersecting && last.boundingClientRect.top < 56); }, { rootMargin: "-56px 0px 0px" }).observe(input);
+$("#menuBtn").addEventListener("click", function(){ menu(!$(".site-nav").classList.contains("open")); });
 var ruLine = $("#ruLine"); if(ruLine && /^ru\b/i.test(navigator.language || "")){ ruLine.hidden = false; }
 $("#year").textContent = new Date().getFullYear();
 

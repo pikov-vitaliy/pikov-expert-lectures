@@ -36,18 +36,23 @@ const TEXT_ONLY = 'script|style|title|textarea|iframe|xmp|noembed|noframes|noscr
 const TOKENS = new RegExp(String.raw`<!--(?:-?>|[^]*?(?:--!?>|$))|<[!?][^>]*>|(<(${TEXT_ONLY})${TAG_END})([^]*?)(<\/\2(?=[\s/>])[^>]*>|$)|<[a-z][^\s/>]*${TAG_END}`, 'gi');
 const TEMPLATE = new RegExp(String.raw`<template(${TAG_END})(?:(?!<template(?=[\s/>]))[^])*?</template(?=[\s/>])[^>]*>`, 'gi');
 const OPEN_TEMPLATE = new RegExp(`<template(${TAG_END})[^]*$`, 'i');
-const NOT_A_TAG = '<\uE000'; // стоит вместо «<» там, где браузер читает текст: такая запись на тег не похожа, и повторный разбор её не трогает. Коду страницы знак возвращают scripts и json
+const MARK = '\uE000'; // ставится после «<» там, где браузер читает текст: такая запись на тег не похожа, и повторный разбор её не трогает. Коду страницы знак возвращают scripts и json
 const quoted = tag => tag.replace(/=\s*(?:"[^"]*"|'[^']*')/g, value => value.replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
-const codeOf = text => text.replaceAll(NOT_A_TAG, '<');
+/** Метка, которой на странице нет: иначе «<» с таким же знаком после него в самих данных не отличить от помеченного. */
+function freeMark(html) {
+  let code = MARK.codePointAt(0);
+  while (html.includes(String.fromCodePoint(code))) code++;
+  return String.fromCodePoint(code);
+}
 
 /**
  * Действующая разметка: теги, которые применяет браузер с включёнными сценариями. Комментариев, noscript и содержимого заготовок
  * template в ней нет, а строка кода, заголовка или атрибута, похожая на тег, тегом не считается. Требование «на странице есть …»
  * проверяется по ней, запрет «нигде нет …» – по файлу как есть.
  */
-export function liveMarkup(html) {
+export function liveMarkup(html, mark = MARK) {
   let live = html.replace(TOKENS, (all, open, name, text, close) => {
-    if (open) return /^noscript$/i.test(name) ? '' : quoted(open) + text.replace(/<(?!\uE000)/g, NOT_A_TAG) + close;
+    if (open) return /^noscript$/i.test(name) ? '' : quoted(open) + text.replaceAll(`<${mark}`, '<').replaceAll('<', `<${mark}`) + close;
     return /^<[a-z]/i.test(all) ? quoted(all) : '';
   });
   // Заготовки бывают одна в другой, поэтому опустошаются изнутри наружу; сам элемент с его id остаётся. Незакрытая тянется до конца страницы.
@@ -70,9 +75,14 @@ export function typography(text) {
     .replace(/ФСТЭК(?! России)/g, 'ФСТЭК России').replace(/\bFSTEC\b(?! of Russia)/g, 'FSTEC of Russia').trim();
 }
 
+/** Значение атрибута открывающего тега или null. Атрибуты читаются по порядку, как в браузере: похожее на атрибут внутри чужого значения не в счёт, из одинаковых действует первый. */
 export function attribute(tag, name) {
-  const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`));
-  return match ? decode(match[1]) : null;
+  const next = /[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+  next.lastIndex = tag.match(/^<[a-z][^\s/>]*/i)?.[0].length ?? tag.length;
+  for (let found = next.exec(tag); found; found = next.exec(tag)) {
+    if (found[1].toLowerCase() === name) return decode(found[2] ?? found[3] ?? found[4] ?? '');
+  }
+  return null;
 }
 
 /** Элемент целиком, вместе с вложенными того же имени. */
@@ -104,19 +114,22 @@ export function readPage(lang, root = siteRoot) {
 }
 export const readPages = (root = siteRoot) => LANGS.map(lang => readPage(lang, root));
 
+/** Типы, с которыми браузер выполняет script; без type и с пустым он выполняется тоже. */
+const RUNS = new Set(['', 'text/javascript', 'application/javascript', 'module']);
+
 /**
  * Страница и её части. Части ищутся при обращении, чтобы проверка назвала то, чего не хватило.
  * html – файл как есть, для запретов; live – действующая разметка, части страницы берутся из неё.
  */
 export function pageOf(html, lang, file = PAGE_FILES[lang]) {
-  const live = liveMarkup(html);
-  const byId = id => one(elementsBy(live, `<[a-z][\\w-]*(?=\\s)[^>]*\\sid="${id}"`), `${file}: id="${id}"`);
+  const mark = freeMark(html), live = liveMarkup(html, mark), codeOf = text => text.replaceAll(`<${mark}`, '<');
+  const byId = id => one(elementsBy(live, `<[a-z][\\w-]*(?=\\s)[^>]*\\sid="${id}"`).filter(element => attribute(element, 'id') === id), `${file}: id="${id}"`);
   return {
     html, live, lang, file, byId,
-    ids: () => [...live.matchAll(/<[a-z][\w-]*(?=\s)[^>]*?\sid="([^"]+)"/g)].map(match => match[1]),
+    ids: () => [...live.matchAll(/<[a-z][^>]*>/gi)].map(([tag]) => attribute(tag, 'id')).filter(Boolean),
     json: id => JSON.parse(codeOf(byId(id)).replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '')),
     /** Скрипты страницы, которые выполняет браузер, по порядку: без данных, а счётчик – только по просьбе. */
-    scripts: (part = live, counter = false) => [...part.matchAll(/<script(?![^>]*\stype="application\/)[^>]*>([\s\S]*?)<\/script>/g)].map(match => codeOf(match[1])).filter(code => counter || !code.includes('mc.yandex.ru')),
+    scripts: (part = live, counter = false) => [...part.matchAll(/(<script(?=[\s/>])[^>]*>)([\s\S]*?)<\/script(?=[\s/>])/gi)].filter(([, tag]) => RUNS.has((attribute(tag, 'type') ?? '').trim().toLowerCase())).map(match => codeOf(match[2])).filter(code => counter || !code.includes('mc.yandex.ru')),
     head: () => live.slice(0, live.indexOf('</head>')),
     cards: () => cardsOf(byId('lectures'), file),
     task: id => taskOf(one(elementsBy(live, `<div\\b[^>]*\\sdata-task="${id}"`), `${file}: задача ${id}`), id, file),

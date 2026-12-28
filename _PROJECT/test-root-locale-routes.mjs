@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { CONTENT_COMMANDS, requiredChecksProblems } from "./ci-checks.mjs";
 import { readCatalogue } from "./new-site-catalogue.mjs";
-import { attribute, decode, elementsBy, liveMarkup, openAddress, pageOf, readPages, textOf, typography } from "./root-page.mjs";
+import { attribute, elementsBy, liveMarkup, openAddress, pageOf, readPages, textOf, typography } from "./root-page.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(projectDir, "..");
@@ -39,9 +39,28 @@ test("only the tags that a browser applies are the markup of a page", t => {
   assert.deepEqual(pageOf('<script type="application/json" id="y">["a < b > c"]</script>', "en").json("y"), ["a < b > c"]);
   // Знак, которым разбор помечает текст, может стоять и на самой странице.
   assert.deepEqual(pageOf('<script type="application/json" id="y">["a \uE000 b < c"]</script>', "en").json("y"), ["a \uE000 b < c"]);
+  // И сразу после «<» тоже: в данных и в скрипте остаётся ровно то, что было в файле.
+  for (const text of ["< \uE000", "<\uE000", "<\uE000<\uE001", "\uE000<"]) {
+    const page = pageOf(`<script type="application/json" id="y">["${text}"]</script><script>"${text}"</script>`, "en");
+    assert.deepEqual([page.json("y"), page.scripts()], [[text], [`"${text}"`]], JSON.stringify(text));
+  }
   // Сценарий находит заготовку по id, поэтому сам элемент остаётся, а содержимого в действующей разметке нет.
   for (const inside of [tag, `<template id="z">${tag}</template>`]) assert.equal(liveMarkup(`<template id="y">${inside}</template><p>a</p>`), '<template id="y"></template><p>a</p>');
   t.diagnostic(`образцов ${applied.length + ignored.length}`);
+});
+
+test("attributes and script types are read the way a browser reads them", () => {
+  // Настоящее значение стоит после чужого, внутри которого записано похожее. [тег, что читает браузер]
+  for (const [tag, want] of [
+    [`<a href="/x">`, "/x"], [`<a href='/x'>`, "/x"], [`<a href=/x>`, "/x"], [`<a HREF = "/x">`, "/x"], [`<a class="b"href="/x">`, "/x"], [`<br/href="/x"/>`, "/x"], [`<a hidden href="/x">`, "/x"], [`<a href="/x" href="/y">`, "/x"], [`<a href="a&amp;b">`, "a&b"], [`<a href>`, ""], [`<a href="">`, ""],
+    [`<a data-note=' href="/old"' href="/x">`, "/x"], [`<a title=" href='/old'" href='/x'>`, "/x"], [`<a data-a=" href=/old " href=/x>`, "/x"],
+    [`<a data-note=' href="/old"'>`, null], [`<a data-href="/old">`, null], [`<a>text href="/old"</a>`, null], [`<a></a><a href="/old">`, null], [`<ahref="/old">`, null],
+  ]) assert.equal(attribute(tag, "href"), want, tag);
+  const marks = pageOf(`<p title=' id="a"' id="b">one</p><p data-a=' id="b"' id='a'>two</p><p id="c">three</p>`, "en");
+  assert.deepEqual([marks.ids(), marks.byId("b"), marks.byId("c")], [["b", "a", "c"], `<p title=' id="a"' id="b">one</p>`, '<p id="c">three</p>']);
+  const runs = opening => pageOf(`${opening}run()</script>`, "en").scripts().length === 1;
+  for (const type of ["", " type", ` type=""`, ` type="text/javascript"`, ` type='text/javascript'`, " type=text/javascript", ` type="application/javascript"`, ` type="module"`, ` TYPE="Text/JavaScript"`, ` data-note=' type="text/plain"'`]) assert.ok(runs(`<script${type}>`), `выполняется: ${type}`);
+  for (const type of [` type="text/plain"`, ` type='application/json'`, " type=application/ld+json", ` type="text/template"`, ` type="javascript"`, ` data-note=' type="module"' type="text/plain"`]) assert.ok(!runs(`<script${type}>`), `не выполняется: ${type}`);
 });
 
 test("English and Russian routes have static self-canonical metadata", () => {
@@ -348,16 +367,13 @@ function problemsIn(markup, page, counter) {
   const expect = (what, got, want) => { if (got !== want) problems.push(`${what}: ${got}`); };
   const head = markup.slice(0, markup.indexOf("</head>")), own = addressOf(page);
   const tagsIn = (part, name) => [...part.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(([tag]) => tag);
-  const metas = tagsIn(markup, "meta").map(tag => {
-    const read = name => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"))?.slice(1).find(value => value !== undefined) ?? "";
-    return [(read("name") || read("property")).toLowerCase(), decode(read("content"))];
-  });
+  const metas = tagsIn(markup, "meta").map(tag => [(attribute(tag, "name") || attribute(tag, "property") || "").toLowerCase(), attribute(tag, "content") ?? ""]);
   const only = name => { const values = metas.filter(([key]) => key === name).map(([, content]) => content); return values.length === 1 ? values[0] : `тегов ${values.length}, нужен 1`; };
   for (const [name, content] of Object.entries(HEAD_TAGS)) expect(name, only(name), content);
   for (const [name, content] of metas) if (/\b(?:noindex|nofollow)\b/i.test(content)) problems.push(`${name}: запрещает индексирование`);
   expect("тегов meta в head", tagsIn(head, "meta").length, metas.length);
   // Такой переход случается без сценариев и с любой задержкой, часы страницы в qa-root-locale-routes.mjs им не управляют.
-  for (const tag of tagsIn(markup, "meta")) if (/\shttp-equiv\s*=\s*["']?\s*refresh/i.test(tag)) problems.push(`страница сама уводит на другой адрес: ${tag}`);
+  for (const tag of tagsIn(markup, "meta")) if (/^\s*refresh/i.test(attribute(tag, "http-equiv") ?? "")) problems.push(`страница сама уводит на другой адрес: ${tag}`);
   const links = tagsIn(head, "link"), related = rel => links.filter(tag => attribute(tag, "rel") === rel);
   expect("canonical", related("canonical").map(tag => attribute(tag, "href")).join(", "), own);
   expect("hreflang", related("alternate").map(tag => `${attribute(tag, "hreflang")} ${attribute(tag, "href")}`).join(", "), `en ${SITE}, ru ${SITE}ru/, x-default ${SITE}`);
@@ -398,6 +414,12 @@ function siteCounter() {
   return { number: numbers[0], pages: new Set(calls.map(([, file]) => file)).size };
 }
 
+const COUNTER_TAG = /<script type="text\/javascript">(?=(?:(?!<\/script>)[^])*mc\.yandex\.ru)/;
+/** Другая запись того же самого: страница остаётся верной. */
+const SAME_HEAD = [
+  ...["<script>", '<script type="">', '<script type="application/javascript">', "<script type='text/javascript'>"].map(tag => [`счётчик: ${tag}`, html => html.replace(COUNTER_TAG, tag)]),
+  ["viewport с пояснением рядом", html => html.replace(/<meta name="viewport" content="([^"]*)">/, `<meta name='viewport' data-note='old content="width=1920"' content='$1'>`)],
+];
 const PLANTED_HEAD = [
   ["robots запрещает", /robots: noindex/, html => html.replace('name="robots" content="index', 'name="robots" content="noindex')],
   ["googlebot не идёт по ссылкам", /googlebot: index, nofollow/, html => html.replace('name="googlebot" content="index, follow"', 'name="googlebot" content="index, nofollow"')],
@@ -421,6 +443,8 @@ const PLANTED_HEAD = [
   ["переход без сценариев", /уводит на другой адрес: <META/, html => html.replace("</head>", `<noscript><META content="60;url=/new/" HTTP-EQUIV = 'Refresh'></noscript></head>`)],
   ["нет viewport", /viewport: тегов 0/, html => html.replace(/<meta name="viewport"[^>]*>/, "")],
   ["страница постоянной ширины", /viewport: width=1920/, html => html.replace("width=device-width, initial-scale=1", "width=1920")],
+  ["страница постоянной ширины, а прежнее значение – в чужом атрибуте", /viewport: width=1920/, html => html.replace(/<meta name="viewport"[^>]*>/, `<meta name="viewport" data-note='old content="width=device-width, initial-scale=1"' content="width=1920">`)],
+  ["прежний canonical – в чужом атрибуте", /canonical: https:\/\/pikov\.expert\/new\//, html => html.replace(/<link rel="canonical" href="([^"]*)">/, `<link rel="canonical" title=' href="$1"' href="https://pikov.expert/new/">`)],
   ["нет og:type", /og:type: тегов 0/, html => html.replace(/<meta property="og:type"[^>]*>/, "")],
   ["другая карточка ссылки", /twitter:card: player/, html => html.replace('name="twitter:card" content="summary"', 'name="twitter:card" content="player"')],
   ["картинки нет в репозитории", /og:image: файла \/photo-2\.jpg нет/, html => html.replace('property="og:image" content="https://pikov.expert/photo.jpg"', 'property="og:image" content="https://pikov.expert/photo-2.jpg"')],
@@ -433,6 +457,7 @@ const PLANTED_HEAD = [
   ["неполный адрес фото автора", /автор, image: нужен полный адрес, а там photo\.jpg/, html => html.replace(/("image":\s*")[^"]*"/, '$1photo.jpg"')],
   ["у автора нет фото", /автор, image: нужен полный адрес, а там undefined/, html => html.replace(/"image":(?=\s*")/, '"picture":')],
   ["весь счётчик в комментарии", /счётчик: $/, html => html.replace(/<script[^>]*>(?:(?!<\/script>)[^])*mc\.yandex\.ru(?:(?!<\/script>)[^])*<\/script>/, "<!-- $& -->")],
+  ["счётчик записан как текст", /счётчик: $/, html => html.replace(COUNTER_TAG, '<script type="text/plain">')],
   ["чужой номер счётчика", /счётчик: 100000000/, html => html.replace(/ym\(\d+, "init"/, 'ym(100000000, "init"')],
   ["запуск счётчика в комментарии", /счётчик: $/, html => html.replace(/ym\(\d+, "init"/, "// $&")],
   ["счётчик запущен дважды", /счётчик: (\d+), \1$/, html => html.replace(/^ym\(\d+, "init".*$/m, "$&\n$&")],
@@ -451,6 +476,11 @@ test("search engines may index both homepages, their pictures exist and the visi
   const counter = siteCounter();
   for (const page of pages) {
     assert.deepEqual(headProblems(page, counter.number), [], page.file);
+    for (const [name, change] of SAME_HEAD) {
+      const html = change(page.html);
+      assert.notEqual(html, page.html, `${page.file}: замена «${name}» не внеслась`);
+      assert.deepEqual(headProblems(pageOf(html, page.lang, page.file), counter.number), [], `${page.file}: ${name}`);
+    }
     // Каждая внесённая ошибка обязана быть названа, иначе сверке верить нельзя.
     for (const [name, words, spoil] of PLANTED_HEAD) {
       const html = spoil(page.html);

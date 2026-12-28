@@ -180,8 +180,8 @@ button{ cursor: pointer; }
 .hbtn{ display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid var(--ctl); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 15px; text-decoration: none; white-space: nowrap; }
 .hbtn:hover{ border-color: var(--accent); color: var(--accent); }
 .menu-btn, .lang-short{ display: none; }
-/* Кнопка поиска видна, когда само поле ушло за верх окна (past). */
-.find-btn{ display: none; gap: 8px; } .find-btn svg{ width: 18px; height: 18px; } .site-header.past .find-btn{ display: inline-flex; }
+/* Кнопка поиска видна, когда само поле ушло под шапку (past), и пока на ней стоит фокус. */
+.find-btn{ display: none; gap: 8px; } .find-btn svg{ width: 18px; height: 18px; } .site-header.past .find-btn, .find-btn:focus{ display: inline-flex; }
 .icon-sun{ display: none; }
 :root[data-theme="dark"] .icon-sun{ display: block; } :root[data-theme="dark"] .icon-moon{ display: none; }
 .ru-line{ background: var(--note); color: var(--on-note); font-size: 15px; text-align: center; }
@@ -388,7 +388,7 @@ button{ cursor: pointer; }
 @media (max-width: 700px){
   .wrap{ padding: 0 16px; } .ru-line a{ min-height: 44px; }
   .site-header .wrap{ gap: 8px; min-height: 54px; } .brand{ font-size: 16.5px; gap: 8px; }
-  .site-header.past .brand-name{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* место занимает кнопка поиска */
+  .site-header:is(.past, :has(.find-btn:focus)) .brand-name{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* место занимает кнопка поиска */
   .lang-full, .wide{ display: none; } .lang-short{ display: inline; }
   .intro{ padding: 3px 0 11px; } .intro .wrap{ grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; } .intro img{ width: 56px; height: 56px; border-radius: 12px; } .intro h1{ font-size: 18.5px; } .intro .who{ font-size: 13.5px; margin-top: 2px; line-height: 1.3; } .intro .what{ font-size: 14.5px; line-height: 1.4; margin-top: 3px; }
   .band{ padding: 9px 0 12px; } .band .wrap{ gap: 6px; } .band h2.q, :lang(en) .band h2.q{ font-size: 36px; } .band .lbl{ font-size: 15.5px; }
@@ -865,8 +865,9 @@ function createHomeSearch(materials, words, lang, lists = []) {
   const vocabulary = [...terms].filter(word => word.length >= 4 && !SERVICE.has(word)).sort();
   /* Слова, которые что-то значат и поодиночке, даже короткие: сокращения, термины и обороты из одного слова. */
   const alone = new Set([...ABBREVIATIONS, ...[...groups.flatMap(group => group.terms), ...[...keys, ...own].map(phrase => phrase.tokens)].filter(term => term.length === 1).flat()]);
-  const known = word => SERVICE.has(word) || words.apart.some(term => same(word, term)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
-    vocabulary.some(term => term.startsWith(word) || same(term, word)) || entries.some(entry => entry.body.some(text => text.some(term => term.startsWith(word) || same(term, word))));
+  const bodies = entries.flatMap(entry => entry.body);
+  const known = (word, texts = bodies) => SERVICE.has(word) || words.apart.some(term => same(word, term)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+    vocabulary.some(term => term.startsWith(word) || same(term, word)) || texts.some(text => text.some(term => term.startsWith(word) || same(term, word)));
   /* Число правок: замена, вставка, пропуск, перестановка соседних букв (без swap она идёт за две). */
   function distance(a, b, swap = true) {
     const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
@@ -912,9 +913,18 @@ function createHomeSearch(materials, words, lang, lists = []) {
   }
   /* Слово понятно: стоит в каталоге или словаре (в том числе среди чужих слов, KB) либо чинится как опечатка. Начало чужого слова после смены
      раскладки ничего не значит: ble – не «иду». */
-  const written = new Set([...terms, ...entries.flatMap(entry => entry.body.flat())]);
-  const clear = memo(word => /^\d+$/.test(word) || SERVICE.has(word) || words.apart.includes(word) || (word.length > 1 && written.has(word)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
-    (word.length >= 4 && (known(word) || repair(word) !== word)));
+  const readable = texts => {
+    const written = new Set([...terms, ...ABBREVIATIONS, ...texts.flat()]);
+    return memo(word => /^\d+$/.test(word) || SERVICE.has(word) || words.apart.includes(word) || (word.length > 1 && written.has(word)) || words.intents.some(intent => intent.words.some(term => same(word, term))) ||
+      (word.length >= 4 && (known(word, texts) || repair(word) !== word)));
+  };
+  const clear = readable(bodies);
+  /* Русское слово может совпасть с английским: вузе – dept, ФКУ – are, УКФ – era. Поэтому английским оно становится, только если
+     такое слово стоит в описании, а не в одной подписи или адресе. Среди русских слов условие строже: это термин или слово
+     русского описания (git, mit). Служебное, кроме free, в русском тексте по-английски не пишут, а две буквы – только термин. */
+  const english = readable(entries.flatMap(({ item }) => [split(field(item, 'description', 'ru')), split(field(item, 'description', 'en'))]));
+  const inRussian = readable(entries.map(({ item }) => split(field(item, 'description', 'ru'))));
+  const borrowed = word => FREE.test(word) || (!SERVICE.has(word) && (word.length > 2 || alone.has(word)) && inRussian(word));
   /* Слова смотрятся по одному: «SBOM acn'r» – sbom фстэк, «sbom/acn'r» – тоже. Меняется то, что непонятно как
      набрано и понятно в другой раскладке, а рядом с ним и недописанное: «h,gj ac» – рбпо фс. Одни короткие и
      служебные слова (gj – по, щту – one) ничего не доказывают, кроме сокращений и «бесплатно»: rbb – кии. Но
@@ -927,17 +937,19 @@ function createHomeSearch(materials, words, lang, lists = []) {
     return word && word !== typed && !split(whole).every(word => clear(word) && repair(word) === word) && split(cut).every(clear) ? cut : whole;
   }
   function retype(text) {
-    const parts = text.split(/([\s/-]+)/).map(typed => ({ typed, plain: split(typed).every(clear), from: cyrillic(normalize(typed)) }));
+    /* Знак между буквами разных алфавитов кончает слово и без пробела: «,tcgkfnyj,пентест». */
+    const parts = text.replace(/[a-z][,.;:](?=[а-яё])|[а-яё][,.;:](?=[a-z,.;])/gi, '$& ').split(/([\s/-]+)/).map(typed => ({ typed, plain: split(typed).every(clear), from: cyrillic(normalize(typed)) }));
     const spoken = new Set(parts.filter(({ typed, plain }) => plain && /\p{L}/u.test(typed)).map(({ from }) => from)), sure = new Set();
+    const russian = spoken.has(true), understood = from => !from ? clear : russian ? borrowed : english;
     for (const part of parts) if (!part.plain) {
       part.turned = turn(part.typed);
       const read = split(part.turned), said = read.join('');
-      part.whole = said.length > 1 && read.every(clear);
+      part.whole = said.length > 1 && read.every(understood(part.from));
       part.fits = part.whole && spoken.size > 0 && said === normalize(part.turned) && (said.length > 2 || read.every(word => SERVICE.has(word)));
       if (part.whole && read.some(word => (word.length > 3 && !SERVICE.has(word)) || alone.has(word) || FREE.test(word))) sure.add(part.from);
     }
     if (!sure.size && !parts.some(({ fits }) => fits)) return '';
-    return parts.map(({ typed, turned, plain, from, whole, fits }) => !plain && (fits || (sure.size && whole) || sure.has(from)) ? turned : typed).join('');
+    return parts.map(({ typed, turned, plain, from, whole, fits }) => !plain && (fits || (sure.size && whole) || (sure.has(from) && !(from && russian))) ? turned : typed).join('');
   }
 
   /* ---------- Задача, порядок изучения, адрес ---------- */
@@ -1101,7 +1113,8 @@ function showResults(){
   var n = r.list.length, course = r.course && (!state.kind || state.kind === "course"), o = { q: state.q, n: n, word: r.word || "", kind: T.kinds[state.kind] || "" };
   head.textContent = fill(r.mode === "start" ? T.hStart : r.mode === "none" ? T.hNone : r.mode === "partial" ? T.hPartial : r.mode === "kind" ? T.hKind : T.hFound, o);
   /* Вид материала вместе с запросом бывает в сохранённой ссылке: говорим, что показано не всё и как увидеть остальное. */
-  note.textContent = [r.mode === "none" ? (/\s/.test(state.q) ? T.nNone : T.nSpell) : r.mode === "partial" ? T.nPartial : r.mode === "fixed" ? T.nFixed : "", state.q && state.kind ? T.nKind : ""].filter(Boolean).map(function(t){ return fill(t, { n: n, word: o.word, kind: o.kind.toLowerCase() }); }).join(" "); note.hidden = !note.textContent;
+  var notes = [r.mode === "none" ? (/\s/.test(state.q) ? T.nNone : T.nSpell) : r.mode === "partial" ? T.nPartial : r.mode === "fixed" ? T.nFixed : "", state.q && state.kind ? T.nKind : ""].map(function(t){ return fill(t, { n: n, word: o.word, kind: o.kind.toLowerCase() }); });
+  note.textContent = notes.filter(Boolean).join(" "); note.hidden = !note.textContent;
   var rows = r.list.map(function(it){ var c = cards.get(it.url).cloneNode(true); var b = $(".btn", c); if(b){ b.classList.remove("main"); } return c; });
   if(rows[0]){ $(".btn", rows[0]).classList.add("main"); }
   if(course){ n += 1; o.n = n; head.textContent = fill(T.hFound, o); rows.unshift($("#courseRow").content.firstElementChild.cloneNode(true)); $$(".btn", rows[1] || rows[0]).forEach(function(b){ if(rows[1]){ b.classList.remove("main"); } }); }
@@ -1116,7 +1129,8 @@ function showResults(){
   moreBtn.hidden = all || rows.length <= 6; moreBtn.textContent = fill(T.more, { n: rows.length - 6 });
   var ruAsk = $("#askRu"); if(ruAsk){ ruAsk.hidden = !/[а-яё]/i.test(state.q); }
   box.hidden = false; chooser.hidden = !(r.mode === "start" || r.mode === "none");
-  live.textContent = head.textContent;
+  /* Вслух говорится и то, по какому запросу показано. То же самое второй раз не пишется, иначе оно и прозвучит дважды. */
+  var said = head.textContent + (r.mode === "fixed" ? ". " + notes[0] : ""); if(live.textContent !== said){ live.textContent = said; }
 }
 
 /* ---------- Показать результат действия: выбранное и первый материал должны быть в окне ---------- */
@@ -1141,7 +1155,7 @@ document.addEventListener("click", function(e){
     if(act === "task"){ choose(b.dataset.task); }
     if(act === "back"){ leave(shown()); }
     if(act === "example"){ input.value = b.dataset.q || b.textContent; submit(); }
-    if(act === "find"){ input.focus({ preventScroll: true }); input.select(); reveal(form, form); }
+    if(act === "find"){ toField(); input.select(); }
     if(act === "tasks"){ input.value = ""; go({ q: "", kind: "", task: "" }); $("#ask").focus({ preventScroll: true }); reveal($("#ask"), buttons[0]); }
     if(act === "more"){ var next = $("li[hidden]", listBox); $$("li[hidden]", listBox).forEach(function(x){ x.hidden = false; }); moreBtn.hidden = true; $(".btn", next).focus(); remember(true); }
     if(act === "all"){ var all = $$("#lectures .fold"), open = all.some(function(x){ return !x.open; }); all.forEach(function(x){ x.open = open; }); foldLabel(); }
@@ -1149,8 +1163,11 @@ document.addEventListener("click", function(e){
   if(!a){ return; }
   var id = anchor(a.hash);
   if(IDS.indexOf(id) >= 0){ e.preventDefault(); var b2 = a.closest(".tbtn"); if(b2 && !wide.matches && b2.classList.contains("on")){ leave(shown()); } else { choose(b2 && b2.classList.contains("on") ? shown() : id, a.closest(".tab")); } return; }
-  openFold(id); $(".site-nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false");
+  openFold(id); menu(false);
 });
+function menu(open){ $(".site-nav").classList.toggle("open", open); $("#menuBtn").setAttribute("aria-expanded", open); }
+/* Раскрытое меню закрыло бы поле, поэтому сначала закрывается оно. */
+function toField(){ menu(false); input.focus({ preventScroll: true }); reveal(form, form); }
 /* Адрес направления из нескольких разделов раскрывает первый, иначе видны одни заголовки. */
 function openFold(id){ var x = id && document.getElementById(id); if(x && x.matches(".group") && !$(".fold[open]", x)){ x = $(".fold", x); } if(x && x.matches(".fold")){ x.open = true; } }
 function foldLabel(){ var b = $("#allBtn"); b.textContent = $$("#lectures .fold").every(function(x){ return x.open; }) ? T.closeAll : T.openAll; }
@@ -1165,9 +1182,9 @@ var timer = 0;
 input.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ var q = typed(); if(q === state.q){ return; } var started = !!state.q; go({ q: q, kind: state.kind, task: "" }, started); /* вид остаётся, во всех ищет «Найти» */
   if(q && innerWidth <= 700){ var y = form.getBoundingClientRect().top; if(y > edge()){ scrollBy_(y - edge() + 6, false); } } }, 140); });
 input.addEventListener("keydown", function(e){ if(e.key === "Escape" && input.value){ e.preventDefault(); clearTimeout(timer); input.value = ""; if(state.q){ go({ q: "", kind: "", task: "" }); } } });
-document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } var nav = $(".site-nav"); if(nav.classList.contains("open")){ nav.classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
+document.addEventListener("keydown", function(e){ if(e.key !== "Escape" || e.defaultPrevented || e.target === input){ return; } if($(".site-nav").classList.contains("open")){ menu(false); $("#menuBtn").focus(); } else if(shown() && e.target.closest(".panel")){ leave(shown()); } });
 /* «/» ставит курсор в поиск. */
-document.addEventListener("keydown", function(e){ if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.target.closest("input, select, textarea")){ e.preventDefault(); input.focus(); } });
+document.addEventListener("keydown", function(e){ if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.target.closest("input, select, textarea")){ e.preventDefault(); toField(); } });
 document.addEventListener("click", function(e){ var a = e.target.closest("a[href]"); if(a && (a.origin !== location.origin || a.pathname !== location.pathname)){ remember(!!kept() && kept().all, Math.round(scrollY)); } }, true);
 wide.addEventListener("change", render);
 /* В записи истории – что было раскрыто. Нет записи (переход по якорю) – раскрытое остаётся как есть. */
@@ -1179,9 +1196,9 @@ function themeLabel(){ $("#themeBtn").setAttribute("aria-label", document.docume
 $("#themeBtn").addEventListener("click", function(){ peTheme.toggle(); themeLabel(); });
 (function tick(){ setTimeout(function(){ peTheme.apply(); themeLabel(); tick(); }, peTheme.wait()); })();
 document.addEventListener("visibilitychange", function(){ if(!document.hidden){ peTheme.apply(); themeLabel(); } });
-/* Поле поиска ушло за верх окна – в шапке появляется кнопка, которая к нему возвращает. */
-new IntersectionObserver(function(seen){ var last = seen[seen.length - 1]; $(".site-header").classList.toggle("past", !last.isIntersecting && last.boundingClientRect.top < 0); }, { rootMargin: "-56px 0px 0px" }).observe(form);
-$("#menuBtn").addEventListener("click", function(){ var o = $(".site-nav").classList.toggle("open"); this.setAttribute("aria-expanded", o); });
+/* Поле поиска ушло под шапку (она высотой 56 px) – в ней появляется кнопка, которая к нему возвращает. */
+new IntersectionObserver(function(seen){ var last = seen[seen.length - 1]; $(".site-header").classList.toggle("past", !last.isIntersecting && last.boundingClientRect.top < 56); }, { rootMargin: "-56px 0px 0px" }).observe(input);
+$("#menuBtn").addEventListener("click", function(){ menu(!$(".site-nav").classList.contains("open")); });
 var ruLine = $("#ruLine"); if(ruLine && /^ru\b/i.test(navigator.language || "")){ ruLine.hidden = false; }
 $("#year").textContent = new Date().getFullYear();
 
