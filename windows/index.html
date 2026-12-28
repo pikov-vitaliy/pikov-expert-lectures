@@ -82,8 +82,6 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Helveti
 .nb:active{transform:scale(.95)}
 .nb:disabled{opacity:.3;cursor:default;transform:none}
 .pb{position:fixed;top:0;left:0;height:3px;background:#00c853;z-index:1001;transition:width .3s ease}
-.cz{position:fixed;top:0;height:100%;width:22%;z-index:999;cursor:pointer}
-.cz-l{left:0}.cz-r{right:0}
 .sb::-webkit-scrollbar{width:4px}.sb::-webkit-scrollbar-track{background:transparent}.sb::-webkit-scrollbar-thumb{background:#bbb;border-radius:2px}
 @media(max-width:768px){.slide-body{padding:14px 18px 52px 18px}.slide-header{padding:12px 14px 8px 14px}.slide-header h2{padding-right:140px}.tc{grid-template-columns:1fr!important}.nav-controls{bottom:8px;right:8px}.nb{width:34px;height:34px;font-size:.85rem}}
 @media(min-width:2560px){.slide-body{padding:40px 72px 56px 72px}.slide-header{padding:24px 56px 18px 56px;min-height:100px}}
@@ -154,10 +152,15 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Helveti
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}
+#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}
 #rel-next{margin:36px auto 0}
 @media screen{.slide-contact{overflow-y:auto;justify-content:safe center;padding-bottom:100px}.slide-contact>*{flex-shrink:0}}
 @media screen{.slide-contact .sl{position:static;align-self:flex-end;margin-top:24px}}
-body:has(.slide-contact.active) .cz{display:none}
 </style>
 <noscript><style>
 html,body{height:auto!important;overflow:visible!important}
@@ -171,8 +174,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 <body>
 <a class="brand-back site-home-link" href="https://pikov.expert/ru/" aria-label="Все материалы на pikov.expert">← Все материалы</a>
 <div class="pb" id="progressBar"></div>
-<div class="cz cz-l" id="clickLeft" title="Предыдущий слайд"></div>
-<div class="cz cz-r" id="clickRight" title="Следующий слайд"></div>
 <div class="nav-controls">
 <button class="nb" id="btnFirst" title="В начало">⏮</button>
 <button class="nb" id="btnPrev" title="Назад">◀</button>
@@ -1268,6 +1269,7 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 
 <!-- ============ SLIDE 45: CONTACTS ============ -->
 <div class="slide slide-contact" data-slide="45">
+<!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
 <div class="cc">
 
 <h2>Контакты</h2>
@@ -1305,14 +1307,21 @@ function up(){var b=document.getElementById('progressBar');if(b)b.style.width=((
 function ub(){var bp=document.getElementById('btnPrev'),bn=document.getElementById('btnNext'),bf=document.getElementById('btnFirst'),bl=document.getElementById('btnLast');if(bp)bp.disabled=(cs<=1);if(bn)bn.disabled=(cs>=ts);if(bf)bf.disabled=(cs<=1);if(bl)bl.disabled=(cs>=ts);}
 function un(){slides.forEach(function(s,i){var e=s.querySelector('.slide-number-corner')||s.querySelector('.sl');if(e){var n=i+1;if(n===1)e.textContent='';else e.textContent=n+' из '+ts;}});}
 document.addEventListener('keydown',function(e){switch(e.key){case'ArrowRight':case'PageDown':e.preventDefault();next();break;case'ArrowLeft':case'PageUp':e.preventDefault();prev();break;case'Home':e.preventDefault();first();break;case'End':e.preventDefault();last();break;}});
-var cl=document.getElementById('clickLeft'),cr=document.getElementById('clickRight');
-if(cr)cr.addEventListener('click',function(e){if(e.target.closest('.nav-controls'))return;next();});
-if(cl)cl.addEventListener('click',function(e){if(e.target.closest('.nav-controls'))return;prev();});
+// Щелчок у края экрана листает, если это не ссылка, не элемент управления и не выделение текста. На последнем слайде не листает.
+// Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+var pres=document.getElementById('presentation'),dx=0,dy=0;
+pres.addEventListener('mousedown',function(e){dx=e.clientX;dy=e.clientY;});
+pres.addEventListener('click',function(e){
+var drawn=e.detail<2||Math.hypot(e.clientX-dx,e.clientY-dy)>4;
+if(cs===ts||(drawn&&!getSelection().isCollapsed)||e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]'))return;
+if(e.clientX<window.innerWidth*.22)prev();else if(e.clientX>=window.innerWidth*.78)next();});
 var bf=document.getElementById('btnFirst'),bp=document.getElementById('btnPrev'),bn=document.getElementById('btnNext'),bl=document.getElementById('btnLast');
 if(bf)bf.addEventListener('click',first);if(bp)bp.addEventListener('click',prev);if(bn)bn.addEventListener('click',next);if(bl)bl.addEventListener('click',last);
-var sx=0,sx2=0;
-document.addEventListener('touchstart',function(e){sx=e.changedTouches[0].screenX},{passive:true});
-document.addEventListener('touchend',function(e){sx2=e.changedTouches[0].screenX;var d=sx-sx2;if(Math.abs(d)>50){if(d>0)next();else prev();}},{passive:true});
+var sx=0,sx2=0,side=null,sideX=0;
+document.addEventListener('touchstart',function(e){sx=e.changedTouches[0].screenX;side=e.target.closest('.slide-body');sideX=side?side.scrollLeft:0;},{passive:true});
+document.addEventListener('touchend',function(e){
+if(side&&side.scrollLeft!==sideX)return; // палец прокрутил вбок таблицу, а не слайд
+sx2=e.changedTouches[0].screenX;var d=sx-sx2;if(Math.abs(d)>50){if(d>0)next();else prev();}},{passive:true});
 up();ub();un();
 })();
 </script>

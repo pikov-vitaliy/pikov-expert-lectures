@@ -1,4 +1,7 @@
-"""Structural verification for the secure-sql lecture package."""
+"""Structural verification for the secure-sql lecture package.
+
+    python -X utf8 29-07-2026/_build/verify-package.py    ничего не пишет; ключей нет, на любой ключ – код 2
+"""
 
 from __future__ import annotations
 
@@ -10,6 +13,10 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from lxml import html
+
+sys.dont_write_bytecode = True    # проверка не оставляет в репозитории даже __pycache__
+sys.path.append(str(Path(__file__).resolve().parents[2] / "_PROJECT"))
+from builder_check import accepts  # после строки с путём: модуль лежит в _PROJECT
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -115,8 +122,6 @@ def verify_public_text() -> None:
 
 
 def main() -> None:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
     verify_html()
     verify_markdown()
     verify_source_boundaries()
@@ -125,4 +130,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if not accepts(sys.argv[1:], []):
+        sys.exit(2)
     main()

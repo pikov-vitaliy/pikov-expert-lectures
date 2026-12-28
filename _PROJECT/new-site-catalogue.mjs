@@ -47,6 +47,10 @@ function requireText(record, field, context) {
   }
 }
 
+// Адрес материала – ещё и ключ: по нему поиск и темы главной находят карточку. Поэтому пишется он одним способом:
+// https, имя сайта строчными латинскими буквами, без логина и порта. Тот же образец – в home/build.py.
+const MATERIAL_ADDRESS = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?(?:\/(?:[\w%][\w.~%-]*\/)*(?:[\w%][\w.~%-]*)?(?:\?[\w.~%=&+-]+)?(?:#[\w.~%-]+)?)?$/;
+
 /** Validate source data before it reaches generated HTML or a locale fallback. */
 export function validateCatalogue({ categories, lectures }) {
   if (!Array.isArray(categories) || !categories.length) throw new Error('CATEGORIES must be a non-empty array');
@@ -58,7 +62,7 @@ export function validateCatalogue({ categories, lectures }) {
     if (categoryIds.has(category.id)) throw new Error(`Duplicate category: ${category.id}`);
     categoryIds.add(category.id);
   }
-  const urls = new Set();
+  const slugs = new Set();
   for (const [index, item] of lectures.entries()) {
     const context = `Material ${index + 1}`;
     for (const field of ['category', 'url', 'title', 'titleEn', 'description', 'descriptionEn', 'format', 'formatEn']) {
@@ -68,9 +72,12 @@ export function validateCatalogue({ categories, lectures }) {
     let url;
     try { url = new URL(item.url); } catch { throw new Error(`${context}: invalid URL ${item.url}`); }
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`${context}: expected a public HTTPS URL`);
+    if (!MATERIAL_ADDRESS.test(item.url)) throw new Error(`${context}: expected an address like https://name.pikov.expert/page.html#part, got ${item.url}`);
     // Keep path and fragment: the course programme has several valid cards on one host.
-    if (urls.has(url.href)) throw new Error(`Duplicate material URL: ${item.url}`);
-    urls.add(url.href);
+    // Косая черта в конце материалы не различает: поиск и темы главной её отбрасывают.
+    const slug = item.url.replace('.pikov.expert', '').replace(/\/$/, '');
+    if (slugs.has(slug)) throw new Error(`Duplicate material URL: ${item.url}`);
+    slugs.add(slug);
     if (!MATERIAL_KINDS.includes(item.kind)) throw new Error(`${context}: unsupported kind ${item.kind}`);
     if (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.some(tag => typeof tag !== 'string' || !tag))) throw new Error(`${context}: tags must be an array of strings`);
   }
@@ -136,6 +143,9 @@ function requireSequence(numbers, context) {
 /** Каталог из реестра: только показываемые записи, в порядке card.order. */
 export function catalogueFromRegistry(registry) {
   if (!Array.isArray(registry?.lectures)) throw new Error('Registry: lectures must be an array');
+  // Номера идут по всему реестру вместе со скрытыми записями: по ним стоят карточки в разделах.
+  requireSequence(registry.lectures.map(entry => entry?.position), 'Record position');
+  for (const { url, catalogueHidden } of registry.lectures) if (catalogueHidden !== undefined && catalogueHidden !== true) throw new Error(`Card ${url}: catalogueHidden must be true or absent`);
   const listed = registry.lectures.filter(entry => !entry.catalogueHidden);
   for (const entry of listed) validateCard(entry);
   requireSequence(listed.map(entry => entry.card.order), 'Card order');

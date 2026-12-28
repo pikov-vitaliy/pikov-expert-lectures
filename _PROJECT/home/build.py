@@ -9,16 +9,22 @@ build.py --out ПАПКА   собрать в другую папку
 build.py --check       собрать в памяти и сравнить с диском (вместе с --out – с той папкой)
 
 Коды выхода: 0 – готово или совпало, 1 – страницы разошлись, 2 – неверный вызов,
-3 – не удалось прочитать, собрать или записать.
+3 – не удалось прочитать, собрать или записать. Прежние страницы тогда остаются на месте; если вернуть
+прежнюю не вышло, сообщение называет её копию и состояние обеих страниц.
 """
 import argparse
+import codecs
 import html
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import traceback
+from contextlib import contextmanager
 from pathlib import Path
+from types import FunctionType
 
 HOME = Path(__file__).resolve().parent
 ROOT = HOME.parent.parent
@@ -28,6 +34,46 @@ SITE = "https://pikov.expert"
 PHOTO = SITE + "/photo.jpg"
 # Поля каталога, которые нужны поиску; набор тот же, что в описании search.js.
 SEARCH_FIELDS = ("url", "kind", "access", "category", "tags", "featured", "title", "titleEn", "format", "formatEn", "description", "descriptionEn", "queries")
+
+# Образцы записей; как их читать, сказано у misfits().
+WORD = re.compile(r"[^\W_]")  # в тексте есть буква или цифра: слово из одних знаков поиск счёл бы пустым, а пустое подходит ко всему
+# Правила реестра те же, что в new-site-catalogue.mjs. Что ответы обеих проверок совпадают, сверяет test-home-build.mjs.
+CATEGORIES = ("rbpo", "os", "reg", "offense", "edu")
+KINDS = ("lecture", "course", "practice", "reference")
+TASKS = ("start", "implement", "certify", "check-code", "teach", "systems", "law", "thesis", "ai", "team")
+ADDRESS = re.compile(r"https://(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?(?:/(?:[\w%][\w.~%-]*/)*(?:[\w%][\w.~%-]*)?(?:\?[\w.~%=&+-]+)?(?:#[\w.~%-]+)?)?", re.ASCII)
+CARD_PAIRS = ("short", "time", "languageNote", "statLabel")  # заполнены на двух языках или ни на одном
+DISPLAY = dict.fromkeys(("kind", "kindEn", "open", "openEn", "where", "whereEn"), str)
+STEP, MORE = {"id": TASKS, "step": int, "goal": str, "goalEn": str}, {"id": TASKS, "more": int}
+CARD = {
+    **dict.fromkeys(("titleEn", "format", "formatEn", "description", "descriptionEn", "start", "startEn"), str),
+    "order": int, "category": CATEGORIES, "kind": KINDS, "access": ("open", "programme"), "queries": {"ru": [str], "en": [str]},
+    # Место в задаче – шаг с подписью на двух языках или строка в «Ещё по теме».
+    "tasks": [lambda task: STEP if isinstance(task, dict) and "step" in task else MORE],
+    **{f"{name}{end}?": str for name in CARD_PAIRS for end in ("", "En")},
+    "stat?": str, "featured?": True, "spotlight?": True, "tags?": [str], "languages?": [str], "downloads?": [str], "display?": DISPLAY, "homeDisplay?": DISPLAY,
+}
+# Вопросы и ответы; словарь поиска – таким его читает search.js.
+FAQ = dict.fromkeys(PAGES, [{"id": str, "question": str, "answer": str, "queries": [WORD, ...]}])
+SEARCH = {
+    "keys": [{"to": [str], "q": [WORD]}],
+    "synonyms": [{"terms": [WORD], "tag?": str, "category?": CATEGORIES}],
+    "service": {"ru": [WORD], "en": [WORD]},
+    "intents": [{"id": str, "kinds": [KINDS], "also": [KINDS, ...], "words": [WORD]}],
+    "abbreviations": {"whole": [WORD, ...], "names": [WORD, ...]},
+    "whole": [WORD, ...],
+    "absent": [WORD, ...],
+    "apart": [WORD, ...],
+    "course": {"ru": [WORD, ...], "en": [WORD, ...], "around": [WORD, ...]},
+    "tasks": dict.fromkeys(PAGES, {f"{task}?": [WORD, ...] for task in TASKS}),
+}
+# Подписи для app.js и слова, которые он подставляет в каждую: {q} – запрос, {n} – число, {word} – исправленный запрос, {kind} – вид материала.
+SCRIPT_TEXTS = {
+    **dict.fromkeys(("hFound", "hStart", "hNone", "hPartial", "hKind"), ("q", "n", "word", "kind")),
+    **dict.fromkeys(("nNone", "nSpell", "nPartial", "nFixed", "nKind"), ("n", "word", "kind")),
+    "more": ("n",),
+    **dict.fromkeys(("openAll", "closeAll", "toLight", "toDark"), ()),
+}
 
 CHEVRON = ('<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
            'stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>')
@@ -56,18 +102,241 @@ class BuildError(Exception):
     """Источники прочитаны, но страницу из них собрать нельзя."""
 
 
+class SourceError(BuildError):
+    """В источнике не то, чего ждёт сборщик; какое место – показывает трассировка."""
+
+
+@contextmanager
+def source(name):
+    """Любая неожиданность в источнике становится ошибкой сборки, в которой назван файл."""
+    try:
+        yield
+    except (BuildError, OSError):
+        raise
+    except Exception as error:
+        what = f"нет поля {error}" if isinstance(error, KeyError) else f"запись не того вида – {type(error).__name__}: {error}"
+        raise SourceError(f"{name}: {what}") from error
+
+
 def read(path):
     try:
-        return path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+        text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     except UnicodeDecodeError as error:
         raise BuildError(f"{path}: файл не в UTF-8 ({error})") from error
+    if not text.strip():
+        raise BuildError(f"{path}: файл пустой")
+    return text
+
+
+def number(digits):
+    """1.0 – то же число, что 1: так JSON читают и страница, и проверки в Node."""
+    value = float(digits)
+    return int(value) if value.is_integer() else value
+
+
+def no_number(name):
+    """NaN и Infinity Python прочитал бы, а страница на них остановится."""
+    raise ValueError(f"{name} – не число JSON")
 
 
 def read_json(path):
+    with source(path):
+        try:
+            data = json.loads(read(path), parse_float=number, parse_constant=no_number)
+        except json.JSONDecodeError as error:
+            raise BuildError(f"{path}: ошибка в JSON, строка {error.lineno}: {error.msg}") from error
+        json.dumps(data, ensure_ascii=False).encode("utf-8")  # половина символа, записанная как \ud83d, в страницу не запишется
+        return data
+
+
+def read_texts(name):
+    """Тексты страницы. Пустая строка в них стала бы пустым местом, поэтому это ошибка."""
+    data = read_json(HOME / name)
+    empty = list(empty_places(data))
+    if empty:
+        raise BuildError(f"{name}: пустой текст в {', '.join(empty)}")
+    return data
+
+
+def empty_places(value, place=""):
+    """Путь к каждой пустой строке, например pages.ru.nav.0.1."""
+    if isinstance(value, str) and not value.strip():
+        yield place
+    elif isinstance(value, (dict, list)):
+        for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from empty_places(item, f"{place}.{key}" if place else str(key))
+
+
+def is_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def seen_text(markup):
+    """Видимый текст куска разметки: без тегов и знаков вроде &nbsp;."""
+    return html.unescape(re.sub(r"<[^>]+>", "", markup)).strip()
+
+
+def misfits(value, shape, place=""):
+    """Чем запись не похожа на образец; каждая строка называет место.
+
+    Образец: str – непустой текст, WORD – текст, где есть буква или цифра, int – целое число, True – только true, набор слов – одно
+    из них, [вид] – непустой список таких записей, [вид, ...] – список, который бывает и пустым, словарь – запись ровно с этими
+    полями (поле с «?» можно опустить), функция – выбирает образец по самой записи.
+    """
+    where = f"в поле {place}" if place else "во всём файле"
+    if isinstance(shape, FunctionType):
+        shape = shape(value)
+    if isinstance(shape, dict):
+        if not isinstance(value, dict):
+            yield f"{where} нужен объект"
+            return
+        fields = {name.removesuffix("?"): part for name, part in shape.items()}
+        inner = {name: f"{place}.{name}" if place else name for name in (*value, *fields)}
+        yield from (f"лишнее поле {inner[name]}" for name in value if name not in fields)
+        for name, part in fields.items():
+            if name in value:
+                yield from misfits(value[name], part, inner[name])
+            elif name in shape:
+                yield f"нет поля {inner[name]}"
+    elif isinstance(shape, list):
+        empty = ... in shape
+        if not isinstance(value, list) or not value and not empty:
+            yield f"{where} нужен {'' if empty else 'непустой '}список"
+            return
+        for n, item in enumerate(value):
+            yield from misfits(item, shape[0], f"{place}.{n}")
+    elif isinstance(shape, tuple):
+        if value not in shape:
+            yield f"{where} нужно одно из слов {', '.join(shape)}, а там {value!r}"
+    elif shape is True:
+        if value is not True:
+            yield f"{where} может стоять только true"
+    elif shape is int:
+        if type(value) is not int:
+            yield f"{where} нужно целое число"
+    elif not is_text(value) or shape is WORD and not WORD.search(value):
+        yield f"{where} нет текста"
+
+
+def search_faults(words):
+    """Чем словарь поиска не годится. Тема порядка изучения обязана дать поиску условие: пустая подошла бы к одному слову «курс»."""
+    faults = list(misfits(words, SEARCH))
+    if faults:
+        return faults
+    # Этих слов search.js в условия не берёт. Другую форму («курсов») узнаёт только он сам, поэтому темы словаря проверяет ещё и test-home-build.mjs.
+    empty = {*words["service"]["ru"], *words["service"]["en"], *(word for intent in words["intents"] for word in intent["words"])}
+    for name, texts in words["course"].items():
+        for n, text in enumerate(texts):
+            said = re.findall(r"[cс]\+\+|[^\W_]+", text.lower().replace("ё", "е"))  # C++ набирают и с русской «с»
+            if not any(word not in empty and (len(word) > 1 or word.isdigit()) for word in said):
+                faults.append(f"в поле course.{name}.{n} нет темы: «{text}» не даёт условия поиска. Служебные слова, отдельные буквы и слова о виде материала («курс», «лекция») темой не считаются")
+    return faults
+
+
+def entry_faults(entry):
+    """Чего не хватает записи реестра, чтобы стать карточкой на обоих языках."""
+    yield from misfits({name: entry[name] for name in ("title", "url", "card") if name in entry}, {"title": str, "url": str, "card": CARD})
+    if is_text(entry.get("url")) and not ADDRESS.fullmatch(entry["url"]):
+        yield "адрес в поле url пишется так: https://имя.pikov.expert/страница.html#место, строчными латинскими буквами, без логина и порта"
+    card = entry.get("card")
+    if not isinstance(card, dict):
+        return
+    for field in CARD_PAIRS:
+        if (field in card) != (field + "En" in card):
+            yield f"нет поля card.{field if field + 'En' in card else field + 'En'}"
+    if card.get("access") == "programme" and card.get("kind") != "course":
+        yield "при card.access programme в поле card.kind может стоять только course"
+    queries, tasks = card.get("queries"), card.get("tasks")
+    lists = {name: card.get(name) for name in ("tags", "languages", "downloads")}
+    lists.update({f"queries.{lang}": queries.get(lang) for lang in PAGES} if isinstance(queries, dict) else {})
+    lists["tasks"] = [task.get("id") for task in tasks if isinstance(task, dict)] if isinstance(tasks, list) else []
+    for name, words in lists.items():
+        again = sorted({word for word in words if is_text(word) and words.count(word) > 1}) if isinstance(words, list) else []
+        if again:
+            yield f"в поле card.{name} повторяется {', '.join(again)}"
+
+
+def sequence_faults(places, what):
+    """Номера обязаны идти от 1 без пропусков и повторов. places – пары «материал, номер»; при повторе названы все его материалы."""
+    wanted, numbers = range(1, len(places) + 1), [place for _, place in places if type(place) is int]
+    wrong = [f"{name} – {place!r}" for name, place in places if type(place) is not int or place not in wanted or numbers.count(place) > 1]
+    if wrong:
+        yield f"{what}: нужны номера от 1 до {len(places)} без пропусков и повторов. Нет {', '.join(str(n) for n in wanted if n not in numbers)}, не подходят {'; '.join(wrong)}"
+
+
+def materials_of(registry):
+    """Материалы реестра в порядке карточек – то же, что catalogueFromRegistry в new-site-catalogue.mjs. Ошибки называются все сразу."""
+    entries, numbers, faults = registry.get("lectures") if isinstance(registry, dict) else None, [], []
+
+    def stop():
+        if faults:
+            raise BuildError(f"{REGISTRY}: материалы заполнены с ошибками\n  " + "\n  ".join(faults))
+
+    if not isinstance(entries, list) or not entries:
+        raise BuildError(f"{REGISTRY}: в поле lectures нужен непустой список")
+    for n, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict):
+            faults.append(f"запись {n}: нужен объект, а там {entry!r:.60}")
+            continue
+        name = entry["url"] if is_text(entry.get("url")) else f"запись {n}"
+        numbers.append((name, entry.get("position")))
+        if "catalogueHidden" not in entry:
+            faults += [f"{name}: {fault}" for fault in entry_faults(entry)]
+        elif entry["catalogueHidden"] is not True:
+            faults.append(f"{name}: в поле catalogueHidden может стоять только true")
+    # Номера идут по всему реестру вместе со скрытыми записями: по ним стоят карточки в разделах.
+    faults += sequence_faults(numbers, "position")
+    stop()
+    materials = [{**entry["card"], **{name: entry[name] for name in ("title", "url", "position")}} for entry in entries if "catalogueHidden" not in entry]
+    if not materials:
+        faults.append("все записи скрыты")
+    faults += sequence_faults([(m["url"], m["order"]) for m in materials], "card.order")
+    for tid in TASKS:
+        for field in ("step", "more"):
+            faults += sequence_faults([(m["url"], t[field]) for m in materials for t in m["tasks"] if t["id"] == tid and field in t], f"задача {tid}, {field}")
+    slugs = [slug_of(m["url"]) for m in materials]
+    faults += [f"один адрес стоит у двух материалов: {m['url']}" for n, m in enumerate(materials) if slugs[n] in slugs[:n]]
+    stop()
+    return sorted(materials, key=lambda m: m["order"])
+
+
+def script_faults(script, place):
+    """Подписи для app.js: набор полный, а в фигурных скобках – только то, что он в эту подпись подставит. Остальное читатель увидел бы на странице."""
+    yield from misfits(script, {**dict.fromkeys(SCRIPT_TEXTS, str), "kinds": dict.fromkeys(KINDS, str)}, place)
+    if not isinstance(script, dict):
+        return
+    kinds = script["kinds"] if isinstance(script.get("kinds"), dict) else {}
+    for name, label, words in (*((name, script.get(name), words) for name, words in SCRIPT_TEXTS.items()), *((f"kinds.{kind}", label, ()) for kind, label in kinds.items())):
+        wrong = [part for part in re.findall(r"\{\w+\}|[{}]", label, re.ASCII) if part[1:-1] not in words] if isinstance(label, str) else []
+        if wrong:
+            yield f"в подписи {place}.{name} лишнее {' '.join(wrong)}: app.js подставляет {', '.join(f'{{{word}}}' for word in words) or 'в неё ничего'}"
+
+
+def lonely_text(source):
+    """Место первого текста about.html без пары: русский и английский стоят рядом, и оба непустые. Счёт тех и других этого не доказывает."""
+    texts = list(re.finditer(r'<span(?: class="[^"]*")? data-l="(\w+)">(.*?)</span>', source, re.S))
+    for one, other in zip(texts[::2], [*texts[1::2], None]):
+        if not other or {one[1], other[1]} != {"ru", "en"} or source[one.end():other.start()].strip() or not seen_text(one[2]) or not seen_text(other[2]):
+            return one.start()
+    return None if texts else 0
+
+
+def different_fields(one, other, place):
+    """Поля, которые есть только у одного из двух языков или заполнены у них по-разному: у одного раздел, у другого строка."""
+    if type(one) is not type(other):
+        yield place
+    elif isinstance(one, dict):
+        yield from (f"{place}.{key}" for key in sorted(one.keys() ^ other.keys()))
+        for key in one.keys() & other.keys():
+            yield from different_fields(one[key], other[key], f"{place}.{key}")
+
+
+def fill(template, **words):
+    """Подставить слова в шаблон. Лишняя скобка или незнакомое имя – ошибка: читатель увидел бы их на странице."""
     try:
-        return json.loads(read(path))
-    except json.JSONDecodeError as error:
-        raise BuildError(f"{path}: ошибка в JSON, строка {error.lineno}: {error.msg}") from error
+        return template.format(**words)
+    except (KeyError, IndexError, ValueError) as error:
+        raise ValueError(f"в шаблоне «{template}» лишняя скобка или незнакомое имя ({error!r})") from error
 
 
 def find(pattern, text, what):
@@ -111,6 +380,8 @@ def first_sentence(text):
 
 def icon(name, slab=True):
     """Подставка в изометрии, фигура выдавлена сдвигом тёмной копии."""
+    if name not in ICONS:
+        raise BuildError(f"texts.json: значка {name} нет, есть {', '.join(ICONS)}")
     body, detail = ICONS[name]
     back = body.replace("{f}", 'fill="var(--i3)"')
     side = "".join(f'<g transform="translate({dx} {dy})">{back}</g>' for dx, dy in ((7, 5), (5.3, 3.8), (3.6, 2.6), (1.8, 1.3)))
@@ -121,44 +392,36 @@ def icon(name, slab=True):
 
 def slug_of(url):
     """Короткое имя материала в texts.json: sast, appsec-lections/practice.html."""
-    return url.removeprefix("https://").replace(".pikov.expert", "").rstrip("/")
+    return url.removeprefix("https://").replace(".pikov.expert", "", 1).rstrip("/")
 
 
 class Sources:
     """Всё, из чего собираются страницы. Прежние страницы сборщик не читает."""
 
     def __init__(self):
-        registry = read_json(REGISTRY)
-        self.materials = []
-        for entry in registry["lectures"]:
-            if entry.get("catalogueHidden"):
-                continue
-            if "card" not in entry:
-                raise BuildError(f"{REGISTRY}: у {entry['url']} нет объекта card")
-            self.materials.append({"title": entry["title"], "url": entry["url"], "position": entry["position"], **entry["card"]})
-        self.materials.sort(key=lambda m: m["order"])
-        if len(self.materials) != registry["summary"]["cards"]:
-            raise BuildError(f"{REGISTRY}: карточек {len(self.materials)}, в summary.cards – {registry['summary']['cards']}")
-        if [m["order"] for m in self.materials] != list(range(1, len(self.materials) + 1)):
-            raise BuildError(f"{REGISTRY}: order должен идти от 1 до {len(self.materials)} без пропусков и повторов")
+        with source(REGISTRY):
+            registry = read_json(REGISTRY)
+            self.materials, cards = materials_of(registry), registry["summary"]["cards"]
+        if len(self.materials) != cards:
+            raise BuildError(f"{REGISTRY}: карточек {len(self.materials)}, в summary.cards – {cards}")
         self.by_slug = {slug_of(m["url"]): m for m in self.materials}
-        if len(self.by_slug) != len(self.materials):
-            raise BuildError(f"{REGISTRY}: один адрес стоит у двух материалов")
-        self.texts = read_json(HOME / "texts.json")
-        self.faq = read_json(HOME / "faq.json")
-        self.profile = read_json(HOME / "profile.json")
+        self.texts, self.faq, self.profile = (read_texts(name) for name in ("texts.json", "faq.json", "profile.json"))
         self.search_words = read_json(HOME / "search.json")
+        for name, faults in (("faq.json", list(misfits(self.faq, FAQ))), ("search.json", search_faults(self.search_words))):
+            if faults:
+                raise BuildError(f"{name}: записи заполнены с ошибками\n  " + "\n  ".join(faults))
         self.about = read(HOME / "about.html")
         self.mark = read(HOME / "mark.svg").strip()
         self.counter = read(HOME / "metrika.html").strip()
         self.head_js, self.search_js, self.app_js = (read(HOME / name) for name in ("head.js", "search.js", "app.js"))
         self.search_js = re.sub(r"\A/\*.*?\*/\n", "", self.search_js, flags=re.S)  # описание поиска читателю страницы не нужно
-        for name, code in (("head.js", self.head_js), ("search.js", self.search_js), ("app.js", self.app_js)):
-            if "</script" in code.lower():
-                raise BuildError(f"{name}: «</script» закроет блок сценария на странице")
         self.style = self._style()
-        self.tasks = {task["id"]: self._task_lists(task["id"]) for task in self.texts["tasks"]}
-        self._check()
+        for name, code, end in (("head.js", self.head_js, "</script"), ("search.js", self.search_js, "</script"), ("app.js", self.app_js, "</script"), ("style.css", self.style, "</style")):
+            if end in code.lower():
+                raise BuildError(f"{name}: «{end}» закроет на странице весь блок раньше времени")
+        with source("texts.json"):
+            self.tasks = {task["id"]: self._task_lists(task["id"]) for task in self.texts["tasks"]}
+            self._check()
 
     def pick(self, slug):
         if slug not in self.by_slug:
@@ -176,20 +439,27 @@ class Sources:
         return css.replace("/* dark:end */", "@media (prefers-color-scheme: dark){\n" + system + "\n}\n/* dark:end */")
 
     def _task_lists(self, tid):
-        """Материалы задачи: первые – по шагам, остальные – «Ещё по теме»."""
-        lists = {}
-        for field in ("step", "more"):
-            rows = sorted(((t[field], m, t) for m in self.materials for t in m["tasks"] if t["id"] == tid and field in t), key=lambda row: row[0])
-            if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
-                raise BuildError(f"{REGISTRY}: задача {tid}, {field}: номера {[row[0] for row in rows]} идут не подряд")
-            lists[field] = [(m, t) for _, m, t in rows]
+        """Материалы задачи: первые – по шагам, остальные – «Ещё по теме». Номера уже проверены в materials_of()."""
+        rows = [(m, t) for m in self.materials for t in m["tasks"] if t["id"] == tid]
+        lists = {field: sorted((row for row in rows if field in row[1]), key=lambda row: row[1][field]) for field in ("step", "more")}
         if not lists["step"]:
             raise BuildError(f"{REGISTRY}: в задаче {tid} нет ни одного шага")
         return lists
 
     def _check(self):
-        """Числа словами и состав разделов обязаны совпадать с каталогом."""
+        """Числа словами и состав разделов обязаны совпадать с каталогом, а два языка – друг с другом."""
         texts, counts = self.texts, self.texts["counts"]
+        # Строка о русской версии и раздел «Available in English» есть только на английской странице.
+        ru, en = texts["pages"]["ru"], {key: value for key, value in texts["pages"]["en"].items() if key not in ("russian", "english")}
+        lonely = list(different_fields(ru, en, "pages.*"))
+        if lonely:
+            raise BuildError(f"texts.json: у двух языков разные поля: {', '.join(lonely)}")
+        faults = [fault for lang in PAGES for fault in script_faults(texts["pages"][lang]["script"], f"pages.{lang}.script")]
+        if faults:
+            raise BuildError("texts.json: подписи для app.js заполнены с ошибками\n  " + "\n  ".join(faults))
+        lonely = lonely_text(self.about)
+        if lonely is not None:
+            raise BuildError(f"about.html, строка {self.about.count(chr(10), 0, lonely) + 1}: у текста нет пары на другом языке: {self.about[lonely:lonely + 80]}")
         programmes = sum(map(self.is_programme, self.materials))
         if programmes != counts["programmes"]:
             raise BuildError(f"Программ по договорённости {programmes}, а в текстах страницы – {counts['programmes']}: поправить texts.json и faq.json")
@@ -223,7 +493,7 @@ class Page:
 
     # ---------- Слова ----------
     def numbers(self, text):
-        return text.replace("{cards}", str(self.cards)).replace("{open}", str(self.open))
+        return fill(text, cards=self.cards, open=self.open, kinds=self.count(self.cards, "kinds"))
 
     def tidy(self, text):
         """Без длинного тире; полное наименование регулятора."""
@@ -265,7 +535,7 @@ class Page:
     def start_hint(self, m):
         """«На странице курса: нажмите…» – чтобы кнопку не искали здесь."""
         start = self.tidy(self.field(m, "start"))
-        return start if self.s.is_programme(m) else self.t["onPage"].format(where=self.label(m, "where"), start=start[0].lower() + start[1:])
+        return start if self.s.is_programme(m) else fill(self.t["onPage"], where=self.label(m, "where"), start=start[0].lower() + start[1:])
 
     def material(self, m):
         about = self.tidy(self.field(m, "short")) or first_sentence(self.tidy(self.field(m, "description")))
@@ -297,7 +567,7 @@ class Page:
         steps, more = lists["step"], [m for m, _ in lists["more"]]
         ordered = task.get("ordered", False)
         amount = self.count(len(steps), "steps" if ordered else task.get("forms", "materials"))
-        hint = self.t["taskHint"].format(name=words["name"], count=self.t["ordered" if ordered else "toChoose"].format(count=amount))
+        hint = fill(self.t["taskHint"], name=words["name"], count=fill(self.t["ordered" if ordered else "toChoose"], count=amount))
         name = f'<span class="vh">{esc(words["name"])}. </span>' if task["main"] else f'{esc(words["name"])}. '
         body = f'<h3 id="{tid}" tabindex="-1">{name}{esc(words["lead"])}</h3><ol class="steps">'
         body += "".join(self.step(m, n, self.tidy(t["goal" + self.suffix]), n == 1) for n, (m, t) in enumerate(steps, 1)) + "</ol>"
@@ -306,7 +576,7 @@ class Page:
             body += f'<p class="inrow">{esc(self.t["row"])} {links}</p>'
         if more:
             rows = "".join(f'<li><a href="{esc(m["url"])}">{esc(self.title(m))}<span>{self.meta(m)}</span></a></li>' for m in more)
-            summary = self.t["more"].format(n=len(more), count=self.count(len(more), "materials"))
+            summary = fill(self.t["more"], n=len(more), count=self.count(len(more), "materials"))
             body += f'<details class="more"><summary>{esc(summary)}{CHEVRON}</summary><ul>{rows}</ul></details>'
         return f'data-task="{tid}" data-name="{esc(words["name"])}" data-hint="{esc(hint)}" data-hue="{hue}"', body
 
@@ -369,15 +639,16 @@ class Page:
         return f'<ol class="steps">{steps}</ol><p class="inrow">{nb(esc(before))}<a href="{esc(self.s.pick("gost56939-webinars")["url"])}">{esc(link)}</a>.</p>'
 
     def in_english(self):
-        block = self.t.get("english")
-        if not block:
+        if self.lang != "en":
             return ""
+        block = self.t["english"]
         steps = "".join(self.step(self.s.pick(x["item"]), n, x["goal"], link=x.get("link")) for n, x in enumerate(block["steps"], 1))
         return f'<section class="part" id="english"><div class="wrap"><h2>{esc(block["title"])}</h2><div class="path h-blue"><ol class="steps">{steps}</ol></div></div></section>'
 
     def questions(self):
-        return "".join(f'<details class="fold" id="faq-{x["id"]}" data-q="{esc("|".join(x["queries"]))}"><summary><span class="ttl"><h3>{esc(x["question"])}</h3></span><span class="t-act">{CHEVRON}</span></summary>'
-                       f'<div class="a">{dash(self.numbers(x["answer"]))}</div></details>' for x in self.s.faq[self.lang])
+        with source("faq.json"):  # в ответах бывает число материалов, и лишняя скобка рядом с ним – ошибка этого файла
+            return "".join(f'<details class="fold" id="faq-{x["id"]}" data-q="{esc("|".join(x["queries"]))}"><summary><span class="ttl"><h3>{esc(x["question"])}</h3></span><span class="t-act">{CHEVRON}</span></summary>'
+                           f'<div class="a">{dash(self.numbers(x["answer"]))}</div></details>' for x in self.s.faq[self.lang])
 
     def one_language(self, text):
         """Из разметки с парами data-l остаётся один язык."""
@@ -393,10 +664,10 @@ class Page:
         source, t = self.s.about, self.t
         hero = self.one_language(find(r'<p class="role">.*?<div class="stats".*?</div>\s*</div>\s*</div>', source, "about.html, первый экран"))
         role, bio = find(r'<p class="role">.*?</p>', hero, "about.html, роль"), find(r'<p class="bio">.*?</p>', hero, "about.html, о себе кратко")
-        stats = [re.fullmatch(r"(\d+\+?)\s*(.+)", re.sub(r"<[^>]+>", "", x), re.S) for x in re.findall(r'<div class="stat".*?</div>', hero, re.S)]
-        if not stats or None in stats:
-            raise BuildError("about.html: в числах первого экрана нужны число и подпись")
-        numbers = "".join(f'<div class="stat"><b>{x.group(1)}</b><span>{x.group(2)}</span></div>' for x in stats)
+        stats = [(n, re.sub(r"<[^>]+>", "", name).strip()) for n, name in re.findall(r'<div class="stat"[^>]*>\s*<b[^>]*>(\d+\+?)</b>(.*?)</div>', hero, re.S)]
+        if not stats or len(stats) != hero.count('<div class="stat"') or not all(re.search(r"[^\W\d_]", seen_text(name)) for _, name in stats):
+            raise BuildError("about.html: в числах первого экрана нужны число и подпись словами")
+        numbers = "".join(f'<div class="stat"><b>{n}</b><span>{name}</span></div>' for n, name in stats)
         mail, telegram = self.s.texts["mail"], self.s.texts["telegram"]
         me = (f'<div class="me"><img src="/photo.jpg" alt="{esc(t["photo"])}" width="200" height="200" loading="lazy"><div><h3>{esc(t["author"])}</h3>{role}{bio}<p class="me-links"><a class="pill" href="mailto:{mail}">{mail}</a>'
               f'<a class="pill" href="https://t.me/{telegram}" rel="noopener">Telegram · @{telegram}</a></p><div class="stats">{numbers}</div></div></div>')
@@ -422,10 +693,11 @@ class Page:
             name("twitter:card", "summary"), name("twitter:title", t["title"]), name("twitter:description", t["description"]), name("twitter:image", PHOTO), name("twitter:image:alt", t["photo"])])
 
     def profile_record(self):
-        record = self.s.profile[self.lang]
-        if [x["@type"] for x in record["@graph"]] != ["Person", "WebSite"]:
-            raise BuildError(f"profile.json: для {self.lang} нужны записи Person и WebSite")
-        return record
+        with source("profile.json"):
+            record = self.s.profile[self.lang]
+            if [x["@type"] for x in record["@graph"]] != ["Person", "WebSite"]:
+                raise BuildError(f"profile.json: для {self.lang} нужны записи Person и WebSite")
+            return record
 
     def materials_record(self):
         """Курс – Course, справочник – CreativeWork, лекция и практикум – LearningResource, как в /new/."""
@@ -439,7 +711,7 @@ class Page:
 
     # ---------- Страница ----------
     def build(self):
-        t, s, find_, c, ru = self.t, self.s, self.t["search"], self.t["catalogue"], self.t.get("russian")
+        t, s, find_, c, ru = self.t, self.s, self.t["search"], self.t["catalogue"], self.t["russian"] if self.lang == "en" else None
         language, script = t["language"], t["script"]
         examples = "".join(f'<button class="pill{" extra" if x.get("wide") else ""}" type="button" data-act="example">{esc(x["text"])}</button>' for x in find_["examples"])
         nav = "".join(f'<a href="#{anchor}">{esc(text)}</a>' for anchor, text in t["nav"])
@@ -472,6 +744,7 @@ class Page:
 <a class="skip" href="#sections">{esc(t["skip"])}</a>
 {ru_line}<header class="site-header"><div class="wrap">
 <a class="brand" href="{home}">{s.mark}<span class="brand-name">{t["brand"]}</span></a>
+<button class="hbtn find-btn needs-js" type="button" data-act="find" aria-label="{esc(find_["go"])}">{LENS}<span class="txt">{esc(find_["short"])}</span></button>
 <button class="hbtn menu-btn needs-js" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">{esc(t["menu"])}</button>
 <nav class="site-nav" id="nav" aria-label="{esc(t["navLabel"])}">{nav}</nav>
 <a class="hbtn" id="langLink" href="{language["href"]}" data-href="{language["href"]}" hreflang="{language["code"]}" aria-label="{esc(language["label"])}"><span class="lang-full" lang="{language["code"]}">{esc(language["full"])}</span><span class="lang-short" aria-hidden="true">{esc(language["short"])}</span></a>
@@ -517,30 +790,69 @@ class Page:
 """
 
 
+def remove(paths):
+    """Убрать свои временные файлы. Неудача не отменяет уже сделанного, о ней только говорится."""
+    for path in paths:
+        try:
+            if path.exists():
+                path.chmod(0o666)  # копию страницы, закрытой от записи, Windows иначе не удалит
+                path.unlink()
+        except OSError as error:
+            print(f"Временный файл остался, его можно удалить: {path} ({error})", file=sys.stderr)
+
+
 def write_all(files):
-    """Сначала все временные файлы рядом, потом переименование: сбой на середине не портит прежние страницы."""
-    temporary = []
+    """Заменить обе страницы или ни одной.
+
+    Сначала рядом готово всё: новые страницы (.tmp) и копии прежних (.old). Дальше только переименования, им не нужно место
+    на диске. Если не удалось и вернуть прежнюю страницу, её копия остаётся, а ошибка называет путь к ней.
+    """
+    new, old, replaced, stuck = {}, {}, [], {}
     try:
-        for path, text in files:
+        for path, page in files:
             path.parent.mkdir(parents=True, exist_ok=True)
-            temporary.append(path.with_name(path.name + ".tmp"))
-            temporary[-1].write_text(text, encoding="utf-8", newline="\n")
-        for part, (path, _) in zip(temporary, files):
-            os.replace(part, path)
+            new[path] = path.with_name(path.name + ".tmp")
+            new[path].write_bytes(page)
+            if path.is_file():
+                # Имя свободное: копия, оставшаяся от прошлого сбоя, не перезапишется.
+                handle, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".old", dir=path.parent)
+                os.close(handle)
+                old[path] = Path(name)
+                shutil.copy2(path, old[path])
+        for path, _ in files:
+            os.replace(new[path], path)
+            replaced.append(path)
+    except BaseException as failure:
+        for path in replaced:
+            try:
+                if path in old:
+                    os.replace(old[path], path)
+                else:
+                    path.unlink()
+            except OSError as error:
+                stuck[path] = f"стоит новая страница, {f'прежняя сохранена в {old[path]}' if path in old else 'раньше её не было'} ({error})"
+        if stuck:
+            states = "\n  ".join(f"{path}: {stuck.get(path, 'всё как было')}" for path, _ in files)
+            raise BuildError(f"{failure}\nВернуть прежнее тоже не удалось:\n  {states}") from failure
+        raise
     finally:
-        for part in temporary:
-            part.unlink(missing_ok=True)
+        remove([*new.values(), *(copy for path, copy in old.items() if path not in stuck)])
 
 
-def compare(path, text):
-    """'' – совпало, иначе что не так."""
-    if not path.exists():
+def compare(path, need):
+    """'' – совпало, иначе что не так. Сравниваются байты: метка BOM и CRLF – тоже расхождение."""
+    try:
+        have = path.read_bytes()
+    except FileNotFoundError:
         return "файла нет"
-    have, need = read(path).split("\n"), text.split("\n")
     if have == need:
         return ""
-    line = next((n for n, (a, b) in enumerate(zip(have, need), 1) if a != b), min(len(have), len(need)) + 1)
-    return f"расходится с источниками, первая строка – {line}"
+    faults = [text for mark, text in ((codecs.BOM_UTF8, "лишняя метка BOM"), (b"\r\n", "концы строк CRLF вместо LF")) if mark in have]
+    mine, wanted = (data.removeprefix(codecs.BOM_UTF8).replace(b"\r\n", b"\n").split(b"\n") for data in (have, need))
+    if mine != wanted:
+        line = next((n for n, (a, b) in enumerate(zip(mine, wanted), 1) if a != b), min(len(mine), len(wanted)) + 1)
+        faults.append(f"первая другая строка – {line}")
+    return f"расходится с источниками: {', '.join(faults)}"
 
 
 def main(argv):
@@ -549,10 +861,12 @@ def main(argv):
     parser.add_argument("--check", action="store_true", help="не записывать, а сравнить с тем, что на диске")
     options = parser.parse_args(argv)
     try:
-        sources = Sources()
-        files = [(options.out / name, Page(sources, lang).build()) for lang, name in PAGES.items()]
+        sources, files = Sources(), []
+        for lang, name in PAGES.items():
+            with source(f"texts.json, страница {lang}"):
+                files.append((options.out / name, Page(sources, lang).build().encode("utf-8")))
         if options.check:
-            faults = [(path, compare(path, text)) for path, text in files]
+            faults = [(path, compare(path, page)) for path, page in files]
             for path, fault in faults:
                 print(f"{path}: {fault or 'совпадает'}")
             if any(fault for _, fault in faults):
@@ -560,16 +874,17 @@ def main(argv):
                 return 1
             return 0
         write_all(files)
-        for path, text in files:
-            print(f"{path}: {len(text.encode()) // 1024} КБ, материалов {len(sources.materials)}")
+        for path, page in files:
+            print(f"{path}: {len(page) // 1024} КБ, материалов {len(sources.materials)}")
         return 0
     except (OSError, BuildError) as error:
         print(f"Главная не собрана. {error}", file=sys.stderr)
-        return 3
-    except (KeyError, TypeError) as error:
-        print(f"Главная не собрана. В источниках нет нужного поля или оно другого вида: {error!r}", file=sys.stderr)
+        if isinstance(error, SourceError):
+            traceback.print_exc()
+    except Exception as error:  # код 1 занят: он значит «страницы разошлись»
+        print(f"Главная не собрана, ошибка в самом сборщике: {error!r}", file=sys.stderr)
         traceback.print_exc()
-        return 3
+    return 3
 
 
 if __name__ == "__main__":

@@ -1810,7 +1810,7 @@ PDCA лежит в основе СУИБ (ISO/IEC 27001) и подходов к 
 
 Email: vitaly@pikov.expert
 Telegram: @UnderLineSecurity
-Сайт: https://pikov.expert/
+Сайт: https://pikov.expert/ru/
 
 ---
 

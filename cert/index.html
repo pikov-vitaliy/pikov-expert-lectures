@@ -349,6 +349,12 @@
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}
+#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}
 </style>
 <noscript><style>
 html,body{height:auto!important;overflow:visible!important}
@@ -575,7 +581,8 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 </section>
 
 <section class="slide contacts-slide" aria-label="Слайд 35">
-  <header class="slide-header"><div class="slide-title-wrap"><p class="section-kicker">Контакты</p><h2>Спасибо за внимание</h2></div><span class="logo author-mark" aria-label="Авторская лекция">pikov.expert</span></header>
+  <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
+<header class="slide-header"><div class="slide-title-wrap"><p class="section-kicker">Контакты</p><h2>Спасибо за внимание</h2></div><span class="logo author-mark" aria-label="Авторская лекция">pikov.expert</span></header>
   <div class="content">
     <div class="card">
       <p class="contact-name">Пиков Виталий Александрович</p>
@@ -646,9 +653,12 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
     if(e.key === 'End'){ e.preventDefault(); last(); }
   });
 
+  let downX = 0, downY = 0;
+  document.addEventListener('mousedown', function(e){ downX = e.clientX; downY = e.clientY; });
   document.addEventListener('click', function(e){
-    const nav = e.target.closest('.nav');
-    if(nav) return;
+    // Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем, но листает. После протягивания не листает
+    const drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if(e.target.closest('.nav,a,button') || (drawn && !getSelection().isCollapsed)) return;
     const x = e.clientX;
     if(x > window.innerWidth / 2){ next(); }
     else { prev(); }

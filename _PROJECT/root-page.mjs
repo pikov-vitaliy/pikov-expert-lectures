@@ -11,12 +11,53 @@ export const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PAGE_FILES = Object.freeze({ en: 'index.html', ru: 'ru/index.html' });
 export const LANGS = Object.freeze(['en', 'ru']);
 
+/**
+ * Подписи texts.json для app.js и слова, которые он подставляет в каждую вместо {имени}. Что это знает сборщик, сверяет
+ * test-home-build.mjs; что так поступает сама страница – qa-root-index.mjs.
+ */
+export const SCRIPT_LABELS = Object.freeze({
+  hFound: ['q', 'n', 'word', 'kind'], hStart: ['q', 'n', 'word', 'kind'], hNone: ['q', 'n', 'word', 'kind'], hPartial: ['q', 'n', 'word', 'kind'], hKind: ['q', 'n', 'word', 'kind'],
+  nNone: ['n', 'word', 'kind'], nSpell: ['n', 'word', 'kind'], nPartial: ['n', 'word', 'kind'], nFixed: ['n', 'word', 'kind'], nKind: ['n', 'word', 'kind'],
+  more: ['n'], openAll: [], closeAll: [], toLight: [], toDark: [],
+});
+
 const INLINE = 'a|abbr|b|bdi|cite|code|em|i|small|span|strong|sub|sup|time|wbr';
 const ENTITIES = { nbsp: ' ', laquo: '«', raquo: '»', quot: '"', apos: "'", amp: '&', lt: '<', gt: '>', ndash: '–', mdash: '—' };
 
 export function decode(text) {
   return text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (all, hex, dec, name) =>
     hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : ENTITIES[name.toLowerCase()] ?? all);
+}
+
+// Где браузер читает не теги, а текст. Страница читается слева направо, поэтому знаки комментария внутри скрипта – часть
+// скрипта, а скрипт внутри комментария не выполняется. Знак «>» в кавычках у атрибута тег не закрывает.
+const TAG_END = String.raw`(?=[\s/>])(?:=\s*(?:"[^"]*"|'[^']*')|(?!=\s*["'])[^>])*>`;
+const TEXT_ONLY = 'script|style|title|textarea|iframe|xmp|noembed|noframes|noscript';
+const TOKENS = new RegExp(String.raw`<!--(?:-?>|[^]*?(?:--!?>|$))|<[!?][^>]*>|(<(${TEXT_ONLY})${TAG_END})([^]*?)(<\/\2(?=[\s/>])[^>]*>|$)|<[a-z][^\s/>]*${TAG_END}`, 'gi');
+const TEMPLATE = new RegExp(String.raw`<template(${TAG_END})(?:(?!<template(?=[\s/>]))[^])*?</template(?=[\s/>])[^>]*>`, 'gi');
+const OPEN_TEMPLATE = new RegExp(`<template(${TAG_END})[^]*$`, 'i');
+const MARK = '\uE000'; // ставится после «<» там, где браузер читает текст: такая запись на тег не похожа, и повторный разбор её не трогает. Коду страницы знак возвращают scripts и json
+const quoted = tag => tag.replace(/=\s*(?:"[^"]*"|'[^']*')/g, value => value.replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
+/** Метка, которой на странице нет: иначе «<» с таким же знаком после него в самих данных не отличить от помеченного. */
+function freeMark(html) {
+  let code = MARK.codePointAt(0);
+  while (html.includes(String.fromCodePoint(code))) code++;
+  return String.fromCodePoint(code);
+}
+
+/**
+ * Действующая разметка: теги, которые применяет браузер с включёнными сценариями. Комментариев, noscript и содержимого заготовок
+ * template в ней нет, а строка кода, заголовка или атрибута, похожая на тег, тегом не считается. Требование «на странице есть …»
+ * проверяется по ней, запрет «нигде нет …» – по файлу как есть.
+ */
+export function liveMarkup(html, mark = MARK) {
+  let live = html.replace(TOKENS, (all, open, name, text, close) => {
+    if (open) return /^noscript$/i.test(name) ? '' : quoted(open) + text.replaceAll(`<${mark}`, '<').replaceAll('<', `<${mark}`) + close;
+    return /^<[a-z]/i.test(all) ? quoted(all) : '';
+  });
+  // Заготовки бывают одна в другой, поэтому опустошаются изнутри наружу; сам элемент с его id остаётся. Незакрытая тянется до конца страницы.
+  for (let before; before !== live;) { before = live; live = live.replace(TEMPLATE, '<emptied$1</emptied>'); }
+  return live.replace(OPEN_TEMPLATE, '<emptied$1</emptied>').replace(/(<\/?)emptied(?=[\s/>])/g, '$1template');
 }
 
 /** Текст, который видит человек: без скриптов, стилей, заготовок и рисунков; неразрывный пробел равен обычному. */
@@ -34,9 +75,14 @@ export function typography(text) {
     .replace(/ФСТЭК(?! России)/g, 'ФСТЭК России').replace(/\bFSTEC\b(?! of Russia)/g, 'FSTEC of Russia').trim();
 }
 
+/** Значение атрибута открывающего тега или null. Атрибуты читаются по порядку, как в браузере: похожее на атрибут внутри чужого значения не в счёт, из одинаковых действует первый. */
 export function attribute(tag, name) {
-  const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`));
-  return match ? decode(match[1]) : null;
+  const next = /[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+  next.lastIndex = tag.match(/^<[a-z][^\s/>]*/i)?.[0].length ?? tag.length;
+  for (let found = next.exec(tag); found; found = next.exec(tag)) {
+    if (found[1].toLowerCase() === name) return decode(found[2] ?? found[3] ?? found[4] ?? '');
+  }
+  return null;
 }
 
 /** Элемент целиком, вместе с вложенными того же имени. */
@@ -68,18 +114,25 @@ export function readPage(lang, root = siteRoot) {
 }
 export const readPages = (root = siteRoot) => LANGS.map(lang => readPage(lang, root));
 
-/** Страница и её части. Части ищутся при обращении, чтобы проверка назвала то, чего не хватило. */
+/** Типы, с которыми браузер выполняет script; без type и с пустым он выполняется тоже. */
+const RUNS = new Set(['', 'text/javascript', 'application/javascript', 'module']);
+
+/**
+ * Страница и её части. Части ищутся при обращении, чтобы проверка назвала то, чего не хватило.
+ * html – файл как есть, для запретов; live – действующая разметка, части страницы берутся из неё.
+ */
 export function pageOf(html, lang, file = PAGE_FILES[lang]) {
-  const byId = id => one(elementsBy(html, `<[a-z][\\w-]*(?=\\s)[^>]*\\sid="${id}"`), `${file}: id="${id}"`);
+  const mark = freeMark(html), live = liveMarkup(html, mark), codeOf = text => text.replaceAll(`<${mark}`, '<');
+  const byId = id => one(elementsBy(live, `<[a-z][\\w-]*(?=\\s)[^>]*\\sid="${id}"`).filter(element => attribute(element, 'id') === id), `${file}: id="${id}"`);
   return {
-    html, lang, file, byId,
-    ids: () => [...html.matchAll(/<[a-z][\w-]*(?=\s)[^>]*?\sid="([^"]+)"/g)].map(match => match[1]),
-    json: id => JSON.parse(byId(id).replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '')),
-    /** Скрипты страницы, которые выполняет браузер: без данных и без счётчика. */
-    scripts: (part = html) => [...part.matchAll(/<script(?![^>]*\stype="application\/)[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]).filter(code => !code.includes('mc.yandex.ru')),
-    head: () => html.slice(0, html.indexOf('</head>')),
+    html, live, lang, file, byId,
+    ids: () => [...live.matchAll(/<[a-z][^>]*>/gi)].map(([tag]) => attribute(tag, 'id')).filter(Boolean),
+    json: id => JSON.parse(codeOf(byId(id)).replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '')),
+    /** Скрипты страницы, которые выполняет браузер, по порядку: без данных, а счётчик – только по просьбе. */
+    scripts: (part = live, counter = false) => [...part.matchAll(/(<script(?=[\s/>])[^>]*>)([\s\S]*?)<\/script(?=[\s/>])/gi)].filter(([, tag]) => RUNS.has((attribute(tag, 'type') ?? '').trim().toLowerCase())).map(match => codeOf(match[2])).filter(code => counter || !code.includes('mc.yandex.ru')),
+    head: () => live.slice(0, live.indexOf('</head>')),
     cards: () => cardsOf(byId('lectures'), file),
-    task: id => taskOf(one(elementsBy(html, `<div\\b[^>]*\\sdata-task="${id}"`), `${file}: задача ${id}`), id, file),
+    task: id => taskOf(one(elementsBy(live, `<div\\b[^>]*\\sdata-task="${id}"`), `${file}: задача ${id}`), id, file),
     course: () => stepsOf(byId('learning-paths'), `${file}: порядок изучения`),
   };
 }
@@ -132,12 +185,13 @@ function taskOf(html, id, file) {
 
 /**
  * Открывает адрес: выполняет скрипты из head с подставленным окном браузера.
- * Возвращает адрес после них и переходы на другие страницы. Счётчик не загружается.
+ * Возвращает адрес после них и переходы на другие страницы. Из сети ничего не загружается.
+ * С counter: true выполняется и код счётчика, тогда в ответе есть visits – номера, с которыми он запущен.
  */
-export function openAddress(page, address, language = 'en-US') {
+export function openAddress(page, address, language = 'en-US', { counter = false } = {}) {
   const base = 'https://pikov.expert', moves = [];
   let now = new URL(address, base);
-  const html = page.html.match(/<html\b[^>]*>/)[0];
+  const html = page.live.match(/<html\b[^>]*>/)[0];
   const element = { lang: attribute(html, 'lang'), dataset: {}, hidden: false, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, removeAttribute() {} };
   const leave = target => { now = new URL(target, now); moves.push(now.pathname + now.search + now.hash); };
   const location = {
@@ -147,14 +201,16 @@ export function openAddress(page, address, language = 'en-US') {
   };
   const window = {
     location, navigator: { language, languages: [language] }, URL, URLSearchParams, console,
-    document: { documentElement: element, location, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {} },
+    document: { documentElement: element, location, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {},
+      scripts: [], referrer: '', createElement: () => ({}), getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }] },
     history: { state: null, replaceState(_, __, target) { now = new URL(target, now); }, pushState(_, __, target) { now = new URL(target, now); } },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, setTimeout() {},
   };
   window.window = window;
   const context = vm.createContext(window);
-  const scripts = page.scripts(page.head());
+  const scripts = page.scripts(page.head(), counter);
   if (!scripts.length) throw new Error(`${page.file}: в head нет скриптов страницы`);
   for (const code of scripts) vm.runInContext(code, context, { timeout: 1000 });
-  return { address: now.pathname + now.search + now.hash, moves, lang: element.lang };
+  const opened = { address: now.pathname + now.search + now.hash, moves, lang: element.lang };
+  return counter ? { ...opened, visits: Array.from(window.ym?.a ?? []).filter(call => call[1] === 'init').map(call => call[0]) } : opened;
 }

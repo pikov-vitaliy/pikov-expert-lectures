@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {MATERIAL_KINDS, readCatalogue} from './new-site-catalogue.mjs';
-import {elementsBy, readPages, siteRoot as root, textOf, typography} from './root-page.mjs';
+import {elementAt, elementsBy, pageOf, readPages, siteRoot as root, textOf, typography} from './root-page.mjs';
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const catalogue=readCatalogue(root),registry=JSON.parse(read('_PROJECT/lectures.json'));
 const pages=readPages();
@@ -69,12 +69,12 @@ test('counters on both pages match the catalogue',t=>{
  assert.ok(open>0&&open<total);
  let counters=0;
  for(const page of pages){
-  const said=textOf(page.html.match(/<p class="what">[\s\S]*?<\/p>/)[0]);
+  const said=textOf(page.live.match(/<p class="what">[\s\S]*?<\/p>/)[0]);
   assert.deepEqual(said.match(/\d+/g).map(Number),[total,open],`${page.file}: первый экран «${said}»`);
   const section=page.byId('lectures');
   assert.match(textOf(section.match(/<h2[^>]*>[\s\S]*?<\/h2>/)[0]),new RegExp(`(?:^|\\D)${total}(?:\\D|$)`),page.file+': заголовок каталога');
   // Число названо и в других местах: в ссылках на каталог и в ответе о бесплатных материалах.
-  const links=elementsBy(page.html,'<a\\b[^>]*\\shref="#lectures"').map(textOf).filter(text=>/\d/.test(text));
+  const links=elementsBy(page.live,'<a\\b[^>]*\\shref="#lectures"').map(textOf).filter(text=>/\d/.test(text));
   assert.ok(links.length>0,page.file+': нет ссылки на все материалы');
   for(const text of links)assert.deepEqual(text.match(/\d+/g).map(Number),[total],`${page.file}: ссылка «${text}»`);
   for(const [phrase,number] of textOf(page.byId('faq')).matchAll(/(\d+) (?:материалов открыты|materials are open)/g)){assert.equal(Number(number),open,`${page.file}: ответ «${phrase}»`);counters++;}
@@ -99,6 +99,95 @@ test('counters on both pages match the catalogue',t=>{
  t.diagnostic('чисел '+counters);
 });
 
+/** Где порядок карточек не тот. В разделе он идёт по position реестра, а раздел, разбитый на темы, стоит так, как в texts.json. */
+function orderProblems(page,{sections,groups},records=registry.lectures){
+ const problems=[],cards=page.cards(),position=new Map(records.map(x=>[x.url,x.position]));
+ // Номера идут от 1 без пропусков и повторов по всему реестру, вместе со скрытыми записями; data-id карточки – её номер.
+ const all=records.map(x=>x.position).sort((a,b)=>a-b);
+ if(!all.length||all.some((number,n)=>number!==n+1))problems.push(`номера реестра не 1…${all.length}: ${all.join(', ')}`);
+ for(const card of cards)if(card.id!==String(position.get(card.url)))problems.push(`${card.url}: номер ${card.id}, в реестре ${position.get(card.url)}`);
+ for(const {id} of sections.filter(section=>!groups.some(group=>group.category===section.id))){
+  const numbers=cards.filter(card=>card.category===id).map(card=>position.get(card.url));
+  if(!numbers.length)problems.push(`${id}: карточек нет`);
+  if(numbers.some((number,n)=>n&&number<=numbers[n-1]))problems.push(`${id}: ${numbers.join(', ')}`);
+ }
+ const short=url=>url.replace('https://','').replace('.pikov.expert','').replace(/\/$/,'');
+ for(const {id,items} of groups){
+  const shown=[...page.byId('cat-'+id).matchAll(/<a class="btn" href="([^"]+)"/g)].map(match=>short(match[1]));
+  if(shown.join()!==items.join())problems.push(`${id}: ${shown.join(', ')}`);
+ }
+ return problems;
+}
+
+test('cards stand in the order of the registry',t=>{
+ const texts=JSON.parse(read('_PROJECT/home/texts.json'));
+ let planted=0;
+ for(const page of pages){
+  assert.deepEqual(orderProblems(page,texts),[],page.file);
+  // Две соседние карточки меняются местами в каждом списке, где их хотя бы две: это обязано быть замечено.
+  const lists=elementsBy(page.byId('lectures'),'<ul class="mats"').filter(list=>list.split('<li data-id=').length>2);
+  assert.ok(lists.length>0,page.file+': переставлять нечего');
+  for(const list of lists){
+   const at=list.indexOf('<li data-id='),first=elementAt(list,at),second=elementAt(list,at+first.length);
+   const swapped=page.live.replace(list,()=>list.replace(first+second,()=>second+first));
+   assert.notEqual(swapped,page.live);
+   assert.equal(orderProblems(pageOf(swapped,page.lang),texts).length,1,page.file+': не замечено: '+textOf(second).slice(0,60));
+   planted++;
+  }
+  const [card]=page.cards(),renumber=(html,from,to)=>{const changed=html.replace(`<li data-id="${from}"`,`<li data-id="${to}"`);assert.notEqual(changed,html);return changed;};
+  assert.deepEqual(orderProblems(pageOf(renumber(page.live,card.id,'999'),page.lang),texts),[`${card.url}: номер 999, в реестре ${card.id}`],page.file);
+  // Неверный номер стоит и в реестре, и на странице: между собой они совпали, а ряд номеров нарушен.
+  const other=page.cards().find(({category})=>category!==card.category),records=(url,to)=>registry.lectures.map(x=>x.url===url?{...x,position:to}:x);
+  for(const to of [0,registry.lectures.length+1,Number(other.id)]){
+   const found=orderProblems(pageOf(renumber(page.live,card.id,to),page.lang),texts,records(card.url,to));
+   assert.match(found[0]??'',/^номера реестра не 1…/,`${page.file}: не замечен номер ${to}`);
+  }
+  planted+=4;
+ }
+ t.diagnostic('внесённых ошибок '+planted);
+});
+
+/** Чем таблица README «Карта лекций и материалов» отличается от реестра. Строка с опечаткой в разметке тоже считается пропавшей. */
+function readmeProblems(text){
+ const problems=[],rows=new Map();
+ for(const [,number,title,label,url,status] of text.matchAll(/^\| (\d+) \| (.+?) \| \[([^\]]+)\]\(([^)]+)\) \| [^|]+ \| `([^`]+)` \|$/gm)){
+  if(rows.has(+number))problems.push(`строка ${number} повторяется`);
+  rows.set(+number,{title,label,url,status});
+ }
+ for(const {position,title,url,status} of registry.lectures){
+  const row=rows.get(position);
+  rows.delete(position);
+  if(!row){problems.push(`нет строки ${position}: ${url}`);continue;}
+  for(const [field,want] of Object.entries({title,url,status}))if(row[field]!==want)problems.push(`строка ${position}, ${field}: «${row[field]}», в реестре «${want}»`);
+  // Ссылка подписана доменом; у страницы внутри сайта подпись бывает и вместе с путём.
+  if(row.label!==new URL(url).hostname&&row.label!==url.replace('https://',''))problems.push(`строка ${position}, подпись ссылки: «${row.label}»`);
+ }
+ for(const number of rows.keys())problems.push(`строки ${number} нет в реестре`);
+ for(const [name,count] of [['Записей в каталоге',registry.lectures.length],...['ready-local','published-snapshot'].map(status=>['`'+status+'`',registry.lectures.filter(x=>x.status===status).length])])
+  if(!text.includes(`| ${name} | ${count} |`))problems.push(`${name}: в реестре ${count}`);
+ return problems;
+}
+
+test('the README table repeats the title, the address and the status of the registry',t=>{
+ const readme=read('README.md');
+ assert.deepEqual(readmeProblems(readme),[]);
+ // Образец – любая запись, у которой ссылка подписана одним доменом.
+ const {position:n,title,url,status}=registry.lectures.find(x=>readme.includes(`| [${new URL(x.url).hostname}](${x.url}) |`));
+ const row=readme.split(/\r?\n/).find(line=>line.startsWith(`| ${n} | `)),more=text=>String(Number(text)+1);
+ const planted=[
+  [row,row.replace(title,title+' (редакция 2)'),`строка ${n}, title`],[row,row.replace(`(${url})`,`(${url}index.html)`),`строка ${n}, url`],[row,row.replace('`'+status+'`','`archived`'),`строка ${n}, status`],
+  [row,row.replace(`[${new URL(url).hostname}]`,'[another.example.test]'),`строка ${n}, подпись ссылки`],[row,'',`нет строки ${n}:`],[row,row+'\n'+row,`строка ${n} повторяется`],
+  [row,row+'\n'+row.replace(`| ${n} |`,'| 999 |'),'строки 999 нет в реестре'],[row,row.replace('`'+status+'`',status),`нет строки ${n}:`],
+  [/(?<=\| `ready-local` \| )\d+/,more,'`ready-local`: в реестре'],[/(?<=\| Записей в каталоге \| )\d+/,more,'Записей в каталоге: в реестре'],
+ ];
+ for(const [from,to,words] of planted){
+  const spoiled=readme.replace(from,typeof to==='string'?()=>to:to);
+  assert.notEqual(spoiled,readme,'ошибка не внеслась: '+words);
+  assert.ok(readmeProblems(spoiled).join('; ').includes(words),'не замечено: '+words);
+ }
+ t.diagnostic(`строк ${registry.lectures.length}, внесённых ошибок ${planted.length}`);
+});
+
 test('the complete catalogue is readable without JavaScript',()=>{
  // причина: запасной список в noscript не нужен, карточки стоят прямо в разметке.
  for(const page of pages){
@@ -106,10 +195,15 @@ test('the complete catalogue is readable without JavaScript',()=>{
   assert.ok(section.includes('<details'));
   for(const fold of section.match(/<details\b[^>]*>/g))assert.match(fold,/\sopen(?=[\s>])/,page.file+': без скрипта раздел закрыт: '+fold);
   assert.doesNotMatch(section,/<[a-z][^>]*\shidden(?=[\s=>])/,page.file+': часть каталога скрыта в разметке');
-  assert.ok(!page.html.slice(0,page.html.indexOf(section)).match(/<(?:template|noscript)\b(?![\s\S]*<\/(?:template|noscript)>)/),page.file+': каталог лежит внутри заготовки');
+  // причина: byId ищет только в действующей разметке, поэтому каталог внутри заготовки не находится сам; здесь это проверяет внесённая ошибка.
+  for(const name of ['template','noscript']){
+   const spoiled=page.html.replace(/<section\b[^>]*\sid="lectures"[^]*?(?=<section\b|<\/main>)/,part=>`<${name}>${part}</${name}>`);
+   assert.notEqual(spoiled,page.html,page.file+': ошибка не внеслась');
+   assert.throws(()=>pageOf(spoiled,page.lang).byId('lectures'),/id="lectures": найдено 0/,`${page.file}: каталог внутри ${name} не замечен`);
+  }
   assert.doesNotMatch(page.html,/<noscript/,page.file+': запасной список не нужен');
   // Без скрипта не работают поиск и переключатели: они скрыты стилем, пока скрипт не отметит страницу.
   assert.match(page.byId('finder').match(/^<[^>]*>/)[0],/class="[^"]*needs-js/,page.file+': поле поиска');
-  assert.match(page.html.match(/<style>[\s\S]*?<\/style>/)[0],/needs-js[^{]*\{[^}]*display:\s*none/,page.file+': элементы без скрипта не скрыты');
+  assert.match(page.live.match(/<style>[\s\S]*?<\/style>/)[0],/needs-js[^{]*\{[^}]*display:\s*none/,page.file+': элементы без скрипта не скрыты');
  }
 });

@@ -95,15 +95,6 @@
       background: rgba(255,255,255,0.9); padding: 4px 10px; border-radius: 4px;
     }
 
-    /* Зоны кликов */
-    .click-zones { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
-    .click-left, .click-right {
-      position: absolute; top: 0; height: 100%; width: 40%;
-      pointer-events: auto; cursor: pointer;
-    }
-    .click-left { left: 0; }
-    .click-right { right: 0; }
-
     /* Навигация */
     .nav-buttons {
       position: fixed; bottom: 25px; right: 30px; display: flex; gap: 12px; z-index: 20;
@@ -139,13 +130,29 @@
       .slide-header { flex-direction: column; gap: 8px; }
       .nav-buttons { bottom: 15px; right: 15px; gap: 8px; }
       .nav-btn { width: 44px; height: 44px; font-size: 18px; }
-      .click-left, .click-right { width: 45%; }
+    }
+    /* На телефоне кнопки листания лежат поверх слайда: последние строки можно прокрутить из-под них */
+    @media screen and (max-width: 768px), screen and (max-height: 500px) {
+      .slide-content { padding-bottom: 60px; }
+      /* Титул: год сверху, подпись над кнопками, свободное место делится между ними. Не помещается – слайд прокручивается */
+      #slide-1 { justify-content: flex-start; padding-bottom: 76px; overflow-y: auto; }
+      #slide-1 .year, #slide-1 .speaker { position: static; }
+      #slide-1 .title, #slide-1 .speaker { margin-top: auto; }
+      #slide-1 .year, #slide-1 .subtitle { margin-bottom: 20px; }
+    }
+    /* Повёрнутый телефон: титул мельче, чтобы подпись была видна над кнопками без прокрутки */
+    @media screen and (max-height: 500px) {
+      #slide-1 { padding-top: 14px; }
+      #slide-1 .year { font-size: 20px; margin-bottom: 6px; }
+      #slide-1 .title { font-size: 26px; margin-bottom: 10px; }
+      #slide-1 .subtitle { font-size: 17px; margin-bottom: 10px; }
+      #slide-1 .speaker { font-size: 16px; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; transform: none !important; }
     }
     @media print {
-      .click-zones, .nav-buttons { display: none !important; }
+      .nav-buttons { display: none !important; }
       .slide { position: relative !important; opacity: 1 !important; transform: none !important; pointer-events: auto !important; page-break-after: always; }
     }
   </style>
@@ -215,9 +222,15 @@
 @container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#rel-next{display:none!important}}
+#rel-go{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:12px;right:12px;height:36px;padding:9px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font:700 15px/18px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#rel-go::after{content:"";display:inline-block;width:6px;height:6px;margin:0 1px 4px 9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#rel-go:hover{background:#1e3a8a}
+#rel-go:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0f172a}
+@media (max-width:640px){#rel-go{top:8px;right:8px;padding:9px 11px;font-size:14px}}
+@media print{#rel-go{display:none!important}}
 #rel-next{margin:36px auto 0}
 @media screen{#slide-final{overflow-y:auto;justify-content:safe center;padding-bottom:100px}#slide-final>*{flex-shrink:0}}
-body:has(#slide-final.active) .click-zones{display:none}
+@media screen{.slide:not(.active){visibility:hidden;transition:opacity .35s ease,transform .35s ease,visibility .35s}}
 </style>
 <noscript><style>
 html,body{height:auto!important;overflow:visible!important}
@@ -233,10 +246,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
 <body>
 
 <a class="brand-back site-home-link" href="https://pikov.expert/ru/" aria-label="Все материалы на pikov.expert">← Все материалы</a>
-<div class="click-zones" aria-hidden="true">
-  <div class="click-left" id="zonePrev" title="Предыдущий слайд (клик слева)"></div>
-  <div class="click-right" id="zoneNext" title="Следующий слайд (клик справа)"></div>
-</div>
 
 <nav class="nav-buttons" role="navigation" aria-label="Управление презентацией">
   <button class="nav-btn" id="btnFirst" title="Первый слайд" aria-label="Первый слайд">⏮</button>
@@ -744,7 +753,8 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   </section>
 
   <section class="slide" id="slide-final">
-    <div class="logo-final author-mark" aria-label="Авторская лекция">pikov.expert</div>
+    <!-- related-materials:start --><a id="rel-go" href="#rel-next" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();const next=document.getElementById('rel-next');next.scrollIntoView();next.querySelector('a').focus({preventScroll:true})">Что дальше</a><!-- related-materials:end -->
+<div class="logo-final author-mark" aria-label="Авторская лекция">pikov.expert</div>
     <div class="contact-card">
       <h2>Контактная информация</h2>
       <div class="contact-row"><strong>Преподаватель:</strong> Виталий Александрович Пиков</div>
@@ -779,8 +789,6 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   var bPrev  = document.getElementById('btnPrev');
   var bNext  = document.getElementById('btnNext');
   var bLast  = document.getElementById('btnLast');
-  var zPrev  = document.getElementById('zonePrev');
-  var zNext  = document.getElementById('zoneNext');
   var yrEl   = document.getElementById('yrDisplay');
 
   if (yrEl) { yrEl.textContent = new Date().getFullYear(); }
@@ -817,9 +825,20 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   if (bNext)  bNext.addEventListener('click', goNext);
   if (bLast)  bLast.addEventListener('click', function() { goTo(total - 1); });
 
-  /* Зоны клика */
-  if (zNext) zNext.addEventListener('click', function(e) { e.preventDefault(); goNext(); });
-  if (zPrev) zPrev.addEventListener('click', function(e) { e.preventDefault(); goPrev(); });
+  /* Щелчок у края экрана листает, если это не ссылка, не элемент управления
+     и не выделение текста. На последнем слайде не листает.
+     Второй частый щелчок (detail 2) на месте сам выделяет слово под указателем,
+     но листает. После протягивания не листает */
+  var pres = document.getElementById('pres'), downX = 0, downY = 0;
+  pres.addEventListener('mousedown', function(e) { downX = e.clientX; downY = e.clientY; });
+  pres.addEventListener('click', function(e) {
+    var drawn = e.detail < 2 || Math.hypot(e.clientX - downX, e.clientY - downY) > 4;
+    if (current === total - 1 || (drawn && !getSelection().isCollapsed)) return;
+    if (e.target.closest('a, button, input, select, textarea, summary, label, video, audio, [role=button], [contenteditable]')) return;
+    var edge = window.innerWidth <= 1024 ? 0.45 : 0.4;
+    if (e.clientX < window.innerWidth * edge) goPrev();
+    else if (e.clientX >= window.innerWidth * (1 - edge)) goNext();
+  });
 
   /* Клавиатура */
   document.addEventListener('keydown', function(e) {

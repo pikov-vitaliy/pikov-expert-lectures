@@ -241,15 +241,16 @@ test("the root catalogue card matches the deck it links to", () => {
   const item = readCatalogue(rootDir).lectures.find(lecture => lecture.url === url);
   assert.ok(item, "cert card not found in the registry");
   const card = JSON.stringify(item);
-  const shown = readPages(rootDir).map(page => {
-    // Материал стоит и в каталоге, и в задачах: проверяются все места.
-    const found = page.html.split(/(?=<li[ >])/).filter(part => part.includes(`href="${url}"`)).map(textOf);
+  // Материал стоит и в каталоге, и в задачах: проверяются все места.
+  const pages = readPages(rootDir), textsIn = html => html.split(/(?=<li[ >])/).filter(part => part.includes(`href="${url}"`)).map(textOf);
+  const shown = pages.map(page => {
+    const found = textsIn(page.live);
     assert.ok(found.length >= 2 && page.cards().some(entry => entry.url === url), `${page.file}: cert card not found`);
     return found.join("\n");
   });
   // Слово владельца 27.11.2026: в карточке на главной – «государственные регуляторы»
   // вместо Минобороны; сама лекция cert/index.html разбирает все системы сертификации.
-  for (const text of [card, ...shown]) assert.doesNotMatch(text, /Минобороны|Министерств\S* обороны|Ministry of Defen/i, "the root cert card names government regulators, not the MoD");
+  for (const text of [card, ...shown, ...pages.flatMap(page => textsIn(page.html))]) assert.doesNotMatch(text, /Минобороны|Министерств\S* обороны|Ministry of Defen/i, "the root cert card names government regulators, not the MoD");
   assert.match(card, /ФСТЭК России и других государственных регуляторов/, "cert card must name FSTEC of Russia and other regulators");
   assert.match(card, /FSTEC of Russia and other government regulators/, "the English cert card must name them too");
   assert.match(shown[0], /FSTEC of Russia and other government regulators/, "index.html: the card shown to readers");
