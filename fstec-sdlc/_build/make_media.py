@@ -12,7 +12,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader, PdfWriter
 
-from core import BuildError, read_json
+from core import BuildError, load_lesson
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,7 +29,7 @@ def save(path, data):
 
 def one(browser, n):
     page_file = ROOT / f'slides-{n}.html'
-    lesson = read_json(ROOT / f'_src/lessons/lesson-{n}.json')
+    lesson = load_lesson(n)
     if not page_file.exists():
         raise SystemExit(f'нет {page_file.name}: сначала python _build/build.py --draft')
     page = browser.new_page(viewport={'width': 1280, 'height': 800}, color_scheme='light')
