@@ -4451,24 +4451,26 @@ main,.deck,.presentation{height:auto!important;overflow:visible!important}
   // Если контент слайда скроллится и мы не на краю — даём прокрутить
   // нативно. Только когда дошли до верха/низа слайда — листаем дальше.
   let wheelLock = false;
+  let wheelAt = 0, wheelSize = 0, turnedAt = 0;
+  let tail = false; // идёт остаток жеста, который перелистнул слайд
   function onWheel(e) {
     if (mode !== 'slides' || e.ctrlKey) return; // Ctrl и колесо меняют масштаб
     if ($overview.classList.contains('is-open')) return;
-    if (wheelLock) return;
-    if (Math.abs(e.deltaY) < 16) return;
+    // Сенсорная панель шлёт затухающие события и после перехода: до паузы новый слайд стоит на месте.
+    // Колесо мыши, которое крутят не останавливаясь, прокручивает его через секунду
+    const size = Math.abs(e.deltaY);
+    if (e.timeStamp - wheelAt > 150 || (e.timeStamp - turnedAt > 1000 && size >= Math.max(22, wheelSize))) tail = false;
+    wheelAt = e.timeStamp;
+    wheelSize = size;
 
     const cur = document.querySelector('.slide.is-current');
-    if (cur) {
-      const canScroll = cur.scrollHeight > cur.clientHeight + 1;
-      if (canScroll) {
-        const atTop = cur.scrollTop <= 0;
-        const atBottom = cur.scrollTop + cur.clientHeight >= cur.scrollHeight - 1;
-        if (e.deltaY > 0 && !atBottom) return; // прокрутка вниз внутри слайда
-        if (e.deltaY < 0 && !atTop) return;    // прокрутка вверх внутри слайда
-      }
-    }
+    const rest = !cur ? 0 : e.deltaY > 0 ? cur.scrollHeight - cur.clientHeight - cur.scrollTop : cur.scrollTop;
+    if (wheelLock || (rest > 1 && tail)) { e.preventDefault(); return; }
+    if (rest > 1 || size < 16) return; // прокрутка внутри слайда
 
     wheelLock = true;
+    tail = true;
+    turnedAt = e.timeStamp;
     setTimeout(() => { wheelLock = false; }, 600);
     if (e.deltaY > 0) next(); else prev();
     e.preventDefault();
