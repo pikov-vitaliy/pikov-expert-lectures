@@ -79,6 +79,37 @@ def sample(root):
         raise AssertionError(said)
 
 
+# Что открывают и раздают на слайде: занятие, слайд, папка «Практики», файлы, лист тетради, слайд варианта на 45 минут. Выписано вручную по слайдам и заданиям тетради, а не из day.json.
+HANDED = (
+    ('1', 's14', 'lab', ('bom.json',), '', ''),
+    ('1', 's19', 'lab', ('bom.json', 'check.py', 'pravka-1.json', 'pravka-2.json', 'pravka-3.json', 'pravka-4.json'), '', ''),
+    ('2', 's08', 'syft', ('demo/node_modules/semver/package.json',), 'Шаг 1', 's07'),
+    ('2', 's10', 'syft', ('package-lock.json',), 'Шаг 2', 's09'),
+    ('2', 's16', 'calc', ('calc.py',), '', ''),
+    ('2', 's24', 'p23', ('run.sh',), '', ''),
+    ('2', 's25', 'p23', ('run.sh', 'run2.sh'), 'Задание 4', ''),
+    ('3', 's11', 'p35', ('openvex.json',), '', ''),
+    ('3', 's25', 'gate', ('gate.sh',), '', ''),
+    ('3', 's26', 'gate', ('bom.json', 'check.py', 'licenses.py', 'pravka-purl.json', 'pravka-license.json'), '', ''),
+    ('3', 's29', 'p30', ('expiry.py',), '', ''),
+    ('4', 's33', 'p41', ('catalog-a.json', 'catalog-b.json'), '', ''))
+# Слайды варианта на 45 минут, где полная речь просит то, чего в нём нет, и слова, по которым это видно. Выписано при чтении речи всех слайдов варианта.
+ONLY_IN_FULL = {
+    ('1', 's01'): ('За полтора часа', 'Компьютер понадобится один раз'), ('1', 's07'): ('который был на схеме',), ('1', 's18'): ('Компьютеры пока не трогаем',), ('1', 's20'): ('вы увидели Traceback',),
+    ('1', 's32'): ('Суммы архивов разные', 'Считаем долю записей', 'в другом GHSA'),
+    ('2', 's01'): ('сами построим', 'Syft нужен один на двоих'), ('2', 's06'): ('у каждой пары открыта папка syft',), ('2', 's07'): ('убедитесь, что вы стоите', 'Есть вопросы по команде'),
+    ('2', 's09'): ('Если у вас semver', 'с соседом версию Syft'), ('2', 's11'): ('Если у соседа строк больше', 'ваша фраза'), ('2', 's15'): ('На этом шаге', 'программа понадобится позже'),
+    ('2', 's17'): ('Кто предположил',), ('2', 's33'): ('Первый, про два отчёта',),
+    ('3', 's01'): ('За полтора часа', 'остановим учебный выпуск', 'нужен Python'), ('3', 's15'): ('сегодня он нам ещё встретится',), ('3', 's20'): ('дорисуете сами',), ('3', 's33'): ('незаметно не пройти', 'gate.sh'),
+    ('4', 's01'): ('За полтора часа',)}
+
+
+def misplaced(day):
+    """Чем записи day.json отличаются от выписанных вручную: чужой файл, чужой лист, другой слайд короткого варианта."""
+    got = {(n, f['slide'], f['folder'], tuple(sorted(f['names'])), f['sheet'], f.get('short', {}).get('slide', '')) for n, x in day.items() for f in x['files']}
+    return sorted(got ^ {(*x[:3], tuple(sorted(x[3])), *x[4:]) for x in HANDED})
+
+
 class Real(unittest.TestCase):
     """Настоящий общий суфлёр против настоящих исходников. Функции сборщика не вызываются: потерянное при сборке здесь и видно."""
 
@@ -151,7 +182,48 @@ class Real(unittest.TestCase):
                     for t in (x['short']['t'], *(f['t'] for f in x['files']), *(f['short']['t'] for f in x['files'] if 'short' in f)):
                         self.assertIn(flat(t), text)
                 brief = {(str(x['n']), slides[k][2]['id']): x['brief'] for k, x in enumerate(talk) if 'brief' in x}
-                self.assertEqual({k: [flat(t) for t in v] for k, v in brief.items()}, {(n, s): [flat(t) for t in v] for n, x in day.items() for s, v in x['short'].get('say', {}).items()})
+                extra = {(str(x['n']), slides[k][2]['id']): x['say'][len(slides[k][2]['say']):] for k, x in enumerate(talk)}      # описание схемы, которое сборщик дописывает к любой речи
+                self.assertEqual({k: [flat(t) for t in v] for k, v in brief.items()}, {(n, s): [flat(t) for t in v + extra[n, s]] for n, x in day.items() for s, v in x['short'].get('say', {}).items()})
+
+    def test_files_and_sheets_are_where_they_are_used(self):
+        """Файлы, листы и слайды сверяются со списком, который выписан отдельно, и в day.json, и на готовой странице; обмен файлами и лист после разбора список замечает."""
+        from bs4 import BeautifulSoup
+        load = lambda: json.loads(read(SITE / 'lesson/_src/day.json'))['lessons']
+        self.assertEqual(misplaced(load()), [])
+        find = lambda day, slide: next(f for f in day['2']['files'] if f['slide'] == slide)
+        day = load()
+        a, b = find(day, 's08'), find(day, 's10')
+        a['names'], b['names'] = b['names'], a['names']
+        self.assertEqual({x[1] for x in misplaced(day)}, {'s08', 's10'}, 'обмен файлами s08 и s10 не замечен')
+        day = load()
+        find(day, 's10')['short']['slide'] = 's11'
+        self.assertEqual([x[5] for x in misplaced(day)], ['s09', 's11'], 'лист «Шаг 2» после разбора не замечен')
+
+        place = {(str(n), s['id']): k for k, (n, s) in enumerate((n, s) for n in range(1, 5) for s in json.loads(read(SITE / f'lesson/_src/lessons/lesson-{n}.json'))['slides'])}
+        for name in ('prompter-all.html', 'files/prompter-all.html'):
+            with self.subTest(name):
+                doc = BeautifulSoup(read(SITE / 'lesson' / name), 'html.parser')
+                cards = {(int(x['data-s']), x.has_attr('data-brief'), *(c.get_text() for c in x.p.select('code')), *re.findall('лист «(.+?)»', ''.join(y.get_text() for y in x.select('.x-sheet')).replace('\u00a0', ' '))) for x in doc.select('#v-materials .x-take') if x.p.select('code')}
+                self.assertEqual(cards, {(place[n, at], brief, f'Практика/{folder}', *names, *filter(None, [sheet])) for n, slide, folder, names, sheet, short in HANDED for at, brief in ((slide, False), (short, True)) if at})
+
+    def test_short_speech_fits_the_short_variant(self):
+        """Речь каждого слайда варианта на 45 минут: своя ровно там, где полная зовёт к пропущенному; ни одна такая просьба в варианте не звучит."""
+        load = lambda name: json.loads(read(SITE / 'lesson/_src' / name))
+        day, heard = load('day.json')['lessons'], 0
+        self.assertEqual({(n, k) for n, x in day.items() for k in x['short'].get('say', {})}, set(ONLY_IN_FULL))
+        for n, x in day.items():
+            slides, short = load(f'lessons/lesson-{n}.json')['slides'], x['short']
+            for s in (slides[i - 1] for i in short['slides']):
+                full, own, gone = ' '.join(s['say']), short['say'].get(s['id']), ONLY_IN_FULL.get((n, s['id']), ())
+                self.assertEqual([w for w in gone if w not in full], [], f'занятие {n}, {s["id"]}: слов уже нет и в полной речи, проверять нечего')
+                said = ' '.join(own or s['say'])
+                self.assertNotEqual(own, s['say'], (n, s['id']))
+                self.assertEqual([w for w in {w for k in ONLY_IN_FULL.values() for w in k} if w in said], [], f'занятие {n}, {s["id"]}: просят то, чего в варианте нет')
+                heard += 1
+        self.assertEqual(heard, 70)
+        said = ' '.join(t for k in ('s07', 's09') for t in day['2']['short']['say'][k])       # прогноз и раздача листа заданий 1.1 и 1.2, которые в варианте пропущены
+        for t in ('Сколько компонентов найдёт Syft?', 'раздать лист «Шаг 1» каждому', 'Сколько компонентов будет на этот раз?', 'раздать лист «Шаг 2» каждому'):
+            self.assertIn(t, said)
 
     def test_short_speech_asks_only_what_is_left(self):
         """Где в варианте на 45 минут задают не все вопросы, речь называет их номера и ответы повторяет дословно; ответов на остальные в ней нет."""
@@ -161,7 +233,6 @@ class Real(unittest.TestCase):
             m = re.search(r'На слайде (\d+) задают вопросы (\d)(–| и )(\d)', x['short']['t'])
             if not m:
                 self.assertNotIn('задают вопрос', x['short']['t'])
-                self.assertFalse(x['short'].get('say'))
                 continue
             slide = load(f'lessons/lesson-{n}.json')['slides'][int(m[1]) - 1]
             left = {*range(int(m[2]), int(m[4]) + 1)}
@@ -1017,7 +1088,10 @@ for change in json.loads(sys.stdin.read()):
         print(x)
 '''
         cases = (([], r'^ПРИНЯТО$'), ([['2', 's08', 'sheet', 'Шаг 2'], ['2', 's10', 'sheet', 'Шаг 1']], r'слайд s08: лист «Шаг 2» на этом слайде не назван; .*слайд s10: лист «Шаг 1»'),
-                 ([['2', 's08', 'slide', 's09']], r'слайд s09: лист «Шаг 1» на этом слайде не назван'), ([['1', 's14', 'names', ['pravka-1.json']]], r'слайд s14: ни на слайде, ни в задании тетради не названы pravka-1\.json$'),
+                 ([['2', 's08', 'slide', 's09']], r'слайд s09: лист «Шаг 1» на этом слайде не назван'),
+                 ([['2', 's08', 'names', ['package-lock.json']], ['2', 's10', 'names', ['demo/node_modules/semver/package.json']]], r'слайд s08: .*не названы package-lock\.json; .*слайд s10: .*не названы demo/node_modules/semver/package\.json$'),
+                 ([['2', 's10', 'names', ['demo/node_modules/semver/package.json']]], r'^[^;]*слайд s10: .*не названы demo/node_modules/semver/package\.json$'),
+                 ([['2', 's10', 'short', {'slide': 's11', 't': 'Раздать.'}]], r'слайд s10 пропускают, .* это s09, а записан s11$'), ([['2', 's08', 'short', {'slide': 's06', 't': 'Раздать.'}]], r'это s07, а записан s06$'), ([['1', 's14', 'names', ['pravka-1.json']]], r'слайд s14: ни на слайде, ни в задании тетради не названы pravka-1\.json$'),
                  ([['1', 's19', 'names', ['bom.json', 'schema_check.py']]], r'не названы schema_check\.py$'), ([['4', 's33', 'names', ['catalog-a.json']]], r'слайд s33: .*не названы catalog-a\.json$'),
                  ([['3', 's25', 'names', ['licenses.py']]], r'слайд s25: .*не названы licenses\.py$'))
         path = self.root / 'drive.py'
@@ -1148,6 +1222,7 @@ for step in ('слайды PDF', 'презентации', 'раздатки'):
     def test_docs(self):
         """DOCX из раздатки: три файла, раздел занятия с новой страницы, ссылки на справочник, автор вместо имени учётной записи."""
         from docx import Document
+        self.edit(self.src / 'kit/workbook.html', '<ref s="П02"', '<ref s="04 Инструменты/Syft"></ref> <ref s="П02"')      # заметка по пути, как на слайдах: сборщик страниц такую ссылку принимает, значит, и документы должны
         code, said = tool(self.root / 'lesson/_build/lesson-docs.py', '--no-office')
         self.assertEqual(code, 0, said)
         files = self.root / 'lesson/files'
@@ -1172,6 +1247,8 @@ for step in ('слайды PDF', 'презентации', 'раздатки'):
         self.assertEqual(str(doc.styles['Heading 1'].font.color.rgb), '0A5F73')
         links = {r.target_ref for r in doc.part.rels.values() if r.is_external}
         page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'].startswith('03 Практикум/П02.'))
+        self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
+        page = next(x['href'] for x in json.loads(read(SITE / '_build/library-index.json')) if x['path'] == '04 Инструменты/Syft.md')
         self.assertIn(f'https://kapo.pikov.expert/library/{page}', links)
         self.assertTrue(any(re.search(r'Проверено.\d\d\.\d\d\.20\d\d$', p.text) for p in doc.paragraphs))
         (self.src / 'kit/blanks.html').unlink()

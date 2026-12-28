@@ -213,6 +213,13 @@ def names_in(t):
     return out
 
 
+def step(title, inside):
+    """Текст того шага задания, который назван в заголовке слайда: «Задание 1, шаг 2. …» – от абзаца «Шаг 2.» до следующего шага. Шагов в тетради нет – всё задание."""
+    m = re.match(r'Задание \d+, шаг (\d+)', title)
+    own = [x for x in re.split(r'(?=<p>Шаг \d+\.)', inside) if m and x.startswith(f'<p>Шаг {m[1]}.')]
+    return ''.join(own) or inside
+
+
 def strange(f, slide, inside, folder):
     """Что в записи не подтверждают ни слайд, ни задание тетради: переставленный лист или чужой файл. inside – текст задания в тетради, folder – все файлы папки."""
     own = json.dumps({k: v for k, v in slide.items() if k != 'src'}, ensure_ascii=False)
@@ -223,7 +230,7 @@ def strange(f, slide, inside, folder):
 
 
 def check_brief(x, own, items):
-    """Вариант на 45 минут: лист, который он обещает раздать, выдают на одном из его слайдов; своя речь есть только у его слайдов."""
+    """Вариант на 45 минут: лист, который он обещает раздать, выдают на последнем его слайде перед пропущенным заданием – после уже показан разбор; своя речь есть только у его слайдов."""
     at, ids, short = f'day.json, занятие {x["n"]}, короткий вариант', [s['id'] for s in x['slides']], own['short']
     there = {ids[i - 1] for i in short['slides']}
     bad = []
@@ -234,6 +241,9 @@ def check_brief(x, own, items):
                 raise BuildError(f'{at}: в записи files к слайду {f["slide"]} поле short – это slide и t, непустые строки')
             bad += [f'{at}: слайда {b["slide"]!r} в нём нет'] if b['slide'] not in there else []
             bad += [f'{at}: слайд {f["slide"]} в нём есть, вторая карточка не нужна'] if f['slide'] in there else []
+            before = [s for s in ids[:ids.index(f['slide'])] if s in there][-1:] if f['slide'] in ids else []
+            if b['slide'] in there and f['slide'] in ids and f['slide'] not in there and before != [b['slide']]:
+                bad.append(f'{at}: слайд {f["slide"]} пропускают, его файлы и лист выдают на последнем слайде перед ним, это {"".join(before) or "никакой"}, а записан {b["slide"]}')
         elif f['sheet'] and f'«{f["sheet"]}»' in short['t'] and f['slide'] not in there:
             bad.append(f'{at}: лист «{f["sheet"]}» обещан, а слайда {f["slide"]} в нём нет. Добавьте в запись files поле short')
     say = short.get('say', {})
@@ -264,7 +274,7 @@ def check_files(lessons, day, practice, book):
             elif f['slide'] in ids:
                 s, home = x['slides'][ids.index(f['slide'])], practice / f['folder']
                 no = task_no(s['title']) if s['kind'] == 'task' else None
-                bad += [f'{at}, слайд {f["slide"]}: {why}' for why in strange(f, s, ''.join(inside for t, inside in parts if no and task_no(t) == no), {p.relative_to(home).as_posix() for p in home.rglob('*') if p.is_file()})]
+                bad += [f'{at}, слайд {f["slide"]}: {why}' for why in strange(f, s, step(s['title'], ''.join(inside for t, inside in parts if no and task_no(t) == no)), {p.relative_to(home).as_posix() for p in home.rglob('*') if p.is_file()})]
             seen.append(f['slide'])
         given = Counter(f['sheet'] for f in items if f['sheet'])
         bad += [f'day.json, занятие {x["n"]}: лист тетради «{s}» выдают {given[s]} раз, а нужно один' for s in sheets if given[s] != 1]

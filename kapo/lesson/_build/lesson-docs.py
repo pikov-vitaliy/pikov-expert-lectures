@@ -163,7 +163,7 @@ def sources():
     newest = max(x['updated'] for x in lib.pages.values() if x.get('updated'))
     for key, x in lib.pages.items():
         name = key[:-3].split('/')[-1] if key.endswith('.md') else key
-        items.append(dict(id=key, title=x['title'], short=name, url=site.SITE + (x['href'].removeprefix('../') if x.get('outside') else f'library/{x["href"]}'),
+        items.append(dict(id=key.removesuffix('.md'), title=x['title'], short=name, url=site.SITE + (x['href'].removeprefix('../') if x.get('outside') else f'library/{x["href"]}'),
                           checked='.'.join(reversed((x.get('updated') or newest).split('-')))))
     found = core.Sources(items)
     found.library = lib

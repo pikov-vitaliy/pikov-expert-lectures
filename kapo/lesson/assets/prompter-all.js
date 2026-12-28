@@ -214,7 +214,8 @@
     const scheduled = L => { const d = dayOf(now()); return { begin: d + L.start * MIN, end: d + L.end * MIN }; };
 
     /* ---------- память ----------
-       Свой ход занятия: оно началось в begin, слайд from идёт с минуты t, последний закончится в end; brief – вариант на 45 минут. */
+       Свой ход занятия: оно началось в begin, слайд from идёт с минуты t, последний закончится в end; brief – вариант на 45 минут,
+       limit – когда кончается само занятие: вариант может закончиться раньше. */
     const REHEARSAL = 15 * MIN;                                                          // ход, который кончился до начала занятия по расписанию или в первые его минуты, – репетиция
     const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
     function goodShift(L, o) {
@@ -224,9 +225,15 @@
       const t = now();
       /* Дольше самого занятия ход не бывает: «Начинаем сейчас» даёт времени не больше, чем нужно всем слайдам, а «Пересчитать» начало и конец не двигает. Минута – запас на округление. */
       if (begin > o.t || o.t > t + MIN || o.end <= o.t || o.end - begin > (L.min + 1) * MIN) return false;
+      if (o.brief === true && !goodBrief(L, o)) return false;
       if (t < o.end) return true;
       const s = scheduled(L);                                                            // закончился. Не короче расписания – помним до конца суток, начали и закончили раньше – до конца занятия по расписанию, репетицию забываем сразу
       return dayOf(o.t) === dayOf(t) && (o.end >= s.end || t < s.end && o.end > s.begin + REHEARSAL);
+    }
+    /* Вариант на 45 минут длится не дольше своих слайдов и кончается не позже занятия. В прежних записях конца занятия нет, для них это конец по расписанию. */
+    function goodBrief(L, o) {
+      const limit = o.limit === undefined ? scheduled(L).end : o.limit;
+      return Number.isFinite(limit) && o.end <= limit && limit - (o.begin === undefined ? o.t : o.begin) <= (L.min + 1) * MIN && o.end - o.t <= L.briefMin * MIN;
     }
     /* два ручных старта наложились: действует последний. begin – когда занятие начали, t – когда пересчитали в последний раз; ход, который к новому старту закончился, остаётся */
     function lastStarts(shift) {
@@ -238,13 +245,15 @@
     function readMemory() {
       const [own, shared] = ['sessionStorage', 'localStorage'].map(place => remembered(place, KEY)).map(x => x && typeof x === 'object' && !Array.isArray(x) ? x : null);
       const k = own || shared || {}, isSlide = x => whole(x, 0, total - 1), mine = !!own && isSlide(own.i), sure = mine && own.sure !== false;
-      const old = k.shift && typeof k.shift === 'object' ? k.shift : {}, shift = {};
+      const old = k.shift && typeof k.shift === 'object' ? k.shift : {}, shift = {}, refused = [];
       D.lessons.forEach(L => {
         const o = old[L.n];
-        if (goodShift(L, o)) shift[L.n] = { from: o.from, t: o.t, begin: o.begin === undefined ? o.t : o.begin, end: o.end, brief: o.brief === true };
+        if (goodShift(L, o)) shift[L.n] = { from: o.from, t: o.t, begin: o.begin === undefined ? o.t : o.begin, end: o.end, brief: o.brief === true, limit: o.end };
+        else if (o && o.brief === true && o.end > now() && goodShift(L, { ...o, brief: false })) refused.push(L);   // негоден только сам вариант: без объяснения время на экране сменилось бы молча
       });
       return {
         sure,
+        refused,
         place: sure && isSlide(own.place) && own.place !== own.i ? own.place : null,
         keep: { i: mine ? own.i : shared && isSlide(shared.i) ? shared.i : 0, view: VIEWS.includes(k.view) ? k.view : 'slides', fs: whole(k.fs, 17, 60) ? k.fs : 0, only: k.only === true, shift: lastStarts(shift) }
       };
@@ -262,8 +271,8 @@
     /* ---------- ход занятий ---------- */
     function plan(L) {
       const o = keep.shift[L.n], s = scheduled(L);
-      if (goodShift(L, o)) return { from: o.from, t: o.t, rate: (o.end - o.t) / MIN / (restOf(L, o.from, o.brief) || 1), begin: o.begin, end: o.end, own: true, brief: o.brief };
-      return { from: L.first, t: s.begin, rate: 1, begin: s.begin, end: s.end, own: false, brief: false };
+      if (goodShift(L, o)) return { from: o.from, t: o.t, rate: (o.end - o.t) / MIN / (restOf(L, o.from, o.brief) || 1), begin: o.begin, end: o.end, limit: o.limit, own: true, brief: o.brief };
+      return { from: L.first, t: s.begin, rate: 1, begin: s.begin, end: s.end, limit: s.end, own: false, brief: false };
     }
     const isOut = k => { const L = lessonOf(k); return plan(L).brief && !L.short.includes(k); };        // занятие идёт в варианте на 45 минут, и слайда в нём нет
     const lengthOf = k => isOut(k) ? 0 : D.slides[k].min;
@@ -383,6 +392,7 @@
       line.textContent = text + (skip.length ? ', можно пропустить: ' + skip.map(k => k + 1).join(', ') : '');
       line.className = 'a-state ' + cls;
       $('.a-day').textContent = dayLine(L);
+      if (!isOn(lessonOf(i))) $('.a-offer').hidden = true;                               // сокращать нечего: занятие кончилось
       button('reset').hidden = !p.own;                                                   // свой ход занятия: вместо «Начинаем сейчас» – «Сброс»
       button('start').hidden = p.own && t < p.end;
       $('.a-line i').style.width = Math.max(0, Math.min(100, (t - p.begin) / (p.end - p.begin) * 100)) + '%';
@@ -683,14 +693,17 @@
       button('only').setAttribute('aria-pressed', String(on));
       measure();
     }
+    /* занятие не идёт: пересчитывать и сокращать нечего, новый отсчёт даёт только «Начинаем сейчас» */
+    function notNow(L, p) {
+      if (!button('start').offsetParent) act.tools(button('tools'));
+      say('Занятие ' + L.n + (now() < p.begin ? ' начнётся в ' + clock(p.begin) : ' закончилось в ' + clock(p.end)) + '. Если вы ведёте его сейчас, нажмите «Начинаем сейчас».');
+      onward();
+    }
     function spread() {                                                                  // «Пересчитать»
+      tick();                                                                            // занятие могло кончиться только что: «Сброс» уступает место «Начинаем сейчас»
       const L = lessonOf(i), p = plan(L), t = now(), brief = p.brief && restOf(L, i, true) > 0, rest = restOf(L, i, brief), left = (p.end - t) / MIN;   // короткий вариант кончился, а время есть: дальше идут все слайды
-      if (t < p.begin || t >= p.end) {
-        if (!button('start').offsetParent) act.tools(button('tools'));
-        const when = t < p.begin ? ' начнётся в ' + clock(p.begin) : ' закончилось в ' + clock(p.end);
-        return say('Занятие ' + L.n + when + '. Если вы ведёте его сейчас, нажмите «Начинаем сейчас».');
-      }
-      setShift(L, { from: i, t, begin: p.begin, end: p.end, brief });
+      if (t < p.begin || t >= p.end) return notNow(L, p);
+      setShift(L, { from: i, t, begin: p.begin, end: p.end, brief, limit: p.limit });
       tick();
       const skip = canSkip(i), free = skip.reduce((sum, k) => sum + D.slides[k].min, 0);
       const drop = skip.length ? ' Можно пропустить ' + (skip.length > 1 ? 'слайды ' : 'слайд ') + skip.map(k => k + 1).join(', ') + ': это ' + long(free) + '.' : '';
@@ -707,16 +720,18 @@
     }
     /* «Вариант на 45 минут»: слайды варианта идут столько, сколько им нужно, но не дольше самого занятия */
     function shorten() {
-      const L = lessonOf(i), p = plan(L), t = now(), on = isOn(L), need = restOf(L, i, true);
-      const wanted = t + need * MIN, end = on ? Math.min(p.end, wanted) : wanted;
-      setShift(L, { from: i, t, begin: on ? p.begin : t, end, brief: true });
       tick();
-      say('Занятие ' + L.n + ' идёт в варианте на 45 минут, до ' + clock(end) + ': слайдов ' + inPlay(L).length + share((end - t) / MIN / need) + ' Остальные «Вперёд» и «Назад» пропускают, вернёт их «Сброс».' + (on ? '' : runsInto(L, t, end)));
+      const L = lessonOf(i), p = plan(L), t = now(), need = restOf(L, i, true);
+      if (t < p.begin || t >= p.end) return notNow(L, p);                                // кнопку могли нажать в ту самую секунду, когда занятие кончилось
+      const end = Math.min(p.end, t + need * MIN);
+      setShift(L, { from: i, t, begin: p.begin, end, brief: true, limit: p.limit });
+      tick();
+      say('Занятие ' + L.n + ' идёт в варианте на 45 минут, до ' + clock(end) + ': слайдов ' + inPlay(L).length + share((end - t) / MIN / need) + ' Остальные «Вперёд» и «Назад» пропускают, вернёт их «Сброс».');
       onward();
     }
     function startNow() {
       const L = lessonOf(i), t = now(), end = t + restOf(L, i, false) * MIN;
-      setShift(L, { from: i, t, begin: t, end, brief: false });
+      setShift(L, { from: i, t, begin: t, end, brief: false, limit: end });
       tick();
       say('Занятие ' + L.n + ' идёт с ' + clock(t) + ' до ' + clock(end) + (i > L.first ? ', начиная со слайда ' + D.slides[i].i : '') + '.' + runsInto(L, t, end), canShorten(L));
       onward();
@@ -878,6 +893,10 @@
     zoom();
     go(keep.i);
     if (lastView !== 'slides') open(lastView);
+    if (memory.refused.length) {                                                         // сохранённый вариант не принят: сказать об этом один раз
+      say(memory.refused.map(L => 'Сохранённый вариант на 45 минут для занятия ' + L.n + ' не принят: он длиннее 45 минут или выходит за конец занятия. Время снова по расписанию: ' + span(plan(L).begin, plan(L).end) + '. Чтобы настроить его заново, откройте слайд этого занятия и нажмите «' + (isOn(L) ? 'Пересчитать' : 'Начинаем сейчас') + '».').join(' '));
+      save();
+    }
     setInterval(tick, 500);
   }
 
