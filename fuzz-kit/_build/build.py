@@ -26,6 +26,7 @@ def ready(page):
 
 
 OUT = {}
+WHOLE = {"index.html", "before.html", "lecture.html", "slides.html", "prompter.html", "handout.html", "sources.html", *(f"practice-{n}.html" for n in ("1", "2", "3a", "3b")), "assets/slides.css"}
 
 
 # The visit counter used by every site of the author.
@@ -174,7 +175,7 @@ def practices():
         if one["extra"]:
             body += '<section><h2>If you have time left</h2><ol class="steps">' + "\n".join(step(x) for x in one["extra"]) + "</ol></section>"
         if one["id"] == "practice-3b":
-            body += "<section><h2>Question sheet</h2><div class=\"panel sheet\"><table><thead><tr><th>Question</th><th>Where to look</th><th>If there is no data</th></tr></thead><tbody>" + "".join(f'<tr><td>{rich(q["question"])}</td><td>{rich(q["where"])}</td><td>{rich(q["no_data"])}</td></tr>' for q in d["question_sheet"]) + "</tbody></table></div></section>"
+            body += "<section><h2>Question sheet</h2><div class=\"panel sheet\"><table><thead><tr><th>Question</th><th>Where to look</th><th>If there is no data</th></tr></thead><tbody>" + "".join(f'<tr><td>{rich(q["question"])}</td><td data-label="Where to look">{rich(q["where"])}</td><td data-label="If there is no data">{rich(q["no_data"])}</td></tr>' for q in d["question_sheet"]) + "</tbody></table></div></section>"
         if one["id"] == "practice-3a":
             body += '<section><h2>Harness or library?</h2><p class="sub">Decide first, then open the card.</p><div class="cards">' + "".join(f'<article class="panel"><pre tabindex="0">{escape(c["card"], quote=False)}</pre><details><summary>Open</summary><p><b>{escape(c["answer"].capitalize())}.</b> {rich(c["why"])}</p></details></article>' for c in d["harness_or_library"]) + "</div></section>"
         at = [x["id"] for x in d["practices"]].index(one["id"])
@@ -217,7 +218,7 @@ def lecture():
     wrong += [] if timing["speech"] == deck.version() else ["the video was made from another text"]
     assert not wrong, wrong
     slides = [{"n": n, "t": timing["slides"][one["id"]], "part": deck.curly(one["part"]), "title": deck.curly(one["title"]), "say": [deck.curly(x) for x in one["text"].split("\n\n")]} for n, one in enumerate(deck.LECTURE, 1)]
-    title, about = "From a source package to a tested one", "A 90-minute video lecture on fuzzing operating system packages: how a fuzzer thinks, coverage and sanitizers, harnesses, corpora, coverage, and how to read a result."
+    title, about = "From a source package to a tested one", "A 90-minute video lecture on fuzzing operating system packages: how a fuzzer thinks, coverage and sanitizers, harnesses, corpora, and how to read a result."
     lectures = json.dumps([{"id": 1, "title": title, "url": f"media/{timing['media']}", "dur": timing["seconds"], "slides": slides}], ensure_ascii=False, separators=(",", ":"))
     lectures = lectures.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     stamp = hashlib.sha256((lectures + (SITE / "assets/player.js").read_text(encoding="utf-8")).encode()).hexdigest()[:12]
@@ -235,6 +236,7 @@ def lecture():
 <div class="bar-of"><button class="plain" id="prev" type="button" aria-label="Previous slide">‹ Slide</button><button id="pp" type="button">Play</button><button class="plain" id="next-b" type="button" aria-label="Next slide">Slide ›</button><span class="time" id="tm">0:00</span><span class="goto" id="goto" hidden></span><button class="plain" id="mute" type="button" aria-pressed="true">Sound on</button><input class="vol" id="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><button class="plain" id="fs" type="button">Full screen</button><button class="plain" id="tofront" type="button">Show the other window</button><button class="go" id="pop" type="button">Open in a separate window</button></div>
 </div>
 <p class="status" id="status" role="status"></p>
+<noscript><p><a href="media/{timing["media"]}">Watch the lecture video</a></p></noscript>
 <p class="hint">Space plays and pauses, the arrows change slides, F goes full screen. Teaching a class? Open the video in a separate window and move it to the projector: this page stays with you as a remote with the text of each slide.</p>
 <p class="hint" id="pophelp" role="alert" hidden></p>
 </div>
@@ -245,11 +247,13 @@ def lecture():
 <div id="screen"><video id="sv" playsinline></video><button id="sbegin" type="button" hidden>Start</button><div id="snote" role="status" hidden></div><div class="sh" id="sh">Space or a click plays and pauses, the arrows change slides, F goes full screen</div></div>
 <script type="application/json" id="vdata">{{"build":"{stamp}","lectures":{lectures}}}</script>""", ("page.js", "player.js"), nav.format(" aria-current=page", ""), "watch")
     cards = "\n".join(f'<article class="card panel"><div class="hold">{deck.body(one, ".", states=False)}</div><details open><summary>What is said here</summary>{"".join(f"<p>{escape(deck.curly(x), quote=False)}</p>" for x in one["text"].split(chr(10) * 2))}</details></article>' for one in deck.LECTURE)
-    (SITE / "assets/slides.css").write_bytes(deck.css(".").replace("url(./", "url(").encode())
+    OUT["assets/slides.css"] = deck.css(".").replace("url(./", "url(")
     shell("slides.html", "Slides: from a source package to a tested one", "All the slides of the lecture on fuzzing operating system packages, with the full text.", f"""<main id="main" class="free reading">
 <h1 class="sign">Slides</h1>
 <p class="sub">Every slide comes with the text of the lecture. To show them yourself, press the yellow button and use the arrow keys.</p>
 <p class="actions"><button id="present" class="go" type="button">Present the slides</button><button id="text" class="plain" type="button" aria-expanded="true">Hide the text</button></p>
+<noscript><style>.hold {{ overflow: auto; }}</style></noscript>
+<button id="leave" class="plain" type="button">Exit</button>
 {cards}
 </main>""", ("page.js", "reading.js"), nav.format("", " aria-current=page"), "slides")
     minutes = lambda t: f"{int(t) // 60}:{int(t) % 60:02d}"
@@ -343,8 +347,9 @@ OUT["index.html"] = apply(OUT["index.html"], "fuzz-kit/index.html")
 if __name__ == "__main__":
     if "--check" in sys.argv:
         stale = [page for page, text in OUT.items() if not (SITE / page).is_file() or (SITE / page).read_bytes() != text.encode()]
-        print(f"{len(OUT)} pages compared, stale: {stale or 'none'}")
-        sys.exit(1 if stale or not OUT else 0)
+        lost = sorted(WHOLE - set(OUT))  # a lost source must not pass for a page that has not changed
+        print(f"{len(OUT)} files compared, stale: {stale or 'none'}, not built: {lost or 'none'}")
+        sys.exit(1 if stale or lost else 0)
     for page, text in OUT.items():
         (SITE / page).write_bytes(text.encode())
     print("built:", ", ".join(OUT))

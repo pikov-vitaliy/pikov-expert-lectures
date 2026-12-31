@@ -90,10 +90,17 @@ picture, time and text come from its snapshots. The remote has no video of its o
       if (autoplay) play(); else if (!video.paused) halt();
       emit();
     }
+    // Where the section that ends at this second begins.
+    function opening(stop) {
+      var s = L().slides, i = s.length - 1;
+      while (i > 0 && s[i].t >= stop) i--;
+      while (i > 0 && s[i - 1].part === s[i].part) i--;
+      return i ? s[i].t : 0;
+    }
     // Play one section: from its first slide to the first slide of the next one.
     function section(from, to) { until = null; seekTo(0, from); until = to; if (video.paused) play(); }
     function seekTo(k, t) {
-      if (until !== null && t >= until) until = null;
+      if (until !== null && (t >= until || t < opening(until))) until = null;
       var keep = !video.paused && !ended && !failed;
       if (k !== pi || failed || !has()) { load(k, t, keep); return; }
       ended = false;
@@ -327,7 +334,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
       l.slides.forEach(function (sl, i) {
         if (!i || l.slides[i - 1].part !== sl.part) { var g = document.createElement('li'), only = document.createElement('button'), end = null; g.className = 'lec'; g.textContent = sl.part;
           for (var q = i + 1; q < l.slides.length && end === null; q++) if (l.slides[q].part !== sl.part) end = l.slides[q].t;
-          only.type = 'button'; only.className = 'plain only'; only.textContent = 'Play this section';
+          only.type = 'button'; only.className = 'plain only'; only.textContent = 'Play this section'; only.setAttribute('aria-label', 'Play this section: ' + sl.part);
           only.addEventListener('click', function () { E().section(i === 0 ? 0 : sl.t, end); player.scrollIntoView({ block: 'nearest' }); });
           g.appendChild(only); ol.appendChild(g); }
         var li = document.createElement('li'), b = document.createElement('button');

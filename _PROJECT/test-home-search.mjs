@@ -630,6 +630,11 @@ test('the kind filter applies to every way of finding', () => {
   assert.ok(ask('se', 'ru', 'course').list.length > 0 && ask('As', 'ru', 'practice').list.length > 0);
 });
 
+test('a container is found as a container, not as a misprint', () => {
+  // Учебный день с лабораторией в контейнере дал слову настоящее совпадение, поэтому оно ушло из списка APART.
+  for (const lang of LANGS) assert.ok(ask('контейнер', lang).list.includes('fuzz-kit'), `${lang}: ${ask('контейнер', lang).list.slice(0, 8)}`);
+});
+
 test('the fuzzing day is found by Russian and English questions', () => {
   // Слово владельца 31.12.2026 о материалах на английском: они должны находиться и русскими запросами.
   for (const query of ['fuzz kit', 'libfuzzer', 'фаззинг пакетов', 'обёртка для фаззинга', 'фаззинг на английском', 'fuzzing packages', 'fuzzing training day', 'openSUSE фаззинг']) {

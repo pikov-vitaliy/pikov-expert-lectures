@@ -151,7 +151,7 @@
     button.addEventListener("click", () => turn(!on));
     for (const gesture of ["pointerup", "keydown"]) document.addEventListener(gesture, () => { if (on && !timer) start(); });
     const around = document.getElementById("live") ?? document.getElementById("world-state")?.parentElement;
-    if (around) new MutationObserver(look).observe(around, { childList: true, subtree: true });
+    if (around) new MutationObserver(look).observe(around, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-end", "data-launch", "data-made", "data-works"] });
     around?.addEventListener("refresh-over", () => turn(false));  // the session has ended or the page is closed to the person: nobody will tell about the end of the launch
     if (on && follow && was.launch === follow && !was.works) turn(false);  // it ended while another page was opening
     attend();

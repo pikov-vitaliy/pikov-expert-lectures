@@ -28,7 +28,7 @@
       lines.push(`## ${s.querySelector("h3").textContent}`, "");
       for (const a of asks) {
         const picked = a.querySelector("input:checked"), order = [...a.querySelectorAll("select")];
-        const text = order.length ? order.map((o) => `${o.value || "–"}. ${o.dataset.label}`).join("\n") : a.matches("fieldset") ? picked?.value : a.querySelector("input, textarea").value.trim();
+        const text = order.length ? order.map((o) => `- Rank ${o.value || "–"}: ${o.dataset.label}`).join("\n") : a.matches("fieldset") ? picked?.value : a.querySelector("input, textarea").value.trim();
         lines.push(a.querySelector("legend, span").textContent, text || "(no answer)", "");
       }
     }

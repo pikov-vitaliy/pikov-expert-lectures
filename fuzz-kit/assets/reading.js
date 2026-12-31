@@ -12,6 +12,7 @@
     else if (document.fullscreenElement) document.exitFullscreen();
   };
   document.getElementById("present").addEventListener("click", () => show(true));
+  document.getElementById("leave").addEventListener("click", () => show(false));
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && body.classList.contains("show")) show(false); fit(); });
   document.addEventListener("keydown", (e) => {
     if (!body.classList.contains("show") || e.ctrlKey || e.altKey || e.metaKey) return;

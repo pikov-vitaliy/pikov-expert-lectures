@@ -152,6 +152,6 @@
       g.drawImage(image, 0, 0);
       picture = g;
     };
-    image.src = "/static/img/ground.png";
+    image.src = "assets/img/ground.png";
   }, { once: true });
 }
