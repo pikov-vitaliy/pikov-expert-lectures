@@ -71,10 +71,13 @@ function createHomeSearch(materials, words, lang, lists = []) {
     else all.push(word);
     return all;
   }, []);
-  /* «На английском языке» – то же, что «на английском». Просят на русском – материал только на английском не ответ. */
+  /* «На английском языке» – то же, что «на английском». Язык материала – это не тема, а отбор по полю languages:
+     просят на русском – материал только на английском не ответ; просят на английском – сначала ищется среди таких,
+     и лишь потом во всём каталоге. Russian national standard – о стандарте, а не о языке. */
   const LANGUAGE = /(?<!\p{L})(английск\p{L}*|русск\p{L}*)\s+язык\p{L}*/giu;
-  const RUSSIAN = /(?<!\p{L})(?:на\s+русском|по-русски|in\s+russian)(?!\p{L})/iu;
-  const inRussian = item => !item.languages || item.languages.includes('ru');
+  const RUSSIAN = /(?<!\p{L})(?:на\s+русском|по-русски|русск\p{L}*\s+(?:язык|вебинар|сери|лекци|курс|видео)|in\s+russian|russian[\s-]+(?:language|webinar|series|lecture|course|video))/iu;
+  const ENGLISH = /(?<!\p{L})(?:английск|по-английски|english)/iu;
+  const speaks = (entry, code) => (entry.item.languages || ['ru']).includes(code);
   const cyrillic = word => /[а-я]/.test(word);
   const memo = make => { const seen = new Map(); return word => { if (!seen.has(word)) seen.set(word, make(word)); return seen.get(word); }; };
   /* Основа, с которой может начинаться слово текста: анализа – анализ,
@@ -446,8 +449,8 @@ function createHomeSearch(materials, words, lang, lists = []) {
     return { ...found, mode: found.mode === 'exact' ? 'fixed' : found.mode, word: found.word || plainWords(turned).replace(/_/g, ' ') };
   }
   function answerTo(asked, kind) {
-    const text = asked.replace(LANGUAGE, '$1'), russian = RUSSIAN.test(text);
-    const free = split(text).some(word => FREE.test(word)), pool = entries.filter(entry => suits(entry, kind) && !(free && programme(entry)) && !(russian && !inRussian(entry.item)));
+    const text = asked.replace(LANGUAGE, '$1'), russian = RUSSIAN.test(asked);
+    const free = split(text).some(word => FREE.test(word)), pool = entries.filter(entry => suits(entry, kind) && !(free && programme(entry)) && (!russian || speaks(entry, 'ru')));
     const answer = (mode, list, more) => ({ mode: list.length || mode !== 'exact' ? mode : 'none', list, word: '', task: '', course: false, ...more });
     const refuse = more => answer('none', [], { ...more, refused: true });
     if (split(text).join('').length < 2) return kind ? answer('kind', [...pool].sort((a, b) => late(a) - late(b)).map(entry => entry.item)) : answer('empty', []);
@@ -464,7 +467,8 @@ function createHomeSearch(materials, words, lang, lists = []) {
     }
     const present = split(plain).some(word => words.present.some(known => same(word, known)));
     if (!present && absent.some(phrase => covered(phrase, query))) return refuse(more);
-    let found = exact(query, pool);
+    let found = !russian && ENGLISH.test(text) ? exact(query, pool.filter(entry => speaks(entry, 'en'))) : [];
+    if (!found.length) found = exact(query, pool);
     if (!found.length) found = exact(query, pool, true);
     /* Пока последнее слово не дописано, в конец встаёт и то, к чему оно ведёт. */
     const started = unfinished(query, pool, found.length > 0);

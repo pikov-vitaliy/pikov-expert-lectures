@@ -220,18 +220,20 @@ test('the English webinar is found in Russian and opens directly', () => {
     '56939-lections/EP01': ['вебинар на английском', 'вебинары на английском', 'вебинар по безопасной разработке на английском', 'видеолекция на английском', 'видео на английском', 'лекция на английском', 'на английском', 'рбпо на английском',
       'предупреждение анализатора', 'предупреждение анализатора перед выпуском', 'предупреждение статического анализатора', 'предупреждение перед релизом', 'кто разбирает предупреждения анализатора', 'кто разбирает предупреждение анализатора',
       'разбор предупреждения статического анализатора', 'триаж срабатываний перед релизом', 'триаж перед выпуском', 'срабатывание анализатора перед релизом', 'анализатор ругается перед релизом', 'план на 90 дней',
-      'вебинар на английском языке', 'видеолекция на английском языке', 'вебинары по рбпо на английском языке', 'первый вебинар', 'первый вебинар на английском', 'вебинар по ГОСТ Р 56939 на английском',
+      'вебинар на английском языке', 'видеолекция на английском языке', 'вебинары по рбпо на английском языке', 'первый вебинар', 'первый вебинар на английском', 'вебинар по ГОСТ Р 56939 на английском', 'лекция по ГОСТ Р 56939 на английском', 'лекция по РБПО на английском', 'запись EP01', 'посмотреть EP01', 'посмотреть запись EP01', 'lecture on GOST standards in English',
       'webinar in english', 'analyzer warning', 'analyzer warning before release', 'who investigates before we ship'],
-    '56939-lections': ['серия вебинаров', 'серия вебинаров на английском', 'secure software development in practice', 'secure software development webinars'],
+    '56939-lections': ['серия вебинаров', 'серия вебинаров на английском', 'курс по безопасной разработке на английском', 'webinar series in English', 'English webinar series', 'secure software development in practice', 'secure software development webinars'],
     // О вебинарах вообще и о триаже вообще первыми отвечают прежние материалы, английский вебинар стоит следом.
     'gost56939-webinars': ['вебинар', 'вебинары', 'вебинары рбпо', 'webinar'], 'local-triage': ['триаж', 'триаж уязвимостей', 'sast triage']
-  }, 41, firstIs);
+  }, 50, firstIs);
   // Просят на русском – английские материалы не показываются, и наоборот, сам стандарт на английском по-прежнему не обещан.
-  for (const query of ['вебинар на русском языке', 'вебинар на русском', 'вебинар рбпо на русском языке', 'вебинар по гост 56939 на русском языке', 'webinar series in Russian', 'предупреждение анализатора на русском']) for (const lang of LANGS) {
+  for (const query of ['вебинар на русском языке', 'вебинар на русском', 'вебинар рбпо на русском языке', 'вебинар по гост 56939 на русском языке', 'webinar series in Russian', 'серия вебинаров русский язык', 'русская серия вебинаров', 'Russian-language webinar series', 'предупреждение анализатора на русском']) for (const lang of LANGS) {
     const list = ask(query, lang).list;
     assert.ok(list.length > 0 && !list.includes('56939-lections') && !list.includes('56939-lections/EP01'), `${lang}: «${query}» – ${list}`);
   }
   for (const lang of LANGS) assert.equal(ask('вебинар на русском языке', lang).list[0], 'gost56939-webinars', lang);
+  // Стандарт в запросе – не язык: английские материалы о нём остаются.
+  for (const lang of LANGS) assert.ok(ask('Russian national standard webinar', lang).list.includes('56939-lections'), lang);
   // «Flags» – форма слова из названия вебинара («flagged»), поэтому находится он.
   for (const lang of LANGS) assert.deepEqual(ask('flags', lang).list, ['56939-lections/EP01'], lang);
   for (const query of ['вебинар', 'вебинары', 'webinar', 'триаж']) for (const lang of LANGS) assert.equal(ask(query, lang).list[1], '56939-lections/EP01', `${lang}: «${query}»`);

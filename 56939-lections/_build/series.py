@@ -62,7 +62,7 @@ WORDS = {
         "skip": "Skip to the content", "nav": "This page", "menu": [("first", "First webinar"), ("topics", "Topics"), ("guests", "Take part")],
         "lead": "Webinars in English for development teams. Each one starts with a problem from day-to-day work, takes one process from Russian national standard 56939-2024, and compares it with NIST SSDF and OWASP SAMM.",
         "first": "The first webinar is ready to watch",
-        "story": "It’s Friday afternoon, and the release ticket includes a static analyzer warning: a possible memory error in the parser. Follow the team as it finds someone to investigate, confirms who can approve the release, and drafts a 90-day plan to make the parser checks repeatable.",
+        "story": "It’s Friday afternoon, and the release ticket includes a static analyzer warning: a possible memory error in the parser. Follow the team as it looks for someone to investigate, asks who can approve the release, and drafts a 90-day plan to make the parser checks repeatable.",
         "facts": "27 min · 37 slides · three short writing breaks",
         "go": ["Watch", "Slides", "Worksheet", "Sources"], "cover": "Opening slide: a release ticket with an analyzer warning and nobody assigned to it",
         "topics": "All 25 topics", "note": "“Planned” means the topic is on the list, but there’s no recording yet. Titles and order may change. The numbers match the 25 processes in section 5 of the standard, and the process names are my translation.",
