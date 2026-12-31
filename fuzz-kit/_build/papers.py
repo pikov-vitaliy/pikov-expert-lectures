@@ -77,7 +77,7 @@ def prompter(lecture, timing, curly, cues, minutes):
         paragraphs = "".join(f"<p>{escape(curly(x), quote=False)}</p>" for x in cues(one))
         cards.append(f'<article class="turn" id="{one["id"]}" data-at="{start}"><header><b>{n}</b><h2>{escape(curly(one["title"]), quote=False)}</h2><small>{escape(one["part"], quote=False)} · {minutes(start)}</small></header>{paragraphs}</article>')
     return f"""<main id="main" class="free prompter">
-<div class="desk panel"><button type="button" class="go" id="start">Start the clock</button><b id="clock">0:00</b><span id="pace" role="status">Press Start when you begin to speak.</span><label>Text size <input type="range" id="size" min="18" max="46" value="28"></label></div>
+<div class="desk panel"><button type="button" class="go" id="start">Start the clock</button><b id="clock">0:00</b><span id="pace" role="status">Press Start when you begin to speak.</span><button type="button" class="go" id="open">Open the slides</button><label>Text size <input type="range" id="size" min="18" max="46" value="28"></label><span class="state" id="state" role="status"></span></div>
 <h1 class="sign">Prompter</h1>
-<p class="sub">For teachers who give this lecture themselves. Show <a href="slides.html">the slides</a> on the projector and keep this page in front of you. The arrow keys move between slides, and the clock tells you if you are ahead or behind. A new paragraph means that something changes on the slide in the video.</p>
-{"".join(cards)}</main>"""
+<p class="sub">For teachers who give this lecture themselves. Open the slides, drag their window to the projector, and press F there for full screen. Keep this page in front of you: the arrow keys or a clicker turn the slides in both windows. The clock tells you if you are ahead or behind. A new paragraph means that something changes on the slide in the video.</p>
+<div class="stand"><div>{"".join(cards)}</div><aside class="peek" id="peek" aria-hidden="true" hidden><div><b>On the slide now</b><div class="mini" id="this"></div></div><div><b>Next</b><div class="mini" id="then"></div></div></aside></div></main>"""
