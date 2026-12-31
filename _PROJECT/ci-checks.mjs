@@ -36,6 +36,7 @@ export const CONTENT_COMMANDS = [
   'node --test .\\_PROJECT\\test-fstec-sdlc.mjs',
   'node --test .\\_PROJECT\\test-kapo-lesson.mjs',
   'python -X utf8 .\\56939-lections\\EP01\\_build\\pages.py --check',
+  'python -X utf8 .\\fuzz-kit\\_build\\build.py --check',
   'python .\\_PROJECT\\test-release-links.py',
   'python -X utf8 .\\_PROJECT\\test-document-links.py',
   'node --test .\\_PROJECT\\test-release-workflow-order.mjs',

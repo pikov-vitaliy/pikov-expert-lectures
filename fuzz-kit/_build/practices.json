@@ -1,0 +1,1084 @@
+{
+ "practices": [
+  {
+   "id": "practice-1",
+   "time": "11:10-12:40",
+   "title": "Where does the input come from?",
+   "goal": "Trace a program's input to C functions you can test, first with the class and then on your own.",
+   "hand_in": [
+    "Two readiness notes and a package card for each RPM",
+    "Six acl functions in your order and three chrony choices with callers",
+    "One note for each of the first two Fuzz Kit stations"
+   ],
+   "steps": [
+    {
+     "id": "p1-1",
+     "minutes": 5,
+     "title": "Check your work folder",
+     "why": "We'll use the prepared kits from Fuzz Kit, an open-source tool for testing Linux packages. You can do every exercise without a model.",
+     "do": [
+      "Run the check inside the container from /work. Use that directory for every lab command today.",
+      "Write two lines. On the first, record the lab result. On the second, say whether you plan to use your own model, have a connection check to report, or are skipping the app.",
+      "On any page, “There is not enough data” is a good answer. Say where you looked and what was missing."
+     ],
+     "commands": [
+      {
+       "run": "lab ready",
+       "shows": "lab ready: 717 files checked, clang 17.0.6"
+      }
+     ],
+     "look": [
+      "Look for the line that starts with “lab ready:”. A timing line may follow it. The file count and compiler version may differ. The check covers tools, file checksums, disk space and write access to out. It doesn't test your model."
+     ],
+     "answer": [
+      {
+       "label": "Lab status and the line you saw",
+       "kind": "short",
+       "options": []
+      },
+      {
+       "label": "Optional app status or reason for skipping",
+       "kind": "short",
+       "options": []
+      }
+     ],
+     "checkpoint": "You know whether you can work in /work and where your results will go.",
+     "stuck": "Read the first item under “lab not ready”. Check the folder mount and free space with your instructor. Follow along on a partner's screen while you sort it out.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p1-2",
+     "minutes": 20,
+     "title": "Read the package recipe together",
+     "why": "A source RPM bundles a build recipe, an archive and other files. Which parts of the recipe tell you what ends up on disk?",
+     "do": [
+      "Open acl with your instructor. List the files with ls out/acl/package and read the recipe with less -N out/acl/package/acl.spec. In less, type 132g to jump to line 132, /%build to search, and q to get back to the prompt.",
+      "Match Name, Version and Release to the RPM. Expand the name and version in Source, then match one Patch number to its use in %prep. Look at the first file header in that patch.",
+      "Read %build, %install and %files in order. Pick one installed program. Which build rule names its C file? Write a short package card."
+     ],
+     "commands": [
+      {
+       "run": "lab open acl",
+       "shows": "The package:  out/acl/package   (the spec file, the archive, the patches)\nThe sources:  out/acl/source    (patches applied)"
+      }
+     ],
+     "look": [
+      "In acl.spec, compare lines 22-78 with the %prep section at 132-170. Pick one patch and match its declaration to the line that applies it. What goes into the prepared tree?",
+      "At lines 172-190, which commands configure and compile the code? What gets installed at 202-209 and listed at 215-234?",
+      "In out/acl/source/tools/Makemodule.am:3-23, which source files belong to each program?"
+     ],
+     "answer": [
+      {
+       "label": "Package, version, release, archive, patch and file it touches",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Build command, installed program and its C source, with line numbers",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "A partner can follow your card from the archive to a program in %files.",
+     "stuck": "Search for %build and %files in the spec. If opening the RPM failed, use the instructor's prepared tree and mark the source of your notes.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p1-3",
+     "minutes": 20,
+     "title": "Follow a command-line argument into C",
+     "why": "Which function would you test first? The caller tells you what you have to supply.",
+     "do": [
+      "Start with the usage text. What can a person type, and when can the program read a file? Compare the three tools before you pick an example.",
+      "Read less -N out/acl/source/tools/chacl.c with the class. For each of the six names, find a call and trace one argument back to its source.",
+      "Check the definitions with grep -nE '^(acl_check|acl_from_text|acl_get_entry|acl_get_file|acl_get_tag_type|acl_to_any_text)\\(' out/acl/source/libacl/*.c.",
+      "Put the six in the order you'd test them. Compare the input format, how much setup each needs, whether it touches the filesystem and how you'd check the return value. Explain one close call. If two are tied, say why."
+     ],
+     "commands": [],
+     "look": [
+      "Under out/acl/source/tools, read chacl.c:44-57, getfacl.c:570-576 and setfacl.c:268-281. Which option takes text? Which takes a filename?",
+      "In chacl.c:155-185, 218-238 and 252-278, which arguments come from argv? Which ones come from earlier calls?",
+      "In out/acl/source/libacl, read the matching .c files. Start at acl_check.c:44, acl_from_text.c:44, acl_get_entry.c:27, acl_get_file.c:36, acl_get_tag_type.c:27 and acl_to_any_text.c:31."
+     ],
+     "answer": [
+      {
+       "label": "Your order for a first round of tests",
+       "kind": "order",
+       "options": [
+        "acl_check",
+        "acl_from_text",
+        "acl_get_entry",
+        "acl_get_file",
+        "acl_get_tag_type",
+        "acl_to_any_text"
+       ]
+      },
+      {
+       "label": "One caller and input per function, then the reason for one comparison or tie",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can point to the call site for each name and explain what shaped your order.",
+     "stuck": "Take one line with an assignment. Find the next use of the variable on the left. If a link is missing, mark that comparison as undecided.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p1-4",
+     "minutes": 20,
+     "title": "Choose three functions in chrony on your own",
+     "why": "Can you follow an ordinary configuration line from a program's help text to a function call?",
+     "do": [
+      "Open chrony. Make a second package card. Find the archive, one patch, the build commands and the installed programs.",
+      "Read the usage text for both programs. Pick a configuration directive or a command and follow the text through the source. Keep the programs closed.",
+      "Choose three functions for tests. For each, record the caller, the argument you would supply, any setup and one result you could check. Apply the same criteria you used for acl."
+     ],
+     "commands": [
+      {
+       "run": "lab open chrony",
+       "shows": "The package:  out/chrony/package   (the spec file, the archive, the patches)\nThe sources:  out/chrony/source    (patches applied)"
+      }
+     ],
+     "look": [
+      "In out/chrony/package/chrony.spec, what do lines 39-65, 174-201 and 287-310 tell you? Compare out/chrony/source/Makefile.in:38-45 and 58-62.",
+      "Under out/chrony/source, read main.c:378-385 and 565-575, then client.c:3473-3483. Where does each kind of text come from?",
+      "Try less -N out/chrony/source/conf.c. What happens at 493-541, 681-709 and 781-804? Compare calls with definitions in cmdparse.c:43, 185, 221 and 253. For the client, try client.c:3216-3225."
+     ],
+     "answer": [
+      {
+       "label": "Package card and one path from input to code",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Three functions, each with a call site, input and reason",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Each choice has a source reference and a question you could answer with a test.",
+     "stuck": "Start at a call in conf.c:531-541. Search for that exact name in cmdparse.c. Work back one step at a time.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p1-5",
+     "minutes": 15,
+     "title": "Match the first two stations to files",
+     "why": "Fuzz Kit starts by unpacking the sources and building with sanitizers. A sanitizer adds runtime checks to a build.",
+     "do": [
+      "Find both prepared kits. Keep working with these copies even if you start the optional app.",
+      "Match “Unpacking the sources” to the paths printed by lab open. For “Building with sanitizers,” compare the acl build settings with the spec. What would show that a build actually ran?",
+      "If you've already set up your own model and want a comparison, open Launch, enter acl and click Launch. Note the current station and move on immediately. You can skip this entirely."
+     ],
+     "commands": [
+      {
+       "run": "ls -1 kits/acl/targets/acl kits/chrony/targets/chrony",
+       "shows": "kits/acl/targets/acl:\nMANIFEST.sha256\nacl.sh\n…\ncorpus_acl_acl_from_text\n…\nfuzz_acl_acl_from_text.c\n…\nkits/chrony/targets/chrony:\nMANIFEST.sha256\nchrony.sh\ncorpus_chrony_cps_parsentpsourceadd\n…\nfuzz_chrony_cps_parsentpsourceadd.c"
+      }
+     ],
+     "look": [
+      "Which files in out/acl/package and out/acl/source would you expect after unpacking?",
+      "Compare out/acl/package/acl.spec:183-190 with kits/acl/targets/acl/acl.sh:19-23. Which libraries does the kit request? What could you confirm from a compiler line or a build log?"
+     ],
+     "answer": [
+      {
+       "label": "For each station, give its input, intended output and the evidence you have so far.",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can explain the two jobs and distinguish a build recipe from evidence of a completed build.",
+     "stuck": "If the app isn't available, use the directory listing and build settings. Leave the launch status unknown.",
+     "teacher_answer": null
+    }
+   ],
+   "extra": [
+    {
+     "id": "p1-x1",
+     "minutes": 10,
+     "title": "Count decisions in two functions",
+     "why": "A count can help you estimate how many examples you'll need to explain a function.",
+     "do": [
+      "Pick two of the six definitions. Count each if, loop and nondefault case once. Use the same rule for both.",
+      "Choose one decision and describe the two outcomes. Would that change your order?"
+     ],
+     "commands": [],
+     "look": [
+      "Read just the two function bodies under out/acl/source/libacl. Mark the first and last line you counted."
+     ],
+     "answer": [
+      {
+       "label": "Functions, line ranges, counts and one decision worth testing",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Someone else could reproduce both counts with your rule.",
+     "stuck": "If a macro hides a decision, leave it out and note that choice.",
+     "teacher_answer": null
+    }
+   ]
+  },
+  {
+   "id": "practice-2",
+   "time": "13:30-15:00",
+   "title": "What did the model put in the kit?",
+   "goal": "Read a generated harness, check your predictions with individual seeds and fix the harness we wrote for practice.",
+   "hand_in": [
+    "One comparison and an annotated kit map",
+    "Two call traces with line numbers and three seed measurements",
+    "Your edited fuzz_weak.c and the verification result"
+   ],
+   "steps": [
+    {
+     "id": "p2-1",
+     "minutes": 10,
+     "title": "Compare your list with the prepared kits",
+     "why": "A harness is the small piece of C code that passes one input to the function under test. How closely do the kit's choices match yours?",
+     "do": [
+      "Keep your lists from Practice 1 handy.",
+      "Read line 24 of each script. Pick one name that overlaps or one you expected to see. Check the actual call before you decide whether it matches.",
+      "Explain the comparison in terms of input and setup. Separate your reasoning from anything the files say about why the model chose a function."
+     ],
+     "commands": [
+      {
+       "run": "ls -1 kits/acl/targets/acl kits/chrony/targets/chrony",
+       "shows": "kits/acl/targets/acl:\nMANIFEST.sha256\nacl.sh\n…\ncorpus_acl_acl_from_text\n…\nfuzz_acl_acl_from_text.c\n…\nkits/chrony/targets/chrony:\nMANIFEST.sha256\nchrony.sh\ncorpus_chrony_cps_parsentpsourceadd\n…\nfuzz_chrony_cps_parsentpsourceadd.c"
+      }
+     ],
+     "look": [
+      "kits/acl/targets/acl/acl.sh:24-27 and kits/chrony/targets/chrony/chrony.sh:24-27. Which file goes with the first goal in each list?",
+      "kits/acl/targets/acl/fuzz_acl_acl_from_text.c:32-35 and kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:33-41. Which C functions do those files call?",
+      "kits/acl/targets/acl/fuzz_acl_get_token.c:2-5 and 37. How would you count an indirect call?"
+     ],
+     "answer": [
+      {
+       "label": "One match or difference, the file and line, and your explanation",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can support the comparison with a call site or identify the missing evidence.",
+     "stuck": "Start with the first name on either list. If the spelling differs, compare the C calls, including capitalization.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p2-2",
+     "minutes": 10,
+     "title": "Map one kit from input to result",
+     "why": "When a script says a target passed, what did it check?",
+     "do": [
+      "Read less -N kits/acl/targets/acl/acl.sh. Use the first goal as your example.",
+      "Label the script, harness, sample directory and checksum list. The set of starting inputs is called the seed corpus.",
+      "Read the compile command and the result writer. What files go in, what should come out, and which fields would you need to confirm success? Keep the script's results separate from the shorter lab commands."
+     ],
+     "commands": [
+      {
+       "run": "ls -1 kits/acl/targets/acl",
+       "shows": "MANIFEST.sha256\nacl.sh\n…\ncorpus_acl_acl_from_text\n…\nfuzz_acl_acl_from_text.c"
+      }
+     ],
+     "look": [
+      "kits/acl/targets/acl/acl.sh:22-34 and 78-82. Where do the source file, libraries and seeds come from?",
+      "kits/acl/targets/acl/acl.sh:407-427. What does the last test check about the output file?",
+      "kits/acl/targets/acl/acl.sh:591-609 and 181-202. What has to happen before REASON becomes ok? The call at line 181 runs findings, lines 554-589. Can it still change the reason? The function write_result is at lines 138-147. Where does it save the result and the reason?"
+     ],
+     "answer": [
+      {
+       "label": "Kit map with paths, build check and evidence of a target passing",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can show which lines describe the check and say whether you have a result from it.",
+     "stuck": "Start at FILE on line 27. Find $FILE on line 424. Read the output test on line 426 separately from the status logic on line 135.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p2-3",
+     "minutes": 25,
+     "title": "Trace one call, then a second",
+     "why": "The fuzzer supplies bytes and a length. What does the package function actually receive?",
+     "do": [
+      "Open less -N kits/acl/targets/acl/fuzz_acl_acl_from_text.c. Walk through the code together with a pencil. Sketch a three-byte input, then try the same sketch with size zero.",
+      "Follow each return path. Write down who owns each allocation and when the function releases it.",
+      "Now read less -N kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c on your own. Repeat the sketch for a line of configuration text. Use the line references below for your answers."
+     ],
+     "commands": [],
+     "look": [
+      "kits/acl/targets/acl/fuzz_acl_acl_from_text.c:18-30. Which bytes get copied? Where does the C string end if a zero byte occurs in the middle? What happens if allocation fails?",
+      "kits/acl/targets/acl/fuzz_acl_acl_from_text.c:32-39. Which call runs first? What controls the next call? Which return values does the harness use, and what does it return to the fuzzer?",
+      "kits/acl/targets/acl/fuzz_acl_acl_from_text.c:20-26 and 33-39. Which objects need cleanup on each path? What state, if any, can you see the harness keeping between calls?",
+      "kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:4-13 and 23-38. Does the call take the directive keyword too? What makes the string writable? Which fields start at zero?",
+      "kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:37-42. How long can the code use the name in src? What can the final return value tell you about the parser's decision?"
+     ],
+     "answer": [
+      {
+       "label": "acl input, length, terminator and allocation failure",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "acl calls, results, cleanup and state across calls",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "chrony input, setup, lifetime and return value",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "One thing you would need to observe at runtime, with a reason",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can trace each buffer from allocation to its last use and cite a line for each answer.",
+     "stuck": "Underline data and size first. Circle the argument at kits/acl/targets/acl/fuzz_acl_acl_from_text.c:32 or kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:38. Trace that variable backward.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p2-4",
+     "minutes": 15,
+     "title": "Try three seeds, one at a time",
+     "why": "Can a shorter spelling change which lines run? Predict before you measure.",
+     "do": [
+      "Use less to read the three files named after --only below. Start with the full tags, then try the abbreviations, then the entry with a mask.",
+      "For each seed, jot down the text, pick a condition and predict whether it will be true or false. Finish all three predictions first.",
+      "Run each command below separately. In the report, select acl_from_text.c and record the true and false counts shown under your condition. If you picked a statement inside a branch, record how many times it ran. Copy the file's line and branch totals too. The next measurement replaces the report.",
+      "Compare your predictions with your notes. Use only a result tied to that exact input. If you have just a whole-run log, say which measurement is missing."
+     ],
+     "commands": [
+      {
+       "run": "lab coverage acl acl_from_text --only kits/acl/targets/acl/corpus_acl_acl_from_text/valid-base-full-0ef80b9a4c9b",
+       "shows": "Line by line: out/acl/acl_from_text/coverage/index.html"
+      },
+      {
+       "run": "lab coverage acl acl_from_text --only kits/acl/targets/acl/corpus_acl_acl_from_text/valid-base-abbrev-3a9e5b73479d",
+       "shows": "Line by line: out/acl/acl_from_text/coverage/index.html"
+      },
+      {
+       "run": "lab coverage acl acl_from_text --only kits/acl/targets/acl/corpus_acl_acl_from_text/valid-mask-full-268b3a7a4ca8",
+       "shows": "Line by line: out/acl/acl_from_text/coverage/index.html"
+      }
+     ],
+     "look": [
+      "kits/acl/targets/acl/fuzz_acl_acl_from_text.c:28-34. Which part of the file reaches the call?",
+      "In out/acl/source/libacl/acl_from_text.c:77-98 and 205-255, which tests distinguish the tag spellings or handle a mask?",
+      "Open out/acl/acl_from_text/coverage/index.html from your shared folder after each command. A file total alone can't tell you which branch ran."
+     ],
+     "answer": [
+      {
+       "label": "Full tags (text, predicted line, observed count and totals)",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Abbreviations (text, predicted line, observed count and totals)",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Mask (text, predicted line, observed count and totals)",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Each seed has a prediction and its own measurement or a note about missing data.",
+     "stuck": "If a path doesn't match, list the directory with ls kits/acl/targets/acl/corpus_acl_acl_from_text/. If you overwrote a report, rerun just that seed.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p2-5",
+     "minutes": 20,
+     "title": "Repair the training harness",
+     "why": "Our weak-harness exercise checks what crosses the boundary between the harness and the library. You can change that behavior in one file.",
+     "do": [
+      "Take a working copy. Run the check once before editing and save the names of the checks that need work.",
+      "Read less -N out/weak-harness/fuzz_weak.c. In your editor, change only that file. Make each call depend on the current input alone. Preserve the full text, exercise both option values and release every tree.",
+      "Run lab verify weak-harness after each edit. Compare each changed result with the line you edited. Keep the final check output."
+     ],
+     "commands": [
+      {
+       "run": "lab exercise weak-harness",
+       "shows": "your copy: out/weak-harness"
+      },
+      {
+       "run": "lab verify weak-harness",
+       "shows": "ok     the library is called\nWRONG  the same input gives the same call - something other than the input decides what is passed\nWRONG  a 3000-byte input reaches the library whole - the input is cut before the call\n…\nok     the input reaches both values of require_null_terminated\n4 of 6 checks wrong\n…\nnot yet"
+      }
+     ],
+     "look": [
+      "out/weak-harness/fuzz_weak.c:7-12. How much text survives a long input? Where does a short string end after a longer one?",
+      "out/weak-harness/fuzz_weak.c:14-18. What picks the option? Which path skips cleanup?",
+      "In exercises/weak-harness/check_harness.c:74-109, what do the repeat, length, cleanup and option checks observe? The excerpt shows a check before editing."
+     ],
+     "answer": [
+      {
+       "label": "Original line numbers, the change for each and the final check result",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "All six checks pass and you can explain why. If the check couldn't run, record the exact blocker and leave the result open.",
+     "stuck": "If a copy already exists, keep working in it. For a failed check, match its name to exercises/weak-harness/check_harness.c:80-109. If the build can't find the cJSON source RPM, ask the instructor to check the day folder.",
+     "teacher_answer": "Remove the two static variables and the periodic return. Inside LLVMFuzzerTestOneInput, one possible replacement is\n\nif (size == SIZE_MAX) return 0;\nchar *text = malloc(size + 1);\nif (!text) return 0;\nif (size) memcpy(text, data, size);\ntext[size] = '\\0';\nconst char *end = NULL;\nint strict = size && (data[0] & 1);\ncJSON *tree = cJSON_ParseWithOpts(text, &end, strict);\nif (tree) cJSON_Delete(tree);\nfree(text);\nreturn 0;\n\nThe first byte selects the option without being removed from the text. Each call owns its copy and releases the tree before the buffer."
+    }
+   ],
+   "extra": [
+    {
+     "id": "p2-x1",
+     "minutes": 10,
+     "title": "Explain two checks to a partner",
+     "why": "A repeat test and a cleanup test answer different questions.",
+     "do": [
+      "Take the original teaching file and your corrected copy. Read diff exercises/weak-harness/fuzz_weak.c out/weak-harness/fuzz_weak.c.",
+      "Explain why a single short call might miss two of the planted mistakes. Match each to the sequence of calls that checks it."
+     ],
+     "commands": [],
+     "look": [
+      "Compare exercises/weak-harness/fuzz_weak.c:7-18 with exercises/weak-harness/check_harness.c:89-97. Why change input length? Why make so many calls?"
+     ],
+     "answer": [
+      {
+       "label": "Two test sequences and what each can reveal",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can explain why the order or number of calls matters in each test.",
+     "stuck": "Look for the two-byte string at check_harness.c:90 and the loop bound at line 96.",
+     "teacher_answer": "The static buffer can retain a previous suffix when a short input follows a long one. The early return on every thousandth call can skip deletion. The checks compare the recorded length and the counts of created and deleted trees."
+    }
+   ]
+  },
+  {
+   "id": "practice-3a",
+   "time": "15:10-16:40",
+   "title": "Run a harness and read the results",
+   "goal": "Use a log, a replay and a coverage report to answer different questions, then verify a fix in the training parser.",
+   "hand_in": [
+    "A one-minute log, four progress rows and a replay note",
+    "Three predictions with single-input coverage measurements",
+    "The reduced labels input if available, your edit and the before-and-after checks"
+   ],
+   "steps": [
+    {
+     "id": "p3a-1",
+     "minutes": 5,
+     "title": "Set up a page for each package",
+     "why": "You'll need to tell your own measurements apart from the examples when the class compares notes.",
+     "do": [
+      "Start two pages of notes. Put the package, version, kit path and selected target at the top.",
+      "Use acl_from_text with the instructor. Mark cps_parsentpsourceadd for your independent chrony review.",
+      "If you want your own model to prepare chrony too, select it on the Launch page now. Continue with the prepared kits while it runs."
+     ],
+     "commands": [
+      {
+       "run": "ls -1 kits/acl/targets/acl kits/chrony/targets/chrony",
+       "shows": "kits/acl/targets/acl:\nMANIFEST.sha256\nacl.sh\n…\ncorpus_acl_acl_from_text\n…\nfuzz_acl_acl_from_text.c\n…\nkits/chrony/targets/chrony:\nMANIFEST.sha256\nchrony.sh\ncorpus_chrony_cps_parsentpsourceadd\n…\nfuzz_chrony_cps_parsentpsourceadd.c"
+      }
+     ],
+     "look": [
+      "Check line 24 of kits/acl/targets/acl/acl.sh and kits/chrony/targets/chrony/chrony.sh against the directory names. Which files and seed directories go together?"
+     ],
+     "answer": [
+      {
+       "label": "Two packages, versions, targets and kit paths",
+       "kind": "short",
+       "options": []
+      }
+     ],
+     "checkpoint": "Both pages say which kit you're using.",
+     "stuck": "Use the version fields on your package cards. You don't need an app result.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3a-2",
+     "minutes": 15,
+     "title": "Build and watch a one-minute run",
+     "why": "A fuzzer makes variations of the seed inputs. What changes as it runs?",
+     "do": [
+      "Build the selected target. Once you see “built,” run the second command. Its 60-second limit applies to fuzzing, so allow a little extra time for setup.",
+      "Follow the first few progress lines. After the line that starts with “The log:”, the lab says how the run ended. Copy that line and the path to the log. A minute without a stop doesn't prove that the package is correct.",
+      "Keep the log for the group discussion. Another run replaces run.log and can reuse inputs from the previous run. Times, seed numbers and counters vary across computers and runs."
+     ],
+     "commands": [
+      {
+       "run": "lab build acl acl_from_text",
+       "shows": "built"
+      },
+      {
+       "run": "lab fuzz acl acl_from_text --seconds 60",
+       "shows": "INFO:       76 files found in /work/kits/acl/targets/acl/corpus_acl_acl_from_text\nINFO: seed corpus: files: 76 min: 1b max: 65536b total: 134045b rss: 31Mb\n#79\tINITED cov: 506 ft: 1349 corp: 50/129Kb exec/s: 0 rss: 35Mb\n…\nDone 779927 runs in 61 second(s)\nstat::number_of_executed_units: 779927"
+      }
+     ],
+     "look": [
+      "Which source and libraries appear in the compiler and linker commands? If the package build ran, look in out/acl/build-fuzz.log.",
+      "Read less -N out/acl/acl_from_text/run.log. Where do the starting samples come from? Compare the last progress line with the terminal summary. The lab prints its own summary after closing the log."
+     ],
+     "answer": [
+      {
+       "label": "Build result and log path",
+       "kind": "short",
+       "options": []
+      },
+      {
+       "label": "How did the run end? Quote the line you used and say where you saw it.",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You have a log and a reason for your answer, or a note about the last completed step.",
+     "stuck": "If the build stops, save the first error. Use runs/acl-acl_from_text.txt or the four rows in the next step for the reading exercise. Label them as a class example.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3a-3",
+     "minutes": 15,
+     "title": "Read four lines and replay one seed",
+     "why": "A log describes many inputs. Replay asks a narrower question about one file.",
+     "do": [
+      "The first command lists the progress lines of your own run. Your log has thousands of them, so they open in less: g goes to the first line, G to the last, q quits. Pick the first line, two in between and the last one.",
+      "Make a row for each. Copy the execution number, cov, ft and corp. Compare adjacent rows. Which numbers changed together? Where did one stay flat?",
+      "Run replay once on the named seed. The lab executes it three times. Record the three exit codes and whether the outcomes agree. Only the first run's detailed output is printed."
+     ],
+     "commands": [
+      {
+       "run": "grep -nE '^#[0-9]+[[:space:]]+(INITED|NEW|REDUCE|pulse|DONE)' out/acl/acl_from_text/run.log | less",
+       "shows": ""
+      },
+      {
+       "run": "sed -n '8,11p' runs/acl-acl_from_text.txt",
+       "shows": "#79\tINITED cov: 506 ft: 1349 corp: 50/129Kb exec/s: 0 rss: 35Mb\n#95\tNEW    cov: 506 ft: 1351 corp: 51/129Kb lim: 65536 exec/s: 0 rss: 36Mb L: 41/65536 MS: 1 CrossOver-\n#106\tNEW    cov: 506 ft: 1353 corp: 52/129Kb lim: 65536 exec/s: 0 rss: 36Mb L: 51/65536 MS: 1 CMP- DE: \"\\000\\000\"-\n#122\tNEW    cov: 507 ft: 1400 corp: 53/130Kb lim: 65536 exec/s: 0 rss: 36Mb L: 98/65536 MS: 1 CopyPart-",
+       "note": "Class example, if you have no log of your own"
+      },
+      {
+       "run": "lab replay acl acl_from_text kits/acl/targets/acl/corpus_acl_acl_from_text/valid-named-user-root-c6d309959bee",
+       "shows": "*** NOTE: fuzzing was not performed, you have only\n***       executed the target code on a fixed set of inputs.\n***"
+      }
+     ],
+     "look": [
+      "In out/acl/acl_from_text/run.log, # counts executions. An edge is a jump from one block of code to the next, and cov counts the edges reached so far. ft counts the signals the fuzzer compares inputs by: taking a familiar edge more often can add one without moving cov. corp gives the number of inputs kept and their total size. These aren't source line counts.",
+      "In the last replay line, compare the codes and the lab's verdict. The lab also compares SUMMARY lines after stripping hex addresses. What question does this leave open about the parsed result?"
+     ],
+     "answer": [
+      {
+       "label": "Four rows and one observation about the intervals you can see",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Seed path, three codes, agreement and what you still cannot tell",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Did all three replay outcomes agree?",
+       "kind": "choice",
+       "options": [
+        "Yes",
+        "No",
+        "There is not enough data"
+       ]
+      }
+     ],
+     "checkpoint": "Your observation names two rows, and your replay note names a single input.",
+     "stuck": "If runs/ is missing from /work, read the four example rows here. A gap in an excerpt tells you nothing about what happened in between. If replay is unavailable, leave that part open.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3a-4",
+     "minutes": 20,
+     "title": "Predict a branch before you measure it",
+     "why": "Which lines would run if you added a named user and a mask to the same access control list?",
+     "do": [
+      "Before looking at the sample output, read out/acl/source/libacl/acl_from_text.c:205-255. Compare “user::rwx,group::r-x,other::r--” with “user::rwx,user:1000:rw-,group::r-x,mask::rwx,other::r--”. Pick one condition and write down which way you expect it to go for each input.",
+      "Create the two files in /work with the first two commands. The format %s keeps printf from adding a newline. Run the first coverage command by itself.",
+      "Open out/acl/acl_from_text/coverage/index.html in your shared folder. Choose acl_from_text.c. Record a branch count at your condition and the file's line and branch totals. Now run the second measurement and reopen the report. It replaces the first one.",
+      "Make a prediction of your own. Change one field or spelling in a copy of the first file. Save it as out/third.txt in your editor without a trailing newline. Record the exact text and your prediction before running the last command. What did you observe?"
+     ],
+     "commands": [
+      {
+       "run": "printf '%s' 'user::rwx,group::r-x,other::r--' > out/first.txt",
+       "shows": ""
+      },
+      {
+       "run": "printf '%s' 'user::rwx,user:1000:rw-,group::r-x,mask::rwx,other::r--' > out/second.txt",
+       "shows": ""
+      },
+      {
+       "run": "lab coverage acl acl_from_text --only out/first.txt",
+       "shows": "file                                                  lines         branches\nacl_from_text.c                                 103 / 207         82 / 218  \n…\nLine by line: out/acl/acl_from_text/coverage/index.html"
+      },
+      {
+       "run": "lab coverage acl acl_from_text --only out/second.txt",
+       "shows": "file                                                  lines         branches\nacl_from_text.c                                 133 / 207         99 / 218  \n…\nLine by line: out/acl/acl_from_text/coverage/index.html"
+      },
+      {
+       "run": "lab coverage acl acl_from_text --only out/third.txt",
+       "shows": "Line by line: out/acl/acl_from_text/coverage/index.html"
+      }
+     ],
+     "look": [
+      "At lines 212-224, what controls the choice of user entry? At 246-255, where is the mask handled? Look for an untaken outcome in the first report. Does it run in the second?",
+      "Compare the same row and the same branch in all three reports. The totals count covered lines and branch outcomes out of those available. Your measurements may differ from the examples.",
+      "The second input changes two things. Can you attribute a change to just one of them? Use your third measurement to test one idea."
+     ],
+     "answer": [
+      {
+       "label": "Before measuring, name a line and predict both outcomes.",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "First and second inputs, observed branch counts and file totals",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Your third input, prediction, measured counts and conclusion",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You have a prediction made in advance and a measurement for each input. An unchanged count is a result too.",
+     "stuck": "Check the paths and the --only option. Under kits/acl/targets/acl/corpus_acl_acl_from_text, compare the valid-base-full and valid-named-user-root seeds with your two files. If you have only totals, leave the branch outcome unknown.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3a-5",
+     "minutes": 25,
+     "title": "Fix the planted mistake in labels",
+     "why": "The training parser has a written rule about key length. Use it to decide what the code should do, even after the original input stops producing a diagnostic.",
+     "do": [
+      "Take a copy and replay saved/stop-first. Save the first source location in read_line, the input size and the three codes. The replay command can finish successfully even when the program it ran stopped.",
+      "Ask the lab for a smaller input. If it produces out/labels/smaller, run lab replay labels out/labels/smaller before editing. Compare the diagnostic and source line with the original. Keep both inputs.",
+      "Read less -N out/labels/labels.c beside out/labels/labels.h. Count the bytes for the key and its final zero. Edit only out/labels/labels.c to honor the header.",
+      "Repeat lab replay labels out/labels/saved/stop-first on the unchanged original. Replay the smaller file too if you have one. Finish with lab verify labels and keep the result."
+     ],
+     "commands": [
+      {
+       "run": "lab exercise labels",
+       "shows": "your copy: out/labels"
+      },
+      {
+       "run": "lab replay labels out/labels/saved/stop-first",
+       "shows": "labels.c:18:3: runtime error: index 16 out of bounds for type 'char[16]'\n…\nSUMMARY: AddressSanitizer: stack-buffer-overflow /work/out/labels/labels.c:18:19 in read_line\n…\n188 bytes, codes 1, 1, 1: the same outcome three times"
+      },
+      {
+       "run": "lab shrink labels out/labels/saved/stop-first",
+       "shows": "188 bytes -> 17 bytes: out/labels/smaller"
+      },
+      {
+       "run": "lab verify labels",
+       "shows": "not yet: the parser does not keep what labels.h promises"
+      }
+     ],
+     "look": [
+      "Compare out/labels/fuzz_labels.c:6-14, labels.c:8-18 and 31-40, and labels.h:6-14 in that same folder. Which line makes the decision? Which one does the write?",
+      "Read exercises/labels/check_labels.c:28-30. Which lengths should pass? The last command's excerpt shows an unsuccessful check. Your final result should say the correction passed. The smaller input can vary."
+     ],
+     "answer": [
+      {
+       "label": "Original and reduced sizes, matching diagnostic, and reduced text or file path",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Decision line, write line and your change",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Replay before and after, then the verification result",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "The same file runs three times after the edit, and the contract checks, saved inputs and short follow-up run pass. Record any part you couldn't verify.",
+     "stuck": "If shrinking produces no file or a different diagnostic, keep working with saved/stop-first. If verification fails, compare the three key lengths in the checks before changing anything else.",
+     "teacher_answer": "Replace the guard at labels.c:16 with this line.\n\nif (key_length >= sizeof key) return LABELS_LONG_KEY;\n\nThe 16-byte array holds at most 15 key bytes plus the final zero. With 16 key bytes, line 18 writes at index 16. The captured reduction was region-of-origin: (17 bytes). Accept a different reduction if it reproduces the same stop. Check lengths 15, 16 and 17, then verify the original input again."
+    }
+   ],
+   "extra": [
+    {
+     "id": "p3a-x1",
+     "minutes": 10,
+     "title": "Sort the evidence cards",
+     "why": "The last function in a log may be only part of the story.",
+     "do": [
+      "Read the invented cards below without looking at the answers. Pick harness, library or not enough data for each.",
+      "Underline the line that decided it for you. Compare with a partner, then read the explanations."
+     ],
+     "commands": [],
+     "look": [
+      "For each card, compare the stated contract with the arguments and the result. If you can't tell what crossed the boundary, say what you'd need to see."
+     ],
+     "answer": [
+      {
+       "label": "Card numbers, choices and one reason per card",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Every choice has a line of evidence or a specific missing fact.",
+     "stuck": "Start with what the caller promised to send. Check whether the card actually shows that call.",
+     "teacher_answer": null
+    }
+   ]
+  },
+  {
+   "id": "practice-3b",
+   "time": "16:50-18:20",
+   "title": "What can we tell from two runs?",
+   "goal": "Check a claim against the files behind it and leave a teammate enough information to repeat the check.",
+   "hand_in": [
+    "Two inventories and one question sheet per package",
+    "A group conclusion with its limits",
+    "A file list and a next step for your pipeline"
+   ],
+   "steps": [
+    {
+     "id": "p3b-1",
+     "minutes": 10,
+     "title": "Take inventory before comparing runs",
+     "why": "What can you check from a kit folder alone?",
+     "do": [
+      "Make one table per package, with a row for each target in its script.",
+      "Match each name to a C file, a corpus directory and a file in runs/. Compare file names only, you'll read two of the logs in the next steps. Mark each item present, missing or unchecked. If something is missing, give a reason only when you have one.",
+      "Keep a separate column for your local run. If an optional app result is ready, add its package version and report path. Don't wait for it."
+     ],
+     "commands": [
+      {
+       "run": "ls -1 kits/acl/targets/acl kits/chrony/targets/chrony",
+       "shows": "kits/acl/targets/acl:\nMANIFEST.sha256\nacl.sh\n…\ncorpus_acl_acl_from_text\n…\nfuzz_acl_acl_from_text.c\n…\nkits/chrony/targets/chrony:\nMANIFEST.sha256\nchrony.sh\ncorpus_chrony_cps_parsentpsourceadd\n…\nfuzz_chrony_cps_parsentpsourceadd.c"
+      }
+     ],
+     "look": [
+      "Compare kits/acl/targets/acl/acl.sh:24-25 and kits/chrony/targets/chrony/chrony.sh:24-25 with ls runs. The class excerpts use runs/PACKAGE-TARGET.txt. A local log uses out/PACKAGE/TARGET/run.log.",
+      "If you made a kit in the app, which decisions can you document from REPORT.md in its result folder? Can you tie it to the same build?"
+     ],
+     "answer": [
+      {
+       "label": "Two inventories with target names, available files and the source of each result",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "You can point to the evidence for each mark in your inventory.",
+     "stuck": "If runs/ isn't mounted, use the excerpts in the next two steps. Leave other rows unchecked.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3b-2",
+     "minutes": 20,
+     "title": "Work through acl together",
+     "why": "What would you say about the run if the log were the only file you had?",
+     "do": [
+      "Make a copy of the question sheet for acl. With your instructor, check the target list, then work through the remaining questions for acl_from_text.",
+      "Read the class excerpt and your own run.log side by side. Pick two progress rows from the same run for each comparison. Label the source of every quote.",
+      "Return to the installed program. Which expression supplies the argument? Compare that expression with the harness call. Record what you can establish and what you still need."
+     ],
+     "commands": [
+      {
+       "run": "sed -n '8,14p' runs/acl-acl_from_text.txt",
+       "shows": "#79\tINITED cov: 506 ft: 1349 corp: 50/129Kb exec/s: 0 rss: 35Mb\n#95\tNEW    cov: 506 ft: 1351 corp: 51/129Kb lim: 65536 exec/s: 0 rss: 36Mb L: 41/65536 MS: 1 CrossOver-\n…\n#122\tNEW    cov: 507 ft: 1400 corp: 53/130Kb lim: 65536 exec/s: 0 rss: 36Mb L: 98/65536 MS: 1 CopyPart-\n…\n#305\tNEW    cov: 508 ft: 1404 corp: 55/130Kb lim: 65536 exec/s: 0 rss: 38Mb L: 79/65536 MS: 1 CopyPart-"
+      },
+      {
+       "run": "sed -n '49,55p' runs/acl-acl_from_text.txt",
+       "shows": "Done 779927 runs in 61 second(s)\nstat::number_of_executed_units: 779927\nstat::average_exec_per_sec:     12785"
+      }
+     ],
+     "look": [
+      "kits/acl/targets/acl/acl.sh:134-148 and 193-202. Which fields would distinguish a target's status from a count of runs?",
+      "runs/acl-acl_from_text.txt:8-14 and 49-55, and out/acl/acl_from_text/run.log. Which intervals can you actually compare? Where does the excerpt skip ahead?",
+      "Read out/acl/source/tools/chacl.c:155-185 alongside kits/acl/targets/acl/fuzz_acl_acl_from_text.c:24-38. What does each call receive?"
+     ],
+     "answer": [
+      {
+       "label": "acl question sheet, with a source for each answer",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "One comparison you could make only with the full log",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Your sheet distinguishes the class excerpt, your measurement and any app result.",
+     "stuck": "If the last progress row is missing, quote the last visible one. Don't fill in a final coverage count from the execution total.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3b-3",
+     "minutes": 20,
+     "title": "Read chrony on your own",
+     "why": "Can a feature count change while another counter stays the same?",
+     "do": [
+      "Use a fresh question sheet. Check the chrony inventory and focus on cps_parsentpsourceadd. Read the beginning and the end separately.",
+      "Choose two visible rows. Write down their execution numbers before comparing cov, ft and corp. Mark any gap you can't fill.",
+      "Find the call in the program, then read the harness. Does each one start with a whole directive or part of one? Cite a line for your answer.",
+      "Choose one more chrony entry from the inventory. Which answers would need a different log or caller?"
+     ],
+     "commands": [
+      {
+       "run": "sed -n '8,14p' runs/chrony-cps_parsentpsourceadd.txt",
+       "shows": "#100\tINITED cov: 259 ft: 424 corp: 65/2285b exec/s: 0 rss: 39Mb\n#136\tNEW    cov: 259 ft: 432 corp: 66/2550b lim: 341 exec/s: 0 rss: 39Mb L: 265/341 MS: 1 ShuffleBytes-\n…\n#169\tREDUCE cov: 259 ft: 438 corp: 67/2571b lim: 341 exec/s: 0 rss: 40Mb L: 18/341 MS: 2 CMP-EraseBytes- DE: \"123ibur\"-\n…\n#194\tNEW    cov: 259 ft: 456 corp: 70/3002b lim: 341 exec/s: 0 rss: 40Mb L: 272/341 MS: 1 PersAutoDict- DE: \"123ibur\"-"
+      },
+      {
+       "run": "sed -n '49,55p' runs/chrony-cps_parsentpsourceadd.txt",
+       "shows": "Done 2656152 runs in 61 second(s)\nstat::number_of_executed_units: 2656152\nstat::average_exec_per_sec:     43543"
+      }
+     ],
+     "look": [
+      "runs/chrony-cps_parsentpsourceadd.txt:8-14 and 49-55. Which lines describe work done, and which give you a reason for how it ended?",
+      "kits/chrony/targets/chrony/chrony.sh:24-27 and 193-202. What would count as a recorded decision for this target?",
+      "In out/chrony/source/conf.c:531-541, 708-709 and 781-804, what text reaches the call? Compare kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:23-41."
+     ],
+     "answer": [
+      {
+       "label": "chrony question sheet, with a source for each answer",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Second target and evidence you would need to replace",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "A partner could check your answers without borrowing any figures from acl.",
+     "stuck": "Use the filename on the excerpt to recover the target name. For the caller, start at conf.c:803 and follow the argument backward.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3b-4",
+     "minutes": 20,
+     "title": "Compare what the evidence supports",
+     "why": "Two people can read the same number and draw different conclusions. Which wording survives a second look?",
+     "do": [
+      "In pairs, trade sheets. Read one observation aloud without the conclusion. Ask your partner what the cited line establishes.",
+      "Pick one point of disagreement. Check that you used the same package version, target, input set and time interval. If you didn't, narrow the statement.",
+      "As a group, agree on one observation, one unanswered question and the smallest check that could answer it. Say what result would change your mind."
+     ],
+     "commands": [],
+     "look": [
+      "Return to the original row, source line or report entry. Are you comparing two measurements from one run, or different builds and inputs?",
+      "Check units. Is the number a count of executions, features, source lines or branch outcomes?"
+     ],
+     "answer": [
+      {
+       "label": "Group observation and citation",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Open question, next check and what would change your conclusion",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Another group can verify the observation and explain the limit you put on it.",
+     "stuck": "If everyone agrees, try removing the filename from a claim. Put back just enough information to make the claim checkable.",
+     "teacher_answer": null
+    },
+    {
+     "id": "p3b-5",
+     "minutes": 10,
+     "title": "Prepare a handoff for your build pipeline",
+     "why": "What would a teammate need to repeat one check on the next build?",
+     "do": [
+      "In your notes, list the files a pipeline job would need for one package. Include the exact source RPM and the entire targets/acl or targets/chrony directory. Keep the script, manifest, hidden files, harnesses and seeds together.",
+      "Add the build environment, target, time limit and command you used. List the log, coverage report or check result you'd keep separately.",
+      "Write one next step and how you'll judge it. This is a local handoff exercise. Leave the pipeline unchanged."
+     ],
+     "commands": [
+      {
+       "run": "ls -1 kits/acl/targets/acl",
+       "shows": "MANIFEST.sha256\nacl.sh\n…\ncorpus_acl_acl_from_text\n…\nfuzz_acl_acl_from_text.c"
+      }
+     ],
+     "look": [
+      "Check the version against the spec. Read MANIFEST.sha256 in the kit directory, starting at line 1. Which paths refer to files outside that directory? Which hidden files appear in ls -a but not in the example listing?",
+      "Compare your proposed check with the evidence on the sheet. Which result would have to come from the pipeline itself?"
+     ],
+     "answer": [
+      {
+       "label": "Source, kit paths, environment, command and outputs to retain",
+       "kind": "long",
+       "options": []
+      },
+      {
+       "label": "Next check and what would count as success",
+       "kind": "short",
+       "options": []
+      }
+     ],
+     "checkpoint": "A teammate could identify the inputs, repeat the check and know which output to keep.",
+     "stuck": "Start with your package card and the kit map. If a pipeline setting is unknown, name it as a prerequisite.",
+     "teacher_answer": null
+    }
+   ],
+   "extra": [
+    {
+     "id": "p3b-x1",
+     "minutes": 10,
+     "title": "Try the handoff on a partner",
+     "why": "A quick read by someone else can reveal a missing step.",
+     "do": [
+      "Trade file lists. Ask your partner to find the script, the exact seed folder and the result you'd keep.",
+      "Without running anything, identify the first instruction that needs clarification. Revise it or explain how your partner checked it."
+     ],
+     "commands": [],
+     "look": [
+      "Compare the paths with the actual directory listing and the target name on your sheet."
+     ],
+     "answer": [
+      {
+       "label": "One instruction checked or revised, with the supporting path",
+       "kind": "long",
+       "options": []
+      }
+     ],
+     "checkpoint": "Both of you can locate the inputs and agree on the output to inspect.",
+     "stuck": "If you're working alone, cover your package card and try to locate the same files from the handoff alone.",
+     "teacher_answer": null
+    }
+   ]
+  }
+ ],
+ "question_sheet": [
+  {
+   "question": "Which harnesses were accepted, which were left out, and which decisions are unknown?",
+   "where": "Check GOALS at line 24 of the kit's .sh file. Compare the list with REPORT.md from your own app run if you have one. For a full kit script run, look for targets, status and reason in RESULT.json. Label each decision by its source.",
+   "no_data": "There is not enough data to tell which harnesses were accepted or rejected. List the files you can see and name the missing report."
+  },
+  {
+   "question": "Which counters changed, and over what interval?",
+   "where": "In runs/PACKAGE-TARGET.txt or out/PACKAGE/TARGET/run.log, compare cov, ft and corp on two numbered lines from the same run. Look for INITED, NEW, REDUCE, pulse or DONE.",
+   "no_data": "There is not enough data to describe the interval. Give the rows you do have and say which endpoint is missing."
+  },
+  {
+   "question": "How did this run end?",
+   "where": "Read the last progress row, the Done line and the final statistics. Compare them with the lab's terminal summary or a recorded exit code. Check which of these actually gives a reason.",
+   "no_data": "The ending is unclear. Quote the last visible line and say whether you're missing the exit status, the summary or the end of the log."
+  },
+  {
+   "question": "If a run stopped on an input, did the same outcome occur again?",
+   "where": "Look for an input identified by that run and a matching replay record. Compare all three exit codes and SUMMARY lines if available. Check the build and input identity before comparing.",
+   "no_data": "If no stop was recorded, write “No stop recorded in the material I read.” If an input or replay is missing, write “Repeatability unknown” and name the missing item."
+  },
+  {
+   "question": "Who calls the function in the installed program, and what gets passed in?",
+   "where": "Start at %files in the spec. For the class examples, follow out/acl/source/tools/chacl.c:61 and 155-185 or out/chrony/source/conf.c:708-709 and 781-804. Check the actual call expression and its enclosing function.",
+   "no_data": "Caller unconfirmed. Name the source files you checked and where the trail ends. A harness call alone doesn't identify the program's caller."
+  },
+  {
+   "question": "What would you need before drawing a broader conclusion?",
+   "where": "Compare the package version, build options, input paths, log interval and coverage report with the exact claim. Which part can someone else check from those files?",
+   "no_data": "There is not enough data. State the missing observation and one way to get it, or explain why you don't yet know what to measure."
+  }
+ ],
+ "harness_or_library": [
+  {
+   "card": "// The harness must pass all bytes to count_bytes.\nsize_t n = 12;\nsize_t sent = n > 8 ? 8 : n;\nsize_t got = count_bytes(data, sent);\n// got == 8",
+   "answer": "harness",
+   "why": "The harness chose eight before the call. The library saw exactly the number of bytes it counted."
+  },
+  {
+   "card": "// Library contract: count every comma in n bytes.\nsize_t commas(const char *p, size_t n) {\n    size_t count = 0;\n    for (size_t i = 1; i < n; ++i)\n        count += p[i] == ',';\n    return count;\n}\n// commas(\",a\", 2) returned 0.",
+   "answer": "library",
+   "why": "The call supplies both bytes. The library starts at index 1, so it skips the comma at index 0."
+  },
+  {
+   "card": "test: count words in \"red blue\"\nexpected: 2\nobserved: 1\nlast function logged: word_count",
+   "answer": "not enough data",
+   "why": "We don't know the length passed to word_count or how it defines a word. Check the arguments and the contract first."
+  },
+  {
+   "card": "// Each test must start with an empty list.\nstatic struct list items;\nint test_one(const char *s) {\n    list_append(&items, s);\n    return list_size(&items);\n}\n// Same text twice. Sizes were 1 and 2.",
+   "answer": "harness",
+   "why": "The harness reuses a static list. The second call starts with the first item still in it."
+  },
+  {
+   "card": "// Return the larger of two integers.\nint larger(int a, int b) {\n    return a > b ? b : a;\n}\n// larger(4, 9) returned 4.",
+   "answer": "library",
+   "why": "The arguments are visible and the contract is explicit. The function returns the smaller integer."
+  },
+  {
+   "card": "case: same file, two runs\nrun 1: accepted\nrun 2: skipped\nbuild IDs: unavailable\narguments: unavailable",
+   "answer": "not enough data",
+   "why": "A shared filename doesn't establish that the builds or the bytes passed to the function were the same."
+  }
+ ],
+ "before_the_day": [
+  {
+   "title": "Get Docker running",
+   "do": [
+    "Install Docker Desktop, or Docker Engine on Linux, and start it. On Windows keep it in the Linux containers mode and use PowerShell for the commands on this page.",
+    "Leave about 5 GB of free disk space: 1.9 GB for the lab image, the rest for builds and reports."
+   ],
+   "check": "Docker reports that the engine is running and can run Linux containers.",
+   "commands": [
+    {
+     "run": "docker run --rm hello-world",
+     "shows": "Hello from Docker!"
+    }
+   ]
+  },
+  {
+   "title": "Build the lab",
+   "do": [
+    "Download [the folder of the day](https://fuzz-kit.pikov.expert/downloads/fuzzing-day.zip) and unpack it where you can edit files. Open a terminal in the folder that has `packages`, `kits`, `exercises` and `image` in it.",
+    "Build the image. Docker downloads 88 signed openSUSE packages, 222 MB in all, checks each one, and fetches the openSUSE base image if you don't have it yet. You need the network for this step only.",
+    "Start the container. Your folder becomes `/work` inside it, so you can edit files in your usual editor and open reports in your browser.",
+    "On Linux, add `--user \"$(id -u):$(id -g)\" -e HOME=/tmp` right after `docker run -it`. The files in the folder then stay yours.",
+    "The lab is built for x86-64. Docker Desktop on a Mac with Apple silicon has to emulate it. We haven't tried the day there, and it will be slower."
+   ],
+   "check": "You get a prompt inside the container, and `ls` shows the folder of the day. If you leave the container, `docker start -ai fuzz-day` brings you back with all your builds.",
+   "commands": [
+    {
+     "run": "docker build --platform linux/amd64 --tag fuzz-lab image",
+     "shows": ""
+    },
+    {
+     "run": "docker run -it --platform linux/amd64 --name fuzz-day --network none -v \"${PWD}:/work\" fuzz-lab bash",
+     "shows": ""
+    }
+   ]
+  },
+  {
+   "title": "Check the lab before class",
+   "do": [
+    "Run lab ready in /work. It checks the tools, listed files, free space and write access to out.",
+    "If it reports a missing file, check which directory you mounted. If it reports a missing tool, confirm you started the supplied image. Save the first error if you need help."
+   ],
+   "check": "You see a line that starts with “lab ready:” with a file count and a Clang version. A timing line may follow. You're ready for all four practices.",
+   "commands": [
+    {
+     "run": "lab ready",
+     "shows": "lab ready: 717 files checked, clang 17.0.6"
+    }
+   ]
+  },
+  {
+   "title": "Try Fuzz Kit with your own model (optional)",
+   "do": [
+    "Skip this step if you only want to use the prepared kits. A separate launch needs Docker with Compose, Node.js 20 or newer, network access and a model you can use. Model calls may cost money.",
+    "On the host, run npx fuzz-kit@1.0.5 --report-language en. Open http://127.0.0.1:8670 and complete the first sign-in.",
+    "Copy the two course source RPMs into fuzz-kit/packages under your home directory. In Settings, open Sources and select the package folder using a single dot for its root. Scan the folder.",
+    "In Settings, open Model, configure your connection and choose Check connection. Use only material you're allowed to share with that model."
+   ],
+   "check": "If the two packages appear and the connection check succeeds, you can try your own launch. Otherwise use kits/acl and kits/chrony as planned.",
+   "commands": [
+    {
+     "run": "npx fuzz-kit@1.0.5 --report-language en",
+     "shows": ""
+    }
+   ]
+  }
+ ]
+}

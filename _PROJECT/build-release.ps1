@@ -290,7 +290,8 @@ $script:ApprovedIgnoredReleaseArtifacts = @(
   'isprasopen-2026-day-01/files/isprasopen-2026-day-01.zip',
   'isprasopen-2026-day-02/files/isprasopen-2026-day-02.zip',
   'fstec-sdlc/files/student.zip',
-  'fstec-sdlc/files/teacher.zip'
+  'fstec-sdlc/files/teacher.zip',
+  'fuzz-kit/downloads/fuzzing-day.zip'
 )
 
 function Test-HighRiskReleaseFileName([string]$Name) {
@@ -355,6 +356,10 @@ $script:QuarantinedNestedDirectories = @{
   # kamaz-ai/_build/upload-media.sh); deploy-hosting.ps1 keeps that folder. The local copy is
   # only for the Docker preview and must never enter a release archive.
   'kamaz-ai' = @(
+    'media'
+  )
+  # fuzz-kit: the lecture video, the same arrangement.
+  'fuzz-kit' = @(
     'media'
   )
   'appsec-lections' = @(
@@ -443,6 +448,10 @@ $script:ReviewedNestedDistributables = @{
     'downloads\day-02-public-materials.zip',
     'downloads\day-02\participant-materials\lr-memory\README.md',
     'downloads\day-02\participant-materials\lr-ssrf\README.md'
+  )
+  # The folder that learners unpack before the practice sessions.
+  'fuzz-kit' = @(
+    'downloads\fuzzing-day.zip'
   )
   # Offline packages of the five course days and of the whole course.
   'kamaz-ai' = @(

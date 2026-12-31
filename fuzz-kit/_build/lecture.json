@@ -1,0 +1,1227 @@
+[
+ {
+  "id": "s01",
+  "section": 1,
+  "part": "Why fuzz",
+  "title": "When is a package tested?",
+  "text": "That parcel on the bench is an openSUSE source package. Somebody's put a seal on it after a test in a local container. Would you ship it? I'd like to know what they tested. See the gauge? It touches the box in exactly one spot. I can tell you what was measured there. I'd like to say something just as specific about a piece of software. Give me one function, show me what went into it, and tell me how you checked the answer.",
+  "cues": [
+   "That parcel on the bench",
+   "See the gauge? It touches"
+  ],
+  "seconds": 45,
+  "sources": []
+ },
+ {
+  "id": "s02",
+  "section": 1,
+  "part": "Why fuzz",
+  "title": "What should this parser return?",
+  "text": "Owner, colon, storage. That's one line from a file we use to test our own code. The word on the left gives the label a name. The word on the right tells us what it's set to. If I changed storage to build, the name would still be owner, but the value would be two letters shorter. That's another test I could write. For now, let's stick with storage. Underneath it we've got critical, colon, yes. A few lines of C read that file and give us some counts. That's our parser. You can check its answers just by looking at those lines. How many labels should it find, and how long is the longest value? Two labels sounds easy enough. I'm less sure about the length. There's a space between the colon and the word storage. If you're about to put a number in a test, you'll have to make a decision about that space.",
+  "cues": [
+   "Owner, colon, storage. That's one",
+   "Underneath it we've got critical,",
+   "How many labels should it"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s03",
+  "section": 1,
+  "part": "Why fuzz",
+  "title": "The test spells out the answer",
+  "text": "The test says two, so we agree on the number of labels. Now cover the word yes with your thumb. Can you still tell how many critical labels there are? You can, because the parser looks at the name. Even if I change yes to no, I've still got one label called critical. I'd be tempted to add that example to the test just to settle the question for whoever reads it. And there's our seven. The parser steps over spaces after the colon before it starts measuring. Put your pencil under the letter S and count all the way to the E. When I write a test like this, I want somebody to be able to work out the expected answer by hand, without running my code.",
+  "cues": [
+   "The test says two, so",
+   "You can, because the parser",
+   "And there's our seven. The"
+  ],
+  "seconds": 70,
+  "sources": []
+ },
+ {
+  "id": "s04",
+  "section": 1,
+  "part": "Why fuzz",
+  "title": "Rejection can be the right answer",
+  "text": "Let's start with team, colon, build. Take out the word build and you've got a valid label with an empty value. Now take out the colon as well. All that's left is the word team. What should the parser return? There's a specific answer for that, the missing colon error. Our test checks for it by name. A different error would fail this test. Compare that with the next test. The line starts with a colon, a space, and the word value. There's no name, so we expect a bad key. Now look back at the test with just the word team. Those three zeros at the end look pretty official, but the test doesn't even look at the counts when it expects an error. What we care about here is whether the parser reports a missing colon.",
+  "cues": [
+   "Let's start with team, colon,",
+   "There's a specific answer for",
+   "Those three zeros at the"
+  ],
+  "seconds": 55,
+  "sources": []
+ },
+ {
+  "id": "s05",
+  "section": 1,
+  "part": "Why fuzz",
+  "title": "Who writes the other inputs?",
+  "text": "I've got a short file that I understand well enough to check by hand. I could spend the afternoon making copies and changing one character in each. I'd probably start with the punctuation, because I've been thinking about colons. It might be hours before I thought to change a line break. Give that job to a program and you get a very different stack of files. Look at the strips under the press. Each new one differs from the last by a tile. One file has a second line break. Another has three copies of the same word. A third has a byte I can't type on my keyboard. A program that keeps trying variations like these and running our code on them is a fuzzer. The same file can give us a known answer and a starting point for experiments.",
+  "cues": [
+   "I've got a short file",
+   "Give that job to a"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s06",
+  "section": 1,
+  "part": "Why fuzz",
+  "title": "Fuzzing explores variations on examples",
+  "text": "On the scale, the answer we wrote down matches the two we got back. That's a unit test doing its job. How did I decide to expect two? If I got that number by running the very parser I'm checking, I could have copied a counting mistake right into my test. That's where counting by hand pays off. Over on the track, a piece of code passes each new file to our parser. We can watch which parts of the parser run. We call that code a harness, and we decide what else it checks. Suppose our parser accidentally counts the same label twice. The scale tips right away. We'd have three on one side and two on the other. Our current harness throws the answer away, so it could run that example all afternoon without telling us about the extra label. I'd keep the test with the scale.",
+  "cues": [
+   "On the scale, the answer",
+   "Over on the track, a",
+   "Suppose our parser accidentally counts"
+  ],
+  "seconds": 60,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s07",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "Which inputs should the fuzzer keep?",
+  "text": "Three files go in, and so far they've all gone down exactly the same track. Think of the track as what our program did while it read each file. Would you keep all three? Suppose we're reading labels and each file contains just a comment. You can write three quite different messages after the hash mark. Our parser skips every one of them, so for this part of the track, one file would do. Now look at the switch. One small change to the third file sends it down a siding we haven't used. I want a copy of that file. If I can start there, I can try a dozen more small changes without having to figure out all over again how to get onto that siding. That's called coverage-guided fuzzing.",
+  "cues": [
+   "Three files go in, and",
+   "Now look at the switch."
+  ],
+  "seconds": 55,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s08",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "The corpus feeds the next test",
+  "text": "The chest holds a collection of files we can start from. That's the corpus. It might start with a single example somebody typed by hand. Watch what happens to a copy of that example. One blue square turns yellow. A change to the input like that is called a mutation. The driver we're using, libFuzzer, hands the changed bytes to a test function right there in the same process. As the program runs, little counters tell the driver something about where it went. That's feedback. A copy that gives us something new can go right back in the chest. Once it's there, even a fairly complicated file can grow out of a whole series of very small edits.",
+  "cues": [
+   "The chest holds a collection",
+   "One blue square turns yellow.",
+   "As the program runs, little"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s09",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "Which lines get parsed?",
+  "text": "Put your finger on the word length. Our C program reads a text file, one label per line, and it's about to decide whether this line deserves any more attention. If the length is zero, we're done with that decision. We don't even have to look at the first character. If there is a first character, we check for a hash mark. That's how you write a comment in this format. Comments get a free ride past the line reader. Try indenting a comment by one space. Which character does that second test see? The space. For the parser to skip a comment, the hash mark has to come first. Anything else goes into the function called read line, where we expect a name and a value separated by a colon. See where the answer goes, into that variable called result? If the reader reports an error, the parser stops right there, even if there's another page of text.",
+  "cues": [
+   "Put your finger on the",
+   "If there is a first",
+   "Anything else goes into the"
+  ],
+  "seconds": 70,
+  "sources": []
+ },
+ {
+  "id": "s10",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "How many calls does this make?",
+  "text": "Here's the whole file. The first line is a comment that starts with a hash mark. The second says team, colon, build. The third is blank. The last one says note, colon, with nothing after it. How many times do we call the line reader? Take a second to count. The hash mark sends the first row straight past the reader. Team has a value, build, and the reader gets its first call. It accepts that line, so we get to keep going. The empty row slips past. Now we're down to note, with a colon right up against the end of the line. An empty value is fine in this format. That's call number two. If you got three, check whether you counted a trip around the outer loop as a call to the function inside it.",
+  "cues": [
+   "Here's the whole file. The",
+   "The hash mark sends the",
+   "The empty row slips past."
+  ],
+  "seconds": 75,
+  "sources": []
+ },
+ {
+  "id": "s11",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "A small edit changes the route",
+  "text": "See the two dots between team and build? That one punctuation mark tells our parser quite a bit about the line. Find it and the reader knows where the name ends. It can count the characters in team and check each one against the rules for a name. With the colon still there, try a capital B in build. The name still passes. Try a capital T in team instead and you get a bad key. Put both letters back the way they were. Pull out just the colon. Do we get a complaint about a space in the name? We don't get that far. The first search comes up empty and the reader returns the missing colon error. All the letters are still there in exactly the same order. If I were watching only the file size, I'd see a difference of one byte.",
+  "cues": [
+   "See the two dots between",
+   "Pull out just the colon."
+  ],
+  "seconds": 60,
+  "sources": []
+ },
+ {
+  "id": "s12",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "Feedback guides the next round",
+  "text": "A light comes on when the program takes a turn it hasn't taken before. Our fuzzer, libFuzzer, can save that input and try changing it again. That's how feedback guides the search. Now imagine a file with ten ordinary labels instead of one. The same loop can run ten times and visit exactly the same pieces of code. Do we throw that file away? It depends. The fuzzer can also tell how often a piece of code runs. It groups counts into ranges. Two files can land in the same range even if one takes an extra trip. Both kinds of signal can give libFuzzer something it calls a feature. I watch two numbers in the log. One counts the places we've reached. The other counts features, and it can keep climbing while the first one stays flat. If I want to know how many files the fuzzer has kept, there's a third number for that, the size of the corpus.",
+  "cues": [
+   "A light comes on when",
+   "The same loop can run",
+   "Both kinds of signal can"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html",
+   "https://clang.llvm.org/docs/SanitizerCoverage.html"
+  ]
+ },
+ {
+  "id": "s13",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "Did coverage move here?",
+  "text": "Five hundred six on the first row. Five hundred six on the second. This log comes from a different parser. It reads file permissions written as an access control list, or ACL. If you stop reading at the coverage count, it looks like nothing happened. Move one field to the right. The feature count went up by two. I can tell you that much from the log, but I can't name those two features from these lines. And there's the word new, with fifty-one entries where we had fifty. That collection of inputs is called the corpus. So the driver found a reason to keep one more input. If you want to understand the decision, it's worth saving the actual file along with the numbers on the screen. Why does the size after the slash still say a hundred twenty-nine kilobytes? Open the full log and look at the length on that new row. The file is just forty-one bytes long. You can easily miss that much on a scale marked in kilobytes.",
+  "cues": [
+   "Five hundred six on the first",
+   "Move one field to the",
+   "And there's the word new,"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s14",
+  "section": 2,
+  "part": "How a fuzzer thinks",
+  "title": "Can you predict the branch?",
+  "text": "Let's compare two seed files. One has two valid labels. The other has a single line with no colon. If I put them both through the parser and hand you a single coverage report, you can probably guess which file took which turn. I'd rather measure that while the examples are still easy to separate. Draw a check next to the missing colon return for the second file. For the first, mark the path that goes on to check the name. That's a prediction we can test. If you haven't made a working copy yet, run lab exercise labels. Then use the coverage command with an option called only. Give it one file, save the detailed branch counts, then do the same for the other file. Look at the condition you marked. Which side got a count each time? That's a small experiment you can actually check by hand.",
+  "cues": [
+   "Let's compare two seed files.",
+   "Draw a check next to",
+   "If you haven't made a"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html"
+  ]
+ },
+ {
+  "id": "s15",
+  "section": 3,
+  "part": "Source packages",
+  "title": "What’s in a source RPM?",
+  "text": "See the letters S R C just before RPM at the end of this filename? That's the package I'd ask for if I wanted to build a copy of the software that comes with openSUSE. It's a source RPM. Open it up and you'll often find an archive that looks very much like the one you'd get from the people who wrote the software. There's also a set of instructions called a spec file. It's the rolled drawing in that crate. I usually open that first, even when I know exactly which C file I want to read. The spec can tell me about changes the distribution makes to that file before the compiler ever sees it. That also explains why I care which release I've got. If you leave two matching source RPMs in the package folder, the lab stops and tells you. You get to pick which one to put on the bench.",
+  "cues": [
+   "See the letters S R",
+   "There's also a set of"
+  ],
+  "seconds": 60,
+  "sources": [
+   "https://rpm.org/docs/latest/man/rpmbuild.1",
+   "https://rpm.org/docs/latest/manual/spec.html"
+  ]
+ },
+ {
+  "id": "s16",
+  "section": 3,
+  "part": "Source packages",
+  "title": "The spec explains what gets built",
+  "text": "Look for the source entry near the top of the spec. Can you match the name there to an archive sitting beside it? Good. Now we know where the bulk of the code comes from. A patch entry gives you another filename to look up. Think of a patch as a set of edits you can read before you decide how much they affect your test. Here's the part I wouldn't skip. Scroll down to the percent prep line and follow the instructions under it. A single instruction there can unpack the archive and apply a whole series of patches. Seeing a patch in the directory tells you it's available. To find out what actually changed, look at the result of preparation.",
+  "cues": [
+   "Look for the source entry",
+   "A patch entry gives you",
+   "Here's the part I wouldn't"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://rpm.org/docs/latest/manual/spec.html",
+   "https://rpm.org/docs/latest/man/rpmbuild.1"
+  ]
+ },
+ {
+  "id": "s17",
+  "section": 3,
+  "part": "Source packages",
+  "title": "Which source tree should you read?",
+  "text": "The two paths out of the crate meet right here. The lab puts the spec in one directory and the files it refers to in another, inside a build area in the container. That short command in the middle runs the RPM build tool through preparation and stops there. With a bit of luck you can already answer your question about a patch without waiting for a single C file to compile. Open the file in the prepared tree and look for the actual edit. One trick is to pick a few distinctive words from a line the patch adds. Search for them in the file the patch names. You're looking for those words in the surrounding code, right where the edit belongs. When the lab builds our test program, it takes a copy of that tree. That's useful when you're reading a build log. A path in the compiler command can point into a different directory and still refer to the code you just finished reading.",
+  "cues": [
+   "The two paths out of",
+   "That short command in the",
+   "When the lab builds our"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://rpm.org/docs/latest/man/rpmbuild.1",
+   "https://rpm.org/docs/latest/manual/spec.html"
+  ]
+ },
+ {
+  "id": "s18",
+  "section": 3,
+  "part": "Source packages",
+  "title": "Where does the lab put each file?",
+  "text": "In the lab container, type lab open, then acl, all in lowercase. That's the package we're using, and the name is short for access control list. You'll get two paths you can use from your editor. The one ending in package is where I'd go if a colleague asked me to send the exact patch that came with this build. You can read the spec right beside it. The one ending in source is where I'd go to follow a function call. Try opening the tools directory there. Pick a program that takes a command-line argument and see where that argument goes. Keep both folders handy. It saves quite a bit of rummaging around inside archives. One detail if you keep an editor open while you work. The lab copies the prepared files out here for you to read. Its build starts from the tree inside the container. Editing the copy in this folder won't change that build.",
+  "cues": [
+   "In the lab container, type",
+   "The one ending in source"
+  ],
+  "seconds": 60,
+  "sources": []
+ },
+ {
+  "id": "s19",
+  "section": 3,
+  "part": "Source packages",
+  "title": "Which library went into the test?",
+  "text": "These two names ending in dot L A are worth circling in the lab's ACL test kit. They're the targets the kit asks the build system to make. One is for the access control list library and the other is for a collection of helper routines. Why care about those names if all I want is one function? Look at the command that put the test program together. There are our two libraries again, this time as archives ending in dot A in the dot libs directory. I can follow those paths back to the build. That's how I'd check which copy of the library went into this test, especially on a machine that already has a copy installed for everyday use. Where's that dot libs directory? For ACL, the lab runs the linker at the top of the build tree. Look at the path to the object file in this command. You'll find dot libs right there in the same directory.",
+  "cues": [
+   "These two names ending in",
+   "Look at the command that"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s20",
+  "section": 3,
+  "part": "Source packages",
+  "title": "Which function takes this argument?",
+  "text": "Those two commas divide the text into three entries. This is an access control list, usually called an ACL. It's a way to describe who can do what with a file. You can read a fair amount of this one even if you've never used the command that takes it. Look at the letters on the first entry. The owner gets read, write and execute permissions. Down at the other end, the entry for everyone else has just the read bit set. Now imagine typing that whole string as one argument to a command. Where would you put a test if the question was simply whether we can turn that text into an ACL in memory? I'd start at the point where the program hands the whole argument to a library function. There's a nice clue in the kit.",
+  "cues": [
+   "Those two commas divide the",
+   "Look at the letters on",
+   "Now imagine typing that whole"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://man7.org/linux/man-pages/man3/acl_from_text.3.html",
+   "https://man7.org/linux/man-pages/man5/acl.5.html"
+  ]
+ },
+ {
+  "id": "s21",
+  "section": 3,
+  "part": "Source packages",
+  "title": "The caller explains the choice",
+  "text": "There's the name I was looking for, ACL from text. This comment lives at the top of the test program that calls the library. It tells me the function is public. In this case there's a manual page I can look up. The path underneath takes me straight to the implementation in the prepared source. I'd open that alongside the command in the tools directory and match the call in the command to the function definition. Does the command pass the text in the form our test is going to use? The kit points to two places that pass a program argument, including a small example that sets an ACL. That gives me a reason to use the same kind of string in my test and a place to check my interpretation.",
+  "cues": [
+   "There's the name I was",
+   "The path underneath takes me",
+   "Does the command pass the"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://man7.org/linux/man-pages/man3/acl_from_text.3.html"
+  ]
+ },
+ {
+  "id": "s22",
+  "section": 3,
+  "part": "Source packages",
+  "title": "A target choice needs a reason",
+  "text": "If you were picking up this test from me, I'd leave you a note about the size of an index card. At the top I'd put the full package version, including that long release suffix, alongside the path to the command. That gives you a place to start reading. Here's the sentence I'd put underneath. We chose ACL from text because the command passes it an argument we can supply directly as a string. The test can make that call in memory and release the result when it's done. Look at the gray box. That's where this test stops. We haven't asked the operating system to change the permissions on a file. If that's the behavior you care about, you'll want a test that actually runs the command and checks the permissions on a file you set aside for the purpose.",
+  "cues": [
+   "If you were picking up",
+   "Here's the sentence I'd put",
+   "Look at the gray box."
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://man7.org/linux/man-pages/man3/acl_from_text.3.html"
+  ]
+ },
+ {
+  "id": "s23",
+  "section": 4,
+  "part": "Sensors",
+  "title": "What can the compiler tell us?",
+  "text": "Those little flags along the track pop up as the cart goes by. Walk back along the track and you can see which flags the cart passed. The compiler can put something very much like those flags into a program. We call that instrumentation. Send a second cart through while those flags are still up. Which flags did that cart raise? If I need a separate record for each input, I can run them one at a time and start each trip with the flags down. The bell has a different job. It rings if the load sticks up above the gauge. We can ask the compiler to put checks into the program too, for instance to catch a write past the end of a buffer. You can have a whole row of flags up and a perfectly quiet bell.",
+  "cues": [
+   "Those little flags along the",
+   "The bell has a different"
+  ],
+  "seconds": 55,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html",
+   "https://clang.llvm.org/docs/SanitizerCoverage.html",
+   "https://clang.llvm.org/docs/AddressSanitizer.html",
+   "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html"
+  ]
+ },
+ {
+  "id": "s24",
+  "section": 4,
+  "part": "Sensors",
+  "title": "Counters follow each turn",
+  "text": "The yellow box asks a simple question. Is this line empty? The program can skip the line or hand it to a reader. A connection between two blocks of code like the ones in this drawing is called an edge. Suppose we get three blank lines in a row. Each time the program takes the left edge, a counter goes up by one. You could do the same thing on paper with tally marks. Then a line with some text comes along and the counter on the right finally moves. Our test driver, libFuzzer, can pick up that change. In the lab log, the line about inline counters tells you what kind of instrumentation the driver found when it started. Can you tell which line came first by reading those counters? Move the line with text to the top of the file and count again. You still get three on the left and one on the right.",
+  "cues": [
+   "The yellow box asks a",
+   "Suppose we get three blank",
+   "Then a line with some"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://clang.llvm.org/docs/SanitizerCoverage.html",
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s25",
+  "section": 4,
+  "part": "Sensors",
+  "title": "What does AddressSanitizer check?",
+  "text": "Eight little boxes, one byte apiece. Our program asked for eight bytes and got a pointer to the first one. I can put an exclamation point in the last box and I'm still writing to memory that belongs to me. What if I need one more box for the zero that ends a string? The machine might quite happily let me write it there. A tool called AddressSanitizer can tell us when we've written outside the space we asked for. You'll hear it called ASan. It tracks which addresses our program can use and checks reads and writes as the program runs. Now give the whole block back. The pointer in my hand may look exactly the same, right down to the last digit. Using it to read the old letters after I've freed the block is another thing ASan can catch.",
+  "cues": [
+   "Eight little boxes, one byte",
+   "What if I need one",
+   "Now give the whole block"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://clang.llvm.org/docs/AddressSanitizer.html"
+  ]
+ },
+ {
+  "id": "s26",
+  "section": 4,
+  "part": "Sensors",
+  "title": "UBSan can flag signed overflow",
+  "text": "The marker's on the largest value this signed integer can hold. We're writing C, and the addition itself is going to use that same signed type. What happens if I add one? You might expect the number to roll over like an old odometer. The language doesn't promise that. Signed overflow is one example of what C calls undefined behavior. Clang has a tool called the Undefined Behavior Sanitizer, or UBSan, and it can flag this addition when the program runs. Could I catch it myself by checking whether the answer came out negative? By then I've already done the addition. To prevent the overflow, I have to check whether there's room for one more before I add it. Keep an eye on the arrow underneath the message. With the usual settings, many of these checks can print a diagnostic and let the program keep going. If all I saved was the last line of output, I might have missed the very thing I turned the check on to see.",
+  "cues": [
+   "The marker's on the largest",
+   "What happens if I add",
+   "Keep an eye on the"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html"
+  ]
+ },
+ {
+  "id": "s27",
+  "section": 4,
+  "part": "Sensors",
+  "title": "Why does the lab build twice?",
+  "text": "The top line comes straight out of the lab script. Look over toward the right and you'll see address and undefined sitting together. We want both sets of checks while the fuzzer runs. The last setting on that line is called fuzzer no link. It adds the feedback the fuzzer needs. The words no link can throw you. We still have to link a program to run the test. What we're putting off here is the choice of who supplies main, the function where a C program starts. The second line is for a different build. Say I'd like to sit down with the source in my editor and see a count next to each line that ran. The first long option records how often the code runs. The second one, coverage mapping, ties those counts back to lines in a source file. We can use both builds on the same inputs and get quite different kinds of information back.",
+  "cues": [
+   "The top line comes straight",
+   "The second line is for"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html",
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html",
+   "https://clang.llvm.org/docs/AddressSanitizer.html",
+   "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html"
+  ]
+ },
+ {
+  "id": "s28",
+  "section": 4,
+  "part": "Sensors",
+  "title": "The driver joins at link time",
+  "text": "This big block is the library we're building from the package. We want the counters down inside that code, where the decisions happen. So we ask for instrumentation while we're compiling the library itself. The option that ends in no link lets us do that without bringing in a driver. The small block beside it is our harness. It's the bit of glue we supply. It knows how to take a piece of input and turn it into a call the library understands. The lab compiles that bit separately for a package target. There's one hole left, right where you'd expect the main function in a C program. At the final link we bring in the driver from libFuzzer. Now we've got a program we can start once and use to call that same harness over and over with different inputs.",
+  "cues": [
+   "This big block is the",
+   "The small block beside it",
+   "There's one hole left, right"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s29",
+  "section": 4,
+  "part": "Sensors",
+  "title": "What do those checks cost?",
+  "text": "That short bar is about one point two seconds. We took ninety-one inputs for a small parser that reads labels and replayed the whole set two hundred thousand times without sanitizers. We used Clang seventeen in the lab container on Leap. We timed three runs. The numbers on the bar are the fastest and the slowest. With ASan turned on, the same work took about five seconds. Three runs again, all pretty close to four times the original time. Clang's documentation gives a typical slowdown of about two times. Why so much more here? My first guess is the memory. Our harness allocates a buffer and frees it for every tiny input, and the parser itself has very little to do. ASan has extra work on each allocation. I'd have to measure that part separately to find out how much of the difference it explains. I'd use these times to budget for this particular job.",
+  "cues": [
+   "That short bar is about",
+   "With ASan turned on, the",
+   "My first guess is the"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://clang.llvm.org/docs/AddressSanitizer.html"
+  ]
+ },
+ {
+  "id": "s30",
+  "section": 5,
+  "part": "The harness",
+  "title": "What does a harness connect?",
+  "text": "Here's a row of bytes and a number that tells us how many there are. That's what we get from libFuzzer, the program driving this test. Over on the right is our own parser for labels like owner, colon, storage. Try giving the parser seven bytes, the length of storage. By the time you've counted the five letters in owner and gone past the colon and the space, you've used up all seven. You haven't even reached the S. How much code does it take to get those two talking to each other? The piece that goes in the middle is called a harness. Ours fits on a screen with room to spare. See the empty box under the parser? We need to supply that too. The parser expects somewhere to write its answers, even if nobody's going to read them.",
+  "cues": [
+   "Here's a row of bytes",
+   "How much code does it",
+   "See the empty box under"
+  ],
+  "seconds": 55,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s31",
+  "section": 5,
+  "part": "The harness",
+  "title": "What does the parser expect?",
+  "text": "The word text here tells me where the parser will start reading. I'd like to know where it'll stop before I write another line of C. There's a tempting guess you can make when you see a pointer to characters. Maybe we're supposed to put a zero at the end. Look right beside it. There's a size, and if you open the function you'll see it uses that size to find the end of the input. What if I leave off the very last newline? The parser searches for it, runs out of bytes and takes everything that's left on that line. A valid label there still counts. The last argument points to a structure for the counts. Look back at the start of the line. The function also returns a code that tells us whether it accepted the text.",
+  "cues": [
+   "The word text here tells",
+   "Look right beside it. There's",
+   "The last argument points to"
+  ],
+  "seconds": 60,
+  "sources": []
+ },
+ {
+  "id": "s32",
+  "section": 5,
+  "part": "The harness",
+  "title": "Who owns the input buffer?",
+  "text": "The original strip stays in the cart. We get to read it while the driver is calling us, and when we return, the driver can do whatever it needs to do with that storage. I wouldn't hang on to a pointer to it for the next call. The strip on the bench is ours. This particular harness makes a copy the size of the input, so for a nonempty file the end of the data lines up with the end of our allocation. That's handy when we're checking memory accesses right at the end of that file. It also gives us a small bookkeeping job. Wherever we leave this function after making the copy, we need to know who's going to free it.",
+  "cues": [
+   "The original strip stays in",
+   "The strip on the bench"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s33",
+  "section": 5,
+  "part": "The harness",
+  "title": "The driver supplies bytes and length",
+  "text": "The function is called LLVMFuzzerTestOneInput. I usually copy that whole declaration from the documentation. I write the body, and libFuzzer calls it once for each input. The first argument points to bytes we can read. There's no promise they're friendly printable characters, even if the file we started with came straight out of a text editor. When I want to see what arrived, I like a hex dump. A zero byte in the middle shows up just as plainly as a letter, and I can see what comes after it too. The second argument tells us how many bytes we can read this time. That last part is worth remembering. The driver can hand us a page of text on one call and absolutely nothing on the next, all in the same process, without giving us a chance to start over.",
+  "cues": [
+   "The function is called LLVMFuzzerTestOneInput.",
+   "The first argument points to",
+   "The second argument tells us"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s34",
+  "section": 5,
+  "part": "The harness",
+  "title": "Does an empty input need storage?",
+  "text": "Zero is a perfectly good input length for this parser. There's even a test for it. Feed it an empty file and you should get a successful result with all the counts at zero. I'd like our harness to make that call too. How many bytes do we need to copy? None. That part's easy. The more interesting question is what address we're going to hand to the parser when it works out where the input ends. Our solution is to ask for one byte of storage. We can give the parser a real pointer and still tell it the length is zero. That spare byte can sit there all day without ever becoming part of the text. Picture where you'd put a pencil to mark the start of the text. Now move it by the number of bytes in the file to mark the end. You haven't moved at all. The loop can stop before it reads anything.",
+  "cues": [
+   "Zero is a perfectly good",
+   "How many bytes do we",
+   "Our solution is to ask"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s35",
+  "section": 5,
+  "part": "The harness",
+  "title": "The copy preserves the original length",
+  "text": "Here's that decision in C. If size is anything other than zero, ask for exactly that many bytes. Otherwise ask for one. Try it with a file that's five bytes long and you get five bytes of storage. Try it with an empty file and you get one. What if the request fails? The harness returns to the driver right there. We haven't called the parser in that case, which is worth knowing if you're counting calls. Now look at the last argument to the copy. That's the original size the driver gave us. We haven't changed it to make the allocation convenient. For an empty file the copy moves zero bytes. We still have one byte of storage, and the parser still gets the right length.",
+  "cues": [
+   "Here's that decision in C.",
+   "What if the request fails?",
+   "Now look at the last"
+  ],
+  "seconds": 70,
+  "sources": []
+ },
+ {
+  "id": "s36",
+  "section": 5,
+  "part": "The harness",
+  "title": "Where does each parser stop?",
+  "text": "Put a zero byte between the letters A and B. I mean a byte with all its bits clear, which is quite different from typing the digit zero. How much text did we just give the parser? For labels we handed over three bytes. The parser can search all three for a line break because it has the length right there in the call. Compare that with the wrapper for access control lists in the ACL package. It adds a terminating zero to a copy and calls a function that takes a C string. The first zero wins. As far as that string is concerned, we've handed over the letter A. Both wrappers are following the rules of the functions they call.",
+  "cues": [
+   "Put a zero byte between",
+   "For labels we handed over",
+   "Compare that with the wrapper"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s37",
+  "section": 5,
+  "part": "The harness",
+  "title": "One call fills the output structure",
+  "text": "The declaration on top gives us a place for the answer. It's a local variable called list. If you open the header, you'll see there's no big collection of strings tucked away in there. It just holds counts, including the length of the longest value. The ampersand in front of list on the second line passes its address. The parser clears the structure when it starts, then fills it in as it works through the lines. Suppose the first line is a valid label and the second line is just the word team. The count is still one. So how do I tell whether the parser accepted the whole file? I need the return code. Where did the return value go? Nowhere. There's nothing on the left of the call to catch it, and nobody reads the counts either. That's a decision about the test, and it's one I'd want to talk through with whoever wrote the harness.",
+  "cues": [
+   "The declaration on top gives",
+   "The ampersand in front of",
+   "Where did the return value"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s38",
+  "section": 5,
+  "part": "The harness",
+  "title": "The harness skips a comparison",
+  "text": "Suppose I put a mistake in our labels code and it gives me three for this little file. You can count the lines yourself. There are two. Nothing about the act of putting a three into a counter is likely to upset a memory checker. And our harness is just going to throw that three away. Now run the example through the unit test. There's a two written right into the test, so we get a useful complaint. Could we put a comparison into the harness as well? Sure. We'd need a rule we could check, something that should hold for all the inputs we're going to try. For instance, on a successful call, how could there possibly be more critical labels than there are labels altogether?",
+  "cues": [
+   "Suppose I put a mistake",
+   "Now run the example through"
+  ],
+  "seconds": 70,
+  "sources": []
+ },
+ {
+  "id": "s39",
+  "section": 5,
+  "part": "The harness",
+  "title": "The copy has a clear lifetime",
+  "text": "That free belongs to the allocation near the top of our function. It runs whether the text made sense or the parser gave up on the very first line. That's a nice property of having one way out after the call. I can check the lifetime of that copy without chasing down a dozen returns. And the zero here goes to libFuzzer. It doesn't say the file was good. Imagine the driver hands us a line with no colon. Our parser can quite correctly reject the line, our harness can clean up, and the driver gets exactly the same zero it would get for a file full of perfectly ordinary labels. Two functions, two different return values.",
+  "cues": [
+   "That free belongs to the",
+   "And the zero here goes"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s40",
+  "section": 5,
+  "part": "The harness",
+  "title": "The driver sets the input limit",
+  "text": "Four thousand ninety-six bytes is as far as the lab lets the driver go for the labels exercise when it's making new inputs. You could read our whole harness twice and never find that number. It's in the lab script, where the driver gets its options. Switch to the ACL text target and the kit supplies its own limit, sixty-five thousand five hundred thirty-six bytes. That's sixteen times as much room. Look for the maximum length option on the command the lab prints. That's where those numbers end up. If I'm reviewing a test for a format that normally has a big header, I want to check that there's room to get past the header and put some actual data in the file.",
+  "cues": [
+   "Four thousand ninety-six bytes is",
+   "Switch to the ACL text",
+   "Look for the maximum length"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s41",
+  "section": 5,
+  "part": "The harness",
+  "title": "Would you trust this harness?",
+  "text": "Here's how I'd review this harness at somebody else's desk. I'd ask them to pick one ordinary line and show me the exact call it turns into. Then I'd ask how big that line can get and where the limit comes from. If I give you the same line twice, do we make the same call? I should be able to predict the arguments from the file in my hand. The addresses can be different. Each time you stop at the call in the debugger, jot down the length and the bytes at that address. Those are the parts you want to match. When the call is over, show me what happened to the copy we made. I want that bench empty again. And could I run the test with no connection to a service and no files for the parser to open? For labels, everything we need is right there in memory. Then I'd trace the whole thing again with an empty file.",
+  "cues": [
+   "Here's how I'd review this",
+   "If I give you the",
+   "When the call is over,",
+   "And could I run the"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s42",
+  "section": 6,
+  "part": "The corpus",
+  "title": "What belongs in a seed corpus?",
+  "text": "I've got twenty copies of the same gear, and every one of them fits the same slot. It's surprisingly easy to end up with a folder of test files like that. Ask everybody for a sample and you get twenty copies of the example from the manual, each with a slightly different filename. Here's a quick check. Cover up the filenames and try to tell me what each file makes the program do. If the only difference you can point to is the wording of a comment the program skips, one copy might do. What I'd like instead is a file I can point to for each interesting thing the program does. We call those starting files seeds, and the collection is our seed corpus. When I hand that folder to a fuzzer, it can start making changes to examples that already get it to different places in the code.",
+  "cues": [
+   "I've got twenty copies of",
+   "What I'd like instead is"
+  ],
+  "seconds": 60,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s43",
+  "section": 6,
+  "part": "The corpus",
+  "title": "These samples ask different questions",
+  "text": "Open the file called two labels in our exercise. Each line pairs a name with a value. It's got an owner and a line marked critical. Can our parser read the second entry without forgetting the first one? The file called comment is a bit more interesting than its name suggests. There's a blank line in there too, and right at the bottom there's a name with a colon and no value. A single file gives us several good reasons to look at the counts. Try counting just the labels in that file. Team counts once and note counts once. Now measure the longer value. Build has five letters. The words release notes are longer, but they're tucked away in the comment. What about that last file, the one without a colon? I'd keep it. The parser is supposed to reject that line because the colon is missing. We can make a perfectly good test out of a file we'd never want to use as real configuration.",
+  "cues": [
+   "Open the file called two",
+   "The file called comment is",
+   "What about that last file,"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s44",
+  "section": 6,
+  "part": "The corpus",
+  "title": "Do both spellings earn a place?",
+  "text": "The first pair of bars comes from a single access control list, or ACL, written with full names like user and group. In the file that reads the text, that example reached a hundred three lines and eighty-two branch outcomes. A branch outcome is one way a condition can go, true or false. Shorten the names to single letters and run that example by itself. We get a hundred five lines and eighty-three outcomes. So is there any reason to keep the long version? Run them together and look at the ends of the bars. Now we reach a hundred eight lines and eighty-four outcomes. Even if I start with the short names, adding the full names still buys me three lines and one outcome. You can't work that out just by subtracting the first two rows.",
+  "cues": [
+   "The first pair of bars",
+   "Shorten the names to single",
+   "Run them together and look"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://man7.org/linux/man-pages/man3/acl_from_text.3.html",
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html",
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s45",
+  "section": 6,
+  "part": "The corpus",
+  "title": "Why guess these four bytes?",
+  "text": "The top file is so short you can see every byte of it here. We're looking at a binary form of an access control list, the kind used for a file attribute. Read those pairs as hexadecimal bytes. There's a two followed by three zeros. That's the whole sample. Now line it up against the beginning of a longer example from the same kit. Exactly the same four bytes, and then the rest of the record starts. If I already know what that header looks like, why spend time hoping four separate bytes will happen to come out right together? Give the fuzzer a complete example and it can try changes farther into the record while the header is still intact. It can change the header too.",
+  "cues": [
+   "The top file is so",
+   "Now line it up against",
+   "If I already know what"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s46",
+  "section": 6,
+  "part": "The corpus",
+  "title": "The first byte sets the length",
+  "text": "That first byte with a value of one is easy to lose if you open this sample in a text editor. There's a little function between the fuzzer and a routine in chrony that converts hexadecimal text to bytes. We call it a harness. It uses the first byte to tell the routine how many bytes to produce. The two bytes left over are the character codes for the letters A and B, both lowercase. Read A and B as hex digits and together they describe one byte. See how nicely the arguments line up? We ask for one byte and supply two digits. If I leave out the length byte, the harness reads the letter A as the length instead. I'd keep a drawing like this one right beside the samples so I can read them correctly. There's even an empty file among the samples for this function. Where does the harness get the length when there isn't a first byte? It handles that case separately, asking for zero bytes and passing an empty string.",
+  "cues": [
+   "That first byte with a",
+   "The two bytes left over",
+   "See how nicely the arguments"
+  ],
+  "seconds": 70,
+  "sources": []
+ },
+ {
+  "id": "s47",
+  "section": 6,
+  "part": "The corpus",
+  "title": "When would you use a dictionary?",
+  "text": "The word other is sitting in quotes near the bottom of the ACL text run log. Scroll up a bit from there and you'll find a heading about a recommended dictionary. Think of it as a box of spare parts. A whole sample gives libFuzzer a place to start. A dictionary gives it little pieces it can try in lots of different places. What does that five hundred forty-five tell us? It's a count of uses. I wouldn't give the word credit for five hundred forty-five new branches. If I wanted to try it, I'd put the quoted word in a dictionary file and give the lab the path with the dictionary option. I'd keep the starting files the same for the comparison and look at the particular decision in the code I hoped the word would reach.",
+  "cues": [
+   "The word other is sitting",
+   "What does that five hundred",
+   "If I wanted to try"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s48",
+  "section": 7,
+  "part": "The run",
+  "title": "Each target gets an output folder",
+  "text": "That command at the top starts a timed run in the lab container. We're asking libFuzzer to exercise the function that reads an access control list from text. The package is ACL, and the last part of the command names the target. Look under that target's output folder for the current log. Beside it there's a working directory called corpus. That's where the driver can put new examples it wants to keep. If you want to compare two runs, save the log before you start the second one. The lab opens a fresh log under the same name, but it leaves the examples in that working directory for the driver to use again. There's also room here for a file whose name starts with stop. Check whether it's new. The folder can outlive the run, and the lab actually takes an inventory before it starts so it can tell the difference.",
+  "cues": [
+   "That command at the top",
+   "Beside it there's a working",
+   "There's also room here for"
+  ],
+  "seconds": 60,
+  "sources": []
+ },
+ {
+  "id": "s49",
+  "section": 7,
+  "part": "The run",
+  "title": "Files on disk, entries in memory",
+  "text": "The driver counted seventy-six seed files for this run. If you open the folder in our kit, you'll find seventy-seven. One of them is empty, and the smallest file in the log is one byte long. The working directory started out empty too. Near the top of the full log, you'll see zero files in the working directory and seventy-six in the kit. Let's go back to the two rows on the slide. Now look at the second row. The abbreviation means initialization is complete. By this point the driver has tried the starting examples and put together a collection in memory that it can use to make more inputs. How many entries are in that collection? Fifty. Should I go looking for twenty-six missing files? I'd leave the directory alone. These numbers answer different questions, and neither line tells me which particular file made it into memory or why another one didn't. We still have the original examples on disk.",
+  "cues": [
+   "The driver counted seventy-six seed",
+   "Now look at the second",
+   "How many entries are in"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s50",
+  "section": 7,
+  "part": "The run",
+  "title": "Which field answers your question?",
+  "text": "See the fork in the road and the arrow going around beside it? The road is cov, the coverage count. It tells you how many blocks or connections the instrumented program has visited. The arrow is ft, the feature count. A loop can run more times and give us a new feature without reaching any new code. That's why those two numbers can move at different times. The stack of paper is corp, the corpus in memory. You'll see two numbers there with a slash between them. The first is how many entries we've got, and the second tells us how much space their contents take up. The dial on the end is executions per second. I glance at that one when I'm trying to work out how much testing will fit into a lunch break. It's surprisingly easy to confuse a busy machine with a growing collection of examples.",
+  "cues": [
+   "See the fork in the",
+   "The stack of paper is",
+   "The dial on the end"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s51",
+  "section": 7,
+  "part": "The run",
+  "title": "DONE marks the end of the run",
+  "text": "I'd go straight to the word done if somebody handed me this log and I had ten seconds to get my bearings. The driver has reached the end of its run. The big number on the left tells you which execution we're up to. Look at the pair beside the corpus label. We've got four hundred seventy-three entries in memory, and the number after the slash is their combined size. If I'm planning to replay that collection, that's a useful thing to know. Now try reading five hundred fifty-nine as a fraction of something. Where's the bottom half of the fraction? There isn't one here. That's a coverage count from the driver. To ask how much of a particular source file we reached, I'd want a report that actually names the file and counts the lines in it.",
+  "cues": [
+   "I'd go straight to the",
+   "Look at the pair beside",
+   "Now try reading five hundred"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html",
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html"
+  ]
+ },
+ {
+  "id": "s52",
+  "section": 7,
+  "part": "The run",
+  "title": "The summary measures work and speed",
+  "text": "Here's where I stop trying to read six-digit numbers out loud. Call it just under seven hundred eighty thousand executions. The exact count is right there if you're copying it into a run record. The clock says sixty-one seconds. You can do a rough check in your head by dividing by sixty. You'd expect something in the neighborhood of thirteen thousand executions a second. That's pretty close to the average the driver printed, twelve thousand seven hundred eighty-five. I'd use that to estimate how long a repeat on this machine might take. I wouldn't multiply it by an hour and call the answer an hour's worth of different test cases. The driver can run very similar inputs many times, and the mix can change as it goes.",
+  "cues": [
+   "Here's where I stop trying",
+   "The clock says sixty-one seconds.",
+   "That's pretty close to the"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html",
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html"
+  ]
+ },
+ {
+  "id": "s53",
+  "section": 7,
+  "part": "The run",
+  "title": "Which record should you open?",
+  "text": "If the question is when the collection grew, I follow the first number after corp back up through the progress lines. It's tempting to look just for the word new, but a line marked reduce can bring in an extra entry too. There's a history there that you lose if you save just the last screen. Here are two lines from the ACL text log, one right after the other. They both say reduce. Read down the last column and the count goes from sixty-two to sixty-three. For a question about time or total work, the tail of the log does nicely. For a question about a line of C, open the source coverage report. That's a separate replay in this lab, using a separate build. Can we tell whether the examples in that replay were exactly the ones behind our last progress line? These files don't have a common identifier for the collection. I'd save a list of the input files and their checksums with both records if I needed to make that connection.",
+  "cues": [
+   "If the question is when",
+   "For a question about time",
+   "For a question about a"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html",
+   "https://llvm.org/docs/CommandGuide/llvm-cov.html"
+  ]
+ },
+ {
+  "id": "s54",
+  "section": 7,
+  "part": "The run",
+  "title": "Is a finished run a correct run?",
+  "text": "Time's up. The last progress line says done, and below it there's a dictionary and a set of statistics. A minute of fuzzing without a stop proves nothing about whether the program gave the right answers. Here's a very specific reason. Open the ACL text harness and put your finger on the call to ACL check. When the parser gives us an object, the harness asks the library to check it. Now follow the return value. The harness explicitly discards it. The very next line releases the object. If you want to see what the parser built for one particular file, pause in the debugger just before that release, while you can still inspect it. Where would we put the answer we expected for a particular file? We'd have to supply one and write a comparison, perhaps in a separate test for that example. I can read every line of this log and I still won't find the result of a comparison we never made.",
+  "cues": [
+   "Time's up. The last progress",
+   "Open the ACL text harness",
+   "Where would we put the"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s55",
+  "section": 8,
+  "part": "Coverage and the plateau",
+  "title": "What does 192 out of 207 mean?",
+  "text": "The filename on the left is where I'd start reading this report. We've replayed examples through a function that turns text into an access control list, or ACL. This row tells us about the C file that contains the function. One input can put counts on several rows. When the harness gets an ACL back, it calls ACL check. That gets a row of its own in the full report. Here we're just looking at the text parser. Two hundred seven is the number of executable lines the coverage tool counted in that file. You'd get a different answer if you opened the editor and scrolled down to the last line number. Blank lines and comments take up space in the editor too. A hundred ninety-two of those executable lines ran during the replay. That leaves fifteen to look at. I'd open the detailed view and pick one I could explain by reading the condition right above it.",
+  "cues": [
+   "The filename on the left",
+   "Two hundred seven is the",
+   "A hundred ninety-two of those"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html",
+   "https://llvm.org/docs/CommandGuide/llvm-cov.html"
+  ]
+ },
+ {
+  "id": "s56",
+  "section": 8,
+  "part": "Coverage and the plateau",
+  "title": "How did those counts reach llvm-cov?",
+  "text": "The command at the top asks the lab for source coverage. It builds a copy of the program with extra information that ties execution counts to places in the source. When we run the examples through that copy, the counts go into a raw profile. The middle step is a tool from LLVM that turns those counts into an indexed profile. The command says merge even when there's only one raw file to work with. That used to make me wonder where I'd put the other one. And if you go looking for the raw file afterward, it's gone. The lab removes it once the merge finishes. The file you want now is the indexed profile. Two arrows go into the last box. The coverage tool needs the profile and the program that produced it. The program carries the map. With those two together we can put a count beside a particular line and even look at the outcomes of a condition.",
+  "cues": [
+   "The command at the top",
+   "The middle step is a",
+   "Two arrows go into the"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html",
+   "https://llvm.org/docs/CommandGuide/llvm-cov.html"
+  ]
+ },
+ {
+  "id": "s57",
+  "section": 8,
+  "part": "Coverage and the plateau",
+  "title": "A file total can hide a function",
+  "text": "This source file is a lot longer. It's a collection of utility functions in chrony. The command on the screen asks for coverage from a test of one of them, a routine that takes hexadecimal text and turns it into bytes. Fifteen lines out of eight hundred thirty-five. Ten branch outcomes out of three hundred ninety-eight. If I put those numbers next to the name of the conversion function, I'd give you the impression that this one routine took up most of the file. Both totals belong to the entire file. Open the detailed report under the target's coverage directory and search for the function name. Now you can read just the lines between its braces. I'd look at the decisions there and see which ones went both ways, even on lines that already have a count. Say a condition came out true every time. The line would have a count and you'd still see a zero beside false. That's the zero I look for when I'm choosing another example.",
+  "cues": [
+   "This source file is a",
+   "Fifteen lines out of eight",
+   "Open the detailed report under"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html",
+   "https://llvm.org/docs/CommandGuide/llvm-cov.html"
+  ]
+ },
+ {
+  "id": "s58",
+  "section": 8,
+  "part": "Coverage and the plateau",
+  "title": "Coverage stalled, features grew",
+  "text": "Now I'm switching from the source report to a live fuzzing log for ACL text. The driver ran nearly four hundred thousand tests between those two marks. The fuzzer counts places it has reached in the running program, and those aren't lines of C. That's the top trace. The long flat stretch is what people call a plateau. The top trace sits at five hundred fifty-nine all the way across. You can check every progress row between those two marks and you'll keep getting the same number. Now read the corpus counts at the two ends. At the first mark the driver had three hundred eighty-seven entries in memory. At the second it had four hundred fifty-one. The collection grew while coverage stood still. Down below, the feature count climbs by over four hundred. It can pick up differences like extra trips around a loop. What would I change? Before I spent more time on the clock, I'd look at the actual examples and ask which kinds of entries they contain. A flat trace can't tell me that.",
+  "cues": [
+   "Now I'm switching from the",
+   "The top trace sits at",
+   "Down below, the feature count"
+  ],
+  "seconds": 70,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s59",
+  "section": 8,
+  "part": "Coverage and the plateau",
+  "title": "What did two more entries change?",
+  "text": "Read the short example across the top. There's an entry for the owner, one for the group and one for everybody else. On its own, that file reaches a hundred three lines in the text parser's source file, with eighty-two branch outcomes. The longer example keeps those entries and adds two more. There's a named user, identified here by the number one thousand, and there's a mask. You can see exactly where the extra pieces went because the rest of the text lines up. Replay that file by itself and the counts go up to a hundred thirty-three lines and ninety-nine outcomes. That's a difference of thirty lines and seventeen outcomes. Did adding the named user account for all thirty extra lines? We changed two things together. I can tell you which example reached more lines. I'd need another comparison to say how much each change contributed.",
+  "cues": [
+   "Read the short example across",
+   "The longer example keeps those",
+   "Replay that file by itself"
+  ],
+  "seconds": 80,
+  "sources": [
+   "https://clang.llvm.org/docs/SourceBasedCodeCoverage.html"
+  ]
+ },
+ {
+  "id": "s60",
+  "section": 8,
+  "part": "Coverage and the plateau",
+  "title": "Could a solver help here?",
+  "text": "Sometimes I can tell exactly why the fuzzer isn't getting any farther. Imagine a parser that checks two counts in a file header before it reads any records. Those seven tiles are the records, and there's one count for each kind. The counts have to add up to seven, and the first has to be bigger than the second. Change just one of them and the parser rejects the file. How would you split the tiles between the bins to make both of those rules hold? Four and three will do nicely. A constraint solver can work that out once I've written the rules down, and I can use its answer to build a new starting example. For seven tiles I'd stick with my fingers. It gets interesting when changing one count affects several other decisions and you need all of them to work out together.",
+  "cues": [
+   "Sometimes I can tell exactly",
+   "The counts have to add",
+   "Four and three will do"
+  ],
+  "seconds": 60,
+  "sources": [
+   "https://cvc5.github.io/tutorials/beginners/overview.html"
+  ]
+ },
+ {
+  "id": "s61",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "What should you save after a stop?",
+  "text": "The broken piece under the lens is the file that stopped our run. It belongs to an exercise called labels, a parser we wrote to read names and values. We put a mistake in that parser on purpose. The file is in the saved directory under the name stop first. I'd keep it exactly as it is. For a working copy, I like to check the byte count before I start. This one has a blank line in it and a line break after the very last word. Both are easy to miss if you copy the text by eye. Before touching the code, I'd also save the log and a record of how we built the program. Imagine sending just the file to somebody whose copy already includes a correction. You're going to have a very short and fairly confusing conversation about whether anything happened at all.",
+  "cues": [
+   "The broken piece under the",
+   "Before touching the code, I'd"
+  ],
+  "seconds": 55,
+  "sources": []
+ },
+ {
+  "id": "s62",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "Does the outcome repeat?",
+  "text": "If you're starting here, run lab exercise labels first. That gives you a working copy with the saved input. The last argument on the screen is that file. It tells the driver to run the bytes we've saved, without making any changes to them. The lab starts a fresh process for each of three tries. That's a useful distinction if you're wondering whether something left over in memory played a part. The first thing the lab compares is the exit code from each process. If one finishes normally and two don't, that's worth knowing right away. Then it looks for summary lines in the diagnostic output. A memory address can change between runs, so the script strips out the hexadecimal digits in those addresses before it compares the lines. I'd still read the actual report from the first try. Three matching sets of numbers and summaries can tell me the result repeats under these conditions. I still need to understand it.",
+  "cues": [
+   "If you're starting here, run",
+   "The last argument on the",
+   "The first thing the lab",
+   "Then it looks for summary"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s63",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "What if the results disagree?",
+  "text": "Same file on both sides, different answers coming out. Where would you look first? I'd start by making sure it really is the same file, down to the last byte, especially if somebody sent it through a text editor. Line endings count too. Then I'd line up the build details. Was I running the copy I just compiled, with the same checks turned on? Put the compiler commands side by side. If one says address and the other says coverage mapping, you've picked up two different lab builds. Try both replays with the same one. There's another possibility in our exercise called weak harness. That wrapper rolls the dice to choose an option every time it calls a parser. You can mail me the input, but unless you also tell me how the dice landed, I may be making a different call.",
+  "cues": [
+   "Same file on both sides,",
+   "Then I'd line up the",
+   "There's another possibility in our"
+  ],
+  "seconds": 60,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s64",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "How small did the labels case get?",
+  "text": "The original file from our labels exercise is a hundred eighty-eight bytes long. That's small enough to fit on a screen, but there's still an awful lot to look at if you're trying to work out which characters belong in a test. We gave the lab's shrink command thirty seconds with that file. Out came a candidate just seventeen bytes long. You can see the difference in those two strips. That's short enough to mark up on paper, one box per byte. Would I throw away the original? Absolutely not. I'd replay both files with the same build and check the kind of diagnostic and the place in our code it points to. A shorter example earns its place by showing me the same problem with less to read. The size on its own tells me how much paper I've saved.",
+  "cues": [
+   "The original file from our",
+   "We gave the lab's shrink",
+   "Would I throw away the"
+  ],
+  "seconds": 75,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s65",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "Which side broke the contract?",
+  "text": "Follow the file through our harness. It gets a pointer and a length, makes a copy and calls the labels parser. If I'm trying to decide which piece of our code needs work, that call is where I'd put my finger. Is the length still the number of bytes we actually have? Does the parser require a final zero on the input? In this case it takes a length, so we can pass the bytes exactly as they came in. The harness also supplies a place for the counts. Take a file with just one label and a newline. Count that last byte on the way into the parser. Once you're inside, the line reader gets just the characters before it. Both lengths are right. Now take the lower route. Our ordinary tests call the parser directly with examples whose answers we know. If I can show the same mistake with one of those examples, I've got a much smaller piece of code to reason about. I can leave the driver out of the conversation altogether.",
+  "cues": [
+   "Follow the file through our",
+   "Is the length still the",
+   "Now take the lower route."
+  ],
+  "seconds": 75,
+  "sources": []
+ },
+ {
+  "id": "s66",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "What must the fix preserve?",
+  "text": "Count the letters before the colon. There are fifteen, and the header says our parser has sixteen bytes of room for a key. That sounds like a byte to spare. The test expects this line to work. There's a second test right underneath it in the file that adds one more letter and expects the long key error. Why can't we use the whole sixteen? The parser makes a local copy of the key as a C string. It needs that last byte for the terminating zero. Our check rejects keys longer than the array. We need to reject keys exactly as long as the array too, before we start copying. I'd keep both tests right beside each other. A change that rejects every long name might accidentally rule out the longest one we're supposed to accept.",
+  "cues": [
+   "Count the letters before the",
+   "There's a second test right",
+   "The parser makes a local"
+  ],
+  "seconds": 75,
+  "sources": []
+ },
+ {
+  "id": "s67",
+  "section": 9,
+  "part": "When the run stops",
+  "title": "How will you catch a regression?",
+  "text": "Once you've made that change in your exercise copy, type lab verify labels. The verifier takes its expected answers from the original tests. That way, even if you've been tinkering with your own copy of the tests, you're still checking the original rule about which keys fit. The verifier waits for that set of tests to pass before it goes any further. If it reports a wrong answer, you can go straight to the example it names and work out what you expected by hand. It also rebuilds the test program and runs the saved examples, including the one that came with the exercise. Then the driver gets another fifteen seconds with the seeds. What would I keep in the project? The saved file belongs with the cases we replay, and the test with the expected error belongs right beside the one that accepts fifteen letters. That pair tells the next person why the comparison in the code is so particular.",
+  "cues": [
+   "Once you've made that change",
+   "It also rebuilds the test",
+   "Then the driver gets another"
+  ],
+  "seconds": 65,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s68",
+  "section": 10,
+  "part": "Harnesses that lie",
+  "title": "Whose success did we just see?",
+  "text": "The lamp on the front of that machine is green. In our code, that's a zero coming back from the function we wrote to connect a fuzzer to our labels parser. Would you take that as a vote in favor of the file? Watch the other answer. I can hand the parser a line with no colon, get exactly the error I expect, and our wrapper drops that answer in the bin. The zero goes back to the driver either way. If the test is supposed to check that particular error, somebody has to catch the parser's answer and compare it. I'd ask to see that comparison before I signed off on the test.",
+  "cues": [
+   "The lamp on the front",
+   "Watch the other answer. I",
+   "If the test is supposed"
+  ],
+  "seconds": 55,
+  "sources": []
+ },
+ {
+  "id": "s69",
+  "section": 10,
+  "part": "Harnesses that lie",
+  "title": "The wrapper cuts the input short",
+  "text": "See the assignment to size? This is our deliberately weak wrapper for a JSON parser. The array called text has room for sixty-four bytes. Now imagine the test driver handing us a file three thousand bytes long, with an opening bracket at one end and a closing bracket at the other. The subtraction here brings the length down to sixty-three. Even a sixty-four-byte file loses its last byte. Now go back to our three-thousand-byte file. How many bytes do we keep? Just sixty-three. That's the number the copy actually uses. Where's the closing bracket? Still back in the driver's buffer, a very long way from the part we copied. The parser never got the complete example we put in the file. I can check that just by watching the arguments our wrapper passes along.",
+  "cues": [
+   "See the assignment to size?",
+   "The subtraction here brings the",
+   "That's the number the copy"
+  ],
+  "seconds": 60,
+  "sources": []
+ },
+ {
+  "id": "s70",
+  "section": 10,
+  "part": "Harnesses that lie",
+  "title": "Random options make replay unreliable",
+  "text": "The dice here are in our wrapper. Each time it calls the JSON parser it picks a setting at random. That setting tells the parser whether to insist on a terminating zero. Which setting did we use on the third call? I can't tell you from the file. I'd give that job to a byte in the file itself. Say we use the first byte to choose the setting and send the remaining text to the parser, with a defined choice for empty input. To check the wiring, keep the JSON text fixed and change just that first byte. Watch the option at the call. You should be able to get both settings without editing the document. Now when you hand me the same file twice, I can repeat the call. And we can keep two examples that deliberately exercise opposite settings.",
+  "cues": [
+   "The dice here are in",
+   "I'd give that job to",
+   "Now when you hand me"
+  ],
+  "seconds": 60,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s71",
+  "section": 10,
+  "part": "Harnesses that lie",
+  "title": "Static state can outlive a call",
+  "text": "That word static means the array sticks around between calls. It starts out full of zeros. The first time we copy some short text into it, there's a zero waiting just beyond the end, and everything looks fine. Try a longer string and then a pair of empty brackets. We overwrite the first two bytes and leave the tail of the old string sitting right there behind the brackets. Our wrapper never writes a fresh terminator, so the parser can see some of that old text. The counter underneath sticks around too. When the JSON parser succeeds, it gives us a pointer to a tree. That's how it represents what it just read, and our wrapper has to free it. Every thousandth call our code returns before the cleanup. If the parser gave us a tree on that call, we've lost the pointer. Both mistakes belong to the wrapper.",
+  "cues": [
+   "That word static means the",
+   "Try a longer string and",
+   "The counter underneath sticks around"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s72",
+  "section": 10,
+  "part": "Harnesses that lie",
+  "title": "How would you test the wrapper?",
+  "text": "There's a recorder in the middle of this drawing. The exercise checker sits between our wrapper and the library, so it can see what actually arrived. It tries the same document over and over and compares the arguments, including the option. It also sends a long example and checks how much got through. To check for leftover text, it sends a document, then just an opening bracket and a closing bracket. How many bytes did the parser see that time? With our weak wrapper it's still sixty-three. The document covered up part of the long example, and the brackets covered up part of the document. The first zero is still way out at the end of the array. Then there's the cleanup count. Every tree we get back from the parser should have a matching deletion. If you haven't copied the exercise yet, run lab exercise weak-harness, then the verification command on the screen. You'll get a separate answer for each of those questions.",
+  "cues": [
+   "There's a recorder in the",
+   "It tries the same document",
+   "It also sends a long",
+   "Then there's the cleanup count."
+  ],
+  "seconds": 60,
+  "sources": []
+ },
+ {
+  "id": "s73",
+  "section": 11,
+  "part": "Fuzz Kit",
+  "title": "What does Fuzz Kit deliver?",
+  "text": "A folder of source RPMs goes in. Those are the materials for building Linux packages. The program running this workshop is called Fuzz Kit. It puts together fuzz tests you can take away and run. Open the chest and you'll find the kits that passed the program's checks. For each one you get a script to build and run the test, along with a harness that calls the library and some examples to feed it. Keep the report handy too. That's where I'd look for what didn't make it into the folder. Take the ACL kit. There's a harness for reading text and another for reading a file attribute. Each has its own folder of examples. When you unpack a kit, match the name on the folder to the function you're interested in.",
+  "cues": [
+   "A folder of source RPMs",
+   "Open the chest and you'll"
+  ],
+  "seconds": 55,
+  "sources": []
+ },
+ {
+  "id": "s74",
+  "section": 11,
+  "part": "Fuzz Kit",
+  "title": "One package, nine stations",
+  "text": "Look at the third station in the top row. Up to that point we've been following one package. The program has opened it up and built a copy with checks turned on. Now there's a choice of functions to test, and one package can give us several targets. Pick one of those functions and follow it across the middle row. It needs a harness, the bit of code that calls the function. The samples have to fit the way that harness reads its input. A trial can send us back for another try at either one. Down at the bottom there's a review, and the program puts the pieces together into a kit and delivers the result to a folder. If a trial goes back for another try, check which function it's working on. A second target can be at a different stage of the job.",
+  "cues": [
+   "Look at the third station",
+   "Pick one of those functions",
+   "Down at the bottom there's"
+  ],
+  "seconds": 80,
+  "sources": []
+ },
+ {
+  "id": "s75",
+  "section": 11,
+  "part": "Fuzz Kit",
+  "title": "Fuzz Kit writes the build script",
+  "text": "That gold tile is the name of a library file. A language model proposes values like that one, along with options for the build. It also writes the harness and helps prepare the samples. Follow that library name. Fuzz Kit checks the value before it goes into the script. The application keeps control of choices like which compiler to use and which runtime checks to turn on. For instance, a library name tells the kit which file to look for once the build finishes. In the ACL kit, if the build doesn't produce the archive, the script can tell you exactly which file it expected. Over on the right there's the shell script. The application wrote it from a template, so the part that runs the test can stay the same from package to package. What about the C code below it? That's still a program we're going to compile and run. Checking the spelling of a library name tells us very little about what that program will do.",
+  "cues": [
+   "That gold tile is the",
+   "Fuzz Kit checks the value",
+   "Over on the right there's"
+  ],
+  "seconds": 70,
+  "sources": []
+ },
+ {
+  "id": "s76",
+  "section": 11,
+  "part": "Fuzz Kit",
+  "title": "Do the samples reach different code?",
+  "text": "Inside that box is a separate container with no network access. That's where the program can try the harness with its samples. Suppose the build goes through and we get an executable. What would you like to know about the first sample? I'd like to know whether we ever called the function we picked. The program checks that for us. Now look at the two rows of squares. Imagine one file is a complete example and the other is just the beginning of one. Fuzz Kit looks at which parts of the function each sample runs. It needs at least two samples that reach different parts. If every sample covers the same parts, Fuzz Kit can ask for changes to the harness and the examples. It can try again with the same target. Getting the call to happen is only part of what it checks.",
+  "cues": [
+   "Inside that box is a",
+   "I'd like to know whether",
+   "Now look at the two",
+   "If every sample covers the"
+  ],
+  "seconds": 75,
+  "sources": []
+ },
+ {
+  "id": "s77",
+  "section": 11,
+  "part": "Fuzz Kit",
+  "title": "Can the log overturn a pass?",
+  "text": "Suppose the script leaves a result file that says everything passed. I've drawn a nice big check mark on it, just to make it tempting to stop reading. Imagine we're testing the application itself and we get to choose what goes into both records. Unroll the log from that very same run and imagine it records a failure for one of the targets. Which one wins? Fuzz Kit reads both records and checks that they agree about the run it asked for. A contradiction fails the check. And if that result file belongs to a completely different run, it won't do us any good either. I like to think of what I'd need if I were doing this by hand. I'd want the complete log and the matching result in front of me before I let that kit into the folder.",
+  "cues": [
+   "Suppose the script leaves a",
+   "Unroll the log from that",
+   "A contradiction fails the check."
+  ],
+  "seconds": 75,
+  "sources": []
+ },
+ {
+  "id": "s78",
+  "section": 11,
+  "part": "Fuzz Kit",
+  "title": "What does a person still decide?",
+  "text": "Those three check marks tell me the program saw the target run, saw the samples reach different parts of it and checked the records from the kit. I can get a folder that's passed those checks without sitting here approving each step. What I'd do with the folder depends on the job. I'd take an example from the command people actually use and follow it into the library. Does the harness give the function the same kind of input? For instance, take the command that passes an access control list as a single argument. You can fit several entries in there, separated by commas. I want to see the harness pass the whole string in one call, commas and all. Then I'd write down one answer I care about. Suppose I need to know whether a certain setting survives a conversion. Where do we compare the setting we got back with the one we put in? Deciding whether this kit answers my question is still my job.",
+  "cues": [
+   "Those three check marks tell",
+   "What I'd do with the",
+   "Then I'd write down one"
+  ],
+  "seconds": 65,
+  "sources": []
+ },
+ {
+  "id": "s79",
+  "section": 12,
+  "part": "Tomorrow morning",
+  "title": "How often should these tests run?",
+  "text": "The first box is for a change somebody wants to merge. Suppose it's a change to our labels parser, the bit of code that reads a name and a value on each line. First I run the examples we've decided to keep. Can I still use a name fifteen letters long? Do I get the expected error for sixteen? I want those answers while the change is still open in my editor. Then a program called a fuzzer gets a few moments to change those examples and run the variations. That's a job for continuous integration, so it runs for every change. How short? I time it on the machine that actually does the builds and see how much waiting it adds. Try timing the same change with just the replay, then with the short run as well. If the build itself takes a while, subtracting those two times gives you a better idea of how much the fuzzer added. Overnight there's room for a longer run. I save the inputs and the log, and I make sure somebody knows it's their turn to read it in the morning. Otherwise we've built a surprisingly elaborate way to fill a disk while everybody's asleep.",
+  "cues": [
+   "The first box is for",
+   "Then a program called a",
+   "Overnight there's room for a"
+  ],
+  "seconds": 90,
+  "sources": [
+   "https://llvm.org/docs/LibFuzzer.html"
+  ]
+ },
+ {
+  "id": "s80",
+  "section": 12,
+  "part": "Tomorrow morning",
+  "title": "What can we honestly call tested?",
+  "text": "Take the parcel on that bench. It's the ACL package, and here's what I'd write beside it. We tested a function that reads file permissions written as an access control list. A small test function called a harness gave it a string like the one a command-line tool gets from a user. When the library returned an object, the harness called ACL check, ignored its return value and released the object. In a separate replay, our samples reached a hundred ninety-two of the two hundred seven executable lines in the C file that holds the text parser. That's a claim somebody else can check. Now suppose the person who asked for the test puts a file on the bench and says, can the right people open this? I'd take a fresh test file, run the actual command in an isolated environment and check access under the accounts we picked. And I'd write down who should be able to read it before I ran the command. That's the next test.",
+  "cues": [
+   "Take the parcel on that",
+   "In a separate replay, our",
+   "Now suppose the person who"
+  ],
+  "seconds": 90,
+  "sources": []
+ }
+]
