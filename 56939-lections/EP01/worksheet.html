@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worksheet | Our analyzer flagged the parser. Who investigates before we ship?</title>
+<meta name="description" content="A one-ticket worksheet for the lecture: Friday&#x27;s release, the next 90 days, and what the standards ask you to keep.">
+<link rel="canonical" href="https://56939-lections.pikov.expert/EP01/worksheet.html">
+<meta property="og:type" content="article"><meta property="og:locale" content="en_US"><meta property="og:site_name" content="Vitaliy Pikov">
+<meta property="og:title" content="Worksheet | Our analyzer flagged the parser. Who investigates before we ship?"><meta property="og:description" content="A one-ticket worksheet for the lecture: Friday&#x27;s release, the next 90 days, and what the standards ask you to keep.">
+<meta property="og:url" content="https://56939-lections.pikov.expert/EP01/worksheet.html"><meta property="og:image" content="https://56939-lections.pikov.expert/EP01/assets/cover.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Worksheet | Our analyzer flagged the parser. Who investigates before we ship?", "description": "A one-ticket worksheet for the lecture: Friday's release, the next 90 days, and what the standards ask you to keep.", "inLanguage": "en", "url": "https://56939-lections.pikov.expert/EP01/worksheet.html", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}}</script>
+<script>(function(){var k='ep01-theme',n=function(){var h=new Date().getHours();return h>=20||h<7},t;try{var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.until>Date.now()&&(s.theme==='dark'||s.theme==='light'))t=s.theme}catch(e){/* reason: storage may be off; the time of day decides */}
+document.documentElement.dataset.theme=t||(n()?'dark':'light');
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('theme'),show=function(){var d=document.documentElement.dataset.theme==='dark';b.textContent=d?'\u2600':'\u263e';b.setAttribute('aria-label',d?'Switch to the light theme':'Switch to the dark theme')};show();
+b.addEventListener('click',function(){var d=document.documentElement.dataset.theme==='dark'?'light':'dark',u=new Date();document.documentElement.dataset.theme=d;u.setHours(n()?(u.getHours()>=20?31:7):20,0,0,0);try{localStorage.setItem(k,JSON.stringify({theme:d,until:u.getTime()}))}catch(e){/* reason: storage may be off; the choice lasts until the page closes */}show()})})})();</script>
+<style>@font-face{font-family:Manrope;src:url(assets/fonts/manrope-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:light;--bg:#dfe6ea;--panel:#fff;--ink:#14222c;--muted:#465763;--line:#aebdc7;--accent:#b2341a;--accent-ink:#fff;--accent-soft:#fbe4dc;--link:#0a5a45;--mark:#ffdc4e;--mark-ink:#14222c;--head:#14222c;--head-ink:#e8eef1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}
+*{box-sizing:border-box}html{scroll-padding-top:70px}body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.6 Manrope,"Segoe UI",sans-serif}
+[hidden]{display:none!important}a{color:var(--link);text-underline-offset:4px}
+:is(a,button,input,summary,[tabindex]):focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:9;padding:10px 16px;background:var(--panel)}
+.doc-route{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px 24px;padding:6px 76px 6px max(20px,calc(50vw - 680px));background:var(--head);color:var(--head-ink);overflow-x:auto}
+.doc-route a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;white-space:nowrap}.doc-route a:hover{text-decoration:underline}.doc-route a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--mark)}.doc-route .brand-back{font-weight:800;margin-right:8px}
+.theme-toggle{position:fixed;top:6px;right:16px;z-index:6;width:44px;height:44px;border:1px solid var(--head-ink);border-radius:8px;background:var(--head);color:var(--head-ink);font-size:20px;line-height:1;cursor:pointer}
+main{max-width:940px;margin:0 auto;padding:36px 20px 80px}main.wide{max-width:1400px}
+h1{max-width:20em;margin:0 0 16px;font-size:clamp(32px,4.4vw,54px);line-height:1.08;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+h2{margin:48px 0 14px;font-size:clamp(24px,2.6vw,32px);line-height:1.2;letter-spacing:-.015em;font-weight:800;text-wrap:balance}
+.lead{max-width:44em;margin:0 0 18px;font-size:20px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}.tools button{min-height:46px;padding:0 20px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);color:var(--ink);font:700 17px Manrope,sans-serif;cursor:pointer}.tools button:hover{background:var(--mark);color:var(--mark-ink)}
+@media (max-width:640px){.doc-route{position:static;flex-wrap:wrap;gap:0 18px;padding:6px 20px}.doc-route .brand-back{flex-basis:100%}html{scroll-padding-top:16px}}
+@media print{.doc-route,.theme-toggle,.tools,.skip{display:none!important}:root,:root[data-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#000;--muted:#333;--line:#777;--link:#000;--head:#fff;--head-ink:#000}main{max-width:none;padding:0}}
+/* worksheet.html and sources.html */
+main{max-width:1080px}p,li{max-width:46em}
+.scroll{overflow-x:auto;margin:18px 0 8px;border-radius:10px;background:var(--panel);box-shadow:0 10px 26px #0002}
+table{width:100%;border-collapse:collapse;font-size:17px;line-height:1.5}th{padding:12px 18px;text-align:left;background:var(--head);color:var(--head-ink)}td{padding:14px 18px;border-top:1px solid var(--line);vertical-align:top}td:first-child{min-width:8em;font-weight:800}
+td.fill{width:36%;min-width:220px;border-left:1px solid var(--line);border-right:1px solid var(--line);background:repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px)}
+.gap{display:inline-block;width:7em;border-bottom:2px solid currentColor}
+@media print{.scroll{overflow:visible;box-shadow:none}table{font-size:11.5pt}tr{break-inside:avoid}h2{break-after:avoid}th{border-bottom:2px solid #000}td.fill{background:none}}
+</style>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+</head>
+<body><a class="skip" href="#main">Skip to the content</a>
+<nav class="doc-route" aria-label="Lecture"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="./">Video</a><a href="slides.html">Slides</a><a href="worksheet.html" aria-current=page>Worksheet</a><a href="sources.html">Sources</a></nav><button class="theme-toggle" id="theme" type="button" aria-label="Switch the theme"></button>
+<main id="main">
+<h1>Worksheet: Friday’s release and the next 90 days</h1><p class="tools"><button type="button" onclick="print()">Print the worksheet</button></p>
+<p>Pick a release ticket where somebody had to look into a warning. An old one’s fine. If you don’t have one handy, pretend the parser warning in the example just landed on your team. Use the middle column for your notes. The team, hours, and dates in the right column are fictional.</p>
+<h2>Friday’s release</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Your release</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Product and version</td>
+<td class="fill"></td>
+<td>Importer 2.0</td>
+</tr>
+<tr>
+<td>Component and warning</td>
+<td class="fill"></td>
+<td>The static analyzer flagged a possible memory error in the C++ parser.</td>
+</tr>
+<tr>
+<td>Build and report links</td>
+<td class="fill"></td>
+<td>Does the report match this build? Compare the commit, build target, and configuration. We don’t know yet whether the flagged code ships.</td>
+</tr>
+<tr>
+<td>Investigator</td>
+<td class="fill"></td>
+<td><span class="gap"></span> (unassigned)</td>
+</tr>
+<tr>
+<td>Availability and next update</td>
+<td class="fill"></td>
+<td>Unknown. A developer offered to help Monday morning. We need someone today.</td>
+</tr>
+<tr>
+<td>Next action</td>
+<td class="fill"></td>
+<td>Ask the engineering lead to find someone today and confirm an update time. That engineer checks the report against the candidate and investigates the warning if the code ships. AppSec reviews the reasoning.</td>
+</tr>
+<tr>
+<td>Who can approve this release?</td>
+<td class="fill"></td>
+<td>Unknown. The release owner checks the team’s release policy.</td>
+</tr>
+<tr>
+<td>Decision and reason</td>
+<td class="fill"></td>
+<td>Pending. The release owner records the decision, who made it, and why, then links to the investigation.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Next 90 days</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Your plan</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope and reason</td>
+<td class="fill"></td>
+<td>Include the Importer 2.0 parser, service API, and shipped libraries to cover file handling and what customers receive.</td>
+</tr>
+<tr>
+<td>Proposed exclusion and evidence</td>
+<td class="fill"></td>
+<td>Leave out the prototype only if the build files and dependency list show that none of its code or libraries ship. Still open.</td>
+</tr>
+<tr>
+<td>Starting point</td>
+<td class="fill"></td>
+<td>The last known run was manual. Targets and configurations are unclear. Some decisions are missing from the records.</td>
+</tr>
+<tr>
+<td>Days 1–30</td>
+<td class="fill"></td>
+<td>Confirm scope, current checks, estimates, and assignments. The release owner checks approval authority immediately.</td>
+</tr>
+<tr>
+<td>Change and target date</td>
+<td class="fill"></td>
+<td>Make parser checks repeatable. Add them to the continuous integration (CI) pipeline during days 31–60. The target is day 60.</td>
+</tr>
+<tr>
+<td>Owner</td>
+<td class="fill"></td>
+<td>The engineering lead owns the change.</td>
+</tr>
+<tr>
+<td>Assigned to</td>
+<td class="fill"></td>
+<td><span class="gap"></span> The engineering lead still needs to assign an engineer.</td>
+</tr>
+<tr>
+<td>Time needed</td>
+<td class="fill"></td>
+<td>Estimate for all 90 days, including setup, review, and maintenance. Engineering 60 hours, application security (AppSec) 24, release coordination and sponsor decisions 12 combined. Total 96 person-hours.</td>
+</tr>
+<tr>
+<td>Done when</td>
+<td class="fill"></td>
+<td>A teammate can verify a CI run for every release candidate and every parser change. The build and analysis records agree on commit, target, and configuration. Each finding links to its reviewer, decision, and rationale.</td>
+</tr>
+<tr>
+<td>Still to confirm</td>
+<td class="fill"></td>
+<td>The build engineer is booked for the first month. Can the release engineer help check packaging? Both day 30 and day 60 are at risk. Take competing priorities to the sponsor.</td>
+</tr>
+<tr>
+<td>Days 61–90</td>
+<td class="fill"></td>
+<td>Review two releases and compare actual hours with the estimate. If only one ships, reschedule the second review.</td>
+</tr>
+<tr>
+<td>Plan review</td>
+<td class="fill"></td>
+<td>Revisit scope, job settings, and review time on day 90 or sooner if we add a parser.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Test both triggers separately.</strong> Push a change to the parser and let CI run a regular build. Then cut a release candidate from that same commit. Look for a separate analyzer run for each build, then compare the release records and parser commits with the job history to catch missed runs.</p>
+<h2>Writing breaks</h2>
+<ul>
+<li><strong>45 seconds</strong> · Enter the product, version, one component, a proposed exclusion, and the evidence you’d need.</li>
+<li><strong>90 seconds</strong> · Start at “Change and target date.” Draft one ticket. Include the change, owner, assignee, target date, effort, acceptance test, and open questions. If a name is missing, note who can confirm it.</li>
+<li><strong>30 seconds</strong> · Under “Your release,” enter the version, investigator, and next action. Circle any field you can’t fill in. Who can get someone assigned?</li>
+</ul>
+<h2>Reference for the planning discussion</h2>
+<p>The worksheet covers one change. A full plan needs more than the example ticket.</p>
+<p><strong>Check the edition.</strong> Section 5 groups measures into 9 categories in 2016 and describes 25 processes in 2024. The same Russian verb that expressed a recommendation in 2016 (§ 4.2) expresses a requirement for conformity in 2024 (§ 4.7).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Russian national standard 56939-2024</th>
+<th>What to keep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope · §§ 5.1.2.5, 5.1.3.5</td>
+<td>Identify the software covered, including relevant versions and components. Explain the selection.</td>
+</tr>
+<tr>
+<td>Periodic process assessment · §§ 5.1.2.1, 5.1.3.1</td>
+<td>List implemented and unimplemented processes. For the processes in use, record both adequacy and conformity against this standard, other applicable secure development standards, and the tools and technologies in use.</td>
+</tr>
+<tr>
+<td>Periodic resource review · §§ 5.1.2.2, 5.1.3.2</td>
+<td>Keep the results of the review. Estimates of staffing and material resources for each current or planned process are optional.</td>
+</tr>
+<tr>
+<td>Process development plan · §§ 5.1.2.3, 5.1.3.3</td>
+<td>Use both reviews to sequence adoption by priority and available resources. Include planned organizational and staffing changes, tool purchases, and training costs. The team still needs prices for tools, infrastructure, and outside training.</td>
+</tr>
+<tr>
+<td>Implementation plan · §§ 5.1.2.4, 5.1.3.4</td>
+<td>Use both reviews to set goals, stages, and dates. List required resources and identify the employees responsible for implementation.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>NIST SSDF 1.1, PO.2.1.</strong> Create roles and adjust responsibilities as needed across the entire software development life cycle. Review both periodically and update them as needed. A role list can help identify responsible employees. It doesn’t supply the implementation schedule.</p>
+<p><strong>OWASP SAMM, Strategy and Metrics, G-SM-A-2.</strong> Publish a unified strategy for application security. Align the plan and budget for the next 1–3 years with business priorities and risk tolerance. Set measurable milestones and get support from stakeholders and development teams. A roadmap can supply budget and milestones. The 90-day exercise covers one change and doesn’t establish conformity with the standard.</p>
+</main>
+</body>
+</html>

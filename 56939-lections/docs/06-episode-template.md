@@ -5,9 +5,9 @@ Copy this template into `EPnn-brief.md` when work on that episode starts. This i
 ## Identity and learning outcome
 
 - Episode ID: `EPnn`
-- GOST reference: `GOST R 56939-2024, clause 5.n`
+- Standard: `Russian national standard 56939-2024, clause 5.n`
 - Exact Russian process title: `[copy and verify against the working source]`
-- English video title: `[engineering problem | GOST 56939 #nn]`
+- English video title: `[engineering problem | Standard 56939 #nn]`
 - Author: Vitaliy Pikov
 - Status: `research / review / ready to record / recorded / ready to publish / published`
 - Source check date: `[YYYY-MM-DD]`
@@ -24,11 +24,11 @@ Explain a concrete failure or decision in under a minute. Show what the viewer w
 
 Suggested original wording:
 
-> What evidence would convince you that [specific process] is actually working? Today we will examine this question through one process from GOST R 56939-2024 and compare it with [reference and version]. We will build [artifact], test it against [scenario], and identify the limits of the comparison.
+> What evidence would convince you that [specific process] is actually working? Today we will examine this question through one process from Russian national standard 56939-2024 and compare it with [reference and version]. We will build [artifact], test it against [scenario], and identify the limits of the comparison.
 
 ## Sources and provision types
 
-| Field | GOST side | International side |
+| Field | Russian standard | International side |
 |---|---|---|
 | Source, publisher, version, status | `[verified]` | `[verified]` |
 | Clause / task / practice identifier | `[verified]` | `[verified]` |
@@ -46,8 +46,8 @@ If you translate Russian requirements, mark the translation as the author's tran
 
 - Common objective: `[what both provisions address]`
 - Supported overlap: `[specific actions and conditions]`
-- GOST-specific detail in this pair: `[supported difference]`
-- International-source detail missing from the selected GOST passage: `[supported difference]`
+- Detail found only in the Russian standard in this pair: `[supported difference]`
+- International-source detail missing from the selected passage of the Russian standard: `[supported difference]`
 - Normative force and applicability: `[do not infer equal obligation from similar actions]`
 - Classification: `Substantial overlap / Partial overlap / Complementary practice / No counterpart identified in the reviewed sources / Not assessed`
 - Evidence supporting classification: `[clause-level reasoning]`
@@ -83,7 +83,7 @@ Do not score uniqueness from the number of links. If no counterpart is identifie
 |---|---|---|
 | 00:00–01:00 | Problem and learning outcome | `[opening]` |
 | 01:00–04:00 | Terms and product context | `[small diagram]` |
-| 04:00–08:00 | GOST process and selected requirements | `[source-backed explanation]` |
+| 04:00–08:00 | Process and selected requirements | `[source-backed explanation]` |
 | 08:00–15:00 | International comparison | `[a few provisions and their differences]` |
 | 15:00–24:00 | Worked example or focused guest excerpt | `[artifact and verification]` |
 | 24:00–28:00 | Limits and common implementation mistakes | `[counterexample]` |

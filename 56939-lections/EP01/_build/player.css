@@ -1,0 +1,64 @@
+.stage{display:grid;grid-template-columns:minmax(0,min(62%,max(420px,calc((100vh - 480px)*16/9)))) minmax(300px,1fr);gap:18px;align-items:start}
+.player{min-width:0}
+.frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;cursor:pointer}
+.frame video,.frame canvas{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.frame canvas{display:none}
+.frame .tag{display:none;position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.74);color:#f2f2f2;font-size:14px;pointer-events:none}
+.frame.paused::after{content:"";position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.62);pointer-events:none}
+.frame.paused::before{content:"";position:absolute;z-index:1;left:50%;top:50%;margin:-17px 0 0 -11px;border-style:solid;border-width:17px 0 17px 28px;border-color:transparent transparent transparent #f2f2f2;pointer-events:none}
+.player:fullscreen{position:relative;width:100%;height:100%;background:#000}
+.player:fullscreen .frame{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}
+.player:fullscreen .ctl{position:absolute;left:0;right:0;bottom:0;padding:6px 12px 8px;background:var(--bg);transition:opacity .2s}
+.player:fullscreen .seek{margin:0}.player:fullscreen .bar{margin:4px 0 0}
+.player:fullscreen .status{position:absolute;left:12px;top:12px;min-height:0;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.74);color:#f2f2f2}
+.player:fullscreen .status:empty{display:none}
+.player:fullscreen .hint,.player:fullscreen #pop{display:none}
+.player.idle:fullscreen{cursor:none}
+.player.idle:fullscreen .ctl{opacity:0;pointer-events:none}
+body.console .frame video{display:none}body.console .frame canvas,body.console .frame .tag{display:block}
+.seek{display:block;width:100%;height:30px;margin:8px 0 0;accent-color:var(--accent);cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 10px}
+.bar button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.bar #pp{min-width:104px;font-weight:700}
+.bar #pop{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.bar .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
+.bar .goto{font-variant-numeric:tabular-nums;color:var(--accent);font-size:15px;font-weight:600}
+.bar .vol{width:110px;height:30px;accent-color:var(--accent);cursor:pointer}
+.bar #tofront{display:none}body.console .bar #tofront{display:inline-block}body.console .bar #fs{display:none}
+.status{min-height:1.5em;margin:0;color:var(--accent);font-weight:600;font-size:15px}
+.hint{color:var(--muted);font-size:15px;margin:4px 0 0}
+#pophelp{color:var(--accent);font-weight:600}
+.now{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.now .pos{font-size:14px;color:var(--muted)}.now h2{font-size:21px;line-height:1.25;margin:4px 0 8px}
+.now .say{font-size:16px;line-height:1.5;max-height:52vh;overflow:auto}.now .say p{margin:0 0 .6em}
+.now .next{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.chapters{margin:18px 0 0}.chapters h2{margin:48px 0 8px}
+.chapters ol{list-style:none;margin:0;padding:0;columns:2 320px;column-gap:18px}
+.chapters li{break-inside:avoid}.chapters button{display:grid;grid-template-columns:64px 34px 1fr;gap:6px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.chapters button:hover,.chapters li.on button{background:var(--accent-soft)}.chapters li.on button{font-weight:700}
+.chapters button span{color:var(--muted);font-variant-numeric:tabular-nums}.chapters button b{color:var(--accent)}
+.chapters .lec{column-span:all;font-weight:700;color:var(--accent);margin:8px 0 4px}
+body.console .stage{grid-template-columns:minmax(300px,440px) minmax(0,1fr)}
+body.console .now{position:sticky;top:8px}
+body.console .now .say{font-size:21px;max-height:calc(100vh - 190px)}
+body.console .now h2{font-size:26px}
+body.console .now .pos{font-size:18px;font-weight:700;color:var(--accent)}
+.console-note{display:none;background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:15px}
+body.console .console-note{display:block}
+@media (max-width:980px){.stage,body.console .stage{grid-template-columns:1fr}body.console .now{position:static}body.console .now .say{max-height:52vh}body.console .frame{max-width:460px}}
+/* the separate window */
+body.screen{background:#000;overflow:hidden}body.screen :is(.doc-route,.theme-toggle,main){display:none}
+#screen{display:none}body.screen #screen{display:block;position:fixed;inset:0;background:#000;cursor:pointer}
+#screen video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+#screen .sh{position:fixed;left:12px;bottom:10px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.66);color:#e6e6e6;font:14px Manrope,sans-serif;opacity:.9;transition:opacity 1s;pointer-events:none}
+#screen .sh.off{opacity:0}
+#snote{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);max-width:80vw;padding:12px 18px;border-radius:12px;background:rgba(0,0,0,.8);color:#f2f2f2;font:20px/1.4 Manrope,sans-serif;text-align:center}
+#sbegin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 34px;border-radius:14px;border:2px solid #f2f2f2;background:rgba(0,0,0,.8);color:#f2f2f2;font:700 26px Manrope,sans-serif;cursor:pointer}
+@media print{.bar,.seek,.player,.console-note{display:none}}
+
+.facts{display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 0 26px}.facts span{padding:3px 12px 5px;border-radius:6px;background:var(--panel);font-size:15px;font-weight:700}
+.now{border:0;border-radius:10px;padding:0 0 16px;overflow:hidden;box-shadow:0 10px 26px #0003}.now .pos{padding:12px 20px;background:var(--head);color:var(--head-ink);font:400 14px "JetBrains Mono",monospace}.now h2{margin:16px 20px 8px;font-size:23px}.now .say{margin:0 20px;font-size:17px}.now .next{margin:12px 20px 0}
+body.console .now .pos{color:var(--head-ink)}
+.bar button{font-weight:700;border:1px solid var(--line)}.bar button:hover{background:var(--mark);color:var(--mark-ink)}
+.with{max-width:46em}.with p{margin:0}.chapters .lec{margin:16px 0 4px;padding:0 8px;color:var(--ink);font-weight:800}.chapters li.on button{background:var(--mark);color:var(--mark-ink)}.chapters li.on :is(span,b){color:inherit}.chapters li:has(+li:not(.lec)).lec{break-after:avoid}
+@media (max-width:600px){.bar .vol{display:none}.bar button{padding:0 12px}main{padding-top:22px}}

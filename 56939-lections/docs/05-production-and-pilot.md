@@ -60,7 +60,7 @@
 
 Черновик приглашения, **не отправлен**:
 
-> Hi [Name], I’m preparing an English-language series on secure software development. Each episode examines one process from GOST R 56939-2024 alongside international practices. I’d like to invite you to discuss [specific engineering question] using a concrete example from your work. You would not need to read the Russian standard; I would send a short English brief in advance. Would you be interested in a recorded conversation, with an edited excerpt in the episode and a factual review before publication?
+> Hi [Name], I’m preparing an English-language series on secure software development. Each episode examines one process from Russian national standard 56939-2024 alongside international practices. I’d like to invite you to discuss [specific engineering question] using a concrete example from your work. You would not need to read the Russian standard; I would send a short English brief in advance. Would you be interested in a recorded conversation, with an edited excerpt in the episode and a factual review before publication?
 
 ## План пилота на восемь недель
 
