@@ -25,7 +25,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     var lastT = 0;        // last known time, for a retry after a network failure
     var ended = false, failed = false, waiting = false, blocked = false;
     var gen = 0, listener = null, id = Math.random().toString(36).slice(2), solo = null;
-    try { solo = new BroadcastChannel('reverse-video-solo'); } catch (e) { solo = null; }
+    try { solo = new BroadcastChannel('lecture-solo'); } catch (e) { solo = null; }
 
     function L() { return D.lectures[plan[pi]]; }
     function offset(k) { var s = 0; for (var i = 0; i < k; i++) s += D.lectures[plan[i]].dur; return s; }
@@ -380,7 +380,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     if (remote) { back(remote.snapshot(), true); return; }
     if (pending) { if (!pending.win.closed) pending.win.focus(); return; }
     var w = null;
-    try { w = window.open(location.pathname + '?screen=1&b=' + encodeURIComponent(BUILD), 'reverse-video-screen', 'popup,width=1280,height=760'); } catch (e) { w = null; }
+    try { w = window.open(location.pathname + '?screen=1&b=' + encodeURIComponent(BUILD), 'lecture-screen', 'popup,width=1280,height=760'); } catch (e) { w = null; }
     if (!w || w.closed) {
       help('Your browser blocked the new window. Allow pop-ups for this site and try again, or keep watching here.');
       return;
