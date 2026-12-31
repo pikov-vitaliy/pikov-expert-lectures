@@ -65,7 +65,7 @@ def sources(lecture):
     parts = "".join(f'<section class="panel"><h2>{group}</h2><ul class="books">' + "".join(f'<li><a href="{address}">{escape(title, quote=False)}</a><span>{escape(about, quote=False)}</span><small>{address.removeprefix("https://")}</small></li>' for title, address, about in rows) + "</ul></section>" for group, rows in BOOKS)
     return f"""<main id="main" class="free lesson paper">
 <h1 class="sign">Sources</h1>
-<p class="sub">Numbers from runs in the lecture and the practice sessions come from the lab itself. The course folder has the logs, so you can check them: <code>lecture/acl_from_text.log</code> is the full log of the run on the lecture slides, and <code>runs</code> holds excerpts for the practice sessions.</p>
+<p class="sub">Numbers from runs in the lecture and the practice sessions come from the lab itself. The course folder has the logs, so you can check them: <code>lecture/acl_from_text.txt</code> is the full log of the run on the lecture slides, and <code>runs</code> holds excerpts for the practice sessions.</p>
 {parts}
 <p class="actions"><a class="button go" href="lecture.html">Lecture</a><a class="button plain" href="./">Back to the overview</a></p></main>"""
 
