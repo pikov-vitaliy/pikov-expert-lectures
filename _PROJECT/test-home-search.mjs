@@ -630,6 +630,13 @@ test('the kind filter applies to every way of finding', () => {
   assert.ok(ask('se', 'ru', 'course').list.length > 0 && ask('As', 'ru', 'practice').list.length > 0);
 });
 
+test('the fuzzing day is found by Russian and English questions', () => {
+  // Слово владельца 31.12.2026 о материалах на английском: они должны находиться и русскими запросами.
+  for (const query of ['fuzz kit', 'libfuzzer', 'фаззинг пакетов', 'обёртка для фаззинга', 'фаззинг на английском', 'fuzzing packages', 'fuzzing training day', 'openSUSE фаззинг']) {
+    for (const lang of LANGS) assert.ok(ask(query, lang).list.slice(0, 3).includes('fuzz-kit'), `${lang}: «${query}» – ${ask(query, lang).list.slice(0, 5)}`);
+  }
+});
+
 test('a pasted address opens its material and a foreign one does not', () => {
   const address = {
     'rubin.pikov.expert': ['rubin'], 'https://kamaz-ai.pikov.expert/': ['kamaz-ai'], 'https://tests.pikov.expert/': ['tests'], 'https://www.sast.pikov.expert/': ['sast'], 'https://kapo.pikov.expert/lesson/': ['kapo'],
@@ -667,7 +674,8 @@ test('word forms, abbreviations and synonyms', () => {
     assert.deepEqual([list[0], ...list.slice(0, 5).map(slug => materials.find(item => short(item.url) === slug).kind)], ['tests', ...Array(5).fill('practice')], `${lang}: «${query}»`);
   }
   // У новых слов тот же первый материал и точный ответ, а «информационная безопасность» рядом с уточнением отвечает по словам, а не одной темой.
-  for (const [query, first, size] of [['девсекопс', 'new-courses/pentest-02.html', 2], ['фузинг', 'dast', 5], ['infosec', '27001', 8], ['cyber security', '27001', 8], ['sertification', 'fstec-sdlc', 9]]) for (const lang of LANGS) {
+  // причина: с 31.12.2026 о фаззинге шесть материалов, добавлен fuzz-kit.
+  for (const [query, first, size] of [['девсекопс', 'new-courses/pentest-02.html', 2], ['фузинг', 'dast', 6], ['infosec', '27001', 8], ['cyber security', '27001', 8], ['sertification', 'fstec-sdlc', 9]]) for (const lang of LANGS) {
     const answer = ask(query, lang);
     assert.deepEqual([answer.mode, answer.list[0], answer.list.length], ['exact', first, size], `${lang}: «${query}»`);
   }
@@ -675,7 +683,7 @@ test('word forms, abbreviations and synonyms', () => {
   for (const [query, list] of [['information security certification', ['cert']], ['information security threats', ['threats-kii', 'pentest']], ['information security vulnerabilities', ['threats-kii']], ['информационная безопасность сертификация', ['tests']]]) for (const lang of LANGS) {
     assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], `${lang}: «${query}»`);
   }
-  assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
+  assert.deepEqual([...ask('ИИ').list].sort(), ['fuzz-kit', 'isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
   assert.deepEqual(ask('dast').list, ['dast']);
   // причина: раньше такой темы на сайте не было; в новой лекции есть раздел об OWASP SAMM.
   // Теперь о нём говорят три материала: серия вебинаров, русская лекция и первый вебинар.

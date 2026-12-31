@@ -483,7 +483,7 @@ foreach ($folder in $domainFolders) {
     Fail "$folder missing og:image"
   }
   # The digit lab and the webinar series open in English; their Russian pages live under /ru/.
-  $pageLang = if ($folder -in @('neural-network-digit-recognition', '56939-lections')) { 'en' } else { 'ru' }
+  $pageLang = if ($folder -in @('neural-network-digit-recognition', '56939-lections', 'fuzz-kit')) { 'en' } else { 'ru' }
   Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true -ExpectedLang $pageLang
 }
 
