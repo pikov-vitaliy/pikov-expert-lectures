@@ -170,6 +170,7 @@ const OWN_WORDS = {
 const ENGLISH = {
   'gost56939-webinars': 'Webinars on all 25 processes in the standard, with materials you can download. In Russian.',
   'webinars-en': 'A webinar series in English. The first one follows a team with an analyzer warning in its release ticket.',
+  'fuzz-kit': 'A video lecture and hands-on practice with real openSUSE packages.',
   'local-triage': 'How to decide whether a finding is real, with hints from a local or cloud language model. In Russian.',
   'kamaz-ai': 'Five days of practice with language models on engineering tasks, no programming. In Russian.',
   'rubin': 'A seminar for managers: AI projects that worked, AI projects that failed and how to choose a process. In Russian.',
