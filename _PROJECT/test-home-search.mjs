@@ -39,7 +39,7 @@ function eachQuery(groups, count, check) {
 const firstIs = (answer, want, name) => assert.equal(answer.list[0], want, `${name} ${answer.mode}`);
 
 test('the catalogue gives the search everything it reads', () => {
-  assert.equal(materials.length, 56);
+  assert.equal(materials.length, 57);
   for (const item of materials) {
     for (const lang of LANGS) assert.ok(Array.isArray(item.queries?.[lang]), `${short(item.url)}: queries.${lang}`);
     assert.ok(item.queries.ru.length + item.queries.en.length > 0, `${short(item.url)}: no queries`);
@@ -356,7 +356,7 @@ test('typing mistakes are repaired and the repaired query is named', () => {
 const APART = [
   'activex', 'analytics', 'attach', 'audio', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'incidental', 'isso', 'kb', 'later',
   'older', 'phase', 'processor', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'space', 'stdio', 'systemd',
-  'thread', 'waiting', 'wording', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'контейнер', 'надстройка',
+  'thread', 'waiting', 'wording', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'надстройка',
   'поверить', 'поверка', 'поколение', 'понижение', 'предложений', 'представление', 'приостановление', 'проектора', 'профессор', 'процентов', 'рабин', 'реакции', 'робин',
   'рубан', 'рубен', 'рудин', 'русин', 'рябин', 'сетки', 'среза', 'упражнение', 'форматирование', 'частота', 'эргономика'
 ];
@@ -452,7 +452,7 @@ test('a query typed in the other keyboard layout is understood', () => {
   assert.deepEqual([...kept].sort(), ['вс']);
   for (const [query, word] of [['sast екшфпу', 'sast triage'], ['rehc C++', 'курс c++'], ['Курс, gj sbom!', 'курс по sbom']]) for (const lang of LANGS) assert.equal(ask(query, lang).word, word, `${lang}: «${query}»`);
   // Короткое слово рядом с понятным остаётся собой: KB – не «ли», DC – не «ВС», DS – не «вы», «мы» – не vs.
-  for (const [query, first, count] of [['Windows 10 KB', 'windows', 1], ['защита Windows DC', 'windows', 1], ['Мы и ИИ', 'kamaz-ai', 6], ['как мы внедряем SAST', 'sast', 4]]) for (const lang of LANGS) {
+  for (const [query, first, count] of [['Windows 10 KB', 'windows', 1], ['защита Windows DC', 'windows', 1], ['Мы и ИИ', 'kamaz-ai', 7], ['как мы внедряем SAST', 'sast', 4]]) for (const lang of LANGS) {
     const { word, list } = ask(query, lang);
     assert.deepEqual([word, list[0], list.length], ['', first, count], `${lang}: «${query}»`);
   }
@@ -554,7 +554,8 @@ test('when not every word matches, the answer says so and shows only close mater
   assert.equal(ask('sbom').mode, 'exact');
   // причина: раньше в выдаче не должно было быть rubin, теперь он стоит там честно, как материал об ИИ.
   // Требование прежнее: ОС не совпадает со словом «остановки», иначе rubin подошёл бы полностью.
-  assert.equal(ask('ИИ ОС').mode, 'partial');
+  // причина: с 31.12.2026 есть материал и об ИИ, и об операционной системе – fuzz-kit; rubin в точном ответе стоять не должен.
+  assert.deepEqual([ask('ИИ ОС').mode, ask('ИИ ОС').list], ['exact', ['fuzz-kit']]);
 });
 
 test('two topics of one material give one card, and it stands first', () => {
@@ -618,7 +619,7 @@ test('equal answers keep the order of the catalogue', () => {
 
 test('the kind filter applies to every way of finding', () => {
   assert.deepEqual(ask('seclab', 'ru', 'practice').list, ['seclab']);
-  assert.deepEqual(ask('ИИ', 'ru', 'course').list, ['kamaz-ai', 'local-triage']);
+  assert.deepEqual(ask('ИИ', 'ru', 'course').list, ['kamaz-ai', 'local-triage', 'fuzz-kit']);
   assert.deepEqual(ask('категориров', 'ru', 'course').list, []);
   for (const [query, kind] of [['лекции пентест', 'lecture'], ['https://tests.pikov.expert/', 'lecture'], ['gpl', 'course']]) assert.deepEqual([ask(query, 'ru', kind).mode, ask(query, 'ru', kind).list], ['none', []], query);
   assert.deepEqual(ask('фаззинг', 'ru', 'programme').list, ['new-courses/#fuzzing']);

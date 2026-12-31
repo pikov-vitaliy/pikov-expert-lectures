@@ -320,6 +320,10 @@ practices()
 lecture()
 around()
 home()
+sys.path.insert(0, str(SITE.parent / "_PROJECT"))
+from related_materials import apply  # noqa: E402
+
+OUT["index.html"] = apply(OUT["index.html"], "fuzz-kit/index.html")
 if __name__ == "__main__":
     if "--check" in sys.argv:
         stale = [page for page, text in OUT.items() if not (SITE / page).is_file() or (SITE / page).read_bytes() != text.encode()]

@@ -78,7 +78,7 @@ test('В блоке три-четыре разных материала с по�
   for (const [name, found] of placed) {
     for (const { page, title, cards, all, links } of found) {
       const en = /<html[^>]*\blang="en/.test(page);
-      assert.equal(en, ['56939-lections/index.html', 'neural-network-digit-recognition/index.html'].includes(name), `${name}: язык`);
+      assert.equal(en, ['56939-lections/index.html', 'fuzz-kit/index.html', 'neural-network-digit-recognition/index.html'].includes(name), `${name}: язык`);
       assert.equal(title, en ? 'What next' : 'Что дальше', name);
       assert.deepEqual(all, en ? ['https://pikov.expert/', 'All materials'] : ['https://pikov.expert/ru/', 'Все материалы'], name);
       assert.ok(cards.length === 3 || cards.length === 4, `${name}: материалов ${cards.length}`);
