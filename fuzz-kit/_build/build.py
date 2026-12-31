@@ -28,6 +28,20 @@ def ready(page):
 OUT = {}
 
 
+# The visit counter used by every site of the author.
+METRIKA = "(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});"
+
+
+def about_page(title, about, address):
+    """What search engines read: the day is a course, its pages are parts of it."""
+    author = {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}
+    day = {"@type": "Course", "name": "Fuzzing operating system packages: a training day with Fuzz Kit", "url": URL}
+    what = {"@context": "https://schema.org", "@type": "LearningResource", "name": title, "description": about, "inLanguage": "en", "url": address, "author": author, "isAccessibleForFree": True}
+    if address == URL:
+        return {**what, **day, "provider": author, "educationalLevel": "Beginner"}
+    return {**what, "isPartOf": day}
+
+
 def shell(page, title, about, body, scripts=(), nav="", kind=""):
     """The common frame. nav – links of the page itself."""
     extra = "".join(f'<script src="assets/{one}" defer></script>\n' for one in scripts)
@@ -50,7 +64,9 @@ def shell(page, title, about, body, scripts=(), nav="", kind=""):
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/workshop.css">
 <link rel="stylesheet" href="assets/day.css">
-{'<link rel="stylesheet" href="assets/slides.css">' if kind == "slides" else ""}{extra}</head>
+{'<link rel="stylesheet" href="assets/slides.css">' if kind == "slides" else ""}{extra}<script type="application/ld+json">{json.dumps(about_page(title, about, address), ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>
+<script>{METRIKA}</script>
+</head>
 <body{f' class="{kind}"' if kind else ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header>
