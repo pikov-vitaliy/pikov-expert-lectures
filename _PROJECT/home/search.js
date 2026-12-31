@@ -75,7 +75,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
      просят на русском – материал только на английском не ответ; просят на английском – сначала ищется среди таких,
      и лишь потом во всём каталоге. Russian national standard – о стандарте, а не о языке. */
   const LANGUAGE = /(?<!\p{L})(английск\p{L}*|русск\p{L}*)\s+язык\p{L}*/giu;
-  const RUSSIAN = /(?<!\p{L})(?:на\s+русском|по-русски|русск\p{L}*\s+(?:язык|вебинар|сери|лекци|курс|видео)|in\s+russian|russian[\s-]+(?:language|webinar|series|lecture|course|video))/iu;
+  const RUSSIAN = /(?<!\p{L})(?:на\s+русском|по-русски|русск\p{L}*\s+(?:язык|вебинар|сери|лекци|курс|видео)|in\s+russian(?!\s+(?:national|standard))|russian[\s-]+(?:language|webinar|series|lecture|course|video)|(?:русск\p{L}*|russian)[^\p{L}\p{N}]*$)/iu;
   const ENGLISH = /(?<!\p{L})(?:английск|по-английски|english)/iu;
   const speaks = (entry, code) => (entry.item.languages || ['ru']).includes(code);
   const cyrillic = word => /[а-я]/.test(word);
@@ -293,7 +293,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
     const scored = all.map(row => ({ ...row, sum: rarity.reduce((sum, value, k) => sum + value * worth(row, k), 0) }))
       .filter(row => row.sum > 0 && (telling(row) || row.met.filter((yes, k) => yes && rarity[k]).length > 1));
     const phrase = row => row.key && row.covers.size > 1 ? row.covers.size : 0;
-    const best = Math.max(0, ...scored.map(row => row.sum));
+    const best = Math.max(0, ...scored.filter(row => pool.includes(row.entry)).map(row => row.sum));
     const close = scored.filter(row => row.sum >= best * 0.6 && pool.includes(row.entry)).sort((a, b) => phrase(b) - phrase(a) || b.sum - a.sum || byRank(a, b));
     /* Редкое слово не вытесняет тему: «sast для python» – это прежде всего SAST. Если о теме
        словаря среди близких нет ничего, первым встаёт её главный материал: тот, что назван в
@@ -467,15 +467,18 @@ function createHomeSearch(materials, words, lang, lists = []) {
     }
     const present = split(plain).some(word => words.present.some(known => same(word, known)));
     if (!present && absent.some(phrase => covered(phrase, query))) return refuse(more);
-    let found = !russian && ENGLISH.test(text) ? exact(query, pool.filter(entry => speaks(entry, 'en'))) : [];
-    if (!found.length) found = exact(query, pool);
+    const inLanguage = (query, text) => {
+      const first = !russian && ENGLISH.test(text) ? exact(query, pool.filter(entry => speaks(entry, 'en'))) : [];
+      return first.length ? first : exact(query, pool);
+    };
+    let found = inLanguage(query, text);
     if (!found.length) found = exact(query, pool, true);
     /* Пока последнее слово не дописано, в конец встаёт и то, к чему оно ведёт. */
     const started = unfinished(query, pool, found.length > 0);
     const mended = split(plain).map(repair).join(' '), changed = mended !== split(plain).join(' '), fixed = parse(mended, true);
     /* «Гост на англиском» – тот же вопрос, на который на сайте ответа нет. */
     if (!present && changed && absent.some(phrase => covered(phrase, fixed))) return refuse(more);
-    const again = changed && fixed.conditions.length ? exact(fixed, pool) : [];
+    const again = changed && fixed.conditions.length ? inLanguage(fixed, mended) : [];
     const repaired = () => answer('fixed', listOf(again), { word: mended.replace(/_/g, ' '), task: taskOf(mended), course: isCourse(fixed) });
     /* «Композиционый анализ» находит тексты по началу слова, а исправленный запрос – их же и всю тему. */
     if (found.length && again.length > found.length + started.length && found.every(row => again.some(({ entry }) => entry === row.entry))) return repaired();

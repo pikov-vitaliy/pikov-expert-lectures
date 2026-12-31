@@ -227,12 +227,16 @@ test('the English webinar is found in Russian and opens directly', () => {
     'gost56939-webinars': ['вебинар', 'вебинары', 'вебинары рбпо', 'webinar'], 'local-triage': ['триаж', 'триаж уязвимостей', 'sast triage']
   }, 50, firstIs);
   // Просят на русском – английские материалы не показываются, и наоборот, сам стандарт на английском по-прежнему не обещан.
-  for (const query of ['вебинар на русском языке', 'вебинар на русском', 'вебинар рбпо на русском языке', 'вебинар по гост 56939 на русском языке', 'webinar series in Russian', 'серия вебинаров русский язык', 'русская серия вебинаров', 'Russian-language webinar series', 'предупреждение анализатора на русском']) for (const lang of LANGS) {
+  for (const query of ['вебинар на русском языке', 'вебинар на русском', 'вебинар рбпо на русском языке', 'вебинар по гост 56939 на русском языке', 'webinar series in Russian', 'серия вебинаров русский язык', 'русская серия вебинаров', 'Russian-language webinar series', 'серия вебинаров (русский)', 'webinar series (Russian)', 'запись вебинара на русском', 'посмотреть вебинар на русском', 'предупреждение анализатора на русском']) for (const lang of LANGS) {
     const list = ask(query, lang).list;
     assert.ok(list.length > 0 && !list.includes('56939-lections') && !list.includes('56939-lections/EP01'), `${lang}: «${query}» – ${list}`);
   }
   for (const lang of LANGS) assert.equal(ask('вебинар на русском языке', lang).list[0], 'gost56939-webinars', lang);
+  for (const query of ['NIST SSDF на русском', 'OWASP SAMM in Russian', 'Russian lecture on NIST SSDF']) for (const lang of LANGS) assert.equal(ask(query, lang).list[0], '56939-lections/ru', `${lang}: «${query}»`);
   // Стандарт в запросе – не язык: английские материалы о нём остаются.
+  for (const lang of LANGS) assert.equal(ask('English webinar series on processes in Russian national standard 56939', lang).list[0], '56939-lections', lang);
+  // Запрос с опечаткой отвечает так же, как набранный верно.
+  for (const lang of LANGS) assert.equal(ask('лекция по РПБО на английском', lang).list[0], '56939-lections/EP01', lang);
   for (const lang of LANGS) assert.ok(ask('Russian national standard webinar', lang).list.includes('56939-lections'), lang);
   // «Flags» – форма слова из названия вебинара («flagged»), поэтому находится он.
   for (const lang of LANGS) assert.deepEqual(ask('flags', lang).list, ['56939-lections/EP01'], lang);
@@ -673,8 +677,8 @@ test('word forms, abbreviations and synonyms', () => {
   assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
   assert.deepEqual(ask('dast').list, ['dast']);
   // причина: раньше такой темы на сайте не было; в новой лекции есть раздел об OWASP SAMM.
-  // Теперь о нём говорят два материала: серия вебинаров и её первый вебинар.
-  for (const query of ['samm', 'OWASP SAMM']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', ['56939-lections', '56939-lections/EP01']], `${lang}: «${query}»`);
+  // Теперь о нём говорят три материала: серия вебинаров, русская лекция и первый вебинар.
+  for (const query of ['samm', 'OWASP SAMM']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', ['56939-lections', '56939-lections/ru', '56939-lections/EP01']], `${lang}: «${query}»`);
   assert.deepEqual(ask('ии для инженеров').list, ['kamaz-ai']);
   for (const query of ['декомпиляция', 'decompilation']) assert.deepEqual(ask(query).list, ['reverse'], query);
   for (const query of ['испытательными лабораториями', 'testing laboratories']) assert.deepEqual([...ask(query, 'ru', 'practice').list].sort(), ['reverse', 'seclab'], query);
