@@ -480,6 +480,11 @@ foreach ($folder in $uniqueFolders) {
         Add-UniqueUrl -List $urls -Url ($baseUrl + 'ru/')
         return
       }
+      # The webinar series: the start page of a folder is published under the address of the folder.
+      if ($folder -eq '56939-lections' -and $relative.Replace('\', '/') -match '^(ru|EP\d\d)/index\.html$') {
+        Add-UniqueUrl -List $urls -Url ($baseUrl + $Matches[1] + '/')
+        return
+      }
       if (-not (Should-SkipSitemapPath $relative)) {
         Add-UniqueUrl -List $urls -Url (HtmlPathToUrl -RelativePath $relative -BaseUrl $baseUrl)
       }

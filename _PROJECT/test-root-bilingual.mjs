@@ -145,8 +145,8 @@ test("the English page speaks English", t => {
 });
 
 test("both pages expose the same structure and the same script labels", () => {
-  // Свои у каждой страницы только строка о русской версии, раздел «Available in English» и состав вопросов.
-  const own = new Set(["ruLine", "askRu", "english"]);
+  // Свои у каждой страницы только строка о русской версии и состав вопросов.
+  const own = new Set(["ruLine", "askRu"]);
   const shared = page => page.ids().filter(id => !own.has(id) && !id.startsWith("faq-")).sort();
   assert.ok(shared(english).length > 40);
   assert.deepEqual(shared(english), shared(russian), "разделы и элементы управления страниц различаются");
@@ -246,12 +246,15 @@ test("head declares both languages for search engines", () => {
   }
 });
 
-test("the English page accurately distinguishes mostly Russian teaching and the English video lecture", () => {
+test("both pages lead to the English webinar series, and every card names its language", () => {
   assert.match(textOf(english.live.match(/<p class="what">[\s\S]*?<\/p>/)[0]), /Most are in Russian/, "первый экран должен называть язык материалов");
-  const available = english.byId("english");
-  assert.match(textOf(available), /Video lecture/);
-  // причина: общая страница курса на русском языке, поэтому кнопка раздела ведёт сразу на английскую видеолекцию.
-  assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/", "https://neural-network-digit-recognition.pikov.expert/"]);
+  // причина: слово владельца 31.12.2026 – на серию вебинаров и на первый вебинар надо попадать с главной на обоих языках.
+  // Русская страница ведёт к описанию серии на русском.
+  for (const [page, series, words] of [[english, "https://56939-lections.pikov.expert/", /Webinar series[^]*First webinar/], [russian, "https://56939-lections.pikov.expert/ru/", /Серия вебинаров[^]*Первый вебинар/]]) {
+    const available = page.byId("english");
+    assert.match(textOf(available), words, page.file);
+    assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), [series, "https://56939-lections.pikov.expert/EP01/", "https://neural-network-digit-recognition.pikov.expert/"], page.file);
+  }
   const deck = readFileSync(resolve(siteRoot, "56939-lections/EP01/index.html"), "utf8");
   assert.match(deck, /<html lang="en">/, "лекция по ссылке должна быть на английском");
   assert.deepEqual([...english.live.matchAll(/<a href="([^"]+)">Video lecture in English<\/a>/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/"], "ссылка в ответе о стандарте");
@@ -260,12 +263,12 @@ test("the English page accurately distinguishes mostly Russian teaching and the 
   const languages = new Map(LECTURES.map(item => [item.url, item.languages ?? ["ru"]]));
   let inEnglish = 0;
   for (const card of english.cards()) {
-    assert.match(card.meta, /\bin (?:English and )?Russian\b/, `${card.url}: язык не назван`);
-    const both = languages.get(card.url).includes("en");
-    assert.equal(/\bin English and Russian\b/.test(card.meta), both, `${card.url}: язык в подписи «${card.meta}» не совпал с реестром`);
-    inEnglish += both;
+    // причина: появились материалы только на английском.
+    const known = languages.get(card.url), own = known.length > 1 ? "in English and Russian" : known[0] === "en" ? "in English" : "in Russian";
+    assert.equal(card.meta.match(/\bin (?:English and Russian|English|Russian)\b/)?.[0], own, `${card.url}: язык в подписи «${card.meta}» не совпал с реестром`);
+    inEnglish += known.includes("en");
   }
-  assert.ok(inEnglish >= 2, "в реестре должны быть материалы на английском");
+  assert.ok(inEnglish >= 3, "в реестре должны быть материалы на английском");
 });
 
 test("the language switch is visible in every theme state", () => {

@@ -482,8 +482,8 @@ foreach ($folder in $domainFolders) {
   if ($lectureHtml -notmatch 'property="og:image"\s+content="https://[^"]+"') {
     Fail "$folder missing og:image"
   }
-  # The digit lab opens in English; its Russian pages live under /ru/.
-  $pageLang = if ($folder -eq 'neural-network-digit-recognition') { 'en' } else { 'ru' }
+  # The digit lab and the webinar series open in English; their Russian pages live under /ru/.
+  $pageLang = if ($folder -in @('neural-network-digit-recognition', '56939-lections')) { 'en' } else { 'ru' }
   Assert-PublicHtmlMetadata -Html $lectureHtml -Label $folder -ExpectedUrl $expectedIndexUrl -RequireBrandBack $true -ExpectedLang $pageLang
 }
 
@@ -494,6 +494,12 @@ foreach ($lecture in @($lectures | Where-Object { ([string]$_.url).Split('#')[0]
   if (-not (Test-Path -LiteralPath $pagePath)) { Fail "Missing lecture detail page: $pagePath" }
   $pageHtml = Get-Content -LiteralPath $pagePath -Encoding UTF8 -Raw
   Assert-PublicHtmlMetadata -Html $pageHtml -Label "$($lecture.folder)/$fileName" -ExpectedUrl $cleanUrl -RequireBrandBack $true
+}
+
+# The other pages of the webinar series that have a card of their own in the catalogue.
+foreach ($page in @(@('ru', 'ru'), @('EP01', 'en'))) {
+  $pageHtml = Get-Content -LiteralPath (Join-Path $rootPath "56939-lections/$($page[0])/index.html") -Encoding UTF8 -Raw
+  Assert-PublicHtmlMetadata -Html $pageHtml -Label "56939-lections/$($page[0])" -ExpectedUrl "https://56939-lections.pikov.expert/$($page[0])/" -RequireBrandBack $true -ExpectedLang $page[1]
 }
 
 # Обратная ссылка стоит не только на первых страницах: проверяются все страницы поддоменов, кроме исходников и сборок.

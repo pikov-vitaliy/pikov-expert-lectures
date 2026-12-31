@@ -138,7 +138,8 @@ test('preview is noindex and structured data does not call every resource a cour
     const entries = data.mainEntity.itemListElement.map(entry => entry.item);
     assert.deepEqual(entries.map(item => item.url).sort(), catalogue.lectures.map(item => item.url).sort());
     for (const item of entries) {
-      const both = { 'https://56939-lections.pikov.expert/': ['ru', 'en'], 'https://neural-network-digit-recognition.pikov.expert/': ['en', 'ru'] };
+      // причина: серия вебинаров идёт на английском, русская лекция стоит отдельной карточкой
+      const both = { 'https://56939-lections.pikov.expert/': ['en'], 'https://56939-lections.pikov.expert/EP01/': ['en'], 'https://neural-network-digit-recognition.pikov.expert/': ['en', 'ru'] };
       assert.deepEqual(item.inLanguage, both[item.url] ?? 'ru');
     }
     assert.ok(entries.some(item => item['@type'] === 'Course'));

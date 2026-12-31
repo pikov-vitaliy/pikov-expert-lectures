@@ -34,7 +34,7 @@ test('both pages carry a card for every catalogue entry and nothing else',t=>{
 });
 
 test('a card says what the material is, how long it takes, its language and where to start',t=>{
- const words={ru:{open:/можно начать сразу/,programme:/Программа, занятие по договорённости/,russian:/на русском/},en:{open:/start now/,programme:/Team training on request/,russian:/\bin (?:English and )?Russian/}};
+ const words={ru:{open:/можно начать сразу/,programme:/Программа, занятие по договорённости/,language:{ru:/на русском/,en:/\sанглийском/}},en:{open:/start now/,programme:/Team training on request/,language:{ru:/\bin (?:English and )?Russian/,en:/\bin English/}}};
  let values=0;
  for(const page of pages){
   const say=words[page.lang],own=page.lang==='en'?'En':'';
@@ -48,7 +48,9 @@ test('a card says what the material is, how long it takes, its language and wher
    if(time)assert.ok(card.meta.includes(typography(time)),`${place}: в подписи «${card.meta}» нет времени «${time}»`);
    assert.match(card.meta,say[item.access],place+': доступ');
    assert.doesNotMatch(card.meta,say[item.access==='open'?'programme':'open'],place+': доступ назван дважды');
-   assert.match(card.meta,say.russian,place+': язык');
+   // причина: появились материалы только на английском, поэтому сверяется каждый язык записи и отсутствие лишнего.
+   // Своё примечание о языке (languageNote) пишется свободно, в нём проверяется только сам язык.
+   for(const code of ['ru','en'])if(!item['languageNote'+own]||(item.languages??['ru']).includes(code))assert.equal(say.language[code].test(card.meta),(item.languages??['ru']).includes(code),`${place}: язык ${code} в подписи «${card.meta}»`);
    // причина: в карточке стоит готовое короткое описание или начало полного до конца предложения;
    // полное описание осталось в данных для поисковиков, его сверяет test-root-locale-routes.mjs.
    const short=item['short'+own],full=typography(item['description'+own]);

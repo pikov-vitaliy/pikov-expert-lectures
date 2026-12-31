@@ -33,7 +33,7 @@ PAGES = {"en": "index.html", "ru": "ru/index.html"}
 SITE = "https://pikov.expert"
 PHOTO = SITE + "/photo.jpg"
 # Поля каталога, которые нужны поиску; набор тот же, что в описании search.js.
-SEARCH_FIELDS = ("url", "kind", "access", "category", "tags", "featured", "title", "titleEn", "format", "formatEn", "description", "descriptionEn", "queries")
+SEARCH_FIELDS = ("url", "kind", "access", "category", "tags", "featured", "title", "titleEn", "format", "formatEn", "description", "descriptionEn", "queries", "languages")
 
 # Образцы записей; как их читать, сказано у misfits().
 WORD = re.compile(r"[^\W_]")  # в тексте есть буква или цифра: слово из одних знаков поиск счёл бы пустым, а пустое подходит ко всему
@@ -63,6 +63,7 @@ SEARCH = {
     "abbreviations": {"whole": [WORD, ...], "names": [WORD, ...]},
     "whole": [WORD, ...],
     "absent": [WORD, ...],
+    "present": [WORD, ...],
     "apart": [WORD, ...],
     "course": {"ru": [WORD, ...], "en": [WORD, ...], "around": [WORD, ...]},
     "tasks": dict.fromkeys(PAGES, {f"{task}?": [WORD, ...] for task in TASKS}),
@@ -449,8 +450,8 @@ class Sources:
     def _check(self):
         """Числа словами и состав разделов обязаны совпадать с каталогом, а два языка – друг с другом."""
         texts, counts = self.texts, self.texts["counts"]
-        # Строка о русской версии и раздел «Available in English» есть только на английской странице.
-        ru, en = texts["pages"]["ru"], {key: value for key, value in texts["pages"]["en"].items() if key not in ("russian", "english")}
+        # Строка о русской версии есть только на английской странице.
+        ru, en = texts["pages"]["ru"], {key: value for key, value in texts["pages"]["en"].items() if key != "russian"}
         lonely = list(different_fields(ru, en, "pages.*"))
         if lonely:
             raise BuildError(f"texts.json: у двух языков разные поля: {', '.join(lonely)}")
@@ -639,8 +640,6 @@ class Page:
         return f'<ol class="steps">{steps}</ol><p class="inrow">{nb(esc(before))}<a href="{esc(self.s.pick("gost56939-webinars")["url"])}">{esc(link)}</a>.</p>'
 
     def in_english(self):
-        if self.lang != "en":
-            return ""
         block = self.t["english"]
         steps = "".join(self.step(self.s.pick(x["item"]), n, x["goal"], link=x.get("link")) for n, x in enumerate(block["steps"], 1))
         return f'<section class="part" id="english"><div class="wrap"><h2>{esc(block["title"])}</h2><div class="path h-blue"><ol class="steps">{steps}</ol></div></div></section>'
