@@ -82,7 +82,7 @@ test("English and Russian routes have static self-canonical metadata", () => {
 
 test("the current homepage offers a localized parallel version in the footer", () => {
   // причина: полоса со ссылкой над шапкой снята, ссылка осталась внизу страницы (решение 27.12.2026).
-  for (const [page, href, text] of [[englishPage, "/new/", "Explore the new website"], [russianPage, "/new/ru/", "Новая версия сайта"]]) {
+  for (const [page, href, text] of [[englishPage, "/new/", "New version of the site"], [russianPage, "/new/ru/", "Новая версия сайта"]]) {
     const links = elementsBy(page.live, '<a\\b[^>]*\\shref="(?:https://pikov\\.expert)?/new/[^"]*"');
     assert.deepEqual(links.map(link => [attribute(link, "href"), textOf(link)]), [[href, text]], `${page.file}: ссылка на другую версию`);
     assert.ok(page.live.indexOf(links[0]) > page.live.indexOf("<footer"), `${page.file}: ссылка на другую версию должна стоять в подвале`);
@@ -165,7 +165,7 @@ test("accessible names follow the language of the page", t => {
     for (const tag of page.html.slice(page.html.indexOf("<body")).match(/<[a-z][^>]*\saria-label="[^"]*"[^>]*>/g)) if (!tag.includes('id="langLink"') && !tag.includes("lang=")) local(attribute(tag, "aria-label"), "aria-label");
   }
   const language = page => attribute(elementsBy(page.live, '<a class="[^"]*" id="langLink"')[0], "aria-label");
-  assert.match(language(englishPage), /switch to the Russian version/i);
+  assert.match(language(englishPage), /switch to Russian/i);
   assert.match(language(russianPage), /перейти на английскую версию/i);
   assert.ok(labels > 16, `проверено только ${labels} подписей`);
   t.diagnostic(`подписей ${labels}`);
@@ -288,8 +288,8 @@ test("the smoke boundary permits only the generated Russian locale entry point",
    причина: тексты двух главных изменены вместе со страницей (решение 27.12.2026). */
 const SEARCH_TEXTS = {
   "index.html": {
-    title: "Secure software development courses, GOST R 56939 – Vitaliy Pikov",
-    description: "Free courses, lectures and workshops on secure software development: SSDLC, GOST R 56939-2024, SAST, DAST, SBOM, fuzzing, Astra Linux hardening. Most materials are in Russian.",
+    title: "Secure software development courses and Russian national standard 56939-2024 – Vitaliy Pikov",
+    description: "Free courses, lectures, and workshops on secure software development: Russian national standard 56939-2024, SAST, DAST, SBOMs, fuzzing, and Astra Linux hardening. Most are in Russian.",
   },
   "ru/index.html": {
     title: "Учебные курсы по РБПО и ГОСТ Р 56939-2024 – Виталий Пиков",

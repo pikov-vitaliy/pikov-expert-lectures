@@ -324,9 +324,9 @@ test('typing mistakes are repaired and the repaired query is named', () => {
 
 /* Настоящие слова, похожие на слова сайта: программы, фамилии, обычные слова. Перечень записан отдельно от словаря, чтобы пропажу слова из него было видно. */
 const APART = [
-  'activex', 'analytics', 'attach', 'audio', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'format', 'incidental', 'isso', 'kb', 'later',
-  'locking', 'older', 'processor', 'produces', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'samm', 'space', 'stdio', 'systemd',
-  'thread', 'unity', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'контейнер', 'надстройка',
+  'activex', 'analytics', 'attach', 'audio', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'flags', 'incidental', 'isso', 'kb', 'later',
+  'older', 'phase', 'processor', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'samm', 'space', 'stdio', 'systemd',
+  'thread', 'waiting', 'wording', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'контейнер', 'надстройка',
   'поверить', 'поверка', 'поколение', 'понижение', 'предложений', 'представление', 'приостановление', 'проектора', 'профессор', 'процентов', 'рабин', 'реакции', 'робин',
   'рубан', 'рубен', 'рудин', 'русин', 'рябин', 'сетки', 'среза', 'упражнение', 'форматирование', 'частота', 'эргономика'
 ];
@@ -370,7 +370,7 @@ test('a query typed in the other keyboard layout is understood', () => {
     // «уче» – ещё не слово, а «ext» в наборе похоже на начало extended: правится вслед за соседом
     'h,gj ext': ['рбпо уче', 'gost56939'],
     // слово есть только в описании; раскладка и опечатка вместе
-    'еуфср': ['teach', 'risk'], 'увк': ['edr', 'new-courses/pentest-02.html'], 'ыщс': ['soc', 'new-courses/pentest-02.html'], 'цьш': ['wmi', 'komrad'], 'vfb': ['маи', 'sast'], 'лицензия ьше': ['лицензия mit', 'spdx'],
+    'кфсш': ['raci', '27001'], 'увк': ['edr', 'new-courses/pentest-02.html'], 'ыщс': ['soc', 'new-courses/pentest-02.html'], 'цьш': ['wmi', 'komrad'], 'vfb': ['маи', 'sast'], 'лицензия ьше': ['лицензия mit', 'spdx'],
     // слова через косую черту и дефис; служебное слово рядом с понятным; «бесплатно» – тоже условие
     'ыищь/фстэк': ['sbom фстэк', 'ppk'], "sbom/acn'r": ['sbom фстэк', 'ppk'], "SBOM-acn'r": ['sbom фстэк', 'ppk'], 'rfr внедрить рбпо': ['как внедрить рбпо', 'main-rbpo'], "sbom 'nj": ['sbom это', 'kapo'], 'gost gj rbpo': ['gost по rbpo', 'gost56939'], 'рщц to implement secure development': ['how to implement secure development', 'main-rbpo'],
     'акуу pentest': ['free pentest', 'pentest'], ',tcgkfnysq курс пентест': ['бесплатный курс пентест', 'pentest'],
@@ -618,7 +618,7 @@ test('a pasted address opens its material and a foreign one does not', () => {
 
 test('word forms, abbreviations and synonyms', () => {
   const same = [['нейросеть', 'нейросетями', 'нейронными сетями', 'нейронных сетей', 'машинным обучением', 'искусственного интеллекта', 'языковыми моделями', 'neural networks', 'LLM', 'ИИ'],
-    ['ФСТЭК', 'FSTEC', 'ФСТЭК России', 'FSTEC of Russia'], ['astra', 'астра', 'Astra Linux'], ['пентест', 'Pentesting', 'тестирование на проникновение'], ['КИИ', 'CII'], ['ГОСТ', 'GOST'], ['license', 'licenses'], ['facility', 'facilities'],
+    ['ФСТЭК', 'FSTEC', 'ФСТЭК России', 'FSTEC of Russia'], ['astra', 'астра', 'Astra Linux'], ['пентест', 'Pentesting', 'тестирование на проникновение'], ['КИИ', 'CII'], ['ГОСТ', 'GOST'], ['license', 'licenses'], ['vulnerability', 'vulnerabilities'],
     ['devsecops', 'девсекопс'], ['фаззинг', 'фузинг', 'fuzzing'], ['кибербезопасность', 'cybersecurity', 'cyber security', 'infosec'], ['certification', 'sertification', 'сертификация']];
   for (const [first, ...rest] of same) {
     const want = [...ask(first).list].sort();
@@ -637,7 +637,8 @@ test('word forms, abbreviations and synonyms', () => {
     const answer = ask(query, lang);
     assert.deepEqual([answer.mode, answer.list[0], answer.list.length], ['exact', first, size], `${lang}: «${query}»`);
   }
-  for (const [query, list] of [['information security certification', ['cert']], ['information security threats', ['threats-kii']], ['information security vulnerabilities', ['threats-kii']], ['информационная безопасность сертификация', ['tests']]]) for (const lang of LANGS) {
+  // причина: в описании курса о тестировании на проникновение теперь полное название базы угроз.
+  for (const [query, list] of [['information security certification', ['cert']], ['information security threats', ['threats-kii', 'pentest']], ['information security vulnerabilities', ['threats-kii']], ['информационная безопасность сертификация', ['tests']]]) for (const lang of LANGS) {
     assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], `${lang}: «${query}»`);
   }
   assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);

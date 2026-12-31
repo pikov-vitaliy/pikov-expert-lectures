@@ -53,7 +53,7 @@ test('the threat reference belongs to secure development and declares its Russia
   const reference = actual.lectures.find(item => item.url === 'https://threats.pikov.expert/');
   assert.equal(reference.category, 'rbpo');
   assert.equal(reference.title, 'Каталог угроз для анализа безопасности ПО');
-  assert.equal(reference.titleEn, 'Threat catalogue for software security analysis');
+  assert.equal(reference.titleEn, 'Threat catalog for software security analysis');
   assert.match(reference.descriptionEn, /Content in Russian\./);
 });
 
@@ -220,7 +220,7 @@ test('the kind written in a card agrees with its visible label', () => {
     'rubin.pikov.expert/': 'lecture', 'rbpo-bpmn.pikov.expert/': 'reference', 'isprasopen-2026-day-01.pikov.expert/': 'reference',
     'isprasopen-2026-day-02.pikov.expert/': 'reference', 'gost56939-webinars.pikov.expert/': 'lecture', 'reverse.pikov.expert/': 'practice',
   };
-  const labels = [[/\breference\b/i, 'reference'], [/\bworkshop\b/i, 'practice'], [/\bcourse\b/i, 'course'], [/\blecture\b|\bteaching day\b/i, 'lecture']];
+  const labels = [[/\breference\b|\bguide\b/i, 'reference'], [/\bworkshop\b/i, 'practice'], [/\bcourse\b/i, 'course'], [/\blecture\b|\b(?:teaching|training) day\b/i, 'lecture']];
   const checked = new Set();
   for (const item of actual.lectures) {
     const key = item.url.replace('https://', '');

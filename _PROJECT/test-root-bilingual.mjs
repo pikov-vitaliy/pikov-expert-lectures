@@ -106,13 +106,18 @@ test("English catalogue copy carries no untranslated Cyrillic", t => {
 
 test("English copy uses the agreed rendering of Russian regulatory terms", () => {
   const english = LECTURES.map(lecture => `${lecture.titleEn} ${lecture.descriptionEn}`).join(" ");
-  // Номера стандартов не переводятся, но пишутся латиницей.
-  assert.match(english, /GOST R 56939-2024/);
+  // причина: решение 31.12.2026, слова GOST в английском тексте нет: стандарт называется словами, номер остаётся.
+  assert.match(english, /Russian national standard 56939-2024/);
+  // Видимый текст и описания для поисковиков; адреса ссылок и ключевые слова поиска по сайту сюда не входят.
+  const page = pages.find(item => item.lang === "en"), said = `${textOf(page.live)} ${[...page.html.matchAll(/<(?:title|meta)[^>]*(?:content="([^"]*)"|>([^<]*))/g)].map(match => match[1] ?? match[2]).join(" ")}`;
+  assert.ok(said.length > 10000, "видимый текст прочитан");
+  assert.doesNotMatch(said, /\bGOST\b|\bRBPO\b/);
+  assert.match(textOf(page.live.replace("56939-2024", "GOST R")), /\bGOST\b/);
   assert.match(english, /FSTEC/);
   assert.doesNotMatch(english, /ГОСТ|ФСТЭК/);
   // Аббревиатуры, непонятные без расшифровки, должны быть раскрыты хотя бы раз.
   assert.match(english, /critical information infrastructure \(CII\)/);
-  assert.match(english, /federal technical and export control service/i);
+  assert.match(english, /Federal Service for Technical and Export Control/i);
 });
 
 /** Всё, что человек увидит или услышит на странице, кроме частей с пометкой lang другого языка. */
@@ -150,14 +155,14 @@ test("both pages expose the same structure and the same script labels", () => {
 });
 
 test("numbers and nouns agree on both pages", t => {
-  const forms = { ru: { материал: n => n === 1, материала: n => n === 2, материалов: n => n === 5 }, en: { material: n => n === 1, materials: n => n !== 1 } };
+  const forms = { ru: { материал: n => n === 1, материала: n => n === 2, материалов: n => n === 5 }, en: { resource: n => n === 1, resources: n => n !== 1 } };
   const plural = n => n % 10 === 1 && n % 100 !== 11 ? 1 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 2 : 5;
   assert.deepEqual([1, 3, 12, 21, 54, 111].map(plural), [1, 2, 5, 1, 2, 5]);
   let checked = 0;
   for (const page of pages) {
     // По разметке, а не по тексту: в подписи раздела сразу за числом стоит слово кнопки.
     const markup = page.html.slice(page.html.indexOf("<body")).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ");
-    for (const [phrase, number, noun] of markup.matchAll(/(\d+)(?:\s|&nbsp;)(материалов|материала|материал|materials|material)(?![\p{L}])/gu)) {
+    for (const [phrase, number, noun] of markup.matchAll(/(\d+)(?:\s|&nbsp;)(материалов|материала|материал|resources|resource)(?![\p{L}])/gu)) {
       const n = Number(number);
       assert.ok(forms[page.lang][noun]?.(page.lang === "ru" ? plural(n) : n), `${page.file}: «${phrase}»`);
       checked++;
@@ -179,6 +184,7 @@ function standardFacts(page) {
   return {
     dates: unique([
       ...[...answer.matchAll(/(\d{1,2})\.(\d{2})\.(\d{4})/g)].map(([, day, month, year]) => iso(year, month, day)),
+      ...[...answer.matchAll(/(\p{L}+) (\d{1,2}), (\d{4})/gu)].filter(([, month]) => months.includes(month)).map(([, month, day, year]) => iso(year, months.indexOf(month) + 1, day)),
       ...[...answer.matchAll(/(\d{1,2}) (\p{L}+) (\d{4})/gu)].filter(([, , month]) => months.includes(month)).map(([, day, month, year]) => iso(year, months.indexOf(month) + 1, day)),
     ]),
     processes: numbers(answer, /(\d+) (?:процесс|process)/g),
@@ -199,7 +205,7 @@ test("both pages give the same start date of the standard, number of processes a
   assert.deepEqual(standardProblems(pages), []);
   // Ошибка вносится в число на его месте, какими бы словами оно ни было окружено.
   const inAnswer = change => page => { const answer = page.byId("faq-gost"); return page.live.replace(answer, () => change(answer)); };
-  const DATE = /\d{1,2}(?:\.\d{2}\.| \p{L}+ )\d{4}/u, HOUR = /(1 (?:ак\. ч|academic hour) = )\d+/;
+  const DATE = /(?:\d{1,2}(?:\.\d{2}\.| \p{L}+ )|\p{L}+ \d{1,2}, )\d{4}/u, HOUR = /(1 (?:ак\. ч|academic hour) = )\d+/;
   const planted = [
     ["другой месяц цифрами", /dates: нет 2024-12-20, есть 2024-10-24/, inAnswer(answer => answer.replace(DATE, "24.10.2024"))],
     ["другой месяц словом", /dates: нет 2024-12-20, есть 2024-11-20/, page => inAnswer(answer => answer.replace(DATE, `20 ${MONTHS[page.lang][10]} 2024`))(page)],

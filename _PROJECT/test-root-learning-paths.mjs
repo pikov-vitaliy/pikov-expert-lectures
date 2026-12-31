@@ -26,8 +26,8 @@ function checkStep(step, index, { lang, file }, label) {
   assert.ok(pick('time'), `${place}: у материала ${step.url} в реестре нет времени`);
   assert.ok(step.meta.includes(typography(pick('time'))), `${place}: в подписи «${step.meta}» нет времени «${pick('time')}»`);
   // Программу по договорённости нельзя открыть сразу, об этом сказано до кнопки.
-  assert.equal(/Программа, занятие по договорённости|Programme, by arrangement/.test(step.meta), item.access === 'programme', `${place}: доступ в подписи «${step.meta}»`);
-  assert.match(step.button, lang === 'en' ? /^(?:Open|See) the \S/ : /^(?:Открыть|Посмотреть) \S/, `${place}: кнопка «${step.button}» не называет действие`);
+  assert.equal(/Программа, занятие по договорённости|Team training on request/.test(step.meta), item.access === 'programme', `${place}: доступ в подписи «${step.meta}»`);
+  assert.match(step.button, lang === 'en' ? /^(?:Open the|See the|View|Browse|Start the|Try the|Take the) \S/ : /^(?:Открыть|Посмотреть) \S/, `${place}: кнопка «${step.button}» не называет действие`);
   assert.ok(step.buttonFull.includes(step.title), `${place}: кнопка не называет материал для программы чтения с экрана`);
   return item;
 }
@@ -82,7 +82,7 @@ test('the study order has ten steps through materials that are already open', t 
       steps++;
     });
     const heading = page.byId('learning-paths').match(/<h2[^>]*>([\s\S]*?)<\/h2>/)[1].replace(/<[^>]+>/g, '');
-    assert.match(heading, page.lang === 'en' ? /development course under GOST R 56939-2024/ : /Учебный курс РБПО по ГОСТ Р 56939-2024/, `${page.file}: заголовок порядка изучения`);
+    assert.match(heading, page.lang === 'en' ? /development course based on Russian national standard 56939-2024/ : /Учебный курс РБПО по ГОСТ Р 56939-2024/, `${page.file}: заголовок порядка изучения`);
   }
   assert.equal(steps, 2 * COURSE.length);
   t.diagnostic(`шагов ${steps}`);

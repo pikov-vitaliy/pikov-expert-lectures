@@ -34,7 +34,7 @@ test('both pages carry a card for every catalogue entry and nothing else',t=>{
 });
 
 test('a card says what the material is, how long it takes, its language and where to start',t=>{
- const words={ru:{open:/можно начать сразу/,programme:/Программа, занятие по договорённости/,russian:/на русском/},en:{open:/start now/,programme:/Programme, by arrangement/,russian:/\bin (?:English and )?Russian/}};
+ const words={ru:{open:/можно начать сразу/,programme:/Программа, занятие по договорённости/,russian:/на русском/},en:{open:/start now/,programme:/Team training on request/,russian:/\bin (?:English and )?Russian/}};
  let values=0;
  for(const page of pages){
   const say=words[page.lang],own=page.lang==='en'?'En':'';
@@ -77,9 +77,9 @@ test('counters on both pages match the catalogue',t=>{
   const links=elementsBy(page.live,'<a\\b[^>]*\\shref="#lectures"').map(textOf).filter(text=>/\d/.test(text));
   assert.ok(links.length>0,page.file+': нет ссылки на все материалы');
   for(const text of links)assert.deepEqual(text.match(/\d+/g).map(Number),[total],`${page.file}: ссылка «${text}»`);
-  for(const [phrase,number] of textOf(page.byId('faq')).matchAll(/(\d+) (?:материалов открыты|materials are open)/g)){assert.equal(Number(number),open,`${page.file}: ответ «${phrase}»`);counters++;}
+  for(const [phrase,number] of textOf(page.byId('faq')).matchAll(/(\d+) (?:материалов открыты|resources are open)/g)){assert.equal(Number(number),open,`${page.file}: ответ «${phrase}»`);counters++;}
   const stats=[...page.byId('about').matchAll(/<div class="stat"><b>([^<]+)<\/b><span>([^<]+)<\/span>/g)].map(m=>[m[1],m[2]]);
-  assert.equal(stats.find(([,name])=>/материал|materials?/.test(name))?.[0],String(total),page.file+': число материалов в «Обо мне»');
+  assert.equal(stats.find(([,name])=>/материал|resources?/.test(name))?.[0],String(total),page.file+': число материалов в «Обо мне»');
   counters+=4+links.length;
   // У каждого раздела и темы – своё число карточек, у каждого вида – сколько материалов он покажет.
   const cards=page.cards();
