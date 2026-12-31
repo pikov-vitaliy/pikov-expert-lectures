@@ -17,7 +17,7 @@
   "section": 1,
   "part": "Why fuzz",
   "title": "What should this parser return?",
-  "text": "Owner, colon, storage. That's one line from a file we use to test our own code. The word on the left gives the label a name. The word on the right tells us what it's set to. If I changed storage to build, the name would still be owner, but the value would be two letters shorter. That's another test I could write. For now, let's stick with storage. Underneath it we've got critical, colon, yes. A few lines of C read that file and give us some counts. That's our parser. You can check its answers just by looking at those lines. How many labels should it find, and how long is the longest value? Two labels sounds easy enough. I'm less sure about the length. There's a space between the colon and the word storage. If you're about to put a number in a test, you'll have to make a decision about that space.",
+  "text": "Owner, colon, storage. That's one line from a file we use to test our own code. The word on the left gives the label a name. The word on the right tells us what it's set to. If I changed storage to build, the name would still be owner, but the value would be two letters shorter. That's another test I could write. For now, let's stick with storage. Underneath it we've got critical, colon, yes. A few lines of C go through that file and give us some counts. That's our parser. You can check its answers just by looking at those lines. How many labels should it find, and how long is the longest value? Two labels sounds easy enough. I'm less sure about the length. There's a space between the colon and the word storage. If you're about to put a number in a test, you'll have to make a decision about that space.",
   "cues": [
    "Owner, colon, storage. That's one",
    "Underneath it we've got critical,",
@@ -149,9 +149,9 @@
   "section": 2,
   "part": "How a fuzzer thinks",
   "title": "A small edit changes the route",
-  "text": "See the two dots between team and build? That one punctuation mark tells our parser quite a bit about the line. Find it and the reader knows where the name ends. It can count the characters in team and check each one against the rules for a name. With the colon still there, try a capital B in build. The name still passes. Try a capital T in team instead and you get a bad key. Put both letters back the way they were. Pull out just the colon. Do we get a complaint about a space in the name? We don't get that far. The first search comes up empty and the reader returns the missing colon error. All the letters are still there in exactly the same order. If I were watching only the file size, I'd see a difference of one byte.",
+  "text": "Look at the two dots between team and build. That one punctuation mark tells our parser quite a bit about the line. Find it and the reader knows where the name ends. It can count the characters in team and check each one against the rules for a name. With the colon still there, try a capital B in build. The name still passes. Try a capital T in team instead and you get a bad key. Put both letters back the way they were. Pull out just the colon. Do we get a complaint about a space in the name? We don't get that far. The first search comes up empty and the reader returns the missing colon error. All the letters are still there in exactly the same order. If I were watching only the file size, I'd see a difference of one byte.",
   "cues": [
-   "See the two dots between",
+   "Look at the two dots",
    "Pull out just the colon."
   ],
   "seconds": 60,
@@ -354,9 +354,9 @@
   "section": 4,
   "part": "Sensors",
   "title": "Counters follow each turn",
-  "text": "The yellow box asks a simple question. Is this line empty? The program can skip the line or hand it to a reader. A connection between two blocks of code like the ones in this drawing is called an edge. Suppose we get three blank lines in a row. Each time the program takes the left edge, a counter goes up by one. You could do the same thing on paper with tally marks. Then a line with some text comes along and the counter on the right finally moves. Our fuzzer, libFuzzer, can pick up that change. In the lab log, the line about inline counters tells you what kind of instrumentation the fuzzer found when it started. Can you tell which line came first by reading those counters? Move the line with text to the top of the file and count again. You still get three on the left and one on the right.",
+  "text": "The yellow box asks whether this line is empty. The program can skip the line or hand it to a reader. A connection between two blocks of code like the ones in this drawing is called an edge. Suppose we get three blank lines in a row. Each time the program takes the left edge, a counter goes up by one. You could do the same thing on paper with tally marks. Then a line with some text comes along and the counter on the right finally moves. Our fuzzer, libFuzzer, can pick up that change. In the lab log, the line about inline counters tells you what kind of instrumentation the fuzzer found when it started. Can you tell which line came first by reading those counters? Move the line with text to the top of the file and count again. You still get three on the left and one on the right.",
   "cues": [
-   "The yellow box asks a",
+   "The yellow box asks whether",
    "Suppose we get three blank",
    "Then a line with some"
   ],
@@ -421,11 +421,11 @@
   "section": 4,
   "part": "Sensors",
   "title": "The driver joins at link time",
-  "text": "This big block is the library we're building from the package. We want the counters down inside that code, where the decisions happen. So we ask for instrumentation while we're compiling the library itself. The option that ends in no link lets us do that without bringing in a driver. The small block beside it is our harness. It's the bit of glue we supply. It knows how to take a piece of input and turn it into a call the library understands. The lab compiles that bit separately for a package target. There's one hole left, right where you'd expect the main function in a C program. At the final link we bring in the driver from libFuzzer. Now we've got a program we can start once and use to call that same harness over and over with different inputs.",
+  "text": "This big block is the library we're building from the package. We want the counters down inside that code, where the decisions happen. So we ask for instrumentation while we're compiling the library itself. The option that ends in no link lets us do that without bringing in a driver. The small block beside it is our harness. It's the bit of glue we supply. It knows how to take a piece of input and turn it into a call the library understands. The lab compiles that bit separately for a package target. One hole is left, in the place where a C program would normally have its main function. At the final link we bring in the driver from libFuzzer. Now we've got a program we can start once and use to call that same harness over and over with different inputs.",
   "cues": [
    "This big block is the",
    "The small block beside it",
-   "There's one hole left, right"
+   "One hole is left, in"
   ],
   "seconds": 75,
   "sources": [
@@ -469,7 +469,7 @@
   "section": 5,
   "part": "The harness",
   "title": "What does the parser expect?",
-  "text": "The word text here tells me where the parser will start reading. I'd like to know where it'll stop before I write another line of C. There's a tempting guess you can make when you see a pointer to characters. Maybe we're supposed to put a zero at the end. Look right beside it. There's a size, and if you open the function you'll see it uses that size to find the end of the input. What if I leave off the very last newline? The parser searches for it, runs out of bytes and takes everything that's left on that line. A valid label there still counts. The last argument points to a structure for the counts. Look back at the start of the line. The function also returns a code that tells us whether it accepted the text.",
+  "text": "The word text here tells me where the parser will start reading. I'd like to know where it'll stop before I write another line of C. There's a tempting guess you can make when you see a pointer to characters. Maybe we're supposed to put a zero at the end. Look right beside it. There's a size, and if you open the function you'll see it uses that size to find the end of the input. What happens if I delete the very last newline? The parser searches for it, runs out of bytes and takes everything that's left on that line. A valid label there still counts. The last argument points to a structure for the counts. Look back at the start of the line. The function also returns a code that tells us whether it accepted the text.",
   "cues": [
    "The word text here tells",
    "Look right beside it. There's",
@@ -556,11 +556,11 @@
   "section": 5,
   "part": "The harness",
   "title": "One call fills the output structure",
-  "text": "The declaration on top gives us a place for the answer. It's a local variable called list. If you open the header, you'll see there's no big collection of strings tucked away in there. It just holds counts, including the length of the longest value. The ampersand in front of list on the second line passes its address. The parser clears the structure when it starts, then fills it in as it works through the lines. Suppose the first line is a valid label and the second line is just the word team. The count is still one. So how do I tell whether the parser accepted the whole file? I need the return code. Where did the return value go? Nowhere. There's nothing on the left of the call to catch it, and nobody reads the counts either. That's a decision about the test, and it's one I'd want to talk through with whoever wrote the harness.",
+  "text": "The declaration on top gives us a place for the answer. It's a local variable called list. If you open the header, you'll see there's no big collection of strings tucked away in there. It just holds counts, including the length of the longest value. The ampersand in front of list on the second line passes its address. The parser clears the structure when it starts, then fills it in as it works through the lines. Suppose the first line is a valid label and the second line is just the word team. The count is still one. So how do I tell whether the parser accepted the whole file? I need the return code. So what happened to the return value? Nowhere. There's nothing on the left of the call to catch it, and nobody reads the counts either. That's a decision about the test, and it's one I'd want to talk through with whoever wrote the harness.",
   "cues": [
    "The declaration on top gives",
    "The ampersand in front of",
-   "Where did the return value"
+   "So what happened to the"
   ],
   "seconds": 65,
   "sources": []
@@ -738,9 +738,9 @@
   "section": 7,
   "part": "The run",
   "title": "Files on disk, entries in memory",
-  "text": "The fuzzer counted seventy-six seed files for this run. If you open the folder in our kit, you'll find seventy-seven. One of them is empty, and the smallest file in the log is one byte long. The working directory started out empty too. Near the top of the full log, you'll see zero files in the working directory and seventy-six in the kit. Let's go back to the two rows on the slide. Now look at the second row. The abbreviation means initialization is complete. By this point the fuzzer has tried the starting examples and put together a collection in memory that it can use to make more inputs. How many entries are in that collection? Fifty. Should I go looking for twenty-six missing files? I'd leave the directory alone. These numbers answer different questions, and neither line tells me which particular file made it into memory or why another one didn't. We still have the original examples on disk.",
+  "text": "For this run, the fuzzer counted seventy-six seed files. Open the folder in our kit and you'll find seventy-seven. One of them is empty, and the smallest file in the log is one byte long. The working directory started out empty too. Near the top of the full log, you'll see zero files in the working directory and seventy-six in the kit. Let's go back to the two rows on the slide. Now look at the second row. The abbreviation means initialization is complete. By this point the fuzzer has tried the starting examples and put together a collection in memory that it can use to make more inputs. How many entries are in that collection? Fifty. Should I go looking for twenty-six missing files? I'd leave the directory alone. These numbers answer different questions, and neither line tells me which particular file made it into memory or why another one didn't. We still have the original examples on disk.",
   "cues": [
-   "The fuzzer counted seventy-six seed",
+   "For this run, the fuzzer",
    "Now look at the second",
    "How many entries are in"
   ],
@@ -837,7 +837,7 @@
   "section": 8,
   "part": "Coverage and the plateau",
   "title": "What does 192 out of 207 mean?",
-  "text": "The filename on the left is where I'd start reading this report. We've replayed examples through a function that turns text into an access control list, or ACL. This row tells us about the C file that contains the function. One input can put counts on several rows. When the harness gets an ACL back, it calls ACL check. That gets a row of its own in the full report. Here we're just looking at the text parser. Two hundred seven is the number of executable lines the coverage tool counted in that file. You'd get a different answer if you opened the editor and scrolled down to the last line number. Blank lines and comments take up space in the editor too. A hundred ninety-two of those executable lines ran during the replay. That leaves fifteen to look at. I'd open the detailed view and pick one I could explain by reading the condition right above it.",
+  "text": "The filename on the left is where I'd start reading this report. We've replayed examples through a function that turns text into an access control list, or ACL. This row tells us about the C file that contains the function. One input can put counts on several rows. When the harness gets an ACL back, it calls ACL check. That gets a row of its own in the full report. Here we're just looking at the text parser. Two hundred seven is the number of executable lines the coverage tool counted in that file. You'd get a different answer if you opened the editor and scrolled down to the last line number. Remember that blank lines and comments also take up space in the editor. A hundred ninety-two of those executable lines ran during the replay. That leaves fifteen to look at. I'd open the detailed view and pick one I could explain by reading the condition right above it.",
   "cues": [
    "The filename on the left",
    "Two hundred seven is the",
@@ -998,7 +998,7 @@
   "section": 9,
   "part": "When the run stops",
   "title": "Which side broke the contract?",
-  "text": "Follow the file through our harness. It gets a pointer and a length, makes a copy and calls the labels parser. If I'm trying to decide which piece of our code needs work, that call is where I'd put my finger. Is the length still the number of bytes we actually have? Does the parser require a terminating zero on the input? In this case it takes a length, so we can pass the bytes exactly as they came in. The harness also supplies a place for the counts. Take a file with just one label and a newline. Count that last byte on the way into the parser. Once you're inside, the line reader gets just the characters before it. Both lengths are right. Now take the lower route. Our ordinary tests call the parser directly with examples whose answers we know. If I can show the same mistake with one of those examples, I've got a much smaller piece of code to reason about. I can leave the fuzzer out of the conversation altogether.",
+  "text": "Follow the file through our harness. It gets a pointer and a length, makes a copy and calls the labels parser. If I'm trying to decide which piece of our code needs work, that call is where I'd put my finger. Is the length still the number of bytes we actually have? Does the parser expect to find a terminating zero after the input? In this case it takes a length, so we can pass the bytes exactly as they came in. The harness also supplies a place for the counts. Take a file with just one label and a newline. Count that last byte on the way into the parser. Once you're inside, the line reader gets just the characters before it. Both lengths are right. Now take the lower route. Our ordinary tests call the parser directly with examples whose answers we know. If I can show the same mistake with one of those examples, I've got a much smaller piece of code to reason about. I can leave the fuzzer out of the conversation altogether.",
   "cues": [
    "Follow the file through our",
    "Is the length still the",
@@ -1070,9 +1070,9 @@
   "section": 10,
   "part": "Harnesses that lie",
   "title": "Random options make replay unreliable",
-  "text": "The dice here are in our wrapper. Each time it calls the JSON parser it picks a setting at random. That setting tells the parser whether to insist on a terminating zero. Which setting did we use on the third call? I can't tell you from the file. I'd give that job to a byte in the file itself. Say we use the first byte to choose the setting and send the remaining text to the parser, with a defined choice for empty input. To check the wiring, keep the JSON text fixed and change just that first byte. Watch the option at the call. You should be able to get both settings without editing the document. Now when you hand me the same file twice, I can repeat the call. And we can keep two examples that deliberately exercise opposite settings.",
+  "text": "In this picture, the dice sit inside our wrapper. Each time it calls the JSON parser, it picks a setting at random. That setting tells the parser whether to insist on a terminating zero. Which setting did we use on the third call? I can't tell you from the file. I'd give that job to a byte in the file itself. We could use the first byte to choose the setting, then send the remaining text to the parser, with a defined choice for empty input. To check the wiring, keep the JSON text fixed and change just that first byte. Watch the option at the call. You should be able to get both settings without editing the document. Now when you hand me the same file twice, I can repeat the call. And we can keep two examples that deliberately exercise opposite settings.",
   "cues": [
-   "The dice here are in",
+   "In this picture, the dice",
    "I'd give that job to",
    "Now when you hand me"
   ],
@@ -1142,10 +1142,10 @@
   "section": 11,
   "part": "Fuzz Kit",
   "title": "Fuzz Kit writes the build script",
-  "text": "That gold tile is the name of a library file. A language model proposes values like that one, along with options for the build. It also writes the harness and helps prepare the samples. Follow that library name. Fuzz Kit checks the value before it goes into the script. The application keeps control of choices like which compiler to use and which runtime checks to turn on. For instance, a library name tells the kit which file to look for once the build finishes. In the ACL kit, if the build doesn't produce the archive, the script can tell you exactly which file it expected. Over on the right there's the shell script. The application wrote it from a template, so the part that runs the test can stay the same from package to package. What about the C code below it? That's still a program we're going to compile and run. Checking the spelling of a library name tells us very little about what that program will do.",
+  "text": "That gold tile is the name of a library file. A language model proposes values like that one, along with options for the build. It also writes the harness and helps prepare the samples. Follow that library name. The application checks the value before it goes into the script. It also keeps control of choices like which compiler to use and which runtime checks to turn on. For instance, a library name tells the kit which file to look for once the build finishes. In the ACL kit, if the build doesn't produce the archive, the script can tell you exactly which file it expected. Over on the right there's the shell script. The application wrote it from a template, so the part that runs the test can stay the same from package to package. What about the C code below it? That's still a program we're going to compile and run. Checking the spelling of a library name tells us very little about what that program will do.",
   "cues": [
    "That gold tile is the",
-   "Fuzz Kit checks the value",
+   "The application checks the value",
    "Over on the right there's"
   ],
   "seconds": 70,
@@ -1185,9 +1185,9 @@
   "section": 11,
   "part": "Fuzz Kit",
   "title": "What does a person still decide?",
-  "text": "Those three check marks tell me the program saw the target run, saw the samples reach different parts of it and checked the records from the kit. I can get a folder that's passed those checks without sitting here approving each step. What I'd do with the folder depends on the job. I'd take an example from the command people actually use and follow it into the library. Does the harness give the function the same kind of input? For instance, take the command that passes an access control list as a single argument. You can fit several entries in there, separated by commas. I want to see the harness pass the whole string in one call, commas and all. Then I'd write down one answer I care about. Suppose I need to know whether a certain setting survives a conversion. Where do we compare the setting we got back with the one we put in? Deciding whether this kit answers my question is still my job.",
+  "text": "The three check marks mean that the program saw the target run. It saw the samples reach different parts of the code, and it checked the records from the kit. I can get a folder that's passed those checks without sitting here approving each step. What I'd do with the folder depends on the job. I'd take an example from the command people actually use and follow it into the library. Does the harness give the function the same kind of input? For instance, take the command that passes an access control list as a single argument. You can fit several entries in there, separated by commas. I want to see the harness pass the whole string in one call, commas and all. Then I'd write down one answer I care about. Suppose I need to know whether a certain setting survives a conversion. Where do we compare the setting we got back with the one we put in? Deciding whether this kit answers my question is still my job.",
   "cues": [
-   "Those three check marks tell",
+   "The three check marks mean",
    "What I'd do with the",
    "Then I'd write down one"
   ],
