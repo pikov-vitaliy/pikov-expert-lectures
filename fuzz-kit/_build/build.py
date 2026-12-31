@@ -236,8 +236,8 @@ def lecture():
 <div class="bar-of"><button class="plain" id="prev" type="button" aria-label="Previous slide">‹ Slide</button><button id="pp" type="button">Play</button><button class="plain" id="next-b" type="button" aria-label="Next slide">Slide ›</button><span class="time" id="tm">0:00</span><span class="goto" id="goto" hidden></span><button class="plain" id="mute" type="button" aria-pressed="true">Sound on</button><input class="vol" id="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><button class="plain" id="fs" type="button">Full screen</button><button class="plain" id="tofront" type="button">Show the other window</button><button class="go" id="pop" type="button">Open in a separate window</button></div>
 </div>
 <p class="status" id="status" role="status"></p>
-<noscript><p><a href="{URL}media/{timing["media"]}">Watch the lecture video</a></p></noscript>
-<p class="hint">Space plays and pauses, the arrows change slides, F goes full screen. Teaching a class? Open the video in a separate window and move it to the projector: this page stays with you as a remote with the text of each slide. To speak yourself, <a href="prompter.html">open the prompter</a>: the slides go to the projector and the text stays with you.</p>
+<noscript><p>The player needs JavaScript. Without it you can still <a href="slides.html">read the slides with the full text</a>.</p></noscript>
+<p class="hint">Space plays and pauses, the arrows change slides, F goes full screen. Teaching a class? Open the video in a separate window and move it to the projector: this page stays with you as a remote with the text of each slide. To give the lecture yourself, <a href="prompter.html">open the prompter</a>.</p>
 <p class="hint" id="pophelp" role="alert" hidden></p>
 </div>
 <div class="panel now"><div class="pos" id="pos"></div><h2 id="nowh"></h2><div class="say" id="say" tabindex="0" role="region" aria-label="What is being said"></div><div class="next" id="next"></div></div>
@@ -250,7 +250,7 @@ def lecture():
     OUT["assets/slides.css"] = deck.css(".").replace("url(./", "url(")
     shell("slides.html", "Slides: from a source package to a tested one", "All the slides of the lecture on fuzzing operating system packages, with the full text.", f"""<main id="main" class="free reading">
 <h1 class="sign">Slides</h1>
-<p class="sub">Every slide comes with the text of the lecture. To show them yourself, press the yellow button and use the arrow keys. With two screens, keep the lecture text in front of you while the class sees only the slides.</p>
+<p class="sub">Every slide comes with the text of the lecture. Choose “Present the slides” to show them on one screen and use the arrow keys. Choose “Teach with two screens” to keep the text in front of you while the class sees only the slides.</p>
 <p class="actions"><button id="present" class="go" type="button">Present the slides</button><button id="text" class="plain" type="button" aria-expanded="true">Hide the text</button><a class="button plain" href="prompter.html">Teach with two screens</a></p>
 <noscript><style>.hold {{ overflow: auto; }}</style></noscript>
 <button id="leave" class="plain" type="button">Exit</button>

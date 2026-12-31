@@ -3,7 +3,8 @@
 (function () {
   "use strict";
   const get = (id) => document.getElementById(id), turns = [...document.querySelectorAll(".turn")], clock = get("clock"), pace = get("pace"), start = get("start"), size = get("size"), open = get("open"), state = get("state"), peek = get("peek");
-  let at = 0, spent = 0, since = 0, link = null, slides = [];
+  const titles = turns.map((e, k) => `Slide ${k + 1}. ${e.querySelector("h2").textContent}`);
+  let at = 0, spent = 0, since = 0, link = null, slides = [], connected = false;
   try { link = new BroadcastChannel("fuzzing-day-slides"); } catch { /* reason: a browser without channels; the two windows are then turned separately */ }
   const now = () => spent + (since ? (Date.now() - since) / 1000 : 0), show = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
   const tick = () => {
@@ -21,18 +22,20 @@
     });
   };
   const go = (i, move, told) => {
-    at = Math.max(0, Math.min(turns.length - 1, i)); turns.forEach((e, k) => e.classList.toggle("on", k === at));
+    at = Math.max(0, Math.min(turns.length - 1, i)); turns.forEach((e, k) => { e.classList.toggle("on", k === at); if (k === at) e.setAttribute("aria-current", "step"); else e.removeAttribute("aria-current"); });
+    if (get("said").textContent !== titles[at]) get("said").textContent = titles[at];
     if (move) turns[at].scrollIntoView({ block: "start" });
     if (!told) link?.postMessage({ at });
     draw(); tick();
   };
-  const joined = (on) => { open.textContent = on ? "Open the slides again" : "Open the slides"; open.className = on ? "plain" : "go"; state.textContent = on ? "The slides are in the other window. Turn them here or there." : ""; };
+  const joined = (on) => { if (on === connected) return; connected = on; open.textContent = on ? "Open the slides again" : "Open the slides"; open.className = on ? "plain" : "go"; state.textContent = on ? "Slides connected. You can control them from either window." : ""; };
   link?.addEventListener("message", (e) => {
     if (Number.isInteger(e.data.at)) { go(e.data.at, true, true); joined(true); } else if (e.data.open) { joined(true); link.postMessage({ at }); } else if (e.data.closed) joined(false);
   });
   open.addEventListener("click", () => {
     open.blur();
     if (!window.open("slides.html?show#" + turns[at].id, "fuzzing-day-slides", "popup,width=1280,height=760")) state.textContent = "Your browser blocked the new window. Allow pop-ups for this site and try again.";
+    else if (!link) state.textContent = "This browser can’t keep the windows in sync. Change slides in each window separately.";
   });
   start.addEventListener("click", () => { if (since) { spent = now(); since = 0; } else since = Date.now(); start.textContent = since ? "Pause the clock" : "Go on"; tick(); });
   document.addEventListener("keydown", (e) => {
@@ -47,7 +50,9 @@
   size.addEventListener("input", () => { scale(); try { localStorage.setItem("prompter-size", size.value); } catch { /* reason: the same */ } });
   addEventListener("resize", draw);
   new ResizeObserver(([e]) => document.documentElement.style.setProperty("--desk", e.target.offsetHeight + "px")).observe(document.querySelector(".desk"));
-  scale(); go(0, false, true); setInterval(tick, 1000); link?.postMessage({ ask: true });
+  // Once the mouse lets go of the slider, the keys belong to the slides again.
+  size.addEventListener("pointerup", () => setTimeout(() => size.blur()));
+  scale(); go(turns.findIndex((e) => e.id === location.hash.slice(1)), false, true); setInterval(tick, 1000); link?.postMessage({ ask: true });
   // The small pictures of the slides are taken from the page of the slides. Without them the prompter works as before.
   fetch("slides.html").then((r) => { if (!r.ok) throw new Error(`slides.html: ${r.status}`); return r.text(); }).then((text) => {
     const found = [...new DOMParser().parseFromString(text, "text/html").querySelectorAll(".hold > .sl")];

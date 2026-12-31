@@ -4,29 +4,29 @@
   "use strict";
   const cards = [...document.querySelectorAll("main > .card")], body = document.body, leave = document.getElementById("leave"), second = new URLSearchParams(location.search).has("show");
   let at = 0, link = null;
-  try { link = new BroadcastChannel("fuzzing-day-slides"); } catch { /* reason: a browser without channels; the slides then move on their own */ }
+  if (second) try { link = new BroadcastChannel("fuzzing-day-slides"); } catch { /* reason: a browser without channels; the slides then move on their own */ }
   const shown = () => body.classList.contains("show"), full = () => document.documentElement.requestFullscreen?.().catch(() => { /* reason: full screen may be refused; the slide still fills the window */ });
   const fit = () => document.querySelectorAll(".hold").forEach((h) => h.style.setProperty("--z", h.clientWidth / 1920));
   new ResizeObserver(fit).observe(document.getElementById("main")); fit();
   const go = (i, told) => {
     at = Math.max(0, Math.min(cards.length - 1, i)); cards.forEach((c, k) => c.classList.toggle("on", k === at));
     if (!shown()) cards[at].scrollIntoView(); else if (!told) link?.postMessage({ at });
+    if (second) history.replaceState(null, "", "#" + cards[at].querySelector(".sl").id);
     fit();
   };
   const show = (on) => {
     if (on) at = Math.max(0, cards.findIndex((c) => c.getBoundingClientRect().bottom > 120));
     body.classList.toggle("show", on); go(at);
-    if (on) full(); else { link?.postMessage({ closed: true }); if (document.fullscreenElement) document.exitFullscreen(); }
+    if (on) full(); else if (document.fullscreenElement) document.exitFullscreen();
   };
   link?.addEventListener("message", (e) => {
-    if (!shown()) return;
     if (Number.isInteger(e.data.at)) go(e.data.at, true); else if (e.data.ask) link.postMessage({ at });
   });
   document.getElementById("present").addEventListener("click", () => show(true));
   leave.addEventListener("click", () => { leave.blur(); if (second) full(); else show(false); });
   document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; if (second) leave.hidden = on; else if (!on && shown()) show(false); fit(); });
   document.addEventListener("keydown", (e) => {
-    if (!shown() || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!shown() || e.ctrlKey || e.altKey || e.metaKey || e.key === " " && e.target.closest("button")) return;
     if (e.code === "KeyF") { if (document.fullscreenElement) document.exitFullscreen(); else full(); e.preventDefault(); return; }
     const to = { ArrowRight: at + 1, PageDown: at + 1, " ": at + 1, ArrowLeft: at - 1, PageUp: at - 1, Home: 0, End: cards.length - 1 }[e.key];
     if (e.key === "Escape" && !second) show(false); else if (to === undefined) return; else go(to);
