@@ -53,7 +53,7 @@ async function until(f, text, ms = 8000) {
   for (;;) { if (await f()) { passed++; return true; } if (Date.now() > end) { failed.push(text); console.log('  FAIL ' + text); return false; } await new Promise(x => setTimeout(x, 80)); }
 }
 const text = (p, id) => p.locator('#' + id).textContent();
-const state = (p, id) => p.locator('#' + id).evaluate(v => ({ t: v.currentTime, paused: v.paused, src: v.getAttribute('src') || '', muted: v.muted }));
+const state = (p, id) => p.locator('#' + id).evaluate(v => ({ t: v.currentTime, paused: v.paused, ready: !v.seeking && v.readyState >= 2, src: v.getAttribute('src') || '', muted: v.muted }));
 const slideOf = async p => +/Slide (\d+)/.exec(await text(p, 'pos'))[1];
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -100,9 +100,13 @@ try {
   // текст слайда прокручивается своими клавишами
   const kept = await slideOf(page);
   await page.focus('#say');
-  for (const key of ['PageDown', 'PageUp', 'Space']) await page.keyboard.press(key);
-  await page.waitForTimeout(300);
-  ok(await slideOf(page) === kept && (await state(page, 'v')).paused, 'клавиши прокрутки в тексте не меняют слайд и не запускают видео');
+  const place = (await state(page, 'v')).t;
+  for (const key of ['PageDown', 'PageUp', 'Space']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(200);
+    const now = await state(page, 'v');
+    ok(await slideOf(page) === kept && now.paused && now.t === place, `${key} в тексте не меняет слайд, место и паузу`);
+  }
   // запрет всплывающих окон
   await page.evaluate(() => { window.__open = window.open; window.open = () => null; document.activeElement.blur(); });
   await page.click('#pop');
@@ -125,7 +129,10 @@ try {
     ok(before.paused === !playing, `перед закрытием окно ${how}`);
     await win.close();
     await until(async () => !await page.evaluate(() => document.body.classList.contains('console')), `окно закрыто ${how} – видео вернулось`);
-    await until(async () => { const v = await state(page, 'v'), late = v.t - before.t; return v.src !== '' && v.paused === !playing && late > -0.8 && late < (playing ? (Date.now() - since) / 1000 : 0) + 0.8; }, `видео вернулось ${how} на то же место`);
+    await until(async () => { const v = await state(page, 'v'), late = v.t - before.t; return v.src !== '' && v.ready && v.paused === !playing && late > -0.8 && late < (playing ? (Date.now() - since) / 1000 : 0) + 0.8; }, `видео вернулось ${how} на то же место`);
+    const at = (await state(page, 'v')).t;
+    if (playing) await until(async () => (await state(page, 'v')).t > at + 0.3, 'после возврата видео идёт');
+    else { await page.waitForTimeout(400); ok((await state(page, 'v')).t === at, 'после возврата видео стоит на месте'); }
   };
   await back(screen, true);
   await page.click('#pp');
@@ -140,6 +147,16 @@ try {
   await until(async () => !(await state(third, 'sv')).paused && await text(page, 'pp') === 'Pause', 'видео идёт в окне');
   await third.evaluate(() => { document.getElementById('sv').pause(); setTimeout(() => window.close(), 50); });
   await until(async () => !await page.evaluate(() => document.body.classList.contains('console')) && !(await state(page, 'v')).paused, 'пауза от самого браузера при закрытии не останавливает лекцию');
+  // другая вкладка просит замолчать: просьба, отправленная до пуска этого видео, опоздала
+  const ask = at => screenless.evaluate(x => { const c = new BroadcastChannel('lecture-solo'); c.postMessage({ id: 'other', at: Date.now() + x }); setTimeout(() => c.close(), 100); }, at);
+  const screenless = await context.newPage();
+  await screenless.goto(url + 'sources.html');
+  await ask(-60000);
+  await page.waitForTimeout(400);
+  ok(!(await state(page, 'v')).paused, 'запоздалая просьба не останавливает видео');
+  await ask(0);
+  await until(async () => (await state(page, 'v')).paused, 'видео в другой вкладке останавливает это');
+  await screenless.close();
   // конец и обрыв связи
   if (await text(page, 'pp') === 'Pause') await page.click('#pp');
   await page.locator('#chap li[data-k="36"] button').click();

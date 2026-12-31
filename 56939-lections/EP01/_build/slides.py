@@ -112,8 +112,8 @@ slide(13, "Why look at the process?", """
       "What happens if the person", "Let's use the planning section")
 
 slide(14, "Which edition did the checklist come from?", """
-<div class="body"><table><tr><th>Edition</th><th>Section 5</th><th>Same Russian verb</th></tr><tr data-s="1"><td class="mono" style="font-size:72px">2016</td><td>9 groups of measures</td><td><span data-s="3">Recommendation<br><span class="soft" style="font-weight:500;font-size:34px">“should” · § 4.2</span></span></td></tr>
-<tr data-s="2"><td class="mono" style="font-size:72px">2024</td><td>25 processes</td><td><span data-s="4"><span class="hl" data-h="4">Requirement</span><br><span class="soft" style="font-weight:500;font-size:34px;display:inline-block;margin-top:14px">“must” · § 4.7</span></span></td></tr></table></div>""",
+<div class="body"><table><tr><th>Edition</th><th>Section 5</th><th>Same Russian verb</th></tr><tr><td class="mono" style="font-size:72px">2016</td><td><span data-s="1">9 groups of measures</span></td><td><span data-s="3">Recommendation<br><span class="soft" style="font-weight:500;font-size:34px">“should” · § 4.2</span></span></td></tr>
+<tr><td class="mono" style="font-size:72px">2024</td><td><span data-s="2">25 processes</span></td><td><span data-s="4"><span class="hl" data-h="4">Requirement</span><br><span class="soft" style="font-weight:500;font-size:34px;display:inline-block;margin-top:14px">“must” · § 4.7</span></span></td></tr></table></div>""",
       "The twenty sixteen edition grouped", "The twenty twenty-four edition describes", "One Russian verb that signaled", "now expresses a requirement")
 
 slide(15, "How would we show it?", """
@@ -135,10 +135,10 @@ slide(17, "Where would you look first?", f"""
       "I'd keep both plans", "Once we find that original report", "If you can't tell what the analyzer")
 
 slide(18, "Which change comes first?", """
-<div class="body col" style="gap:34px"><p class="big soft">Process development plan, excerpt</p><div class="card edge go" data-s="1" style="padding:50px 60px 56px;"><p class="k">First</p><p class="big" style="font-size:62px">Make parser checks repeatable</p>
-<div class="grid" style="margin-top:36px;gap:22px"><div class="check" data-s="2"><span>Save the build settings for each run</span></div><div class="check" data-s="3"><span>Agree on how to review findings</span></div></div></div>
-<div class="card edge " data-s="4" style="padding:36px 60px 42px;"><p class="k">Next</p><p class="big">Consider the rest of the repository</p></div></div>""",
-      "That's why I'd give the parser", "We can start by saving", "walking through a finding", "Before we expand to the rest")
+<div class="body col" style="gap:30px"><div><p class="big">“Why don't we turn it on for the whole repository?”</p><p class="big soft" data-s="1" style="margin-top:14px">A longer list. Which warnings matter for Friday's build?</p></div><div class="card edge go" data-s="2" style="padding:40px 60px 46px;"><p class="k">Process development plan · First</p><p class="big" style="font-size:62px">Make parser checks repeatable</p>
+<div class="grid" style="margin-top:36px;gap:22px"><div class="check" data-s="3"><span>Save the build settings for each run</span></div><div class="check" data-s="4"><span>Agree on how to review findings</span></div></div></div>
+<div class="card edge " data-s="5" style="padding:30px 60px 36px;"><p class="k">Next</p><p class="big">Consider the rest of the repository</p></div></div>""",
+      "Tomorrow morning you have", "That's why I'd give the parser", "We can start by saving", "walking through a finding", "Before we expand to the rest")
 
 slide(19, "What can we put on the calendar?", f"""
 <div class="body" style="gap:0"><div class="card" style="flex:0 0 480px;padding:52px 46px"><p class="k">Process development plan</p><p class="big" style="margin-top:20px">Repeatable parser checks</p></div><svg width="110" height="60" viewBox="0 0 110 60" aria-hidden="true"><path d="M0 30h110" stroke="#0a6b51" stroke-width="10" stroke-dasharray="24 12"/></svg>
@@ -230,5 +230,5 @@ slide(36, "When should we revisit the plan?", """
       "If we add a parser before then", "Compare the component list")
 
 slide(37, "Who knows what happens next?", """
-<div class="body col" style="gap:80px"><p class="big soft" data-s="1" style="font-size:62px;max-width:1500px">Show “Your release” to someone who missed the call.</p><p class="huge" data-s="2" style="font-size:150px">Can they tell what happens next?</p></div>""",
+<div class="body col" style="gap:70px"><div class="grid" style="grid-template-columns:repeat(3,1fr)"><div class="card"><p class="k">Investigator</p><p class="big">Needed today</p></div><div class="card"><p class="k">Does the code ship?</p><p class="big">Unknown</p></div><div class="card"><p class="k">Release decision</p><p class="big">Open</p></div></div><p class="big soft" data-s="1" style="font-size:60px;max-width:none">Show “Your release” to someone who missed the call.</p><p class="huge" data-s="2" style="font-size:150px">Can they tell what happens next?</p></div>""",
       "Show your notes to a teammate", "Just ask, “What happens next?”", show_title="")

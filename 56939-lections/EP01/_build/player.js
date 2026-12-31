@@ -28,7 +28,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     try { solo = new BroadcastChannel('lecture-solo'); } catch (e) { solo = null; }
 
     // A closing window pauses its video by itself before anyone hears of it. Such a pause is not the viewer's choice.
-    var ours = false, cut = 0;
+    var ours = false, cut = 0, asked = 0;
     function halt() { if (!video.paused) ours = true; video.pause(); }
 
     function L() { return D.lectures[plan[pi]]; }
@@ -40,7 +40,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
       if (has() && video.readyState >= 1 && !failed) return Math.min(video.currentTime, L().dur);
       return lastT;
     }
-    function slideAt(t) { var s = L().slides, i = 0; while (i + 1 < s.length && s[i + 1].t <= t + 0.001) i++; return i; }
+    function slideAt(t) { var s = L().slides, i = 0; while (i + 1 < s.length && s[i + 1].t <= t + 0.011) i++; return i; }
     function snapshot() {
       var t = time();
       return {
@@ -62,7 +62,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     function settle() { if (pend && pend.done && !video.seeking && video.readyState >= 1) pend = null; }
     function play() {
       var g = gen, p = null;
-      blocked = false;
+      blocked = false; asked = Date.now();
       try { p = video.play(); } catch (e) { p = null; }
       if (p && p.then) p.then(null, function (e) {
         if (g !== gen) return;
@@ -158,7 +158,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     on('playing', function () {
       cut = 0;
       waiting = false; blocked = false;
-      if (solo) solo.postMessage({ id: id });
+      if (solo) solo.postMessage({ id: id, at: Date.now() });
       emit();
     });
     on('pause', function () { if (!ours) cut = Date.now(); ours = false; waiting = false; emit(); });
@@ -178,7 +178,8 @@ picture, time and text come from its snapshots. The remote has no video of its o
     });
     video.ownerDocument.addEventListener('fullscreenchange', emit);
     // Sound from one place only: pause here if the same video starts in another tab.
-    if (solo) solo.onmessage = function (e) { if (e.data && e.data.id !== id && has() && !video.paused) halt(); };
+    // A message sent before this video was asked to play is late: a window that has just been closed must not stop it.
+    if (solo) solo.onmessage = function (e) { if (e.data && e.data.id !== id && e.data.at > asked && has() && !video.paused) halt(); };
 
     return {
       snapshot: snapshot, toggle: toggle, step: step, seekTo: seekTo, seekGlobal: seekGlobal,
@@ -385,14 +386,14 @@ picture, time and text come from its snapshots. The remote has no video of its o
   function openScreen() {
     if (remote) { back(remote.snapshot(), true); return; }
     if (pending) { if (!pending.win.closed) pending.win.focus(); return; }
-    var w = null;
-    try { w = window.open(location.pathname + '?screen=1&b=' + encodeURIComponent(BUILD), 'lecture-screen', 'popup,width=1280,height=760'); } catch (e) { w = null; }
+    var w = null, attempt = Math.random().toString(36).slice(2);
+    try { w = window.open(location.pathname + '?screen=1&b=' + encodeURIComponent(BUILD) + '&a=' + attempt, 'lecture-screen', 'popup,width=1280,height=760'); } catch (e) { w = null; }
     if (!w || w.closed) {
       help('Your browser blocked the new window. Allow pop-ups for this site and try again, or keep watching here.');
       return;
     }
     help('');
-    pending = { win: w, at: Date.now() };
+    pending = { win: w, at: Date.now(), id: attempt };
   }
   // The window calls this itself when it opens and after the remote page is reloaded.
   window.__rvPage = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -407,6 +408,8 @@ picture, time and text come from its snapshots. The remote has no video of its o
     if (remote) { if (win !== w) return false; bind(); return true; }
     // The page has already said that this window is not responding, and the viewer may be watching here.
     if (!pending && !rv.started()) return false;
+    // The page that was in this window before the new one has loaded.
+    if (pending && w.location.search.indexOf('&a=' + pending.id) < 0) return false;
     var s = local.snapshot();
     pending = null; win = w; remote = rv; hold = 0;
     local.suspend();
@@ -424,7 +427,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     if (rv && w && !w.closed) { rv.detach(); rv.stop(); }
     if (closeWin && w && !w.closed) w.close();
     local.setVolume(s.volume); local.setMuted(s.muted);
-    local.open(s.mode, s.pi, s.t, !s.paused || s.cut, s.ended);
+    local.open(s.mode, s.pi, s.t, !s.paused || (s.cut && !closeWin), s.ended);
     shownKey = '';
     render(local.snapshot());
   }
