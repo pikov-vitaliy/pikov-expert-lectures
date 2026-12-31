@@ -270,7 +270,7 @@ const WORDS = {
   synonyms: [{ terms: ['перечень', 'опись'] }, { terms: ['sbom', 'спецификация'], tag: 'sbom' }, { terms: ['операционная система', 'ос'], category: 'os' }],
   service: { ru: ['как', 'на'], en: ['how', 'of'] },
   intents: [{ id: 'course', kinds: ['course'], also: ['lecture'], words: ['курс', 'course'] }, { id: 'practice', kinds: ['practice'], also: ['lecture'], words: ['практикум', 'workshop'] }],
-  abbreviations: { whole: ['кии'], names: ['гост'] }, whole: ['sast dast'], absent: ['гост на английском'], apart: ['widows'],
+  abbreviations: { whole: ['кии'], names: ['гост'] }, whole: ['sast dast'], absent: ['гост на английском'], present: ['вебинар'], apart: ['widows'],
   course: { ru: ['разработка'], en: ['development'], around: ['гост'] },
   tasks: { ru: { start: ['прочит', '=с нуля'] }, en: { start: ['read'], law: ['law$'] } },
 };
@@ -297,7 +297,7 @@ const BROKEN_WORDS = [
   [['tasks', 'ru', 'start'], 'прочит'], [['tasks', 'en', 'start', '0'], 7], [['tasks', 'ru'], { begin: WORDS.tasks.ru.start }],
 ];
 // Разделы, которые бывают пустыми: сравнений, отсутствующих тем, похожих слов и сокращений в словаре может не быть.
-const EMPTY_WORDS = [['whole'], ['absent'], ['apart'], ['abbreviations', 'whole'], ['abbreviations', 'names'], ['course', 'ru'], ['course', 'en'], ['course', 'around'], ['intents', '0', 'also'], ['tasks', 'ru', 'start']];
+const EMPTY_WORDS = [['whole'], ['absent'], ['present'], ['apart'], ['abbreviations', 'whole'], ['abbreviations', 'names'], ['course', 'ru'], ['course', 'en'], ['course', 'around'], ['intents', '0', 'also'], ['tasks', 'ru', 'start']];
 
 test('every part of search.json that the search reads is required in its form', t => {
   assert.deepEqual(judged('search', [WORDS, data(HOME('search.json')), ...EMPTY_WORDS.map(place => changed(WORDS, place, []))]).filter(Boolean), [], 'верный словарь не принят');
@@ -392,7 +392,7 @@ const SOURCE_FAULTS = [
   ['строка вместо раздела', HOME('texts.json'), json(x => { x.pages.ru.course = 'Курс'; }), 'texts.json: у двух языков разные поля: pages.*.course'],
   ['поля нет на обоих языках', HOME('texts.json'), json(x => { delete x.pages.en.h1; delete x.pages.ru.h1; }), "texts.json, страница en: нет поля 'h1'"],
   ['пустой заголовок', HOME('texts.json'), json(x => { x.pages.ru.question = ' '; }), 'texts.json: пустой текст в pages.ru.question'],
-  ['нет раздела на английском', HOME('texts.json'), json(x => { delete x.pages.en.english; }), "texts.json, страница en: нет поля 'english'"],
+  ['нет раздела на английском', HOME('texts.json'), json(x => { delete x.pages.en.english; }), 'texts.json: у двух языков разные поля: pages.*.english'],
   ['нет строки о русской версии', HOME('texts.json'), json(x => { delete x.pages.en.russian; }), "texts.json, страница en: нет поля 'russian'"],
   ['шаг курса о чужом материале', HOME('texts.json'), json(x => { x.course[0].item = 'no-such-material'; }), 'texts.json: материала no-such-material нет'],
   ['задача без материалов', HOME('texts.json'), json(x => { x.tasks.push({ ...x.tasks[0], id: 'empty' }); }), /lectures\.json: в задаче empty нет ни одного шага/],

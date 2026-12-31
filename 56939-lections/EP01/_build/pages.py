@@ -77,7 +77,7 @@ def page(name, title, about, css, inside, *, wide=False, tail=""):
 <script>{METRIKA}</script>
 </head>
 <body><a class="skip" href="#main">Skip to the content</a>
-<nav class="doc-route" aria-label="Lecture"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a>{menu}</nav><button class="theme-toggle" id="theme" type="button" aria-label="Switch the theme"></button>
+<nav class="doc-route" aria-label="Lecture"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="../">All webinars</a>{menu}</nav><button class="theme-toggle" id="theme" type="button" aria-label="Switch the theme"></button>
 <main id="main"{' class="wide"' if wide else ''}>
 {inside}
 </main>

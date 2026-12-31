@@ -21,7 +21,7 @@ const folders = [...new Set(sites.map(x => x.folder))];
 // слайды vkr – картинки во весь экран, блок закрыл бы их.
 const WITHOUT = ['rbpo-audit', 'rbpo-audit-start-result', 'sbom-license-audit', 'vkr'];
 // Кроме первых страниц папок блок стоит на отдельных страницах с собственной карточкой в каталоге и на русской странице лаборатории.
-const EXTRA = ['appsec-lections/practice.html', 'neural-network-digit-recognition/ru/index.html', 'new-courses/pentest-02.html'];
+const EXTRA = ['56939-lections/ru/index.html', 'appsec-lections/practice.html', 'neural-network-digit-recognition/ru/index.html', 'new-courses/pentest-02.html'];
 // Расписание занятий: в каталоге главной его нет, поэтому и вести на него не нужно.
 const NOT_LISTED = ['mai'];
 
@@ -78,7 +78,7 @@ test('В блоке три-четыре разных материала с по�
   for (const [name, found] of placed) {
     for (const { page, title, cards, all, links } of found) {
       const en = /<html[^>]*\blang="en/.test(page);
-      assert.equal(en, name === 'neural-network-digit-recognition/index.html', `${name}: язык`);
+      assert.equal(en, ['56939-lections/index.html', 'neural-network-digit-recognition/index.html'].includes(name), `${name}: язык`);
       assert.equal(title, en ? 'What next' : 'Что дальше', name);
       assert.deepEqual(all, en ? ['https://pikov.expert/', 'All materials'] : ['https://pikov.expert/ru/', 'Все материалы'], name);
       assert.ok(cards.length === 3 || cards.length === 4, `${name}: материалов ${cards.length}`);
@@ -151,7 +151,6 @@ const OWN_WORDS = {
   'tzi-dept': ['занимается'],
   'fstec-sdlc': ['скачивания'],
   'gost56939': ['устроены'],
-  '56939-lections': ['развивались'],
   'main-rbpo': ['заменит'],
   'seclab': ['сертификационным'],
   'p19': ['глазами'],
@@ -169,9 +168,16 @@ const OWN_WORDS = {
 };
 /* Английские подписи ведут на русские страницы, по словам их не сверить: текст записан буквально. */
 const ENGLISH = {
+  'gost56939-webinars': 'Webinars on all 25 processes in the standard, with materials you can download. In Russian.',
+  'webinars-en': 'A webinar series in English. The first one follows a team with an analyzer warning in its release ticket.',
   'local-triage': 'How to decide whether a finding is real, with hints from a local or cloud language model. In Russian.',
   'kamaz-ai': 'Five days of practice with language models on engineering tasks, no programming. In Russian.',
   'rubin': 'A seminar for managers: AI projects that worked, AI projects that failed and how to choose a process. In Russian.',
+};
+/* И наоборот: русские подписи к английским страницам. Содержание страницы сверяют слова proof. */
+const RUSSIAN = {
+  'webinars-en': 'Серия Secure Software Development in Practice: процессы стандарта сравниваются с NIST SSDF и OWASP SAMM.',
+  'ep01': 'На английском, 27 минут: предупреждение пришло в пятницу перед выпуском, команда решает, кто его разберёт.',
 };
 /** Текст, который увидит читатель по ссылке: вся страница, а у адреса с якорем – только этот раздел. */
 function target(url, html = read(fileOf(url))) {
@@ -216,7 +222,7 @@ function missingWords(text, why) {
 }
 
 test('Обещанное в подписи есть на странице, куда она ведёт', () => {
-  let checked = 0, words = 0, anchored = 0;
+  let checked = 0, words = 0, anchored = 0, foreign = 0;
   const own = {}, every = [];
   const verify = (url, proof, label, why, title) => {
     assert.ok(proof?.length, `${label}: нет слов для сверки`);
@@ -226,6 +232,7 @@ test('Обещанное в подписи есть на странице, ку�
     // На странице с несколькими материалами и название должно быть из того раздела, куда ведёт ссылка.
     if (new URL(url).hash) { anchored++; assert.deepEqual(missingWords(text, title), [], `${label}: в разделе ${url} нет слов названия «${title}»`); }
     if (!why) return;
+    if (Object.hasOwn(RUSSIAN, label)) { assert.match(read(fileOf(url)), /<html lang="en"/, `${label}: страница не на английском`); assert.equal(why, RUSSIAN[label]); foreign++; return; }
     assert.deepEqual(missingCounts(text, why), [], `${label}: на ${url} нет такого числа`);
     if (EVERY.test(why)) { every.push(label); assert.ok(ALL_OF_THEM[label], `${label}: «${why}» обещает что-то обо всех, а проверки в ALL_OF_THEM нет`); ALL_OF_THEM[label](read(fileOf(url))); }
     words++;
@@ -240,6 +247,7 @@ test('Обещанное в подписи есть на странице, ку�
   for (const [name, x] of Object.entries(config.pages)) for (const item of x.next) if (item.why) verify(config.materials[item.to].url, item.proof, `${name} > ${item.to}`, item.why, config.materials[item.to].title);
   assert.deepEqual(own, OWN_WORDS, 'слова подписей, которых нет на странице, разошлись со списком OWN_WORDS');
   assert.deepEqual(english, ENGLISH);
+  assert.equal(foreign, Object.keys(RUSSIAN).length);
   assert.deepEqual(every.sort(), Object.keys(ALL_OF_THEM).sort(), 'подписи со словами «все» и «каждый» разошлись со списком ALL_OF_THEM');
   assert.ok(checked > 100 && words > 50 && anchored >= 3, `сверено слов ${checked}, подписей ${words}, разделов ${anchored}`);
 });

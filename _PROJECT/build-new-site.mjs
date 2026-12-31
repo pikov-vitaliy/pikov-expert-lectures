@@ -41,7 +41,7 @@ const copy = {
     format:'Format', allFormats:'All formats', reset:'Clear filters', empty:'No materials match these filters.', emptyHelp:'Try a broader search or clear the filters.',
     kinds:{lecture:'Lecture',course:'Course',practice:'Practical workshop',reference:'Reference'},
     opens:{lecture:'Read the lecture',course:'Explore the course',practice:'Open the workshop',reference:'Open the reference'},
-    description:'Full description', russian:'In Russian', bilingual:'Russian / English', resources:'materials', results:'{shown} of {total} materials',
+    description:'Full description', russian:'In Russian', english:'In English', bilingual:'Russian / English', resources:'materials', results:'{shown} of {total} materials',
     pathTitle:'Choose your starting point', pathIntro:'A suggested order for building knowledge and putting it to work.',
     routeMore:'View the full teaching map', routeNotice:'The teaching map is bilingual; most linked materials are in Russian.',
     routes:[['Getting started','Learn the language of security','Understand assets, threats and risk. Start by mapping the boundaries of a simple information system.','Start with information systems','https://is.pikov.expert/'],['Administrators & security engineers','Build a system you can verify','Work through configuration, hardening and monitoring. Check what changed and how to roll it back.','Start with Astra Linux','https://astra-intro.pikov.expert/'],['Developers & DevSecOps','Bring security into development','Connect architecture, threat modelling, code analysis and software composition with evidence of the result.','Start with secure development','https://main-rbpo.pikov.expert/']],
@@ -69,7 +69,7 @@ const copy = {
     format:'Формат', allFormats:'Все форматы', reset:'Сбросить фильтры', empty:'Материалов по этим условиям не найдено.', emptyHelp:'Попробуйте более общий запрос или сбросьте фильтры.',
     kinds:{lecture:'Лекция',course:'Курс',practice:'Практикум',reference:'Справочник'},
     opens:{lecture:'Открыть лекцию',course:'Перейти к курсу',practice:'Открыть практикум',reference:'Открыть справочник'},
-    description:'Полное описание', russian:'На русском', bilingual:'Русский / English', resources:'материалов', results:'Показано {shown} из {total}',
+    description:'Полное описание', russian:'На русском', english:'На английском', bilingual:'Русский / English', resources:'материалов', results:'Показано {shown} из {total}',
     pathTitle:'Выберите точку входа', pathIntro:'Рекомендуемая последовательность, чтобы разобраться в теме и применить знания.',
     routeMore:'Полная преподавательская карта', routeNotice:'Преподавательская карта двуязычная; большинство материалов маршрутов — на русском.',
     routes:[['Начинающим','Разобраться в основах ИБ','Активы, угрозы и риски. Начните с определения границ простой информационной системы.','Начать с информационных систем','https://is.pikov.expert/'],['Администраторам и специалистам по ИБ','Проверить и защитить систему','Конфигурация, безопасная настройка и мониторинг. Проверяйте результат изменений и возможность отката.','Начать с Astra Linux','https://astra-intro.pikov.expert/'],['Разработчикам и DevSecOps','Встроить безопасность в разработку','Свяжите архитектуру, модель угроз, анализ кода и компонентов с проверяемым результатом.','Начать с безопасной разработки','https://main-rbpo.pikov.expert/']],
@@ -122,7 +122,7 @@ function card(item, lang, featured = false) {
   const full = label(item, 'description', lang);
   const search = [item.title,item.titleEn,item.description,item.descriptionEn,item.url,item.format,item.formatEn].join(' ');
   return `<article class="material-card topic-${esc(item.category)}${featured ? ' featured-card' : ''}"${featured ? '' : ` data-material data-category="${esc(item.category)}" data-kind="${item.kind}" data-search="${esc(search)}"`}>
-<div class="material-meta"><span>${esc(item.display ? label(item.display, 'kind', lang) : t.kinds[item.kind])}</span><span>${esc(item.languages?.includes("en") ? t.bilingual : t.russian)}</span></div>
+<div class="material-meta"><span>${esc(item.display ? label(item.display, 'kind', lang) : t.kinds[item.kind])}</span><span>${esc(!item.languages?.includes("en") ? t.russian : item.languages.includes("ru") ? t.bilingual : t.english)}</span></div>
 <h3><a href="${esc(item.url)}">${esc(materialTitle(item, lang))}</a></h3><p>${esc(short)}</p>
 ${!featured && full !== short ? `<details><summary>${t.description}</summary><p>${esc(full)}</p></details>` : ''}
 <a class="material-action" href="${esc(item.url)}">${esc(item.display ? label(item.display, 'open', lang) : t.opens[item.kind])} ${arrow}</a></article>`;
