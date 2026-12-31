@@ -238,15 +238,15 @@ test("head declares both languages for search engines", () => {
   }
 });
 
-test("the English page accurately distinguishes mostly Russian teaching and English EP01", () => {
+test("the English page accurately distinguishes mostly Russian teaching and the English video lecture", () => {
   assert.match(textOf(english.live.match(/<p class="what">[\s\S]*?<\/p>/)[0]), /Most are in Russian/, "первый экран должен называть язык материалов");
   const available = english.byId("english");
-  assert.match(textOf(available), /EP01/);
-  // причина: общая страница курса на русском языке, поэтому кнопка раздела ведёт сразу на английскую презентацию.
+  assert.match(textOf(available), /Video lecture/);
+  // причина: общая страница курса на русском языке, поэтому кнопка раздела ведёт сразу на английскую видеолекцию.
   assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/", "https://neural-network-digit-recognition.pikov.expert/"]);
   const deck = readFileSync(resolve(siteRoot, "56939-lections/EP01/index.html"), "utf8");
-  assert.match(deck, /<html lang="en">/, "презентация по ссылке должна быть на английском");
-  assert.deepEqual([...english.live.matchAll(/<a href="([^"]+)">English deck<\/a>/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/"], "ссылка в ответе о стандарте");
+  assert.match(deck, /<html lang="en">/, "лекция по ссылке должна быть на английском");
+  assert.deepEqual([...english.live.matchAll(/<a href="([^"]+)">Video lecture in English<\/a>/g)].map(match => match[1]), ["https://56939-lections.pikov.expert/EP01/"], "ссылка в ответе о стандарте");
   assert.match(english.byId("contacts"), /href="mailto:vitaly@pikov\.expert"/);
   // Язык каждого материала назван в его карточке и совпадает с реестром.
   const languages = new Map(LECTURES.map(item => [item.url, item.languages ?? ["ru"]]));

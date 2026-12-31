@@ -503,7 +503,6 @@ $pagesWithoutCatalogueLink = @{
   '27-07-2026' = 1
   '27001' = 5
   '5485-1' = 1
-  '56939-lections' = 3
   'astra-hardening' = 4
   'dast' = 3
   'fstec-sdlc' = 14

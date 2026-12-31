@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources | Our analyzer flagged the parser. Who investigates before we ship?</title>
+<meta name="description" content="Clauses of Russian national standard 56939, NIST SSDF 1.1, and OWASP SAMM behind each slide of the lecture.">
+<link rel="canonical" href="https://56939-lections.pikov.expert/EP01/sources.html">
+<meta property="og:type" content="article"><meta property="og:locale" content="en_US"><meta property="og:site_name" content="Vitaliy Pikov">
+<meta property="og:title" content="Sources | Our analyzer flagged the parser. Who investigates before we ship?"><meta property="og:description" content="Clauses of Russian national standard 56939, NIST SSDF 1.1, and OWASP SAMM behind each slide of the lecture.">
+<meta property="og:url" content="https://56939-lections.pikov.expert/EP01/sources.html"><meta property="og:image" content="https://56939-lections.pikov.expert/EP01/assets/cover.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Sources | Our analyzer flagged the parser. Who investigates before we ship?", "description": "Clauses of Russian national standard 56939, NIST SSDF 1.1, and OWASP SAMM behind each slide of the lecture.", "inLanguage": "en", "url": "https://56939-lections.pikov.expert/EP01/sources.html", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}}</script>
+<script>(function(){var k='ep01-theme',n=function(){var h=new Date().getHours();return h>=20||h<7},t;try{var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.until>Date.now()&&(s.theme==='dark'||s.theme==='light'))t=s.theme}catch(e){/* reason: storage may be off; the time of day decides */}
+document.documentElement.dataset.theme=t||(n()?'dark':'light');
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('theme'),show=function(){var d=document.documentElement.dataset.theme==='dark';b.textContent=d?'\u2600':'\u263e';b.setAttribute('aria-label',d?'Switch to the light theme':'Switch to the dark theme')};show();
+b.addEventListener('click',function(){var d=document.documentElement.dataset.theme==='dark'?'light':'dark',u=new Date();document.documentElement.dataset.theme=d;u.setHours(n()?(u.getHours()>=20?31:7):20,0,0,0);try{localStorage.setItem(k,JSON.stringify({theme:d,until:u.getTime()}))}catch(e){/* reason: storage may be off; the choice lasts until the page closes */}show()})})})();</script>
+<style>@font-face{font-family:Manrope;src:url(assets/fonts/manrope-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:light;--bg:#dfe6ea;--panel:#fff;--ink:#14222c;--muted:#465763;--line:#aebdc7;--accent:#b2341a;--accent-ink:#fff;--accent-soft:#fbe4dc;--link:#0a5a45;--mark:#ffdc4e;--mark-ink:#14222c;--head:#14222c;--head-ink:#e8eef1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}
+*{box-sizing:border-box}html{scroll-padding-top:70px}body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.6 Manrope,"Segoe UI",sans-serif}
+[hidden]{display:none!important}a{color:var(--link);text-underline-offset:4px}
+:is(a,button,input,summary,[tabindex]):focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:9;padding:10px 16px;background:var(--panel)}
+.doc-route{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px 24px;padding:6px 76px 6px max(20px,calc(50vw - 680px));background:var(--head);color:var(--head-ink);overflow-x:auto}
+.doc-route a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;white-space:nowrap}.doc-route a:hover{text-decoration:underline}.doc-route a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--mark)}.doc-route .brand-back{font-weight:800;margin-right:8px}
+.theme-toggle{position:fixed;top:6px;right:16px;z-index:6;width:44px;height:44px;border:1px solid var(--head-ink);border-radius:8px;background:var(--head);color:var(--head-ink);font-size:20px;line-height:1;cursor:pointer}
+main{max-width:940px;margin:0 auto;padding:36px 20px 80px}main.wide{max-width:1400px}
+h1{max-width:20em;margin:0 0 16px;font-size:clamp(32px,4.4vw,54px);line-height:1.08;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+h2{margin:48px 0 14px;font-size:clamp(24px,2.6vw,32px);line-height:1.2;letter-spacing:-.015em;font-weight:800;text-wrap:balance}
+.lead{max-width:44em;margin:0 0 18px;font-size:20px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}.tools button{min-height:46px;padding:0 20px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);color:var(--ink);font:700 17px Manrope,sans-serif;cursor:pointer}.tools button:hover{background:var(--mark);color:var(--mark-ink)}
+@media (max-width:640px){.doc-route{position:static;flex-wrap:wrap;gap:0 18px;padding:6px 20px}.doc-route .brand-back{flex-basis:100%}html{scroll-padding-top:16px}}
+@media print{.doc-route,.theme-toggle,.tools,.skip{display:none!important}:root,:root[data-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#000;--muted:#333;--line:#777;--link:#000;--head:#fff;--head-ink:#000}main{max-width:none;padding:0}}
+/* worksheet.html and sources.html */
+main{max-width:1080px}p,li{max-width:46em}
+.scroll{overflow-x:auto;margin:18px 0 8px;border-radius:10px;background:var(--panel);box-shadow:0 10px 26px #0002}
+table{width:100%;border-collapse:collapse;font-size:17px;line-height:1.5}th{padding:12px 18px;text-align:left;background:var(--head);color:var(--head-ink)}td{padding:14px 18px;border-top:1px solid var(--line);vertical-align:top}td:first-child{min-width:8em;font-weight:800}
+td.fill{width:36%;min-width:220px;border-left:1px solid var(--line);border-right:1px solid var(--line);background:repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px)}
+.gap{display:inline-block;width:7em;border-bottom:2px solid currentColor}
+@media print{.scroll{overflow:visible;box-shadow:none}table{font-size:11.5pt}tr{break-inside:avoid}h2{break-after:avoid}th{border-bottom:2px solid #000}td.fill{background:none}}
+</style>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+</head>
+<body><a class="skip" href="#main">Skip to the content</a>
+<nav class="doc-route" aria-label="Lecture"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="./">Video</a><a href="slides.html">Slides</a><a href="worksheet.html">Worksheet</a><a href="sources.html" aria-current=page>Sources</a></nav><button class="theme-toggle" id="theme" type="button" aria-label="Switch the theme"></button>
+<main id="main">
+<h1>Where the lecture gets its facts</h1>
+<p>The team, the release, the hours, and the dates in the lecture are made up. What the standards say is not, and this page shows where to check it. The notes paraphrase the provisions they cite. Slide numbers are in the first column.</p>
+<h2>Russian national standard 56939</h2>
+<p>The current edition took effect on December 20, 2024. The text is in Russian: <a href="https://meganorm.ru/Data/837/83777.pdf">2024 edition</a>, <a href="https://protect.gost.ru/gost/details/f3818925-a96f-4f55-96e9-46b44720ee64">official record</a>, and the earlier <a href="https://meganorm.ru/Data/626/62688.pdf">2016 edition</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Slides</th>
+<th>Edition and clauses</th>
+<th>What the source supports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13</td>
+<td>2024, §§ 4.14–4.15, 5.1.1</td>
+<td>Check applicable requirements before deciding which processes apply. A contract is an example of a project document to inspect. For research and development work, § 4.15 calls for an explicit list of processes in the terms of reference. Planning covers resources, adoption and improvement, and scope.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>2016, § 4.2 and §§ 5.1–5.9. 2024, §§ 4.7–4.8 and §§ 5.1–5.25</td>
+<td>Section 5 has 9 groups of measures in 2016 and 25 processes in 2024. The categories differ, so subtraction cannot establish how many processes are new. A verb used for recommendations in 2016 marks a condition for conformity in 2024. “Must” conveys its force in the later edition.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>2024, §§ 4.7–4.11, 5.1.1.1, 5.1.2.2, 5.1.3.2</td>
+<td>Goal, requirement, and evidence are teaching labels. Periodic review of resource needs is required. Estimates of people and material resources for each current or planned process are optional. A total alone cannot demonstrate that the review took place.</td>
+</tr>
+<tr>
+<td>16–17</td>
+<td>2024, §§ 5.1.2.1–5.1.2.5 and 5.1.3.1–5.1.3.5</td>
+<td>Five requirements have corresponding evidence. The two reviews are periodic. Both plans take both sets of results into account.</td>
+</tr>
+<tr>
+<td>08, 16–18, 24</td>
+<td>2024, §§ 5.1.2.1, 5.1.3.1</td>
+<td>List implemented and unimplemented processes. For those in use, record both adequacy and conformity with reference to this standard, other applicable secure development standards, and the tools and technologies used. A single analyzer run provides only one observation.</td>
+</tr>
+<tr>
+<td>16, 18–19, 32</td>
+<td>2024, §§ 5.1.2.3, 5.1.3.1–5.1.3.3</td>
+<td>The process development plan sequences adoption by priority and available resources. Include planned organizational and staffing changes, tool purchases, and training costs. The parser priority is an excerpt.</td>
+</tr>
+<tr>
+<td>16, 19, 30–31</td>
+<td>2024, §§ 5.1.2.4, 5.1.3.1–5.1.3.2, 5.1.3.4</td>
+<td>The implementation plan identifies goals, dates, stages, required resources, and responsible employees. The example ticket is a draft with an open assignment. Two separate ticket fields are a teaching choice.</td>
+</tr>
+<tr>
+<td>04–07, 16, 24</td>
+<td>2024, §§ 5.1.2.5, 5.1.3.5</td>
+<td>Identify the software covered and justify the selection. The example uses version, parser, service API, and shipped libraries. Scope alone cannot establish that the flagged code is in a particular build.</td>
+</tr>
+<tr>
+<td>17</td>
+<td>2024, § 4.11 and notes to §§ 5.1.3.3–5.1.3.4</td>
+<td>Both plans may be kept in a task management system. Saved logs and tool output can support the specific requirements they demonstrate. Five separate files are unnecessary.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Partial overlaps</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Slides</th>
+<th>Public source</th>
+<th>Use and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30–31</td>
+<td><a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=15">NIST SP 800-218, SSDF 1.1, Table 1, PO.2.1, PDF page 15</a> and 56939-2024, § 5.1.3.4</td>
+<td>PO.2 is the practice. Task PO.2.1 addresses creating roles and adjusting responsibilities as needed throughout the software development life cycle, with periodic review and updates as needed. A list can help locate responsible staff. That task alone cannot supply project dates, stages, goals, or resource commitments.</td>
+</tr>
+<tr>
+<td>32</td>
+<td><a href="https://owaspsamm.org/about/">OWASP Software Assurance Maturity Model</a>, <a href="https://owaspsamm.org/model/governance/strategy-and-metrics/">Strategy and Metrics</a>, <a href="https://owaspsamm.org/model/governance/strategy-and-metrics/stream-a/">stream A, Create and Promote, level 2, G-SM-A-2</a> and 56939-2024, §§ 5.1.2.3, 5.1.3.1–5.1.3.3</td>
+<td>Publish a unified application security strategy. The plan spans 1–3 years. Align the plan and budget with business priorities and risk tolerance, define measurable milestones, and secure stakeholder and development team support. Reuse relevant budget and milestones. Check the process development plan separately against both reviews and the required contents.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>The teaching example</h2>
+<p>Importer 2.0, its parser, the team, the release policy, the hours, and the 30, 60, and 90-day targets exist only in this lecture. A finished worksheet shows how a team might plan one change. It doesn’t show that the product is safe to release or that the team conforms to a standard.</p>
+</main>
+</body>
+</html>

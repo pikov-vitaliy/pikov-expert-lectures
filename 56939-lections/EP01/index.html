@@ -1,63 +1,701 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <script>(function(){var t;try{var s=JSON.parse(localStorage.getItem("ep01-theme")||"null");if(s&&s.until>Date.now()&&(s.theme==="dark"||s.theme==="light"))t=s.theme}catch(e){}if(!t){var h=new Date().getHours();t=h>=20||h<7?"dark":"light"}document.documentElement.setAttribute("data-theme",t)})();</script>
-  <meta name="description" content="An English-language lecture on planning a secure software development programme, comparing GOST R 56939-2024 with international practices.">
-  <title>EP01 · Where secure development begins</title>
-  <link rel="stylesheet" href="assets/style.css?v=ff425e915d03">
-  <link rel="stylesheet" href="assets/diagrams.css?v=4b6b3bf3ec85">
-  <link rel="stylesheet" href="assets/player.css?v=d08860d05753">
-  <script defer src="assets/episode-data.js?v=493dbc531c62"></script>
-  <script defer src="assets/presentation.js?v=cbdccc94a0fa"></script>
-  <script defer src="assets/player.js?v=e03d8bb44607"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our analyzer flagged the parser. Who investigates before we ship?</title>
+<meta name="description" content="A video lecture for development teams. One warning, one Friday release, and a 90-day plan. Who can investigate, who can approve, and what Russian national standard 56939-2024, NIST SSDF, and OWASP SAMM ask you to write down.">
+<link rel="canonical" href="https://56939-lections.pikov.expert/EP01/">
+<meta property="og:type" content="article"><meta property="og:locale" content="en_US"><meta property="og:site_name" content="Vitaliy Pikov">
+<meta property="og:title" content="Our analyzer flagged the parser. Who investigates before we ship?"><meta property="og:description" content="A video lecture for development teams. One warning, one Friday release, and a 90-day plan. Who can investigate, who can approve, and what Russian national standard 56939-2024, NIST SSDF, and OWASP SAMM ask you to write down.">
+<meta property="og:url" content="https://56939-lections.pikov.expert/EP01/"><meta property="og:image" content="https://56939-lections.pikov.expert/EP01/assets/cover.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Our analyzer flagged the parser. Who investigates before we ship?", "description": "A video lecture for development teams. One warning, one Friday release, and a 90-day plan. Who can investigate, who can approve, and what Russian national standard 56939-2024, NIST SSDF, and OWASP SAMM ask you to write down.", "inLanguage": "en", "url": "https://56939-lections.pikov.expert/EP01/", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}}</script>
+<script>(function(){var k='ep01-theme',n=function(){var h=new Date().getHours();return h>=20||h<7},t;try{var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.until>Date.now()&&(s.theme==='dark'||s.theme==='light'))t=s.theme}catch(e){/* reason: storage may be off; the time of day decides */}
+document.documentElement.dataset.theme=t||(n()?'dark':'light');
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('theme'),show=function(){var d=document.documentElement.dataset.theme==='dark';b.textContent=d?'\u2600':'\u263e';b.setAttribute('aria-label',d?'Switch to the light theme':'Switch to the dark theme')};show();
+b.addEventListener('click',function(){var d=document.documentElement.dataset.theme==='dark'?'light':'dark',u=new Date();document.documentElement.dataset.theme=d;u.setHours(n()?(u.getHours()>=20?31:7):20,0,0,0);try{localStorage.setItem(k,JSON.stringify({theme:d,until:u.getTime()}))}catch(e){/* reason: storage may be off; the choice lasts until the page closes */}show()})})})();</script>
+<style>@font-face{font-family:Manrope;src:url(assets/fonts/manrope-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:light;--bg:#dfe6ea;--panel:#fff;--ink:#14222c;--muted:#465763;--line:#aebdc7;--accent:#b2341a;--accent-ink:#fff;--accent-soft:#fbe4dc;--link:#0a5a45;--mark:#ffdc4e;--mark-ink:#14222c;--head:#14222c;--head-ink:#e8eef1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}
+*{box-sizing:border-box}html{scroll-padding-top:70px}body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.6 Manrope,"Segoe UI",sans-serif}
+[hidden]{display:none!important}a{color:var(--link);text-underline-offset:4px}
+:is(a,button,input,summary,[tabindex]):focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:9;padding:10px 16px;background:var(--panel)}
+.doc-route{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px 24px;padding:6px 76px 6px max(20px,calc(50vw - 680px));background:var(--head);color:var(--head-ink);overflow-x:auto}
+.doc-route a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;white-space:nowrap}.doc-route a:hover{text-decoration:underline}.doc-route a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--mark)}.doc-route .brand-back{font-weight:800;margin-right:8px}
+.theme-toggle{position:fixed;top:6px;right:16px;z-index:6;width:44px;height:44px;border:1px solid var(--head-ink);border-radius:8px;background:var(--head);color:var(--head-ink);font-size:20px;line-height:1;cursor:pointer}
+main{max-width:940px;margin:0 auto;padding:36px 20px 80px}main.wide{max-width:1400px}
+h1{max-width:20em;margin:0 0 16px;font-size:clamp(32px,4.4vw,54px);line-height:1.08;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+h2{margin:48px 0 14px;font-size:clamp(24px,2.6vw,32px);line-height:1.2;letter-spacing:-.015em;font-weight:800;text-wrap:balance}
+.lead{max-width:44em;margin:0 0 18px;font-size:20px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}.tools button{min-height:46px;padding:0 20px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);color:var(--ink);font:700 17px Manrope,sans-serif;cursor:pointer}.tools button:hover{background:var(--mark);color:var(--mark-ink)}
+@media (max-width:640px){.doc-route{position:static;flex-wrap:wrap;gap:0 18px;padding:6px 20px}.doc-route .brand-back{flex-basis:100%}html{scroll-padding-top:16px}}
+@media print{.doc-route,.theme-toggle,.tools,.skip{display:none!important}:root,:root[data-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#000;--muted:#333;--line:#777;--link:#000;--head:#fff;--head-ink:#000}main{max-width:none;padding:0}}
+.stage{display:grid;grid-template-columns:minmax(0,min(62%,max(420px,calc((100vh - 480px)*16/9)))) minmax(300px,1fr);gap:18px;align-items:start}
+.player{min-width:0}
+.frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;cursor:pointer}
+.frame video,.frame canvas{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.frame canvas{display:none}
+.frame .tag{display:none;position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.74);color:#f2f2f2;font-size:14px;pointer-events:none}
+.frame.paused::after{content:"";position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.62);pointer-events:none}
+.frame.paused::before{content:"";position:absolute;z-index:1;left:50%;top:50%;margin:-17px 0 0 -11px;border-style:solid;border-width:17px 0 17px 28px;border-color:transparent transparent transparent #f2f2f2;pointer-events:none}
+.player:fullscreen{position:relative;width:100%;height:100%;background:#000}
+.player:fullscreen .frame{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}
+.player:fullscreen .ctl{position:absolute;left:0;right:0;bottom:0;padding:6px 12px 8px;background:var(--bg);transition:opacity .2s}
+.player:fullscreen .seek{margin:0}.player:fullscreen .bar{margin:4px 0 0}
+.player:fullscreen .status{position:absolute;left:12px;top:12px;min-height:0;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.74);color:#f2f2f2}
+.player:fullscreen .status:empty{display:none}
+.player:fullscreen .hint,.player:fullscreen #pop{display:none}
+.player.idle:fullscreen{cursor:none}
+.player.idle:fullscreen .ctl{opacity:0;pointer-events:none}
+body.console .frame video{display:none}body.console .frame canvas,body.console .frame .tag{display:block}
+.seek{display:block;width:100%;height:30px;margin:8px 0 0;accent-color:var(--accent);cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 10px}
+.bar button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.bar #pp{min-width:104px;font-weight:700}
+.bar #pop{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.bar .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
+.bar .goto{font-variant-numeric:tabular-nums;color:var(--accent);font-size:15px;font-weight:600}
+.bar .vol{width:110px;height:30px;accent-color:var(--accent);cursor:pointer}
+.bar #tofront{display:none}body.console .bar #tofront{display:inline-block}body.console .bar #fs{display:none}
+.status{min-height:1.5em;margin:0;color:var(--accent);font-weight:600;font-size:15px}
+.hint{color:var(--muted);font-size:15px;margin:4px 0 0}
+#pophelp{color:var(--accent);font-weight:600}
+.now{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.now .pos{font-size:14px;color:var(--muted)}.now h2{font-size:21px;line-height:1.25;margin:4px 0 8px}
+.now .say{font-size:16px;line-height:1.5;max-height:52vh;overflow:auto}.now .say p{margin:0 0 .6em}
+.now .next{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.chapters{margin:18px 0 0}.chapters h2{margin:48px 0 8px}
+.chapters ol{list-style:none;margin:0;padding:0;columns:2 320px;column-gap:18px}
+.chapters li{break-inside:avoid}.chapters button{display:grid;grid-template-columns:64px 34px 1fr;gap:6px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.chapters button:hover,.chapters li.on button{background:var(--accent-soft)}.chapters li.on button{font-weight:700}
+.chapters button span{color:var(--muted);font-variant-numeric:tabular-nums}.chapters button b{color:var(--accent)}
+.chapters .lec{column-span:all;font-weight:700;color:var(--accent);margin:8px 0 4px}
+body.console .stage{grid-template-columns:minmax(300px,440px) minmax(0,1fr)}
+body.console .now{position:sticky;top:8px}
+body.console .now .say{font-size:21px;max-height:calc(100vh - 190px)}
+body.console .now h2{font-size:26px}
+body.console .now .pos{font-size:18px;font-weight:700;color:var(--accent)}
+.console-note{display:none;background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:15px}
+body.console .console-note{display:block}
+@media (max-width:980px){.stage,body.console .stage{grid-template-columns:1fr}body.console .now{position:static}body.console .now .say{max-height:52vh}body.console .frame{max-width:460px}}
+/* the separate window */
+body.screen{background:#000;overflow:hidden}body.screen :is(.doc-route,.theme-toggle,main){display:none}
+#screen{display:none}body.screen #screen{display:block;position:fixed;inset:0;background:#000;cursor:pointer}
+#screen video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+#screen .sh{position:fixed;left:12px;bottom:10px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.66);color:#e6e6e6;font:14px Manrope,sans-serif;opacity:.9;transition:opacity 1s;pointer-events:none}
+#screen .sh.off{opacity:0}
+#snote{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);max-width:80vw;padding:12px 18px;border-radius:12px;background:rgba(0,0,0,.8);color:#f2f2f2;font:20px/1.4 Manrope,sans-serif;text-align:center}
+#sbegin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 34px;border-radius:14px;border:2px solid #f2f2f2;background:rgba(0,0,0,.8);color:#f2f2f2;font:700 26px Manrope,sans-serif;cursor:pointer}
+@media print{.bar,.seek,.player,.console-note{display:none}}
+
+.facts{display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 0 26px}.facts span{padding:3px 12px 5px;border-radius:6px;background:var(--panel);font-size:15px;font-weight:700}
+.now{border:0;border-radius:10px;padding:0 0 16px;overflow:hidden;box-shadow:0 10px 26px #0003}.now .pos{padding:12px 20px;background:var(--head);color:var(--head-ink);font:400 14px "JetBrains Mono",monospace}.now h2{margin:16px 20px 8px;font-size:23px}.now .say{margin:0 20px;font-size:17px}.now .next{margin:12px 20px 0}
+body.console .now .pos{color:var(--head-ink)}
+.bar button{font-weight:700;border:1px solid var(--line)}.bar button:hover{background:var(--mark);color:var(--mark-ink)}
+.with{max-width:46em}.with p{margin:0}.chapters .lec{margin:16px 0 4px;padding:0 8px;color:var(--ink);font-weight:800}.chapters li.on button{background:var(--mark);color:var(--mark-ink)}.chapters li.on :is(span,b){color:inherit}.chapters li:has(+li:not(.lec)).lec{break-after:avoid}
+@media (max-width:600px){.bar .vol{display:none}.bar button{padding:0 12px}main{padding-top:22px}}
+</style>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
 </head>
-<body>
-  <a class="skip-link" href="#slides">Skip to the slides</a>
-  <header class="site-header">
-    <a class="series-brand" href="#slide-01" aria-label="Go to the first slide">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>Secure software<br><strong>development in practice</strong></span>
-    </a>
-    <span class="episode-label">EP01 <span aria-hidden="true">/</span> GOST R 56939-2024 · §5.1</span>
-  </header>
+<body><a class="skip" href="#main">Skip to the content</a>
+<nav class="doc-route" aria-label="Lecture"><a class="brand-back" href="https://pikov.expert/">pikov.expert</a><a href="./" aria-current=page>Video</a><a href="slides.html">Slides</a><a href="worksheet.html">Worksheet</a><a href="sources.html">Sources</a></nav><button class="theme-toggle" id="theme" type="button" aria-label="Switch the theme"></button>
+<main id="main" class="wide">
+<h1>Our analyzer flagged the parser. Who investigates before we ship?</h1>
+<p class="lead">It’s Friday afternoon, the release ticket is open, and there’s a warning in it. Follow one team as it works out who can investigate, checks who can approve the release, and drafts a plan to make the parser checks repeatable.</p>
+<p class="facts"><span>25 minutes</span><span>37 slides</span><span>3 short writing breaks</span><span>Vitaliy Pikov</span></p>
+<p class="console-note">The video is playing in the other window, and so is the sound. Use the buttons, the time bar, and the keys here to control it. Close that window to bring the video back.</p>
+<div class="stage">
+<div class="player" id="player">
+<div class="frame paused" id="frame"><video id="v" preload="metadata" poster="assets/cover.png" playsinline></video><canvas id="mirror" width="640" height="360" aria-label="Picture from the other window, no sound"></canvas><span class="tag" id="tag"></span></div>
+<div class="ctl" id="ctl">
+<input class="seek" id="seek" type="range" min="0" max="1491" step="1" value="0" aria-label="Position in the lecture">
+<div class="bar"><button id="prev" type="button" aria-label="Previous slide">‹ Slide</button><button id="pp" type="button">Play</button><button id="next-b" type="button" aria-label="Next slide">Slide ›</button><span class="time" id="tm">0:00</span><span class="goto" id="goto" hidden></span><button id="mute" type="button" aria-pressed="true">Sound on</button><input class="vol" id="vol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"><button id="fs" type="button">Full screen</button><button id="tofront" type="button">Show the window</button><button id="pop" type="button">Open in a separate window</button></div>
+</div>
+<p class="status" id="status" role="status"></p>
+<p class="hint">Click the picture or press Space to play and pause. The left and right arrows change slides, and F or a double click goes full screen.</p>
+<p class="hint">Teaching a class? Open the video in a separate window and move it to the projector. This page stays with you as a remote with the text of each slide.</p>
+<p class="hint" id="pophelp" role="alert" hidden></p>
+</div>
+<div class="now"><div class="pos" id="pos"></div><h2 id="nowh"></h2><div class="say" id="say" tabindex="0" role="region" aria-label="What is being said"></div><div class="next" id="next"></div></div>
+</div>
+<section class="with"><h2>Bring one ticket of your own</h2><p>The lecture stops three times so you can fill in a worksheet. <a href="worksheet.html">Print it or open it next to the video</a>. The <a href="slides.html">slides with the full text</a> are there if you’d rather read, and <a href="sources.html">the sources</a> show which clause stands behind each claim.</p></section>
+<section class="chapters"><h2>What’s in the lecture</h2><ol id="chap"></ol></section>
+</main>
+<div id="screen"><video id="sv" playsinline></video><button id="sbegin" type="button" hidden>Start</button><div id="snote" role="status" hidden></div><div class="sh" id="sh">Space or a click plays and pauses, the arrows change slides, F goes full screen</div></div>
+<script type="application/json" id="vdata">{"build":"ebd3cf64519c","lectures":[{"id":1,"title":"Our analyzer flagged the parser. Who investigates before we ship?","url":"../media/ep01/draft.mp4","dur":1491.2,"slides":[{"n":1,"t":0,"part":"Can we ship?","title":"Our analyzer flagged the parser. Who investigates before we ship?","say":["It’s Friday afternoon. Your static analyzer flags a possible memory error in a C++ parser. You’re about to ship, and somebody on the release call pastes the warning into the release ticket and asks, “Can we still ship today?”","The line goes quiet. Then a developer says, “Yeah, I can take a look.” Great. Would you put that person’s name on the ticket right now?","I’d give them a second to finish that thought. “I can take a look Monday morning.” That’s a pretty big difference if you’re the one trying to get a release out the door."]},{"n":2,"t":41.0,"part":"Can we ship?","title":"What did you just hear?","say":["I made this team up, but you might recognize the conversation. They make a tool that imports engineering files, and the warning came from a run somebody started by hand.","The developer wants to see exactly where the analyzer thinks something could go wrong. Meanwhile, the security engineer’s looking at the release branch. The person running the call is already trying to figure out how long a fix would take and who’d be around to test it. We’re talking about a fix before we’ve even established whether there’s a bug in the code we’re shipping."]},{"n":3,"t":80.0,"part":"Can we ship?","title":"Two jobs on the same page","say":["Open the worksheet, and pick a release ticket where somebody had to look into a warning. An old one’s fine. No ticket handy? Pretend Friday’s parser warning just landed on your team.","At the top, under “Your release,” there’s room for what you need to know to make a call. Our example’s on the right. Down below, you’ll draft a change that could save you some trouble the next time a warning comes in.","I’ve given our team ninety days for that work. That’s just for this exercise. We can start planning even while Friday’s release is up in the air."]},{"n":4,"t":121.4,"part":"What’s in the build?","title":"Which parser are we talking about?","say":["We’re getting ready to ship version two point zero of the importer. The parser reads the files. There’s also a small service with an API, and we ship some third-party libraries with the product. I’d include all of those in the plan because we need to account for what handles those files and what goes out to customers.","The developer sends you a link to the parser in the repository. You click it, and it takes you to the latest revision. You recognize the file name. How would you tell whether you’re looking at the same revision that went into the release candidate?"]},{"n":5,"t":164.4,"part":"What’s in the build?","title":"Can you match the run to the build?","say":["Start with the build record. Which commit did we build from? Now pull up the analyzer report. Do the commits match?","Even if they do, we might be able to turn support for a file format on or off at build time. The analyzer could be looking at a function that never gets compiled into Friday’s build.","The build job in our continuous integration system, or CI, tells us which target and configuration we used. Compare those with what the analyzer checked and note any differences in the ticket. For this manual run, we may have to ask the person who ran it."]},{"n":6,"t":207.0,"part":"What’s in the build?","title":"Can we leave the prototype out?","say":["There’s a folder in the repository called “prototype.” Nobody’s run that old program in ages. Would you leave it out?","What if we still pull in a library from that folder when we package the importer? We’d miss it if we crossed the whole folder off the list. I’d check the build files and the list of dependencies we ship. If nothing from that folder ships, I’ll link to those records so the next person can see why we left it out. Until then, the question stays open.","What’s the first thing you’d be tempted to leave out of your product?"]},{"n":7,"t":248.4,"part":"What’s in the build?","title":"Where would you draw the line?","say":["Take forty-five seconds. Write down your product, version, and one component. Pick something you’d leave out. What evidence would you need to justify that choice?"]},{"n":8,"t":305.2,"part":"Who takes the warning?","title":"What can we recover from the last run?","say":["If you wrote “I need to ask the build engineer,” keep that note. On the importer team, the last run we know about was manual. We’ve got the warning in the ticket, but we can’t tell which targets and configurations the analyzer checked. Some of the earlier decisions are missing from the records, too.","There’s a difference between “nobody reviewed this” and “I can’t find the review.” Let’s ask whoever ran the check to pull up the original report. They may have saved the details somewhere we haven’t looked yet."]},{"n":9,"t":342.2,"part":"Who takes the warning?","title":"Who can take it today?","say":["Remember the developer who offered to take a look on Monday? Here’s what I’d ask them. “Could you check today whether this warning applies to the build we’re about to ship? When could you get back to us, even if you’re still working on it?”","Even “I’m still trying to find the build settings” would help. I’m asking for a time when we’ll hear what they’ve learned. We can get them help with the settings. A fix might take a lot longer. Until somebody agrees to investigate and makes time for it, the assignment stays open."]},{"n":10,"t":381.6,"part":"Who takes the warning?","title":"What would change your mind?","say":["Suppose an engineer tells us, “I don’t think we build that part.” I’d bring someone from application security, or AppSec, into that conversation. Together they can agree on what would settle the question.","If we’re relying on a build setting to rule this out, can we show which setting the release job actually used? Save that setting with the build record. If the code is in the build, the engineer still needs to investigate the warning itself. AppSec can review the engineer’s reasoning either way."]},{"n":11,"t":417.4,"part":"Who takes the warning?","title":"Who can make the call?","say":["You might hear, “Security looked at it. We’re good.” What did security actually tell us? Maybe they agreed that the engineer checked the right build. That’s a long way from authorizing a release.","In our example, the release owner looks up who has that authority under the team’s policy. Once that person makes the call, the release owner records the decision in the ticket, along with the reason, the approver, and a link to the investigation. We haven’t seen the policy yet, so the approver’s still an open question."]},{"n":12,"t":454.0,"part":"Who takes the warning?","title":"What if everyone’s booked?","say":["Where does that leave us if Monday really is the earliest anyone can take this? The engineering lead brings the conflict to the project sponsor. “We can pull somebody off the importer’s other release work, or we can come back to this Monday. Which work can we move?”","If the sponsor frees somebody up, the lead confirms when they can start. If not, the lead tells the release owner, “We can’t look at this until Monday.” Now whoever makes the call knows what they’d be shipping without."]},{"n":13,"t":489.8,"part":"What does the standard ask for?","title":"Why look at the process?","say":["We started out asking whether this build is ready. What happens if the person who ran the check goes on vacation? What would they need to leave behind so somebody else could run it again?","Let’s use the planning section of the Russian national standard on secure software development. We don’t know whether this team has to follow it. That depends on the requirements that apply to the project, including any contractual commitments. For this exercise, we’ll assume the whole planning section applies."]},{"n":14,"t":524.0,"part":"What does the standard ask for?","title":"Which edition did the checklist come from?","say":["You’re reading a translated checklist, and one item says you “should” do something. Before you decide you can skip that step, find out which edition the translation came from.","The 2016 edition grouped the measures into nine categories. The 2024 edition describes twenty-five processes. You have to compare the actual work to see what’s new.","Even the wording can trip you up. One Russian verb that signaled a recommendation in the old edition now expresses a requirement for conformity. In the newer edition, I’d translate that verb as “must.”"]},{"n":15,"t":561.4,"part":"What does the standard ask for?","title":"How would we show it?","say":["How many hours do we need from the build engineer? That estimate can change. One goal of planning is to make sure we have the resources to do the work.","The standard requires us to review those needs periodically. The record of that review can include staffing estimates for each process. We get to choose whether to include those estimates. We still have to do the review. A total at the bottom of a spreadsheet tells you very little about how we got there."]},{"n":16,"t":596.0,"part":"What does the standard ask for?","title":"What should a teammate be able to find?","say":["Scope is one of five planning requirements. For the importer, we already have a list of components and a reason for including them.","Now look at how the team works. Which processes are in place? What’s missing? For the ones in use, record how well they meet our needs and whether they conform. Both judgments depend on the standards that apply and the tools and technologies we use.","We revisit that assessment regularly. Together with the resource review, it shapes two plans. The process development plan tells us what to tackle first. The implementation plan spells out how we’ll get it done."]},{"n":17,"t":637.8,"part":"What does the standard ask for?","title":"Where would you look first?","say":["I’d keep both plans in the team’s issue tracker. The standard allows that. We don’t need five separate files, and saved logs and tool output can count as evidence for what they actually show.","Once we find that original report, we can link to it from Friday’s ticket. If you can’t tell what the analyzer checked, you’ve found a specific gap to record in the process assessment. That’s one observation about one check. Even a perfect report on the parser couldn’t tell you which other processes the team has put in place."]},{"n":18,"t":675.6,"part":"What can we commit to?","title":"Which change comes first?","say":["In the planning meeting, somebody’s bound to ask, “Why don’t we just turn on the analyzer for the whole repository?”","Suppose it works beautifully. Tomorrow morning you have a much longer list of warnings, and you still can’t tell which ones matter for Friday’s build.","That’s why I’d give the parser priority in the process development plan. We can start by saving the settings for each run and walking through a finding together. Before we expand to the rest of the repository, we need to know who’s going to review all those warnings."]},{"n":19,"t":713.8,"part":"What can we commit to?","title":"What can we put on the calendar?","say":["How do we make the check repeatable? Our draft implementation plan breaks the work into stages. By day sixty, we want CI to run it on every release candidate and whenever the parser changes. We’ll review two releases during days sixty-one through ninety.","We’ll need time from engineering and AppSec, plus enough capacity on the build machines. The engineering lead owns the change and still needs to assign an engineer. A link to Friday’s report would help that engineer see what’s missing. Before agreeing to the date, they’re probably going to ask, “What else am I signing up for?”"]},{"n":20,"t":755.2,"part":"What can we commit to?","title":"How much work are we estimating?","say":["Here’s my estimate for the whole ninety days. I made these numbers up for the exercise. I’d budget sixty hours for engineering, twenty-four for AppSec, and twelve to split between coordinating the release and getting decisions from the sponsor. That comes to ninety-six person-hours.","If I asked you to sign off on that estimate, you might push back. “Do those sixty hours cover just the setup, or did you also budget time to go through the warnings?” Look at how much work is still left after the first successful run."]},{"n":21,"t":792.6,"part":"What can we commit to?","title":"What happens after setup?","say":["The morning after the first run, the developer who knows the parser is helping someone else interpret a warning. A build setting changes and somebody has to update the job. Both people are doing work we’d miss if we stopped counting as soon as the job ran.","I meant those sixty hours to cover setup, review, and maintenance. We’ll have to see whether that’s realistic. AppSec needs time to walk a teammate through a finding, too. If we need a tool license, more build machines, or outside training, those costs are separate. We don’t have prices yet, and we’ll need them before we commit."]},{"n":22,"t":835.6,"part":"What can we commit to?","title":"When can the build engineer help?","say":["Now the build engineer says, “I’m booked for the first month.” Which date would you double-check? Day thirty, when we want to agree on scope and estimates, or day sixty, when we want the check running in CI?","My first thought was day sixty. That’s when I need the job to work. But remember the old prototype? If the build engineer’s the only person who can explain which libraries get packaged, we may have trouble even agreeing on what to include. We could be stuck well before we touch the job. I’d check that earlier date first."]},{"n":23,"t":875.8,"part":"What can we commit to?","title":"What would make the date credible?","say":["Can someone else walk us through the packaging step? Maybe the release engineer can show us whether we ship anything from the prototype. If so, let’s book that time and include it in the estimate. That gets us through the scope discussion. It still leaves a question for the next month. Who can help if the packaging step changes?","If we can’t get help, the sponsor needs to know that both dates are at risk and why. Day sixty stays a target until we know who’s available. We could be right about every hour in the estimate and still be wrong about the date."]},{"n":24,"t":918.4,"part":"Write the first ticket","title":"Days 1–30. What do we know?","say":["For days one through thirty of our example, the engineering lead and AppSec sit down with the report and build records for version two point zero. They compare the components we ship with what the report tells us about targets and configurations. Anything they can’t verify goes on the list of open questions.","The sponsor gets that list along with the estimate, so we can work out who’s available and when. One question can’t wait until day thirty. The release owner checks the policy today to find out who can approve Friday’s release."]},{"n":25,"t":957.0,"part":"Write the first ticket","title":"Days 31–60. How will we test the job?","say":["During days thirty-one through sixty, the engineer adds the parser check to CI. How do we test it? Push a change to the parser and let CI run a regular build. Then cut a release candidate from that same commit. We should see a separate analyzer run for each one. If we only try a build where both happen together, a missing trigger could go unnoticed.","Compare release records and parser commits with the job history. Did CI miss any runs? For each test, follow the link to the run. Compare the commit, target, and configuration in the report with the build record. Can a teammate open each finding, see who reviewed it, and find the decision and the reason behind it?"]},{"n":26,"t":1008.0,"part":"Write the first ticket","title":"Days 61–90. Did it work twice?","say":["We plan to review two releases during days sixty-one through ninety. The release owner brings the tickets, and we follow the links from each build to the decisions. Then we ask the people who reviewed the warnings how much time they actually spent. Did they have to drop other work to get it done?","What if we only shipped once? I’d review the release we have, mark the second review as pending, and set a new date. If we had to chase down a report, we can fix that before we try again."]},{"n":27,"t":1046.2,"part":"Write the first ticket","title":"What counts as done?","say":["Now draft a ticket for your own product. On the worksheet, find “Next ninety days” and start at “Change and target date.” Pick a change and set the date. Who owns it? Who’ll do the work? If you’re still waiting on a name, write down who can confirm it.","Estimate the time you’ll need and give a teammate a way to check the result. In our example, a green check mark next to one build wouldn’t tell us whether both triggers work."]},{"n":28,"t":1080.0,"part":"Write the first ticket","title":"Write your ticket","say":["You’ve got ninety seconds. Start with the change you want to make."]},{"n":29,"t":1131.6,"part":"Write the first ticket","title":"Could a teammate check it?","say":["Which ticket fields could you fill in from your team’s list of roles?"]},{"n":30,"t":1182.8,"part":"What transfers from SSDF and SAMM?","title":"Can we reuse a list of roles?","say":["Your team might already use the Secure Software Development Framework from NIST. Version 1.1 of the SSDF calls for creating roles and adjusting responsibilities as needed to cover the whole development life cycle. You review both periodically and update them as things change.","On our team, the engineering lead owns changes to build jobs. That tells us who to ask about the parser check. The Russian national standard calls for information about the employees responsible for implementation. We know which role to look for, but we still need the name of the engineer who’ll change the job."]},{"n":31,"t":1224.6,"part":"What transfers from SSDF and SAMM?","title":"Try covering up the rest of the ticket","say":["Cover up everything except the roles on your ticket. I’m filling in for you tomorrow. Can I tell when the check will be running or whether the build engineer has time to help?","Now uncover the rest. On our draft, day sixty is the target for getting the job running. The two release reviews come later, during days sixty-one through ninety. Those dates came from our planning conversation. The implementation plan has to show the goal, the stages, the schedule, and the resources, too. A list of roles can’t tell us all that. That’s the limit of the comparison with this particular task in the SSDF."]},{"n":32,"t":1269.2,"part":"What transfers from SSDF and SAMM?","title":"Can we reuse a roadmap?","say":["What if you already have a roadmap? If you use OWASP’s Software Assurance Maturity Model, or SAMM, look at the Strategy and Metrics practice. One activity calls for publishing a unified strategy for application security. You may already have money set aside for build work and a milestone for getting the checks running.","I’d reuse that work. But can we explain why the parser comes first? The process assessment tells us what’s missing from the reports. The resource review tells us how much time the team can spare. We need both to justify the order in our process development plan. The roadmap alone doesn’t establish compliance."]},{"n":33,"t":1313.0,"part":"Hand it to a teammate","title":"Back on the call","say":["Back on Friday’s call, somebody asks, “So who’s looking into that warning?” After all that planning for version two point zero, do we have an answer?","We know who’s responsible for getting the check into CI. We still don’t know who’s looking into today’s warning. If I copy the owner from the planning ticket, I’ve just volunteered the engineering lead to investigate without asking if they’re free. Look at the two halves of your worksheet. Can you tell those jobs apart?"]},{"n":34,"t":1346.8,"part":"Hand it to a teammate","title":"Can you find the next step?","say":["Go back to the warning you picked at the start. In the “Your release” column, write down the version, who’s investigating, and what they’ll do next. Circle any field you can’t fill in. If there’s no name, note who you’ll ask to get someone assigned. Take thirty seconds."]},{"n":35,"t":1397.8,"part":"Hand it to a teammate","title":"What if there’s no name?","say":["In our example, I circled the empty field for the investigator. Here’s my question for the engineering lead. “Who can compare the report with the release build today? When can we expect an update?”","If you circled the empty version field instead, start with the person who cut the build. Ask them for the build record. Now the person who picks up the ticket knows where to start, even if you’re already gone for the weekend."]},{"n":36,"t":1429.2,"part":"Hand it to a teammate","title":"When should we revisit the plan?","say":["Let’s schedule a review for day ninety. If we add a parser before then, we’ll need to move that review up. The job could easily keep checking the original parser with the right settings on every release build, while the new one never gets checked at all.","Compare the component list with the settings in the build job. Ask the people reviewing the findings whether they still have enough time."]},{"n":37,"t":1458.2,"part":"Hand it to a teammate","title":"Who knows what happens next?","say":["Remember that offer to take a look Monday morning? Our team still needs someone today. We don’t know whether that code ships or whether there’s a bug. The release decision’s open.","Show your notes to a teammate who missed the call, and resist the urge to explain them. Just ask, “What happens next?” Can they tell who’s investigating and what that person will check first? If nobody’s assigned, can they tell who to ask? And who can approve this release?"]}]}]}</script>
+<script id="vjs">/* The lecture player. pages.py puts this file into index.html as it is.
+One video element plays at a time and one Engine runs it. When the lecture is in a separate window, the engine
+lives there and this page becomes the remote: buttons and keys call that engine through window.RV, and the
+picture, time and text come from its snapshots. The remote has no video of its own, so the two cannot drift apart. */
+(function () {
+  'use strict';
+  var D = JSON.parse(document.getElementById('vdata').textContent);
+  var $ = function (i) { return document.getElementById(i); }, body = document.body;
+  var BUILD = String(D.build || ''), MODES = { l1: [0] };
+  var SCREEN = /[?&]screen=1(&|$)/.test(location.search);
 
-  <div class="toolbar" role="region" aria-label="Presentation controls">
-    <div class="toolbar-inner">
-      <div class="mode-controls">
-        <button id="mode-toggle" type="button" aria-pressed="false" title="Switch between continuous reading and one-slide presentation">Present slides <span aria-hidden="true">↗</span></button>
-        <button id="notes-toggle" type="button" aria-pressed="false">Show all notes</button>
-        <a id="sources-link" href="#sources">Sources <span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="slide-controls" aria-label="Slide navigation">
-        <button id="previous-slide" class="icon-button" type="button" aria-label="Previous slide" title="Previous slide (Left arrow or Page Up)">←</button>
-        <span id="slide-counter" class="slide-counter" aria-label="Current slide">01 / —</span>
-        <button id="next-slide" class="icon-button" type="button" aria-label="Next slide" title="Next slide (Right arrow or Page Down)">→</button>
-      </div>
-    </div>
-    <div class="progress-track" aria-hidden="true"><div id="progress-fill"></div></div>
-  </div>
+  function tc(s) {
+    s = Math.max(0, Math.floor(s + 0.001));
+    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2);
+  }
+  function clamp(x, a, b) { return Math.max(a, Math.min(x, b)); }
+  // An error in a snapshot listener must not stop the player or get lost: it goes to the console.
+  function report(e) { setTimeout(function () { throw e; }, 0); }
 
-  <main id="main">
-    <div class="deck-intro page-width">
-      <div><p class="eyebrow">Episode 01 · Where secure development begins</p><h1 id="deck-title">Where Secure Development Begins</h1><p id="deck-subtitle" class="deck-subtitle">History, GOST and a working process</p></div>
-      <div class="deck-meta"><p id="deck-author"></p><p id="deck-date"></p><p id="deck-duration"></p><p class="reading-instruction">Read at your own pace, or choose <strong>Present slides</strong>. Full English speaker notes accompany every slide.</p></div>
-    </div>
+  /* ---------- engine: one video element, one state ---------- */
+  function Engine(video, role) {
+    var mode = 'l1', plan = MODES.l1, pi = 0;
+    var pend = null;      // where a seek is going until the video gets there: { t, done }
+    var lastT = 0;        // last known time, for a retry after a network failure
+    var ended = false, failed = false, waiting = false, blocked = false;
+    var gen = 0, listener = null, id = Math.random().toString(36).slice(2), solo = null;
+    try { solo = new BroadcastChannel('reverse-video-solo'); } catch (e) { solo = null; }
 
-    <div id="slides" class="slides page-width" tabindex="-1" aria-label="Lecture slides">
-      <p class="loading-message" role="status">Loading the lecture…</p>
-    </div>
+    function L() { return D.lectures[plan[pi]]; }
+    function offset(k) { var s = 0; for (var i = 0; i < k; i++) s += D.lectures[plan[i]].dur; return s; }
+    function has() { return !!video.getAttribute('src'); }
+    function time() {
+      if (pend) return pend.t;
+      if (ended) return L().dur;
+      if (has() && video.readyState >= 1 && !failed) return Math.min(video.currentTime, L().dur);
+      return lastT;
+    }
+    function slideAt(t) { var s = L().slides, i = 0; while (i + 1 < s.length && s[i + 1].t <= t + 0.05) i++; return i; }
+    function snapshot() {
+      var t = time();
+      return {
+        build: BUILD, role: role, mode: mode, plan: plan.slice(), pi: pi, lec: L().id,
+        t: t, g: offset(pi) + t, total: offset(plan.length), slide: slideAt(t),
+        paused: video.paused || ended || failed || !has(), ended: ended, failed: failed, blocked: blocked,
+        waiting: !failed && !ended && has() && (waiting || video.seeking || video.readyState < 1),
+        volume: video.volume, muted: video.muted, full: !!video.ownerDocument.fullscreenElement
+      };
+    }
+    function emit() { if (listener) { try { listener(snapshot()); } catch (e) { report(e); } } }
+    function applyPend() {
+      if (!pend || pend.done || !has() || video.readyState < 1) return;
+      var max = Math.max(0, (isFinite(video.duration) ? video.duration : L().dur) - 0.05);
+      pend.done = true;
+      try { video.currentTime = Math.min(pend.t, max); } catch (e) { pend.done = false; }
+    }
+    function settle() { if (pend && pend.done && !video.seeking && video.readyState >= 1) pend = null; }
+    function play() {
+      var g = gen, p = null;
+      blocked = false;
+      try { p = video.play(); } catch (e) { p = null; }
+      if (p && p.then) p.then(null, function (e) {
+        if (g !== gen) return;
+        if (e && e.name === 'NotAllowedError') blocked = true;
+        emit();
+      });
+    }
+    function load(k, t, autoplay) {
+      gen++;
+      pi = clamp(k, 0, plan.length - 1);
+      var url = new URL(L().url, location.href).href, fresh = failed || video.src !== url;
+      ended = false; failed = false; waiting = false; blocked = false;
+      pend = { t: clamp(t, 0, Math.max(0, L().dur - 0.05)), done: false };
+      lastT = pend.t;
+      if (fresh) video.src = url;
+      applyPend();
+      if (autoplay) play(); else if (!video.paused) video.pause();
+      emit();
+    }
+    function seekTo(k, t) {
+      var keep = !video.paused && !ended && !failed;
+      if (k !== pi || failed || !has()) { load(k, t, keep); return; }
+      ended = false;
+      pend = { t: clamp(t, 0, Math.max(0, L().dur - 0.05)), done: false };
+      lastT = pend.t;
+      applyPend();
+      emit();
+    }
+    function seekGlobal(g) {
+      g = clamp(g, 0, Math.max(0, offset(plan.length) - 0.25));
+      var k = 0;
+      while (k + 1 < plan.length && g >= offset(k + 1)) k++;
+      seekTo(k, g - offset(k));
+    }
+    function step(d) {
+      var t = time(), s = L().slides, i = slideAt(t);
+      if (d > 0) {
+        if (i + 1 < s.length) seekTo(pi, s[i + 1].t);
+        else if (pi + 1 < plan.length) seekTo(pi + 1, 0);
+        return;
+      }
+      // back: to the start of this slide, or to the previous one if this one has just started
+      if (t - s[i].t > 3 || (i === 0 && pi === 0)) { seekTo(pi, i === 0 ? 0 : s[i].t); return; }
+      if (i > 0) { seekTo(pi, i === 1 ? 0 : s[i - 1].t); return; }
+      var p = D.lectures[plan[pi - 1]].slides;
+      seekTo(pi - 1, p[p.length - 1].t);
+    }
+    function toggle() {
+      if (failed) { load(pi, lastT, true); return; }
+      if (ended) { load(0, 0, true); return; }
+      if (!has()) return;
+      if (video.paused) play(); else video.pause();
+      emit();
+    }
+    // A change of playlist keeps the time and play/pause if the current lecture is in the new one.
+    function setMode(m) {
+      if (!MODES[m]) m = 'l1';
+      var cur = plan[pi], next = MODES[m], j = next.indexOf(cur);
+      mode = m; plan = next;
+      if (j >= 0 && has() && !failed && !ended) { pi = j; emit(); return; }
+      load(0, 0, false);
+    }
+    // done: it has already been watched to the end (passed between the page and the window)
+    function open(m, k, t, autoplay, done) {
+      if (!MODES[m]) m = 'l1';
+      mode = m; plan = MODES[m];
+      if (!done) { load(k || 0, t || 0, !!autoplay); return; }
+      var last = plan.length - 1;
+      load(last, D.lectures[plan[last]].dur, false);
+      ended = true;
+      emit();
+    }
+    function goTo(m, k, t) { open(m, k, t, !video.paused && !ended && !failed && has()); }
+    function suspend() {
+      gen++;
+      pend = null; ended = false; failed = false; waiting = false; blocked = false;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
 
-    <section id="sources" class="sources-section page-width" aria-labelledby="sources-heading">
-      <div class="sources-heading"><div><p class="eyebrow">Traceable references</p><h2 id="sources-heading">Sources &amp; reading</h2></div><p>References support the specific comparisons in the lecture. Worked examples are teaching material; they illustrate one possible implementation.</p></div>
-      <details id="source-details" open><summary>Open the source register <span id="source-count"></span></summary><ol id="source-list" class="source-list"></ol></details>
-    </section>
-  </main>
+    function on(n, f) { video.addEventListener(n, f); }
+    on('loadedmetadata', function () { applyPend(); emit(); });
+    ['seeking', 'volumechange', 'play', 'emptied', 'durationchange'].forEach(function (n) { on(n, emit); });
+    on('loadeddata', function () { settle(); emit(); });
+    on('timeupdate', function () {
+      settle();
+      if (!pend && has() && video.readyState >= 1) lastT = video.currentTime;
+      emit();
+    });
+    on('seeked', function () { settle(); if (video.readyState >= 3) waiting = false; emit(); });
+    on('canplay', function () { waiting = false; settle(); emit(); });
+    on('playing', function () {
+      waiting = false; blocked = false;
+      if (solo) solo.postMessage({ id: id });
+      emit();
+    });
+    on('pause', function () { waiting = false; emit(); });
+    on('waiting', function () { if (!video.paused) waiting = true; emit(); });
+    on('stalled', function () { if (!video.paused && video.readyState < 3) waiting = true; emit(); });
+    on('ended', function () {
+      if (!video.ended || !has()) return;
+      if (pi + 1 < plan.length) { load(pi + 1, 0, true); return; }
+      video.pause();
+      pend = null; ended = true;
+      emit();
+    });
+    on('error', function () {
+      if (!has() || !video.error) return;
+      failed = true; ended = false; waiting = false;
+      emit();
+    });
+    video.ownerDocument.addEventListener('fullscreenchange', emit);
+    // Sound from one place only: pause here if the same video starts in another tab.
+    if (solo) solo.onmessage = function (e) { if (e.data && e.data.id !== id && has() && !video.paused) video.pause(); };
 
-  <footer class="site-footer page-width"><p>Secure Software Development in Practice <span aria-hidden="true">·</span> EP01</p><p>Offline lecture · No external fonts, libraries or tracking</p><p class="keyboard-help">Presentation keys: ← → / Page Up / Page Down · Home / End · Esc to return to reading</p></footer>
-  <div id="announcer" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <noscript><div class="noscript-message">This presentation needs JavaScript to display its local slide data. The lecture Markdown files contain the complete script and sources.</div></noscript>
+    return {
+      snapshot: snapshot, toggle: toggle, step: step, seekTo: seekTo, seekGlobal: seekGlobal,
+      setMode: setMode, open: open, goTo: goTo, suspend: suspend, video: video,
+      stop: function () { video.pause(); },
+      setVolume: function (x) {
+        x = clamp(+x || 0, 0, 1);
+        video.volume = x;
+        if (x > 0) video.muted = false;
+      },
+      setMuted: function (b) { video.muted = !!b; },
+      listen: function (f) { listener = f; }
+    };
+  }
+
+  /* ---------- separate window ---------- */
+  if (SCREEN) {
+    body.classList.add('screen');
+    document.title = 'Lecture video';
+    var sv = $('sv'), stage = $('screen'), note = $('snote'), begin = $('sbegin'), hint = $('sh');
+    var eng = Engine(sv, 'screen'), out = null, gone = null, started = false, seen = null, slow = 0, fixed = '';
+    var say = function (t) { if (note.textContent !== t) note.textContent = t; note.hidden = !t; };
+    var paint = function (s) {
+      begin.hidden = !s.blocked;
+      if (!s.waiting || fixed || s.failed || s.ended) { clearTimeout(slow); slow = 0; }
+      if (fixed) { say(fixed); return; }
+      if (s.failed) { say('The video did not load. Check your connection and press Space to try again from here.'); return; }
+      if (s.ended) { say('The lecture is over.'); return; }
+      if (s.waiting) {
+        // “Loading” appears after two seconds so it does not flicker; an old message goes away at once.
+        if (note.textContent !== 'Loading the video…') say('');
+        if (!slow) slow = setTimeout(function () { slow = 0; if (!fixed) say('Loading the video…'); }, 2000);
+        return;
+      }
+      say('');
+    };
+    eng.listen(function (s) {
+      paint(s);
+      // The remote refused a snapshot: report it and knock again (see knock below).
+      if (out) { try { out(s); } catch (e) { out = null; gone = null; seen = null; report(e); } }
+    });
+    window.RV = {
+      build: BUILD,
+      started: function () { return started; },
+      start: function (o) {
+        started = true; fixed = '';
+        eng.setVolume(o.volume); eng.setMuted(o.muted);
+        eng.open(o.mode, o.pi, o.t, o.play, o.ended);
+      },
+      attach: function (onState, onGone) { out = onState; gone = onGone; },
+      detach: function () { out = null; gone = null; },
+      snapshot: eng.snapshot, toggle: eng.toggle, step: eng.step, seekTo: eng.seekTo, seekGlobal: eng.seekGlobal,
+      setMode: eng.setMode, goTo: eng.goTo, setVolume: eng.setVolume, setMuted: eng.setMuted, stop: eng.stop, video: sv
+    };
+    var full = function () {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      var p = stage.requestFullscreen ? stage.requestFullscreen() : null;
+      if (p && p.then) p.then(null, function () { /* reason: the browser refused full screen; the video keeps playing */ });
+    };
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'KeyF') { full(); e.preventDefault(); return; }
+      if (!started) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { eng.step(1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { eng.step(-1); e.preventDefault(); }
+      else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { eng.toggle(); e.preventDefault(); }
+    });
+    // A click plays or pauses, a double click goes full screen: its two clicks cancel out.
+    stage.addEventListener('click', function (e) { if (e.target !== begin && started) eng.toggle(); });
+    stage.addEventListener('dblclick', function (e) { if (e.target !== begin) full(); });
+    begin.addEventListener('click', function () { begin.blur(); eng.toggle(); });
+    window.addEventListener('pagehide', function () {
+      var s = eng.snapshot(), f = gone;
+      eng.stop(); out = null; gone = null;
+      // reason: the window is closing and the remote may be gone; the remote watches the closed property itself
+      if (f) { try { f(s); } catch (e) { /* see the reason above */ } }
+    });
+    setTimeout(function () { hint.classList.add('off'); }, 6000);
+    var STALE = 'The lecture page has been updated. Close this window, reload the page (Ctrl+F5), and open the window again.';
+    var want = (/[?&]b=([^&]*)/.exec(location.search) || [])[1];
+    if (want !== BUILD) { fixed = STALE; say(fixed); return; }
+    // The window finds its remote by itself, even after the remote page is reloaded.
+    var knock = function () {
+      try {
+        var o = window.opener;
+        if (!o || o.closed || typeof o.__rvAttach !== 'function' || !o.__rvPage || o.__rvPage === seen) return;
+        var r = o.__rvAttach(window);
+        if (r === true) { seen = o.__rvPage; if (fixed) { fixed = ''; paint(eng.snapshot()); } }
+        else if (r === 'build') { seen = o.__rvPage; fixed = STALE; clearTimeout(slow); slow = 0; say(fixed); }
+      } catch (e) {
+        // The remote went to another site: no access to it, the lecture goes on, knocking continues.
+        // Any other error is a connection failure and has to be seen.
+        if (!e || e.name !== 'SecurityError') report(e);
+      }
+    };
+    knock();
+    setInterval(knock, 300);
+    setTimeout(function () {
+      if (!started) { fixed = 'This window shows the lecture. Go to the lecture page and choose “Open in a separate window.”'; say(fixed); }
+    }, 5000);
+    return;
+  }
+
+  /* ---------- page: player and remote ---------- */
+  var v = $('v'), player = $('player'), frame = $('frame'), mirror = $('mirror'), seek = $('seek'), vol = $('vol');
+  var ink = mirror.getContext ? mirror.getContext('2d', { alpha: false }) : null;
+  var local = Engine(v, 'page'), remote = null, win = null, pending = null, lastS = null;
+  var drag = false, byPointer = false, shownMode = '', shownKey = '';
+  var KEY = 'ep01-video-place';
+  var hold = 0; // until then the page waits for an open window to reconnect
+  function E() { return remote || local; }
+  function toggle() { if (!remote && Date.now() < hold) return; E().toggle(); }
+  function help(t) { var e = $('pophelp'); e.textContent = t || ''; e.hidden = !t; }
+  function setHash(m) {
+    // reason: the browser may refuse to change the address; the anchor is a convenience, the player does not need it
+    try { history.replaceState(null, '', '#' + m); } catch (e) { /* see the reason above */ }
+  }
+
+  function chapters(s) {
+    var ol = $('chap'); ol.textContent = '';
+    s.plan.forEach(function (k, j) {
+      var l = D.lectures[k];
+      if (s.plan.length > 1) { var h = document.createElement('li'); h.className = 'lec'; h.textContent = l.title; ol.appendChild(h); }
+      l.slides.forEach(function (sl, i) {
+        if (!i || l.slides[i - 1].part !== sl.part) { var g = document.createElement('li'); g.className = 'lec'; g.textContent = sl.part; ol.appendChild(g); }
+        var li = document.createElement('li'), b = document.createElement('button');
+        li.dataset.k = i; li.dataset.lec = l.id; b.type = 'button';
+        var a = document.createElement('span'); a.textContent = tc(sl.t);
+        var n = document.createElement('b'); n.textContent = sl.n;
+        var x = document.createElement('i'); x.style.fontStyle = 'normal'; x.textContent = sl.title;
+        b.appendChild(a); b.appendChild(n); b.appendChild(x);
+        b.addEventListener('click', function () { E().seekTo(j, i === 0 ? 0 : sl.t); });
+        li.appendChild(b); ol.appendChild(li);
+      });
+    });
+  }
+  function statusText(s) {
+    if (s.failed) return 'The video did not load. Check your connection and choose “Try again.” It will pick up from here.';
+    if (s.blocked) return remote ? 'The browser is waiting for you. Click the other window or press Space there.' : 'Your browser did not start the video. Choose “Play.”';
+    if (s.ended) return 'The lecture is over.';
+    if (s.waiting) return 'Loading…';
+    return '';
+  }
+  var drawn = '';
+  function draw() {
+    if (!remote || !ink) return;
+    try {
+      var x = remote.video;
+      // A new file or a failed one: clear the old frame until there is a new one.
+      if (x && (x.currentSrc !== drawn || x.error)) { drawn = x.currentSrc; ink.fillRect(0, 0, mirror.width, mirror.height); }
+      if (x && x.readyState >= 2 && !x.error) ink.drawImage(x, 0, 0, mirror.width, mirror.height);
+    } catch (e) { /* reason: the frame comes from another window that may be closing; the next frame makes up for it */ }
+  }
+  // Everything on the page comes from the snapshot of the engine that is playing.
+  function render(s) {
+    lastS = s;
+    body.classList.toggle('console', !!remote);
+    if (s.mode !== shownMode) {
+      shownMode = s.mode; shownKey = '';
+      [].forEach.call(document.querySelectorAll('.choices button'), function (b) { b.setAttribute('aria-pressed', b.dataset.mode === s.mode ? 'true' : 'false'); });
+      chapters(s);
+      seek.max = String(Math.floor(s.total));
+    }
+    var l = D.lectures[s.plan[s.pi]], sl = l.slides[s.slide], key = s.mode + ':' + l.id + ':' + s.slide;
+    if (key !== shownKey) {
+      shownKey = key;
+      $('pos').textContent = 'Slide ' + sl.n + ' · ' + tc(sl.t);
+      $('nowh').textContent = sl.title;
+      var box = $('say'); box.textContent = '';
+      sl.say.forEach(function (p) { var e = document.createElement('p'); e.textContent = p; box.appendChild(e); });
+      box.scrollTop = 0;
+      var nx = l.slides[s.slide + 1] || (s.plan[s.pi + 1] !== undefined ? D.lectures[s.plan[s.pi + 1]].slides[0] : null);
+      $('next').textContent = nx ? 'Next: ' + nx.title : 'Last slide';
+      [].forEach.call(document.querySelectorAll('.chapters li[data-k]'), function (li) {
+        li.classList.toggle('on', +li.dataset.lec === l.id && +li.dataset.k === s.slide);
+      });
+    }
+    if (!drag) {
+      seek.value = String(Math.floor(s.g));
+      seek.setAttribute('aria-valuetext', tc(s.g) + ' of ' + tc(s.total));
+    }
+    var tl = tc(s.g) + ' / ' + tc(s.total);
+    if ($('tm').textContent !== tl) $('tm').textContent = tl;
+    $('goto').hidden = !drag;
+    var label = s.ended ? 'Start over' : s.failed ? 'Try again' : s.paused ? 'Play' : 'Pause';
+    if ($('pp').textContent !== label) $('pp').textContent = label;
+    frame.classList.toggle('paused', s.paused);
+    var quiet = s.muted || s.volume === 0, ml = quiet ? 'Sound off' : 'Sound on';
+    if ($('mute').textContent !== ml) $('mute').textContent = ml;
+    $('mute').setAttribute('aria-pressed', quiet ? 'false' : 'true');
+    if (document.activeElement !== vol) vol.value = String(Math.round(s.volume * 100));
+    var st = statusText(s);
+    if ($('status').textContent !== st) $('status').textContent = st;
+    var tg = s.full ? 'Full screen in the other window · no sound here' : 'Playing in the other window · no sound here';
+    if (remote && $('tag').textContent !== tg) $('tag').textContent = tg;
+    var fl = document.fullscreenElement === player ? 'Exit full screen' : 'Full screen';
+    if ($('fs').textContent !== fl) $('fs').textContent = fl;
+    var pl = remote ? 'Bring the video back here' : 'Open in a separate window';
+    if ($('pop').textContent !== pl) $('pop').textContent = pl;
+    draw();
+  }
+
+  /* separate window: open, attach, bring back */
+  function openScreen() {
+    if (remote) { back(remote.snapshot(), true); return; }
+    if (pending) { if (!pending.win.closed) pending.win.focus(); return; }
+    var w = null;
+    try { w = window.open(location.pathname + '?screen=1&b=' + encodeURIComponent(BUILD), 'reverse-video-screen', 'popup,width=1280,height=760'); } catch (e) { w = null; }
+    if (!w || w.closed) {
+      help('Your browser blocked the new window. Allow pop-ups for this site and try again, or keep watching here.');
+      return;
+    }
+    help('');
+    pending = { win: w, at: Date.now() };
+  }
+  // The window calls this itself when it opens and after the remote page is reloaded.
+  window.__rvPage = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  window.__rvAttach = function (w) {
+    var rv = null;
+    try { rv = w.RV; } catch (e) { rv = null; }
+    if (!rv || rv.build !== BUILD) {
+      help('The other window belongs to an older version of this page. Close it, reload this page (Ctrl+F5), and open it again.');
+      return 'build';
+    }
+    var bind = function () { rv.attach(function (snap) { if (remote === rv) render(snap); }, function (snap) { if (remote === rv) back(snap, false); }); };
+    if (remote) { if (win !== w) return false; bind(); return true; }
+    var s = local.snapshot();
+    pending = null; win = w; remote = rv; hold = 0;
+    local.suspend();
+    bind();
+    if (!rv.started()) rv.start({ mode: s.mode, pi: s.pi, t: s.t, play: !s.paused, ended: s.ended, volume: s.volume, muted: s.muted });
+    help('');
+    shownKey = '';
+    render(rv.snapshot());
+    setHash(lastS.mode);
+    return true;
+  };
+  function back(s, closeWin) {
+    var rv = remote, w = win;
+    remote = null; win = null;
+    if (rv && w && !w.closed) { rv.detach(); rv.stop(); }
+    if (closeWin && w && !w.closed) w.close();
+    local.setVolume(s.volume); local.setMuted(s.muted);
+    local.open(s.mode, s.pi, s.t, !s.paused, s.ended);
+    shownKey = '';
+    render(local.snapshot());
+  }
+  setInterval(function () {
+    if (remote && (!win || win.closed)) back(lastS && lastS.role === 'screen' ? lastS : local.snapshot(), false);
+    if (pending && pending.win.closed) pending = null;
+    if (pending && Date.now() - pending.at > 12000) {
+      pending = null;
+      help('The other window is not responding. Close it, reload this page (Ctrl+F5), and open it again.');
+    }
+    if (remote && lastS && !lastS.paused) draw();
+  }, 250);
+  v.addEventListener('play', function () { if (remote) v.pause(); });
+
+  /* controls */
+  function fullscreen() {
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (player.requestFullscreen) { var p = player.requestFullscreen(); if (p && p.then) p.then(null, function () { /* reason: the browser refused full screen; the video keeps playing */ }); }
+    else if (v.webkitEnterFullscreen && v.readyState >= 1) v.webkitEnterFullscreen();
+  }
+  // In full screen the controls lie over the bottom of the picture. After three quiet seconds they turn invisible,
+  // on pause too, but stay in place: keyboard focus is kept and the first key works. A mouse move, a key or a touch
+  // brings them back; a mouse press alone does not, so clicks go to the picture while they are hidden.
+  // They stay while the time bar or the volume is held, and the three seconds start again on release.
+  var idleTimer = 0, held = false, downOnControl = false;
+  function wake() {
+    player.classList.remove('idle');
+    clearTimeout(idleTimer);
+    if (document.fullscreenElement !== player) return;
+    idleTimer = setTimeout(function () {
+      if (drag || held) { wake(); return; }
+      if (document.fullscreenElement === player) player.classList.add('idle');
+    }, 3000);
+  }
+  player.addEventListener('pointerdown', function (e) {
+    held = !player.classList.contains('idle');
+    downOnControl = !!(e.target.closest && e.target.closest('button, input'));
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { if (held) { held = false; wake(); } }); });
+  player.addEventListener('pointermove', wake);
+  player.addEventListener('click', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') wake(); });
+  document.addEventListener('keydown', wake);
+  document.addEventListener('fullscreenchange', function () { wake(); if (lastS) render(E().snapshot()); });
+  $('pp').addEventListener('click', toggle);
+  $('prev').addEventListener('click', function () { E().step(-1); });
+  $('next-b').addEventListener('click', function () { E().step(1); });
+  $('pop').addEventListener('click', openScreen);
+  $('fs').addEventListener('click', fullscreen);
+  $('tofront').addEventListener('click', function () { if (win && !win.closed) win.focus(); });
+  $('mute').addEventListener('click', function () {
+    var s = E().snapshot();
+    if (s.muted || s.volume === 0) { if (s.volume === 0) E().setVolume(0.5); E().setMuted(false); }
+    else E().setMuted(true);
+  });
+  vol.addEventListener('input', function () { E().setVolume(+vol.value / 100); });
+  [].forEach.call(document.querySelectorAll('.choices button'), function (b) {
+    b.addEventListener('click', function () { E().setMode(b.dataset.mode); setHash(b.dataset.mode); });
+  });
+  // While the bar is dragged, the target is shown next to the time; the time itself still comes from the snapshot.
+  seek.addEventListener('input', function () {
+    drag = true;
+    $('goto').textContent = 'to ' + tc(+seek.value);
+    $('goto').hidden = false;
+  });
+  seek.addEventListener('change', function () {
+    drag = false;
+    E().seekGlobal(+seek.value);
+    if (byPointer) { byPointer = false; seek.blur(); }
+  });
+  seek.addEventListener('blur', function () { drag = false; if (lastS) render(E().snapshot()); });
+  // From the keyboard the bar moves in steps of 10 seconds.
+  seek.addEventListener('keydown', function (e) {
+    var d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -10 : 0;
+    if (!d || !lastS || e.ctrlKey || e.metaKey || e.altKey) return;
+    E().seekGlobal(lastS.g + d);
+    e.preventDefault();
+  });
+  // After a mouse click the controls lose focus, so Space and the arrows stay with the player.
+  [seek, vol].forEach(function (r) {
+    r.addEventListener('pointerdown', function () { byPointer = true; });
+    r.addEventListener('pointerup', function () { setTimeout(function () { if (byPointer) { byPointer = false; drag = false; r.blur(); } }, 0); });
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b && e.detail > 0) b.blur();
+  });
+  // A click on the picture plays or pauses, a double click goes full screen: its two clicks cancel out.
+  // In full screen the controls may appear in the middle of a click, so any click that neither starts nor ends on a
+  // button or a slider counts as a click on the picture.
+  function onPicture(e) {
+    if (frame.contains(e.target)) return true;
+    if (document.fullscreenElement !== player || downOnControl) return false;
+    return !(e.target.closest && e.target.closest('button, input'));
+  }
+  player.addEventListener('click', function (e) { if (onPicture(e)) toggle(); });
+  player.addEventListener('dblclick', function (e) { if (onPicture(e) && !remote) fullscreen(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { E().step(1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { E().step(-1); e.preventDefault(); }
+    else if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') { toggle(); e.preventDefault(); }
+    else if (e.code === 'KeyF' && !remote) { fullscreen(); e.preventDefault(); }
+  });
+
+  /* place: address anchor and return after a reload */
+  function fromHash() {
+    var m = /^#(l1)?-?(?:slide-(\d{1,3}))?$/.exec(location.hash);
+    if (!m || (!m[1] && !m[2])) return null;
+    if (!m[2]) return { mode: m[1], pi: 0, t: 0, slide: false };
+    var n = +m[2], hit = null;
+    D.lectures.forEach(function (l, li) { l.slides.forEach(function (s, si) { if (s.n === n) hit = { li: li, t: si === 0 ? 0 : s.t }; }); });
+    if (!hit) return m[1] ? { mode: m[1], pi: 0, t: 0, slide: false } : null;
+    var mode = m[1] && MODES[m[1]].indexOf(hit.li) >= 0 ? m[1] : 'l' + (hit.li + 1);
+    return { mode: mode, pi: MODES[mode].indexOf(hit.li), t: hit.t, slide: true };
+  }
+  function savePlace() {
+    if (!lastS) return;
+    // reason: storage may be off or full; the page then forgets the place, the player works as usual
+    try { sessionStorage.setItem(KEY, JSON.stringify({ mode: lastS.mode, pi: lastS.pi, t: Math.round(lastS.t * 100) / 100, ended: !!lastS.ended, live: !!remote || Date.now() < hold })); } catch (e) { /* see the reason above */ }
+  }
+  function savedPlace() {
+    try {
+      var o = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (o && MODES[o.mode] && o.pi >= 0 && o.pi < MODES[o.mode].length && o.t >= 0 && o.t <= D.lectures[MODES[o.mode][o.pi]].dur) return o;
+    } catch (e) { /* reason: storage is off or the record is broken; the lecture starts from the page address */ }
+    return null;
+  }
+  window.addEventListener('pagehide', savePlace);
+  setInterval(savePlace, 5000);
+  window.addEventListener('hashchange', function () {
+    var h = fromHash();
+    if (!h) return;
+    if (h.slide) E().goTo(h.mode, h.pi, h.t); else E().setMode(h.mode);
+  });
+  local.listen(function (s) { if (!remote) render(s); });
+  var h0 = fromHash(), s0 = savedPlace(), start = h0 && h0.slide ? h0 : null;
+  if (!start) {
+    var m0 = h0 ? h0.mode : (s0 ? s0.mode : 'l1');
+    start = s0 && s0.mode === m0 ? s0 : { mode: m0, pi: 0, t: 0 };
+  }
+  // The page was reloaded while the window is open: it reconnects in a moment. Until then Play does nothing here,
+  // otherwise the sound would briefly come from both.
+  if (s0 && s0.live) {
+    hold = Date.now() + 2500;
+    help('Looking for the other window…');
+    setTimeout(function () { if (!remote && $('pophelp').textContent === 'Looking for the other window…') help(''); }, 2500);
+  }
+  local.open(start.mode, start.pi, start.t, false, !!start.ended);
+})();
+</script>
 </body>
 </html>
