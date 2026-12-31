@@ -35,10 +35,10 @@ def prompt(seconds, head, *fields, note="", tight="", left=None):
 
 
 slide(1, "Our analyzer flagged the parser. Who investigates before we ship?", f"""
-<div class="body" style="align-items:stretch;gap:80px"><h2 class="huge" style="flex:0 0 780px;margin:26px 0 0">Our analyzer flagged the parser. Who investigates before we ship?</h2>
-<div style="flex:1;position:relative;align-self:center">{ticket("Friday's release", "Release ticket",
-    row("Analyzer warning", "Possible memory error"), row("Where", "C++ parser"), row("Assigned to", BLANK), style="--k:300px")}
-<div class="sticky" style="right:-30px;bottom:-150px" data-s="1">“I can take a look<br>Monday morning.”</div></div></div>""", "“I can take a look Monday morning.”", show_title="")
+<div class="opener"><img class="portrait" src="assets/pikov.webp" alt="Vitaliy Pikov" width="848" height="897"><p class="series">Secure Software Development in Practice</p>
+<h2 class="huge">Our analyzer<br> flagged the parser.<br> <span class="hl on">Who</span> investigates<br> before we ship?</h2>
+{ticket("Friday's release", "Release ticket", row("Analyzer warning", "Possible memory error"), row("Where", "C++ parser"), row("Assigned to", BLANK))}
+<p class="author">Vitaliy Pikov</p><div class="sticky" data-s="1">“I can take a look<br>Monday morning.”</div></div>""", "“I can take a look Monday morning.”", show_title="")
 
 slide(2, "What did you just hear?", """
 <div class="body col" style="gap:40px"><div class="say" data-s="1"><b>Developer</b><span>“What did the tool flag?”</span></div>
