@@ -26,6 +26,8 @@
                   словами;
      absent       о чём спрашивают, а на сайте этого нет: ответ пустой, даже если
                   все слова по отдельности где-то встречаются;
+     present      слова о материале, с которыми absent не действует: стандарта на
+                  английском нет, а вебинар о нём есть;
      apart        слова, похожие на слова сайта, но о другом: опечаткой не считаются
                   (контейнер – не конвейер, thread – не threat);
      course       темы, на которые вместе со словом «курс» отвечает порядок изучения;
@@ -48,6 +50,8 @@ function createHomeSearch(materials, words, lang, lists = []) {
   const MAX_QUERY = 120;
   /* Условие, которое подходит такой доле каталога, о теме ничего не говорит. */
   const COMMON = 0.4;
+  /* Мерка для веса редкого слова. Постоянная, а не размер каталога: иначе новая карточка меняла бы ответы на чужие запросы. */
+  const SCALE = 54;
   const ENDINGS = ['иями', 'ями', 'ами', 'ией', 'иям', 'иях', 'ого', 'его', 'ему', 'ому', 'ыми', 'ими', 'ых', 'их', 'ым', 'им', 'ую', 'юю', 'ой', 'ей', 'ий', 'ый', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ия', 'ию', 'ии', 'ья', 'ов', 'ев', 'ам', 'ям', 'ах', 'ях', 'ом', 'ем', 'а', 'я', 'ы', 'и', 'е', 'у', 'ю', 'о', 'ь', 'й'];
   const ENDING_SET = new Set(['', ...ENDINGS]);
   const ABBREVIATIONS = new Set([...words.abbreviations.whole, ...words.abbreviations.names]);
@@ -67,6 +71,10 @@ function createHomeSearch(materials, words, lang, lists = []) {
     else all.push(word);
     return all;
   }, []);
+  /* «На английском языке» – то же, что «на английском». Просят на русском – материал только на английском не ответ. */
+  const LANGUAGE = /(?<!\p{L})(английск\p{L}*|русск\p{L}*)\s+язык\p{L}*/giu;
+  const RUSSIAN = /(?<!\p{L})(?:на\s+русском|по-русски|in\s+russian)(?!\p{L})/iu;
+  const inRussian = item => !item.languages || item.languages.includes('ru');
   const cyrillic = word => /[а-я]/.test(word);
   const memo = make => { const seen = new Map(); return word => { if (!seen.has(word)) seen.set(word, make(word)); return seen.get(word); }; };
   /* Основа, с которой может начинаться слово текста: анализа – анализ,
@@ -275,7 +283,7 @@ function createHomeSearch(materials, words, lang, lists = []) {
     const { conditions } = query, all = rank(query, entries);
     const rarity = conditions.map((condition, k) => {
       const n = all.filter(row => row.met[k]).length;
-      return n && n <= entries.length * COMMON && !(condition.term && /^\d{1,2}$/.test(condition.term[0])) ? Math.log(entries.length / n) : 0;
+      return n && n <= entries.length * COMMON && !(condition.term && /^\d{1,2}$/.test(condition.term[0])) ? Math.log(SCALE / n) : 0;
     });
     const worth = (row, k) => !row.met[k] ? 0 : row.covers.has(conditions[k]) ? 1.25 : row.values[k] >= 12 ? 1 : 0.5;
     const telling = row => conditions.some((condition, k) => rarity[k] && worth(row, k) >= 1 && (condition.group || row.covers.has(condition)));
@@ -355,8 +363,8 @@ function createHomeSearch(materials, words, lang, lists = []) {
      из двух букв становится только термин, а из трёх – ещё слово названия, адреса, подписи или русского описания (git, mit).
      Из длинных совпало одно: «вузе» – это dept из адреса tzi-dept. */
   const english = word => word !== 'dept' && clear(word);
-  const inRussian = new Set(entries.flatMap(({ item }) => [field(item, 'description', 'ru'), field(item, 'format', 'ru'), field(item, 'format', 'en'), plainAddress(item.url)].flatMap(split)));
-  const borrowed = word => english(word) && (word.length > 3 || alone.has(word) || (word.length > 2 && (inRussian.has(word) || terms.has(word))));
+  const russianText = new Set(entries.flatMap(({ item }) => [field(item, 'description', 'ru'), field(item, 'format', 'ru'), field(item, 'format', 'en'), plainAddress(item.url)].flatMap(split)));
+  const borrowed = word => english(word) && (word.length > 3 || alone.has(word) || (word.length > 2 && (russianText.has(word) || terms.has(word))));
   /* Слова смотрятся по одному: «SBOM acn'r» – sbom фстэк, «sbom/acn'r» – тоже. Меняется то, что непонятно как
      набрано и понятно в другой раскладке, а рядом с ним и недописанное: «h,gj ac» – рбпо фс. Одни короткие и
      служебные слова (gj – по, щту – one) ничего не доказывают, кроме сокращений и «бесплатно»: rbb – кии. Но
@@ -437,8 +445,9 @@ function createHomeSearch(materials, words, lang, lists = []) {
     }
     return { ...found, mode: found.mode === 'exact' ? 'fixed' : found.mode, word: found.word || plainWords(turned).replace(/_/g, ' ') };
   }
-  function answerTo(text, kind) {
-    const free = split(text).some(word => FREE.test(word)), pool = entries.filter(entry => suits(entry, kind) && !(free && programme(entry)));
+  function answerTo(asked, kind) {
+    const text = asked.replace(LANGUAGE, '$1'), russian = RUSSIAN.test(text);
+    const free = split(text).some(word => FREE.test(word)), pool = entries.filter(entry => suits(entry, kind) && !(free && programme(entry)) && !(russian && !inRussian(entry.item)));
     const answer = (mode, list, more) => ({ mode: list.length || mode !== 'exact' ? mode : 'none', list, word: '', task: '', course: false, ...more });
     const refuse = more => answer('none', [], { ...more, refused: true });
     if (split(text).join('').length < 2) return kind ? answer('kind', [...pool].sort((a, b) => late(a) - late(b)).map(entry => entry.item)) : answer('empty', []);
@@ -453,14 +462,15 @@ function createHomeSearch(materials, words, lang, lists = []) {
       const wanted = query.intents.map(intent => intent.kinds[0]);
       return answer('exact', pool.filter(entry => wanted.includes(entry.item.kind)).sort((a, b) => late(a) - late(b)).map(entry => entry.item), more);
     }
-    if (absent.some(phrase => covered(phrase, query))) return refuse(more);
+    const present = split(plain).some(word => words.present.some(known => same(word, known)));
+    if (!present && absent.some(phrase => covered(phrase, query))) return refuse(more);
     let found = exact(query, pool);
     if (!found.length) found = exact(query, pool, true);
     /* Пока последнее слово не дописано, в конец встаёт и то, к чему оно ведёт. */
     const started = unfinished(query, pool, found.length > 0);
     const mended = split(plain).map(repair).join(' '), changed = mended !== split(plain).join(' '), fixed = parse(mended, true);
     /* «Гост на англиском» – тот же вопрос, на который на сайте ответа нет. */
-    if (changed && absent.some(phrase => covered(phrase, fixed))) return refuse(more);
+    if (!present && changed && absent.some(phrase => covered(phrase, fixed))) return refuse(more);
     const again = changed && fixed.conditions.length ? exact(fixed, pool) : [];
     const repaired = () => answer('fixed', listOf(again), { word: mended.replace(/_/g, ' '), task: taskOf(mended), course: isCourse(fixed) });
     /* «Композиционый анализ» находит тексты по началу слова, а исправленный запрос – их же и всю тему. */

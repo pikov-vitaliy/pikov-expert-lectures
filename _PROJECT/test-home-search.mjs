@@ -39,7 +39,7 @@ function eachQuery(groups, count, check) {
 const firstIs = (answer, want, name) => assert.equal(answer.list[0], want, `${name} ${answer.mode}`);
 
 test('the catalogue gives the search everything it reads', () => {
-  assert.equal(materials.length, 54);
+  assert.equal(materials.length, 56);
   for (const item of materials) {
     for (const lang of LANGS) assert.ok(Array.isArray(item.queries?.[lang]), `${short(item.url)}: queries.${lang}`);
     assert.ok(item.queries.ru.length + item.queries.en.length > 0, `${short(item.url)}: no queries`);
@@ -69,7 +69,9 @@ const FIRST = {
   'gost56939-webinars': ['рбпо вебинар'],
   'local-triage': ['рбпо ии', 'триаж уязвимостей', 'триаж', 'локальная llm', 'sast triage', 'sast false positives'],
   'rbpo-audit': ['аудит рбпо'],
-  '56939-lections': ['гост р 56939-2016', 'secure software development course', 'secure software development training', 'gost r 56939', 'nist ssdf',
+  // причина: у серии 56939-lections теперь две страницы. На / – вебинары на английском, русская лекция переехала на /ru/.
+  '56939-lections': ['secure software development course', 'secure software development training', 'gost r 56939', 'nist ssdf'],
+  '56939-lections/ru': ['гост р 56939-2016',
     // причина: на новой странице на вопрос о курсе по РБПО отвечает порядок изучения из открытых
     // материалов, под ним стоит открытый курс; программа PVS-Studio по договорённости – дальше.
     'безопасная разработка курсы', 'курсы по безопасной разработке', 'курсы рбпо', 'курс рбпо', 'обучение рбпо', 'учебный курс рбпо'],
@@ -121,7 +123,7 @@ test('what people type leads to the right material first', () => eachQuery(FIRST
 test('the same question in other words gives the same first material', () => eachQuery({
   'gost56939': ['Что такое БРПО?', 'РБПО: что это такое', 'рбпо простыми словами', '56939 гост', 'моделирования угроз'],
   // причина: о курсах по РБПО – см. FIRST.
-  '56939-lections': ['обучение по РБПО', 'РБПО курсы', 'курсы брпо онлайн', 'обучение безопасной разработке'],
+  '56939-lections/ru': ['обучение по РБПО', 'РБПО курсы', 'курсы брпо онлайн', 'обучение безопасной разработке'],
   'kapo': ['что такое SBOM?', 'SBOM – это', 'композиционный анализ ПО', 'зависимостей анализ'],
   'lic-tzi': ['получить лицензию ФСТЭК России', 'лицензия ФСТЭК на ТЗИ', 'лицензия фстек'],
   'risk': ['категорирования КИИ', 'КИИ категорирование'],
@@ -192,7 +194,7 @@ const READERS = {
   'is': ['курсовая по базам данных', 'er диаграмма пример'], 'vkr': ['как написать диплом по иб', 'актуальность темы вкр'], 'dast': ['лабораторная по фаззингу', 'методичка по фаззингу', 'afl++ windows'], 'sast': ['шпаргалка sast'],
   'neural-network-digit-recognition': ['что такое нейросеть простыми словами', 'neural network visualization'], 'astralinux02': ['модель белла-лападула'], 'pc-elbrus': ['фон нейман архитектура'],
   'tests': ['тест с ответами безопасная разработка', 'вопросы для зачета по рбпо'], 'secure-sql|appsec-lections/practice.html': ['sql injection lab'],
-  '56939-lections|fstec-sdlc|gost56939': ['план лекции по рбпо'], 'fstec-sdlc|cert': ['слайды по сертификации'], 'appsec-lections/practice.html|appsec-lections': ['лабораторные работы по appsec'],
+  '56939-lections/ru|fstec-sdlc|gost56939': ['план лекции по рбпо'], 'fstec-sdlc|cert': ['слайды по сертификации'], 'appsec-lections/practice.html|appsec-lections': ['лабораторные работы по appsec'],
   'kapo': ['готовое занятие по sbom'], '5485-1': ['презентация по коммерческой тайне', 'гриф для служебного пользования'], 'reverse': ['задания для студентов по реверсу'],
   'risk|threats-kii': ['курс повышения квалификации кии', 'категория значимости кии'], 'threats|threats-kii|gost56939': ['threat modeling exercise'], 'cert': ['класс защиты сзи 4 уровень доверия'], 'tzi-dept': ['указ президента 250'],
   'cert|reverse': ['приказ 76 фстэк'], 'risk': ['госсопка инциденты'], 'threats': ['бду фстэк скачать'], 'astra-hardening': ['настройка аудита linux'],
@@ -211,6 +213,28 @@ test('different spellings of one topic give the same workshops', () => {
     assert.deepEqual(ask(query, lang).list.slice(0, 5), want, `${lang}: «${query}»`);
     assert.deepEqual(ask(query, lang, 'practice').list.filter(url => want.includes(url)), want, `${lang}, практикумы: «${query}»`);
   }
+});
+/* Слово владельца 31.12.2026: вебинар на английском должен находиться и русскими словами, и сразу сам, а не через страницу серии. */
+test('the English webinar is found in Russian and opens directly', () => {
+  eachQuery({
+    '56939-lections/EP01': ['вебинар на английском', 'вебинары на английском', 'вебинар по безопасной разработке на английском', 'видеолекция на английском', 'видео на английском', 'лекция на английском', 'на английском', 'рбпо на английском',
+      'предупреждение анализатора', 'предупреждение анализатора перед выпуском', 'предупреждение статического анализатора', 'предупреждение перед релизом', 'кто разбирает предупреждения анализатора', 'кто разбирает предупреждение анализатора',
+      'разбор предупреждения статического анализатора', 'триаж срабатываний перед релизом', 'триаж перед выпуском', 'срабатывание анализатора перед релизом', 'анализатор ругается перед релизом', 'план на 90 дней',
+      'вебинар на английском языке', 'видеолекция на английском языке', 'вебинары по рбпо на английском языке', 'первый вебинар', 'первый вебинар на английском', 'вебинар по ГОСТ Р 56939 на английском',
+      'webinar in english', 'analyzer warning', 'analyzer warning before release', 'who investigates before we ship'],
+    '56939-lections': ['серия вебинаров', 'серия вебинаров на английском', 'secure software development in practice', 'secure software development webinars'],
+    // О вебинарах вообще и о триаже вообще первыми отвечают прежние материалы, английский вебинар стоит следом.
+    'gost56939-webinars': ['вебинар', 'вебинары', 'вебинары рбпо', 'webinar'], 'local-triage': ['триаж', 'триаж уязвимостей', 'sast triage']
+  }, 41, firstIs);
+  // Просят на русском – английские материалы не показываются, и наоборот, сам стандарт на английском по-прежнему не обещан.
+  for (const query of ['вебинар на русском языке', 'вебинар на русском', 'вебинар рбпо на русском языке', 'вебинар по гост 56939 на русском языке', 'webinar series in Russian', 'предупреждение анализатора на русском']) for (const lang of LANGS) {
+    const list = ask(query, lang).list;
+    assert.ok(list.length > 0 && !list.includes('56939-lections') && !list.includes('56939-lections/EP01'), `${lang}: «${query}» – ${list}`);
+  }
+  for (const lang of LANGS) assert.equal(ask('вебинар на русском языке', lang).list[0], 'gost56939-webinars', lang);
+  // «Flags» – форма слова из названия вебинара («flagged»), поэтому находится он.
+  for (const lang of LANGS) assert.deepEqual(ask('flags', lang).list, ['56939-lections/EP01'], lang);
+  for (const query of ['вебинар', 'вебинары', 'webinar', 'триаж']) for (const lang of LANGS) assert.equal(ask(query, lang).list[1], '56939-lections/EP01', `${lang}: «${query}»`);
 });
 test('questions of five different readers', () => eachQuery(READERS, 62, oneOf));
 
@@ -324,7 +348,7 @@ test('typing mistakes are repaired and the repaired query is named', () => {
 
 /* Настоящие слова, похожие на слова сайта: программы, фамилии, обычные слова. Перечень записан отдельно от словаря, чтобы пропажу слова из него было видно. */
 const APART = [
-  'activex', 'analytics', 'attach', 'audio', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'flags', 'incidental', 'isso', 'kb', 'later',
+  'activex', 'analytics', 'attach', 'audio', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'incidental', 'isso', 'kb', 'later',
   'older', 'phase', 'processor', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'space', 'stdio', 'systemd',
   'thread', 'waiting', 'wording', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'контейнер', 'надстройка',
   'поверить', 'поверка', 'поколение', 'понижение', 'предложений', 'представление', 'приостановление', 'проектора', 'профессор', 'процентов', 'рабин', 'реакции', 'робин',
@@ -513,10 +537,12 @@ test('when not every word matches, the answer says so and shows only close mater
   assert.deepEqual([ask('операционные системы для стартапа').mode, ask('операционные системы для стартапа').list[0]], ['partial', 'astralinux02']);
   // Редкое слово не вытесняет тему запроса: главный материал темы остаётся в ответе и стоит первым.
   for (const [query, first, second] of [['sast для python', 'sast', 'secure-sql'], ['статический анализ python', 'sast', 'secure-sql'], ['static analysis python', 'sast', 'secure-sql'], ['фаззинг python', 'dast', 'secure-sql'],
-    ['sbom python', 'kapo', 'secure-sql'], ['sast ghidra', 'sast', 'reverse'], ['вебинар sast', 'sast', 'gost56939-webinars'], ['astra linux эльбрус', 'astralinux01', 'pc-elbrus']]) for (const lang of LANGS) {
+    ['sbom python', 'kapo', 'secure-sql'], ['sast ghidra', 'sast', 'reverse'], ['astra linux эльбрус', 'astralinux01', 'pc-elbrus']]) for (const lang of LANGS) {
     const answer = ask(query, lang);
     assert.deepEqual([answer.mode, ...answer.list.slice(0, 2)], ['partial', first, second], `${lang}: «${query}»`);
   }
+  // причина: вебинар о предупреждении анализатора подходит к этому запросу полностью, поэтому ответ теперь точный. Спросили о вебинаре – вебинары первыми, лекция о SAST следом.
+  for (const lang of LANGS) assert.deepEqual([ask('вебинар sast', lang).mode, ask('вебинар sast', lang).list], ['exact', ['gost56939-webinars', '56939-lections/EP01', 'sast']], lang);
   assert.deepEqual(ask('sast python', 'ru', 'reference').list.filter(slug => materials.find(item => short(item.url) === slug).kind !== 'reference'), []);
   // Точное совпадение и близкое не путаются.
   assert.equal(ask('sbom').mode, 'exact');
@@ -601,7 +627,8 @@ test('a pasted address opens its material and a foreign one does not', () => {
   const address = {
     'rubin.pikov.expert': ['rubin'], 'https://kamaz-ai.pikov.expert/': ['kamaz-ai'], 'https://tests.pikov.expert/': ['tests'], 'https://www.sast.pikov.expert/': ['sast'], 'https://kapo.pikov.expert/lesson/': ['kapo'],
     'https://new-courses.pikov.expert/#pvsstat': ['new-courses/#pvsstat'], 'https://new-courses.pikov.expert/?utm_source=mail#pvsstat': ['new-courses/#pvsstat'], 'https://new-courses.pikov.expert:443/?x=1#pvsstat': ['new-courses/#pvsstat'],
-    'https://appsec-lections.pikov.expert/practice.html': ['appsec-lections/practice.html']
+    'https://appsec-lections.pikov.expert/practice.html': ['appsec-lections/practice.html'],
+    'https://56939-lections.pikov.expert/': ['56939-lections'], 'https://56939-lections.pikov.expert/ru/': ['56939-lections/ru'], 'https://56939-lections.pikov.expert/EP01/': ['56939-lections/EP01']
   };
   for (const [query, list] of Object.entries(address)) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], query);
   for (const lang of LANGS) {
@@ -644,7 +671,8 @@ test('word forms, abbreviations and synonyms', () => {
   assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
   assert.deepEqual(ask('dast').list, ['dast']);
   // причина: раньше такой темы на сайте не было; в новой лекции есть раздел об OWASP SAMM.
-  for (const query of ['samm', 'OWASP SAMM']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', ['56939-lections']], `${lang}: «${query}»`);
+  // Теперь о нём говорят два материала: серия вебинаров и её первый вебинар.
+  for (const query of ['samm', 'OWASP SAMM']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', ['56939-lections', '56939-lections/EP01']], `${lang}: «${query}»`);
   assert.deepEqual(ask('ии для инженеров').list, ['kamaz-ai']);
   for (const query of ['декомпиляция', 'decompilation']) assert.deepEqual(ask(query).list, ['reverse'], query);
   for (const query of ['испытательными лабораториями', 'testing laboratories']) assert.deepEqual([...ask(query, 'ru', 'practice').list].sort(), ['reverse', 'seclab'], query);

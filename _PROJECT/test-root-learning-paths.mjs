@@ -13,7 +13,8 @@ const byUrl = new Map(lectures.map(item => [item.url, item]));
 const at = name => { const [host, path = ''] = name.split(/\/(.*)/s); return `https://${host}.pikov.expert/${path}`; };
 
 // Порядок изучения записан буквально: это решение автора, из данных сборщика он не берётся.
-const COURSE = ['gost56939', '56939-lections', 'main-rbpo', 'tz', 'sast', 'kapo', 'dast', 'rbpo-bpmn', 'fstec-sdlc', 'tests'].map(at);
+// причина: лекция о том, откуда взялись требования, – на русском, а русская страница серии теперь /ru/.
+const COURSE = ['gost56939', '56939-lections/ru/', 'main-rbpo', 'tz', 'sast', 'kapo', 'dast', 'rbpo-bpmn', 'fstec-sdlc', 'tests'].map(at);
 
 /** Шаг ведёт на материал каталога и называет цель, время и действие на языке страницы. */
 function checkStep(step, index, { lang, file }, label) {

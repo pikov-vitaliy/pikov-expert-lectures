@@ -12,12 +12,12 @@
 
 | Показатель | Значение |
 |---|---:|
-| Записей в каталоге | 55 |
+| Записей в каталоге | 57 |
 | Канонических папок материалов | 51 |
 | Тематических разделов на главной | 5 |
 | `ready-local` | 36 |
-| `published-snapshot` | 19 |
-| Уникальных URL в `sitemap.xml` вместе с корнем | 57 |
+| `published-snapshot` | 21 |
+| Уникальных URL в `sitemap.xml` вместе с корнем | 59 |
 
 Несколько записей могут вести в одну папку: например, базовый пентест, углублённый пентест, статический анализ и фаззинг представлены страницами или якорями домена `new-courses.pikov.expert`.
 
@@ -73,7 +73,7 @@
 | 34 | Не ищите шаблон: постройте безопасную разработку | [main-rbpo.pikov.expert](https://main-rbpo.pikov.expert/) | РБПО | `ready-local` |
 | 35 | Каталог угроз для анализа безопасности ПО | [threats.pikov.expert](https://threats.pikov.expert/) | РБПО | `ready-local` |
 | 36 | Динамический анализ ПО: проект стандарта и практика | [dast.pikov.expert](https://dast.pikov.expert/) | РБПО | `ready-local` |
-| 37 | Безопасная разработка: история, стандарты и процессы | [56939-lections.pikov.expert](https://56939-lections.pikov.expert/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
+| 37 | Secure Software Development in Practice: вебинары на английском | [56939-lections.pikov.expert](https://56939-lections.pikov.expert/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
 | 38 | Сервис «РБПО-аудит»: композиционный анализ | [rbpo-audit.pikov.expert](https://rbpo-audit.pikov.expert/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
 | 39 | Сервис SBOM-аудита: устройство и результаты проекта | [rbpo-audit-start-result.pikov.expert](https://rbpo-audit-start-result.pikov.expert/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
 | 40 | Лицензионный аудит программных компонентов | [sbom-license-audit.pikov.expert](https://sbom-license-audit.pikov.expert/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
@@ -92,6 +92,8 @@
 | 53 | Архитектура Open Build Service | [obs.pikov.expert](https://obs.pikov.expert/) | РБПО | `ready-local` |
 | 54 | Вебинары по ГОСТ Р 56939-2024: разработка безопасного ПО | [gost56939-webinars.pikov.expert](https://gost56939-webinars.pikov.expert/) | РБПО | `ready-local` |
 | 55 | Декомпиляция и реверс-инжиниринг в безопасной разработке | [reverse.pikov.expert](https://reverse.pikov.expert/) | РБПО | `ready-local` |
+| 56 | Безопасная разработка: история, стандарты и процессы | [56939-lections.pikov.expert/ru/](https://56939-lections.pikov.expert/ru/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
+| 57 | Вебинар на английском: кто разбирает предупреждение анализатора перед выпуском | [56939-lections.pikov.expert/EP01/](https://56939-lections.pikov.expert/EP01/) | Безопасная разработка ПО (РБПО) | `published-snapshot` |
 
 ## Структура
 

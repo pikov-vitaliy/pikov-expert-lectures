@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Безопасная разработка ПО (РБПО): вебинары на английском и лекция на русском – Виталий Пиков</title>
+<meta name="description" content="На вебинарах на английском сравниваем процессы ГОСТ Р 56939-2024 с практиками NIST SSDF и OWASP SAMM. Есть и лекция на русском: история безопасной разработки и требования национальных стандартов.">
+<link rel="canonical" href="https://56939-lections.pikov.expert/ru/">
+<link rel="alternate" hreflang="en" href="https://56939-lections.pikov.expert/">
+<link rel="alternate" hreflang="ru" href="https://56939-lections.pikov.expert/ru/">
+<link rel="alternate" hreflang="x-default" href="https://56939-lections.pikov.expert/">
+<meta property="og:type" content="website"><meta property="og:locale" content="ru_RU"><meta property="og:locale:alternate" content="en_US"><meta property="og:site_name" content="Виталий Пиков">
+<meta property="og:title" content="Безопасная разработка ПО (РБПО): вебинары на английском и лекция на русском – Виталий Пиков"><meta property="og:description" content="На вебинарах на английском сравниваем процессы ГОСТ Р 56939-2024 с практиками NIST SSDF и OWASP SAMM. Есть и лекция на русском: история безопасной разработки и требования национальных стандартов.">
+<meta property="og:url" content="https://56939-lections.pikov.expert/ru/"><meta property="og:image" content="https://56939-lections.pikov.expert/EP01/assets/cover.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Безопасная разработка ПО (РБПО): вебинары на английском и лекция на русском – Виталий Пиков", "description": "На вебинарах на английском сравниваем процессы ГОСТ Р 56939-2024 с практиками NIST SSDF и OWASP SAMM. Есть и лекция на русском: история безопасной разработки и требования национальных стандартов.", "inLanguage": "ru", "url": "https://56939-lections.pikov.expert/ru/", "author": {"@type": "Person", "name": "Виталий Пиков", "url": "https://pikov.expert/ru/"}, "mainEntity": {"@type": "CreativeWorkSeries", "name": "Secure Software Development in Practice", "inLanguage": "en", "url": "https://56939-lections.pikov.expert/", "hasPart": [{"@type": "LearningResource", "name": "Our analyzer flagged the parser. Who investigates before we ship?", "inLanguage": "en", "url": "https://56939-lections.pikov.expert/EP01/"}]}}</script>
+<script>(function(){var k='ep01-theme',n=function(){var h=new Date().getHours();return h>=20||h<7},t;try{var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.until>Date.now()&&(s.theme==='dark'||s.theme==='light'))t=s.theme}catch(e){/* reason: storage may be off; the time of day decides */}
+document.documentElement.dataset.theme=t||(n()?'dark':'light');
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('theme'),show=function(){var d=document.documentElement.dataset.theme==='dark';b.textContent=d?'\u2600':'\u263e';b.setAttribute('aria-label',d?'Включить светлую тему':'Включить тёмную тему')};show();
+b.addEventListener('click',function(){var d=document.documentElement.dataset.theme==='dark'?'light':'dark',u=new Date();document.documentElement.dataset.theme=d;u.setHours(n()?(u.getHours()>=20?31:7):20,0,0,0);try{localStorage.setItem(k,JSON.stringify({theme:d,until:u.getTime()}))}catch(e){/* reason: storage may be off; the choice lasts until the page closes */}show()})})})();</script>
+<style>@font-face{font-family:Manrope;src:url(../EP01/assets/fonts/manrope-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../EP01/assets/fonts/jetbrains-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:light;--bg:#dfe6ea;--panel:#fff;--ink:#14222c;--muted:#465763;--line:#aebdc7;--accent:#b2341a;--accent-ink:#fff;--accent-soft:#fbe4dc;--link:#0a5a45;--mark:#ffdc4e;--mark-ink:#14222c;--head:#14222c;--head-ink:#e8eef1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f191f;--panel:#1a2830;--ink:#e6edf1;--muted:#a9bac4;--line:#3b4d58;--accent:#ff9074;--accent-ink:#2b0d05;--accent-soft:#40251d;--link:#7fd6b8;--mark:#ffdc4e;--mark-ink:#14222c;--head:#0a1217;--head-ink:#e6edf1}
+*{box-sizing:border-box}html{scroll-padding-top:70px}body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.6 Manrope,"Segoe UI",sans-serif}
+[hidden]{display:none!important}a{color:var(--link);text-underline-offset:4px}
+:is(a,button,input,summary,[tabindex]):focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:9;padding:10px 16px;background:var(--panel)}
+.doc-route{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px 24px;padding:6px 76px 6px max(20px,calc(50vw - 680px));background:var(--head);color:var(--head-ink);overflow-x:auto}
+.doc-route a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;white-space:nowrap}.doc-route a:hover{text-decoration:underline}.doc-route a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--mark)}.doc-route .brand-back{font-weight:800;margin-right:8px}
+.theme-toggle{position:fixed;top:6px;right:16px;z-index:6;width:44px;height:44px;border:1px solid var(--head-ink);border-radius:8px;background:var(--head);color:var(--head-ink);font-size:20px;line-height:1;cursor:pointer}
+main{max-width:940px;margin:0 auto;padding:36px 20px 80px}main.wide{max-width:1400px}
+h1{max-width:20em;margin:0 0 16px;font-size:clamp(32px,4.4vw,54px);line-height:1.08;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+h2{margin:48px 0 14px;font-size:clamp(24px,2.6vw,32px);line-height:1.2;letter-spacing:-.015em;font-weight:800;text-wrap:balance}
+.lead{max-width:44em;margin:0 0 18px;font-size:20px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}.tools button{min-height:46px;padding:0 20px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);color:var(--ink);font:700 17px Manrope,sans-serif;cursor:pointer}.tools button:hover{background:var(--mark);color:var(--mark-ink)}
+@media (max-width:640px){.doc-route{position:static;flex-wrap:wrap;gap:0 18px;padding:6px 20px}.doc-route .brand-back{flex-basis:100%}html{scroll-padding-top:16px}}
+@media print{.doc-route,.theme-toggle,.tools,.skip{display:none!important}:root,:root[data-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#000;--muted:#333;--line:#777;--link:#000;--head:#fff;--head-ink:#000}main{max-width:none;padding:0}}
+@font-face{font-family:Manrope;src:url(../assets/fonts/manrope-cyrillic.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+main{max-width:1180px}
+.lead{max-width:40em}.nb{white-space:nowrap}
+.doc-route .lang{margin-left:auto}
+.first{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0;margin:34px 0 0;border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 14px 34px rgb(20 34 44/.14)}
+.first .cover{display:block;background:#dfe6ea}.first .cover img{display:block;width:100%;height:100%;object-fit:contain;object-position:top}
+.first .about{padding:clamp(22px,3vw,38px)}
+.first h2{margin:0 0 12px;font-size:clamp(24px,2.5vw,32px)}.first h2 a{color:inherit;text-decoration:none}.first h2 a:hover{text-decoration:underline}
+.first p{margin:0 0 14px}
+.label{margin:0 0 10px;color:var(--accent);font-weight:800}
+.facts,.proc{color:var(--muted)}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.go a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:2px solid var(--ink);border-radius:8px;color:var(--ink);font-weight:700;text-decoration:none}.go a:hover{background:var(--mark);border-color:var(--mark);color:var(--mark-ink)}
+.go .main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sub{max-width:44em;margin:0 0 22px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 36px}
+.three div{border-top:3px solid var(--ink);padding:14px 0 8px}.three h3{margin:0 0 6px;font-size:20px;line-height:1.3}.three p{margin:0 0 10px}
+.block{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:0 36px;padding:20px 0 6px;border-top:1px solid var(--line);break-inside:avoid}
+.block h3{margin:8px 0 10px;font-size:20px;line-height:1.3}
+.block ol{margin:0;padding:0;list-style:none}
+.block li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:0 14px;padding:10px 0;align-items:baseline}
+.block li+li{border-top:1px solid var(--line)}
+.n{font:700 17px "JetBrains Mono",monospace;color:var(--muted)}
+.t{font-weight:700}.proc{display:block;font-size:16px;font-weight:500}
+.state{font-size:15px;color:var(--muted)}.state.now{padding:2px 10px;border-radius:6px;background:var(--mark);color:var(--mark-ink);font-weight:700}
+.guest{margin:56px 0 0;padding:clamp(24px,4vw,44px);border-radius:14px;background:var(--mark);color:var(--mark-ink)}
+.guest h2{margin-top:0}.guest p{max-width:44em;margin:0 0 14px}.guest a{color:inherit;font-weight:800}.guest .to{display:flex;flex-wrap:wrap;gap:6px 28px;margin:18px 0 0}.guest .to a{padding:8px 0}.guest a:focus-visible{outline-color:currentColor}
+.russian{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.russian a{display:block;padding:22px 24px;border-radius:12px;background:var(--panel);color:inherit;text-decoration:none}.russian a:hover h3{text-decoration:underline}.russian h3{margin:0 0 8px;color:var(--link);font-size:21px;line-height:1.3}.russian p{margin:0}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 48px;color:var(--muted);font-size:16px}
+@media (max-width:860px){.first,.block{grid-template-columns:minmax(0,1fr)}.doc-route .lang{margin-left:0}.first .go a{flex:1 1 auto;justify-content:center}}
+@media (max-width:520px){.block li{grid-template-columns:2em minmax(0,1fr)}.state{grid-column:2;justify-self:start}}
+@media print{.first,.guest{box-shadow:none;border:1px solid var(--line)}.guest{background:#fff;color:#000}.first{grid-template-columns:38% 1fr}.go a{min-height:0;padding:4px 10px}.block{grid-template-columns:minmax(0,1fr)}.state.now{background:#fff;color:#000;padding:0}body{font-size:12pt}}
+</style>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+<!-- related-materials:start --><style>
+#rel-next{box-sizing:border-box;width:100%;max-width:1120px;margin:56px auto 48px;padding:0;color:inherit;text-align:left;container-type:inline-size;scroll-margin:90px}
+#rel-next :is(h2,ul,li,a,b,span,p){all:unset;box-sizing:border-box;display:block}
+#rel-next :is(h2,ul,li,a,b,span,p)::before,#rel-next :is(h2,ul,li,a,b,span,p)::after{content:none}
+#rel-next h2{margin:0 0 18px;font-size:26px;font-weight:700;line-height:1.25}
+#rel-next ul{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#rel-next li a{height:100%;padding:16px 18px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:12px;background:color-mix(in srgb,currentColor 4%,transparent);cursor:pointer;overflow-wrap:break-word}
+#rel-next b{font-size:17px;font-weight:700;line-height:1.35;color:var(--rel-accent,inherit)}
+#rel-next span{margin-top:6px;font-size:15px;line-height:1.5}
+#rel-next p{margin-top:18px;font-size:16px;line-height:1.5}
+#rel-next p a{display:inline-block;padding:4px 0;color:var(--rel-accent,inherit);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#rel-next li a:hover{border-color:currentColor}
+#rel-next li a:hover b{text-decoration:underline;text-underline-offset:3px}
+#rel-next a:focus-visible{outline:3px solid var(--rel-accent,currentColor);outline-offset:2px}
+@container (min-width:560px){#rel-next ul{grid-template-columns:repeat(2,minmax(0,1fr))}#rel-next .n3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (min-width:900px){#rel-next .n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media print{#rel-next{display:none!important}}
+#rel-next{--rel-accent:var(--link);max-width:1180px;padding:0 20px}
+</style><!-- related-materials:end -->
+</head>
+<body><a class="skip" href="#main">Перейти к содержанию</a>
+<nav class="doc-route" aria-label="Эта страница"><a class="brand-back" href="https://pikov.expert/ru/">pikov.expert</a><a href="#first">Первый вебинар</a><a href="#russian">Лекция на русском</a><a href="#topics">Темы</a><a href="#guests">Участие</a><a class="lang" href="../" hreflang="en" lang="en">English</a></nav><button class="theme-toggle" id="theme" type="button" aria-label="Сменить тему"></button>
+<main id="main">
+<h1 lang="en">Secure Software Development in Practice</h1>
+<p class="lead">Вебинары о безопасной разработке на английском языке. Каждый начинается с рабочей задачи, разбирает один процесс <span class="nb">ГОСТ Р 56939-2024</span> и сравнивает его с NIST SSDF и OWASP SAMM. На этой же странице есть лекция на русском.</p>
+<section class="first" id="first"><a class="cover" href="../EP01/" tabindex="-1" aria-hidden="true"><img src="../EP01/assets/cover.png" width="1920" height="1080" alt="Первый слайд: заявка на выпуск с предупреждением анализатора, исполнитель не назначен"></a>
+<div class="about"><p class="label">Первый вебинар уже можно смотреть</p><h2 lang="en"><a href="../EP01/">Our analyzer flagged the parser. Who investigates before we ship?</a></h2><p>Анализатор нашёл возможную ошибку в парсере, а выпуск назначен на пятницу. Команда выясняет, кто разберёт предупреждение и кто вправе разрешить выпуск, и составляет план на 90 дней, чтобы каждый мог повторить проверки парсера и получить тот же результат.</p><p class="facts">27 минут · 37 слайдов · три короткие паузы для своих заметок · на английском</p><p class="go"><a class=main href="../EP01/">Смотреть</a><a href="../EP01/slides.html">Слайды с текстом</a><a href="../EP01/worksheet.html">Рабочий лист</a><a href="../EP01/sources.html">Источники</a></p></div></section>
+<section id="russian"><h2>Лекция на русском и рабочий лист</h2>
+<div class="russian">
+<a href="../EP01/PVS-2025-07-02-lecture.html"><h3>Лекция: история, стандарты и процессы</h3><p>Как развивались методологии безопасной разработки, что требуют национальные стандарты и как перейти от требований к процессам и результатам, которые можно проверить. 60–90 минут.</p></a>
+<a href="../EP01/worksheet.html"><h3>Рабочий лист на английском</h3><p>Заявка на выпуск и план на 90 дней с заполненным примером. Его можно распечатать и заполнить на русском.</p></a>
+</div></section>
+<section id="topics"><h2>Темы вебинаров</h2><p class="sub">«Планируется» значит, что тема выбрана, а записи ещё нет. Названия и порядок могут измениться. Номер совпадает с номером процесса в разделе 5 стандарта.</p>
+<div class="block"><h3>Организация работы и управление изменениями</h3><ol>
+<li><span class="n">1</span><span><span class="t"><a href="../EP01/">Планирование процессов разработки безопасного программного обеспечения</a></span> <span class="proc">Кто разберёт предупреждение анализатора и кто вправе разрешить выпуск?</span></span><span class="state now">Можно смотреть</span></li>
+<li><span class="n">2</span><span><span class="t">Обучение сотрудников</span> <span class="proc">Как проверить, что обучение повлияло на работу команды?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">3</span><span><span class="t">Формирование и предъявление требований безопасности к программному обеспечению</span> <span class="proc">Как превратить «система должна быть безопасной» в проверяемое условие?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">4</span><span><span class="t">Управление конфигурацией программного обеспечения</span> <span class="proc">Можно ли восстановить код, настройки, документацию и зависимости конкретной версии?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">5</span><span><span class="t">Управление недостатками и запросами на изменение программного обеспечения</span> <span class="proc">Как довести найденный дефект до исправления и убедиться, что он действительно исправлен?</span></span><span class="state">Планируется</span></li>
+</ol></div>
+<div class="block"><h3>Архитектура, код и статические проверки</h3><ol>
+<li><span class="n">6</span><span><span class="t">Разработка, уточнение и анализ архитектуры программного обеспечения</span> <span class="proc">Какое архитектурное решение ограничивает ущерб от уязвимого обработчика файлов?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">7</span><span><span class="t">Моделирование угроз и разработка описания поверхности атаки</span> <span class="proc">Какое решение нужно изменить после обнаружения нового пути атаки?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">8</span><span><span class="t">Формирование и поддержание в актуальном состоянии правил кодирования</span> <span class="proc">Как выбрать правила C/C++, которые применимы к конкретному проекту?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">9</span><span><span class="t">Экспертиза исходного кода</span> <span class="proc">Как ревью обнаруживает логическую ошибку, неочевидную для автоматической проверки?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">10</span><span><span class="t">Статический анализ исходного кода</span> <span class="proc">Как сделать статический анализ частью ежедневной работы команды?</span></span><span class="state">Планируется</span></li>
+</ol></div>
+<div class="block"><h3>Выполнение кода и защищённая разработка</h3><ol>
+<li><span class="n">11</span><span><span class="t">Динамический анализ кода программы</span> <span class="proc">Как с помощью фаззинга и санитайзеров найти и воспроизвести сбой при обработке недоверенного файла?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">12</span><span><span class="t">Использование безопасной системы сборки программного обеспечения</span> <span class="proc">Какие преобразования и параметры инструментов влияют на безопасность результата?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">13</span><span><span class="t">Обеспечение безопасности сборочной среды программного обеспечения</span> <span class="proc">Как компрометация сборочного узла влияет на дистрибутив?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">14</span><span><span class="t">Управление доступом и контроль целостности кода при разработке программного обеспечения</span> <span class="proc">Кто может изменить код и правила его включения в релиз?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">15</span><span><span class="t">Обеспечение безопасности используемых секретов</span> <span class="proc">Что делать с ключом от создания до отзыва, в том числе после утечки?</span></span><span class="state">Планируется</span></li>
+</ol></div>
+<div class="block"><h3>Компоненты, проверки и решение о выпуске</h3><ol>
+<li><span class="n">16</span><span><span class="t">Использование инструментов композиционного анализа</span> <span class="proc">Как по перечню компонентов решить, что делать с уязвимой зависимостью?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">17</span><span><span class="t">Проверка кода на предмет внедрения вредоносного программного обеспечения через цепочки поставок</span> <span class="proc">Что проверить, если известных уязвимостей у компонента нет, но есть подозрение, что при поставке в него добавили вредоносный код?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">18</span><span><span class="t">Функциональное тестирование</span> <span class="proc">Какие тесты подтверждают правильную работу ограничения доступа?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">19</span><span><span class="t">Нефункциональное тестирование</span> <span class="proc">Что произойдёт при злоупотреблении ресурсами или действиях нарушителя?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">20</span><span><span class="t">Обеспечение безопасности при выпуске готовой к эксплуатации версии программного обеспечения</span> <span class="proc">Какие сведения нужны, чтобы обоснованно принять решение о выпуске?</span></span><span class="state">Планируется</span></li>
+</ol></div>
+<div class="block"><h3>Поставка, поддержка и завершение жизненного цикла</h3><ol>
+<li><span class="n">21</span><span><span class="t">Безопасная поставка программного обеспечения пользователям</span> <span class="proc">Как пользователь проверит, что получил ожидаемый дистрибутив от ожидаемого поставщика?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">22</span><span><span class="t">Обеспечение поддержки программного обеспечения при эксплуатации пользователями</span> <span class="proc">Как пользователь узнаёт о поддержке, исправлении и безопасном обновлении своей версии?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">23</span><span><span class="t">Реагирование на информацию об уязвимостях</span> <span class="proc">Что команда делает после внешнего сообщения об уязвимости?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">24</span><span><span class="t">Поиск уязвимостей в программном обеспечении при эксплуатации</span> <span class="proc">Как планировать активный поиск после выпуска, пока внешнее сообщение ещё не поступило?</span></span><span class="state">Планируется</span></li>
+<li><span class="n">25</span><span><span class="t">Обеспечение безопасности при выводе программного обеспечения из эксплуатации</span> <span class="proc">Как вывести версию из эксплуатации и помочь пользователям перейти на другую?</span></span><span class="state">Планируется</span></li>
+</ol></div>
+</section>
+<section class="guest" id="guests"><h2>Приходите со своим примером</h2><p>Ищу инженеров, которые готовы разобрать на вебинаре случай из своей работы: предупреждение, за которым оказалась настоящая ошибка, сборку, которую никто не смог повторить, или сообщение об уязвимости. Говорить будем на английском.</p><p>Напишите, какая тема вам ближе и что хотите показать. Присылайте только то, что ваша компания разрешила показывать публично.</p><p class="to"><a href="mailto:vitaly@pikov.expert">vitaly@pikov.expert</a><a href="https://t.me/UnderLineSecurity" rel="noopener">Telegram: @UnderLineSecurity</a></p></section>
+</main>
+<!-- related-materials:start --><div id="rel-next" role="navigation" aria-labelledby="rel-next-title">
+<h2 id="rel-next-title">Что дальше</h2>
+<ul class="n4" role="list">
+<li><a href="https://gost56939.pikov.expert/"><b>РБПО по ГОСТ Р 56939-2024</b><span>Что такое безопасная разработка, что требует стандарт и как устроены его 25 процессов.</span></a></li>
+<li><a href="https://gost56939-webinars.pikov.expert/"><b>Вебинары по ГОСТ Р 56939-2024</b><span>Разбор всех 25 процессов стандарта; материалы каждого вебинара можно скачать.</span></a></li>
+<li><a href="https://main-rbpo.pikov.expert/"><b>Не ищите шаблон: постройте безопасную разработку</b><span>Почему чужой регламент не заменит работающий процесс и с какого пилота начать.</span></a></li>
+<li><a href="https://tests.pikov.expert/"><b>Самопроверка по безопасной разработке</b><span>Тест по процессам РБПО, ответы и пояснения лежат отдельно.</span></a></li>
+</ul>
+<p><a href="https://pikov.expert/ru/">Все материалы</a></p>
+</div><!-- related-materials:end -->
+<footer>Виталий Пиков</footer>
+</body>
+</html>
