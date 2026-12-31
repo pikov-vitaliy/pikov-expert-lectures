@@ -90,7 +90,7 @@
      "why": "Which function would you test first? The caller tells you what you have to supply.",
      "do": [
       "Start with the usage text. What can a person type, and when can the program read a file? Compare the three tools before you pick an example.",
-      "Read less -N out/acl/source/tools/chacl.c with the class. For each of the six names, find a call and trace one argument back to its source.",
+      "Run less -N out/acl/source/tools/chacl.c and read the file with the class. For each of the six names, find a call and trace one argument back to its source.",
       "Check the definitions with grep -nE '^(acl_check|acl_from_text|acl_get_entry|acl_get_file|acl_get_tag_type|acl_to_any_text)\\(' out/acl/source/libacl/*.c.",
       "Put the six in the order you'd test them. Compare the input format, how much setup each needs, whether it touches the filesystem and how you'd check the return value. Explain one close call. If two are tied, say why."
      ],
@@ -130,7 +130,7 @@
      "why": "Can you follow an ordinary configuration line from a program's help text to a function call?",
      "do": [
       "Open chrony. Make a second package card. Find the archive, one patch, the build commands and the installed programs.",
-      "Read the usage text for both programs. Pick a configuration directive or a command and follow the text through the source. Keep the programs closed.",
+      "Read the usage text for both programs. Pick a configuration directive or a command and follow the text through the source. Don't run the programs.",
       "Choose three functions for tests. For each, record the caller, the argument you would supply, any setup and one result you could check. Apply the same criteria you used for acl."
      ],
      "commands": [
@@ -268,7 +268,7 @@
      "title": "Map one kit from input to result",
      "why": "When a script says a target passed, what did it check?",
      "do": [
-      "Read less -N kits/acl/targets/acl/acl.sh. Use the first goal as your example.",
+      "Open kits/acl/targets/acl/acl.sh with less -N. Use the first goal as your example.",
       "Label the script, harness, sample directory and checksum list. The set of starting inputs is called the seed corpus.",
       "Read the compile command and the result writer. What files go in, what should come out, and which fields would you need to confirm success? Keep the script's results separate from the shorter lab commands."
      ],
@@ -300,7 +300,7 @@
      "title": "Trace one call, then a second",
      "why": "The fuzzer supplies bytes and a length. What does the package function actually receive?",
      "do": [
-      "Open less -N kits/acl/targets/acl/fuzz_acl_acl_from_text.c. Walk through the code together with a pencil. Sketch a three-byte input, then try the same sketch with size zero.",
+      "Open kits/acl/targets/acl/fuzz_acl_acl_from_text.c with less -N. Walk through the code together with a pencil. Sketch a three-byte input, then try the same sketch with size zero.",
       "Follow each return path. Write down who owns each allocation and when the function releases it.",
       "Now read less -N kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c on your own. Repeat the sketch for a line of configuration text. Use the line references below for your answers."
      ],
@@ -396,7 +396,7 @@
      "why": "Our weak-harness exercise checks what crosses the boundary between the harness and the library. You can change that behavior in one file.",
      "do": [
       "Take a working copy. Run the check once before editing and save the names of the checks that need work.",
-      "Read less -N out/weak-harness/fuzz_weak.c. In your editor, change only that file. Make each call depend on the current input alone. Preserve the full text, exercise both option values and release every tree.",
+      "Open out/weak-harness/fuzz_weak.c with less -N. In your editor, change only that file. Make each call depend on the current input alone. Preserve the full text, exercise both option values and release every tree.",
       "Run lab verify weak-harness after each edit. Compare each changed result with the line you edited. Keep the final check output."
      ],
      "commands": [
@@ -422,7 +422,7 @@
       }
      ],
      "checkpoint": "All six checks pass and you can explain why. If the check couldn't run, record the exact blocker and leave the result open.",
-     "stuck": "If a copy already exists, keep working in it. For a failed check, match its name to exercises/weak-harness/check_harness.c:80-109. If the build can't find the cJSON source RPM, ask the instructor to check the day folder.",
+     "stuck": "If a copy already exists, keep working in it. For a failed check, match its name to exercises/weak-harness/check_harness.c:80-109. If the build can't find the cJSON source RPM, ask the instructor to check the course folder.",
      "teacher_answer": "Remove the two static variables and the periodic return. Inside LLVMFuzzerTestOneInput, one possible replacement is\n\nif (size == SIZE_MAX) return 0;\nchar *text = malloc(size + 1);\nif (!text) return 0;\nif (size) memcpy(text, data, size);\ntext[size] = '\\0';\nconst char *end = NULL;\nint strict = size && (data[0] & 1);\ncJSON *tree = cJSON_ParseWithOpts(text, &end, strict);\nif (tree) cJSON_Delete(tree);\nfree(text);\nreturn 0;\n\nThe first byte selects the option without being removed from the text. Each call owns its copy and releases the tree before the buffer."
     }
    ],
@@ -433,7 +433,7 @@
      "title": "Explain two checks to a partner",
      "why": "A repeat test and a cleanup test answer different questions.",
      "do": [
-      "Take the original teaching file and your corrected copy. Read diff exercises/weak-harness/fuzz_weak.c out/weak-harness/fuzz_weak.c.",
+      "Take the original exercise file and your corrected copy. Run diff exercises/weak-harness/fuzz_weak.c out/weak-harness/fuzz_weak.c.",
       "Explain why a single short call might miss two of the planted mistakes. Match each to the sequence of calls that checks it."
      ],
      "commands": [],
@@ -501,7 +501,7 @@
      "why": "A fuzzer makes variations of the seed inputs. What changes as it runs?",
      "do": [
       "Build the selected target. Once you see “built,” run the second command. Its 60-second limit applies to fuzzing, so allow a little extra time for setup.",
-      "Follow the first few progress lines. After the line that starts with “The log:”, the lab says how the run ended. Copy that line and the path to the log. A minute without a stop doesn't prove that the package is correct.",
+      "Follow the first few progress lines. After the line that starts with “The log:”, the lab says how the run ended. Copy that line and the path to the log. A minute without a crash doesn't prove that the package is correct.",
       "Keep the log for the group discussion. Another run replaces run.log and can reuse inputs from the previous run. Times, seed numbers and counters vary across computers and runs."
      ],
      "commands": [
@@ -516,7 +516,7 @@
      ],
      "look": [
       "Which source and libraries appear in the compiler and linker commands? If the package build ran, look in out/acl/build-fuzz.log.",
-      "Read less -N out/acl/acl_from_text/run.log. Where do the starting samples come from? Compare the last progress line with the terminal summary. The lab prints its own summary after closing the log."
+      "Run less -N out/acl/acl_from_text/run.log. Where do the starting samples come from? Compare the last progress line with the terminal summary. The lab prints its own summary after closing the log."
      ],
      "answer": [
       {
@@ -622,7 +622,7 @@
       }
      ],
      "look": [
-      "At lines 212-224, what controls the choice of user entry? At 246-255, where is the mask handled? Look for an untaken outcome in the first report. Does it run in the second?",
+      "At lines 212-224, what controls the choice of user entry? At 246-255, where is the mask handled? Find a branch that wasn't taken in the first run. Was it taken in the second?",
       "Compare the same row and the same branch in all three reports. The totals count covered lines and branch outcomes out of those available. Your measurements may differ from the examples.",
       "The second input changes two things. Can you attribute a change to just one of them? Use your third measurement to test one idea."
      ],
@@ -650,12 +650,12 @@
     {
      "id": "p3a-5",
      "minutes": 25,
-     "title": "Fix the planted mistake in labels",
+     "title": "Fix the planted bug in labels",
      "why": "The training parser has a written rule about key length. Use it to decide what the code should do, even after the original input stops producing a diagnostic.",
      "do": [
-      "Take a copy and replay saved/stop-first. Save the first source location in read_line, the input size and the three codes. The replay command can finish successfully even when the program it ran stopped.",
+      "Make a copy and replay saved/stop-first. Save the first source location in read_line, the input size and the three codes. The replay command can finish successfully even when the program it ran stopped.",
       "Ask the lab for a smaller input. If it produces out/labels/smaller, run lab replay labels out/labels/smaller before editing. Compare the diagnostic and source line with the original. Keep both inputs.",
-      "Read less -N out/labels/labels.c beside out/labels/labels.h. Count the bytes for the key and its final zero. Edit only out/labels/labels.c to honor the header.",
+      "Open out/labels/labels.c with less -N and compare it with out/labels/labels.h. Count the bytes for the key and its terminating NUL. Edit only out/labels/labels.c to honor the header.",
       "Repeat lab replay labels out/labels/saved/stop-first on the unchanged original. Replay the smaller file too if you have one. Finish with lab verify labels and keep the result."
      ],
      "commands": [
@@ -678,7 +678,7 @@
      ],
      "look": [
       "Compare out/labels/fuzz_labels.c:6-14, labels.c:8-18 and 31-40, and labels.h:6-14 in that same folder. Which line makes the decision? Which one does the write?",
-      "Read exercises/labels/check_labels.c:28-30. Which lengths should pass? The last command's excerpt shows an unsuccessful check. Your final result should say the correction passed. The smaller input can vary."
+      "Read exercises/labels/check_labels.c:28-30. Which lengths should pass? The last command's excerpt shows an unsuccessful check. Your final result should say the fix passed. The smaller input can vary."
      ],
      "answer": [
       {
@@ -699,7 +699,7 @@
      ],
      "checkpoint": "The same file runs three times after the edit, and the contract checks, saved inputs and short follow-up run pass. Record any part you couldn't verify.",
      "stuck": "If shrinking produces no file or a different diagnostic, keep working with saved/stop-first. If verification fails, compare the three key lengths in the checks before changing anything else.",
-     "teacher_answer": "Replace the guard at labels.c:16 with this line.\n\nif (key_length >= sizeof key) return LABELS_LONG_KEY;\n\nThe 16-byte array holds at most 15 key bytes plus the final zero. With 16 key bytes, line 18 writes at index 16. The captured reduction was region-of-origin: (17 bytes). Accept a different reduction if it reproduces the same stop. Check lengths 15, 16 and 17, then verify the original input again."
+     "teacher_answer": "Replace the guard at labels.c:16 with this line.\n\nif (key_length >= sizeof key) return LABELS_LONG_KEY;\n\nThe 16-byte array holds at most 15 key bytes plus the terminating NUL. With 16 key bytes, line 18 writes at index 16. In our run, the minimized input was region-of-origin: (17 bytes). A different input is fine if it reproduces the same crash. Check lengths 15, 16 and 17, then verify the original input again."
     }
    ],
    "extra": [
@@ -747,7 +747,7 @@
      "why": "What can you check from a kit folder alone?",
      "do": [
       "Make one table per package, with a row for each target in its script.",
-      "Match each name to a C file, a corpus directory and a file in runs/. Compare file names only, you'll read two of the logs in the next steps. Mark each item present, missing or unchecked. If something is missing, give a reason only when you have one.",
+      "Match each name to a C file, a corpus directory and a file in runs/. Compare file names only; you'll read two of the logs in the next steps. Mark each item present, missing or unchecked. If something is missing, give a reason only when you have one.",
       "Keep a separate column for your local run. If an optional app result is ready, add its package version and report path. Don't wait for it."
      ],
      "commands": [
@@ -845,7 +845,7 @@
        "options": []
       },
       {
-       "label": "Second target and evidence you would need to replace",
+       "label": "Second target and which answers would need a different log or caller",
        "kind": "long",
        "options": []
       }
@@ -969,7 +969,7 @@
   {
    "question": "If a run stopped on an input, did the same outcome occur again?",
    "where": "Look for an input identified by that run and a matching replay record. Compare all three exit codes and SUMMARY lines if available. Check the build and input identity before comparing.",
-   "no_data": "If no stop was recorded, write “No stop recorded in the material I read.” If an input or replay is missing, write “Repeatability unknown” and name the missing item."
+   "no_data": "If no crash was recorded, write “No crash recorded in the material I read.” If an input or replay is missing, write “Repeatability unknown” and name the missing item."
   },
   {
    "question": "Who calls the function in the installed program, and what gets passed in?",
@@ -1018,7 +1018,7 @@
   {
    "title": "Get Docker running",
    "do": [
-    "Install Docker Desktop, or Docker Engine on Linux, and start it. On Windows keep it in the Linux containers mode and use PowerShell for the commands on this page.",
+    "Install Docker Desktop, or Docker Engine on Linux, and start it. On Windows keep it in Linux containers mode and use PowerShell for the commands on this page.",
     "Leave about 5 GB of free disk space: 1.9 GB for the lab image, the rest for builds and reports."
    ],
    "check": "Docker reports that the engine is running and can run Linux containers.",
@@ -1032,13 +1032,13 @@
   {
    "title": "Build the lab",
    "do": [
-    "Download [the folder of the day](https://fuzz-kit.pikov.expert/downloads/fuzzing-day.zip) and unpack it where you can edit files. Open a terminal in the folder that has `packages`, `kits`, `exercises` and `image` in it.",
+    "Download [the course folder](https://fuzz-kit.pikov.expert/downloads/fuzzing-day.zip) and unpack it where you can edit files. Open a terminal in the folder that has `packages`, `kits`, `exercises` and `image` in it.",
     "Build the image. Docker downloads 88 signed openSUSE packages, 222 MB in all, checks each one, and fetches the openSUSE base image if you don't have it yet. You need the network for this step only.",
     "Start the container. Your folder becomes `/work` inside it, so you can edit files in your usual editor and open reports in your browser.",
     "On Linux, add `--user \"$(id -u):$(id -g)\" -e HOME=/tmp` right after `docker run -it`. The files in the folder then stay yours.",
-    "The lab is built for x86-64. Docker Desktop on a Mac with Apple silicon has to emulate it. We haven't tried the day there, and it will be slower."
+    "The lab is built for x86-64. Docker Desktop on a Mac with Apple silicon has to emulate it. We haven't tested the lab there, and it will be slower."
    ],
-   "check": "You get a prompt inside the container, and `ls` shows the folder of the day. If you leave the container, `docker start -ai fuzz-day` brings you back with all your builds.",
+   "check": "You get a prompt inside the container, and `ls` shows the contents of the course folder. If you leave the container, `docker start -ai fuzz-day` brings you back with all your builds.",
    "commands": [
     {
      "run": "docker build --platform linux/amd64 --tag fuzz-lab image",
@@ -1056,7 +1056,7 @@
     "Run lab ready in /work. It checks the tools, listed files, free space and write access to out.",
     "If it reports a missing file, check which directory you mounted. If it reports a missing tool, confirm you started the supplied image. Save the first error if you need help."
    ],
-   "check": "You see a line that starts with “lab ready:” with a file count and a Clang version. A timing line may follow. You're ready for all four practices.",
+   "check": "You see a line that starts with “lab ready:” with a file count and a Clang version. A timing line may follow. You're ready for all four practice sessions.",
    "commands": [
     {
      "run": "lab ready",
@@ -1067,12 +1067,12 @@
   {
    "title": "Try Fuzz Kit with your own model (optional)",
    "do": [
-    "Skip this step if you only want to use the prepared kits. A separate launch needs Docker with Compose, Node.js 20 or newer, network access and a model you can use. Model calls may cost money.",
+    "Skip this step if you only want to use the prepared kits. Running Fuzz Kit yourself requires Docker with Compose, Node.js 20 or newer, network access and a model you can use. Model calls may cost money.",
     "On the host, run npx fuzz-kit@1.0.5 --report-language en. Open http://127.0.0.1:8670 and complete the first sign-in.",
-    "Copy the two course source RPMs into fuzz-kit/packages under your home directory. In Settings, open Sources and select the package folder using a single dot for its root. Scan the folder.",
+    "Copy the two course source RPMs into fuzz-kit/packages under your home directory. In Settings, open Sources and enter a dot as the path to use the package folder itself. Scan the folder.",
     "In Settings, open Model, configure your connection and choose Check connection. Use only material you're allowed to share with that model."
    ],
-   "check": "If the two packages appear and the connection check succeeds, you can try your own launch. Otherwise use kits/acl and kits/chrony as planned.",
+   "check": "If the two packages appear and the connection check succeeds, you can try your own run. Otherwise use kits/acl and kits/chrony as planned.",
    "commands": [
     {
      "run": "npx fuzz-kit@1.0.5 --report-language en",

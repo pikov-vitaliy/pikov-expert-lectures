@@ -90,7 +90,7 @@
   "section": 2,
   "part": "How a fuzzer thinks",
   "title": "Which inputs should the fuzzer keep?",
-  "text": "Three files go in, and so far they've all gone down exactly the same track. Think of the track as what our program did while it read each file. Would you keep all three? Suppose we're reading labels and each file contains just a comment. You can write three quite different messages after the hash mark. Our parser skips every one of them, so for this part of the track, one file would do. Now look at the switch. One small change to the third file sends it down a siding we haven't used. I want a copy of that file. If I can start there, I can try a dozen more small changes without having to figure out all over again how to get onto that siding. That's called coverage-guided fuzzing.",
+  "text": "Three files go in, and so far they've all gone down exactly the same track. Think of the track as what our program did with each file. Would you keep all three? Suppose we're reading labels and each file contains just a comment. You can write three quite different messages after the hash mark. Our parser skips every one of them, so for this part of the track, one file would do. Now look at the switch. One small change to the third file sends it down a siding we haven't used. I want a copy of that file. If I can start there, I can try a dozen more small changes without having to figure out all over again how to get onto that siding. That's called coverage-guided fuzzing.",
   "cues": [
    "Three files go in, and",
    "Now look at the switch."
@@ -105,7 +105,7 @@
   "section": 2,
   "part": "How a fuzzer thinks",
   "title": "The corpus feeds the next test",
-  "text": "The chest holds a collection of files we can start from. That's the corpus. It might start with a single example somebody typed by hand. Watch what happens to a copy of that example. One blue square turns yellow. A change to the input like that is called a mutation. The driver we're using, libFuzzer, hands the changed bytes to a test function right there in the same process. As the program runs, little counters tell the driver something about where it went. That's feedback. A copy that gives us something new can go right back in the chest. Once it's there, even a fairly complicated file can grow out of a whole series of very small edits.",
+  "text": "The chest holds a collection of files we can start from. That's the corpus. It might start with a single example somebody typed by hand. Watch what happens to a copy of that example. One blue square turns yellow. A change to the input like that is called a mutation. The fuzzer we're using, libFuzzer, hands the changed bytes to a test function right there in the same process. As the program runs, little counters tell the fuzzer something about where it went. That's feedback. A copy that gives us something new can go right back in the chest. Once it's there, even a fairly complicated file can grow out of a whole series of very small edits.",
   "cues": [
    "The chest holds a collection",
    "One blue square turns yellow.",
@@ -179,7 +179,7 @@
   "section": 2,
   "part": "How a fuzzer thinks",
   "title": "Did coverage move here?",
-  "text": "Five hundred six on the first row. Five hundred six on the second. This log comes from a different parser. It reads file permissions written as an access control list, or ACL. If you stop reading at the coverage count, it looks like nothing happened. Move one field to the right. The feature count went up by two. I can tell you that much from the log, but I can't name those two features from these lines. And there's the word new, with fifty-one entries where we had fifty. That collection of inputs is called the corpus. So the driver found a reason to keep one more input. If you want to understand the decision, it's worth saving the actual file along with the numbers on the screen. Why does the size after the slash still say a hundred twenty-nine kilobytes? Open the full log and look at the length on that new row. The file is just forty-one bytes long. You can easily miss that much on a scale marked in kilobytes.",
+  "text": "Five hundred six on the first row. Five hundred six on the second. This log comes from a different parser. It reads file permissions written as an access control list, or ACL. If you stop reading at the coverage count, it looks like nothing happened. Move one field to the right. The feature count went up by two. I can tell you that much from the log, but I can't name those two features from these lines. And there's the word new, with fifty-one entries where we had fifty. That collection of inputs is called the corpus. So the fuzzer found a reason to keep one more input. If you want to understand the decision, it's worth saving the actual file along with the numbers on the screen. Why does the size after the slash still say a hundred twenty-nine kilobytes? Open the full log and look at the length on that new row. The file is just forty-one bytes long. You can easily miss that much on a scale marked in kilobytes.",
   "cues": [
    "Five hundred six on the first",
    "Move one field to the",
@@ -227,7 +227,7 @@
   "section": 3,
   "part": "Source packages",
   "title": "The spec explains what gets built",
-  "text": "Look for the source entry near the top of the spec. Can you match the name there to an archive sitting beside it? Good. Now we know where the bulk of the code comes from. A patch entry gives you another filename to look up. Think of a patch as a set of edits you can read before you decide how much they affect your test. Here's the part I wouldn't skip. Scroll down to the percent prep line and follow the instructions under it. A single instruction there can unpack the archive and apply a whole series of patches. Seeing a patch in the directory tells you it's available. To find out what actually changed, look at the result of preparation.",
+  "text": "Look for the source entry near the top of the spec. Can you match the name there to an archive sitting beside it? Good. Now we know where the bulk of the code comes from. A patch entry gives you another filename to look up. Think of a patch as a set of edits you can read before you decide how much they affect your test. Here's the part I wouldn't skip. Scroll down to the percent prep line and follow the instructions under it. A single instruction there can unpack the archive and apply a whole series of patches. Seeing a patch in the directory tells you it's available. To find out what actually changed, look at the prepared tree.",
   "cues": [
    "Look for the source entry",
    "A patch entry gives you",
@@ -244,7 +244,7 @@
   "section": 3,
   "part": "Source packages",
   "title": "Which source tree should you read?",
-  "text": "The two paths out of the crate meet right here. The lab puts the spec in one directory and the files it refers to in another, inside a build area in the container. That short command in the middle runs the RPM build tool through preparation and stops there. With a bit of luck you can already answer your question about a patch without waiting for a single C file to compile. Open the file in the prepared tree and look for the actual edit. One trick is to pick a few distinctive words from a line the patch adds. Search for them in the file the patch names. You're looking for those words in the surrounding code, right where the edit belongs. When the lab builds our test program, it takes a copy of that tree. That's useful when you're reading a build log. A path in the compiler command can point into a different directory and still refer to the code you just finished reading.",
+  "text": "The two paths out of the crate meet right here. The lab puts the spec in one directory and the files it refers to in another, inside a build area in the container. That short command in the middle tells the RPM build tool to stop right after the prep step. With a bit of luck you can already answer your question about a patch without waiting for a single C file to compile. Open the file in the prepared tree and look for the actual edit. One trick is to pick a few distinctive words from a line the patch adds. Search for them in the file the patch names. You're looking for those words in the surrounding code, right where the edit belongs. When the lab builds our test program, it takes a copy of that tree. That's useful when you're reading a build log. A path in the compiler command can point into a different directory and still refer to the code you just finished reading.",
   "cues": [
    "The two paths out of",
    "That short command in the",
@@ -320,7 +320,7 @@
   "section": 3,
   "part": "Source packages",
   "title": "A target choice needs a reason",
-  "text": "If you were picking up this test from me, I'd leave you a note about the size of an index card. At the top I'd put the full package version, including that long release suffix, alongside the path to the command. That gives you a place to start reading. Here's the sentence I'd put underneath. We chose ACL from text because the command passes it an argument we can supply directly as a string. The test can make that call in memory and release the result when it's done. Look at the gray box. That's where this test stops. We haven't asked the operating system to change the permissions on a file. If that's the behavior you care about, you'll want a test that actually runs the command and checks the permissions on a file you set aside for the purpose.",
+  "text": "If you were picking up this test from me, I'd leave you a note about the size of an index card. At the top I'd put the full package version, including that long release suffix, alongside the path to the command. That gives you a place to start reading. Here's the sentence I'd put underneath. We chose ACL from text because the command passes it an argument we can supply directly as a string. The test can do it all in memory and free the result when it's done. Look at the gray box. That's where this test stops. We haven't asked the operating system to change the permissions on a file. If that's the behavior you care about, you'll want a test that actually runs the command and checks the permissions on a file you set aside for the purpose.",
   "cues": [
    "If you were picking up",
    "Here's the sentence I'd put",
@@ -354,7 +354,7 @@
   "section": 4,
   "part": "Sensors",
   "title": "Counters follow each turn",
-  "text": "The yellow box asks a simple question. Is this line empty? The program can skip the line or hand it to a reader. A connection between two blocks of code like the ones in this drawing is called an edge. Suppose we get three blank lines in a row. Each time the program takes the left edge, a counter goes up by one. You could do the same thing on paper with tally marks. Then a line with some text comes along and the counter on the right finally moves. Our test driver, libFuzzer, can pick up that change. In the lab log, the line about inline counters tells you what kind of instrumentation the driver found when it started. Can you tell which line came first by reading those counters? Move the line with text to the top of the file and count again. You still get three on the left and one on the right.",
+  "text": "The yellow box asks a simple question. Is this line empty? The program can skip the line or hand it to a reader. A connection between two blocks of code like the ones in this drawing is called an edge. Suppose we get three blank lines in a row. Each time the program takes the left edge, a counter goes up by one. You could do the same thing on paper with tally marks. Then a line with some text comes along and the counter on the right finally moves. Our fuzzer, libFuzzer, can pick up that change. In the lab log, the line about inline counters tells you what kind of instrumentation the fuzzer found when it started. Can you tell which line came first by reading those counters? Move the line with text to the top of the file and count again. You still get three on the left and one on the right.",
   "cues": [
    "The yellow box asks a",
    "Suppose we get three blank",
@@ -483,7 +483,7 @@
   "section": 5,
   "part": "The harness",
   "title": "Who owns the input buffer?",
-  "text": "The original strip stays in the cart. We get to read it while the driver is calling us, and when we return, the driver can do whatever it needs to do with that storage. I wouldn't hang on to a pointer to it for the next call. The strip on the bench is ours. This particular harness makes a copy the size of the input, so for a nonempty file the end of the data lines up with the end of our allocation. That's handy when we're checking memory accesses right at the end of that file. It also gives us a small bookkeeping job. Wherever we leave this function after making the copy, we need to know who's going to free it.",
+  "text": "The original strip stays in the cart. We get to read it while the fuzzer is calling us, and when we return, the fuzzer can do whatever it needs to do with that storage. I wouldn't hang on to a pointer to it for the next call. The strip on the bench is ours. This particular harness makes a copy the size of the input, so for a nonempty file the end of the data lines up with the end of our allocation. That's handy when we're checking memory accesses right at the end of that file. It also gives us a small bookkeeping job. Wherever we leave this function after making the copy, we need to know who's going to free it.",
   "cues": [
    "The original strip stays in",
    "The strip on the bench"
@@ -498,7 +498,7 @@
   "section": 5,
   "part": "The harness",
   "title": "The driver supplies bytes and length",
-  "text": "The function is called LLVMFuzzerTestOneInput. I usually copy that whole declaration from the documentation. I write the body, and libFuzzer calls it once for each input. The first argument points to bytes we can read. There's no promise they're friendly printable characters, even if the file we started with came straight out of a text editor. When I want to see what arrived, I like a hex dump. A zero byte in the middle shows up just as plainly as a letter, and I can see what comes after it too. The second argument tells us how many bytes we can read this time. That last part is worth remembering. The driver can hand us a page of text on one call and absolutely nothing on the next, all in the same process, without giving us a chance to start over.",
+  "text": "The function is called LLVMFuzzerTestOneInput. I usually copy that whole declaration from the documentation. I write the body, and libFuzzer calls it once for each input. The first argument points to bytes we can read. There's no promise they're friendly printable characters, even if the file we started with came straight out of a text editor. When I want to see what arrived, I like a hex dump. A zero byte in the middle shows up just as plainly as a letter, and I can see what comes after it too. The second argument tells us how many bytes we can read this time. That last part is worth remembering. The fuzzer can hand us a page of text on one call and absolutely nothing on the next, all in the same process, without giving us a chance to start over.",
   "cues": [
    "The function is called LLVMFuzzerTestOneInput.",
    "The first argument points to",
@@ -528,7 +528,7 @@
   "section": 5,
   "part": "The harness",
   "title": "The copy preserves the original length",
-  "text": "Here's that decision in C. If size is anything other than zero, ask for exactly that many bytes. Otherwise ask for one. Try it with a file that's five bytes long and you get five bytes of storage. Try it with an empty file and you get one. What if the request fails? The harness returns to the driver right there. We haven't called the parser in that case, which is worth knowing if you're counting calls. Now look at the last argument to the copy. That's the original size the driver gave us. We haven't changed it to make the allocation convenient. For an empty file the copy moves zero bytes. We still have one byte of storage, and the parser still gets the right length.",
+  "text": "Here's that decision in C. If size is anything other than zero, ask for exactly that many bytes. Otherwise ask for one. Try it with a file that's five bytes long and you get five bytes of storage. Try it with an empty file and you get one. What if the request fails? The harness returns to the fuzzer right there. We haven't called the parser in that case, which is worth knowing if you're counting calls. Now look at the last argument to the copy. That's the original size the fuzzer gave us. We haven't changed it to make the allocation convenient. For an empty file the copy moves zero bytes. We still have one byte of storage, and the parser still gets the right length.",
   "cues": [
    "Here's that decision in C.",
    "What if the request fails?",
@@ -542,11 +542,11 @@
   "section": 5,
   "part": "The harness",
   "title": "Where does each parser stop?",
-  "text": "Put a zero byte between the letters A and B. I mean a byte with all its bits clear, which is quite different from typing the digit zero. How much text did we just give the parser? For labels we handed over three bytes. The parser can search all three for a line break because it has the length right there in the call. Compare that with the wrapper for access control lists in the ACL package. It adds a terminating zero to a copy and calls a function that takes a C string. The first zero wins. As far as that string is concerned, we've handed over the letter A. Both wrappers are following the rules of the functions they call.",
+  "text": "Put a zero byte between the letters A and B. I mean a byte with all its bits clear, which is quite different from typing the digit zero. How much text did we just give the parser? For labels we handed over three bytes. The parser can search all three for a line break because it has the length right there in the call. Compare that with the harness for access control lists in the ACL package. It adds a terminating zero to a copy and calls a function that takes a C string. The first zero wins. As far as that string is concerned, we've handed over the letter A. Both harnesses are following the rules of the functions they call.",
   "cues": [
    "Put a zero byte between",
    "For labels we handed over",
-   "Compare that with the wrapper"
+   "Compare that with the harness"
   ],
   "seconds": 65,
   "sources": []
@@ -583,7 +583,7 @@
   "section": 5,
   "part": "The harness",
   "title": "The copy has a clear lifetime",
-  "text": "That free belongs to the allocation near the top of our function. It runs whether the text made sense or the parser gave up on the very first line. That's a nice property of having one way out after the call. I can check the lifetime of that copy without chasing down a dozen returns. And the zero here goes to libFuzzer. It doesn't say the file was good. Imagine the driver hands us a line with no colon. Our parser can quite correctly reject the line, our harness can clean up, and the driver gets exactly the same zero it would get for a file full of perfectly ordinary labels. Two functions, two different return values.",
+  "text": "That free belongs to the allocation near the top of our function. It runs whether the text made sense or the parser gave up on the very first line. That's a nice property of having one way out after the call. I can check the lifetime of that copy without chasing down a dozen returns. And the zero here goes to libFuzzer. It doesn't say the file was good. Imagine the fuzzer hands us a line with no colon. Our parser can quite correctly reject the line, our harness can clean up, and the fuzzer gets exactly the same zero it would get for a file full of perfectly ordinary labels. Two functions, two different return values.",
   "cues": [
    "That free belongs to the",
    "And the zero here goes"
@@ -596,7 +596,7 @@
   "section": 5,
   "part": "The harness",
   "title": "The driver sets the input limit",
-  "text": "Four thousand ninety-six bytes is as far as the lab lets the driver go for the labels exercise when it's making new inputs. You could read our whole harness twice and never find that number. It's in the lab script, where the driver gets its options. Switch to the ACL text target and the kit supplies its own limit, sixty-five thousand five hundred thirty-six bytes. That's sixteen times as much room. Look for the maximum length option on the command the lab prints. That's where those numbers end up. If I'm reviewing a test for a format that normally has a big header, I want to check that there's room to get past the header and put some actual data in the file.",
+  "text": "Four thousand ninety-six bytes is as far as the lab lets the fuzzer go for the labels exercise when it's making new inputs. You could read our whole harness twice and never find that number. It's in the lab script, where the fuzzer gets its options. Switch to the ACL text target and the kit supplies its own limit, sixty-five thousand five hundred thirty-six bytes. That's sixteen times as much room. Look for the maximum length option on the command the lab prints. That's where those numbers end up. If I'm reviewing a test for a format that normally has a big header, I want to check that there's room to get past the header and put some actual data in the file.",
   "cues": [
    "Four thousand ninety-six bytes is",
    "Switch to the ACL text",
@@ -660,7 +660,7 @@
   "section": 6,
   "part": "The corpus",
   "title": "Do both spellings earn a place?",
-  "text": "The first pair of bars comes from a single access control list, or ACL, written with full names like user and group. In the file that reads the text, that example reached a hundred three lines and eighty-two branch outcomes. A branch outcome is one way a condition can go, true or false. Shorten the names to single letters and run that example by itself. We get a hundred five lines and eighty-three outcomes. So is there any reason to keep the long version? Run them together and look at the ends of the bars. Now we reach a hundred eight lines and eighty-four outcomes. Even if I start with the short names, adding the full names still buys me three lines and one outcome. You can't work that out just by subtracting the first two rows.",
+  "text": "The first pair of bars comes from a single access control list, or ACL, written with full names like user and group. In the source file that reads the text, that example reached a hundred three lines and eighty-two branch outcomes. A branch outcome is one way a condition can go, true or false. Shorten the names to single letters and run that example by itself. We get a hundred five lines and eighty-three outcomes. So is there any reason to keep the long version? Run them together and look at the ends of the bars. Now we reach a hundred eight lines and eighty-four outcomes. Even if I start with the short names, adding the full names still buys me three lines and one outcome. You can't work that out just by subtracting the first two rows.",
   "cues": [
    "The first pair of bars",
    "Shorten the names to single",
@@ -694,7 +694,7 @@
   "section": 6,
   "part": "The corpus",
   "title": "The first byte sets the length",
-  "text": "That first byte with a value of one is easy to lose if you open this sample in a text editor. There's a little function between the fuzzer and a routine in chrony that converts hexadecimal text to bytes. We call it a harness. It uses the first byte to tell the routine how many bytes to produce. The two bytes left over are the character codes for the letters A and B, both lowercase. Read A and B as hex digits and together they describe one byte. See how nicely the arguments line up? We ask for one byte and supply two digits. If I leave out the length byte, the harness reads the letter A as the length instead. I'd keep a drawing like this one right beside the samples so I can read them correctly. There's even an empty file among the samples for this function. Where does the harness get the length when there isn't a first byte? It handles that case separately, asking for zero bytes and passing an empty string.",
+  "text": "That first byte with a value of one is easy to miss if you open this sample in a text editor. There's a little function between the fuzzer and a routine in chrony that converts hexadecimal text to bytes. We call it a harness. It uses the first byte to tell the routine how many bytes to produce. The two bytes left over are the character codes for the letters A and B, both lowercase. Read A and B as hex digits and together they describe one byte. See how nicely the arguments line up? We ask for one byte and supply two digits. If I leave out the length byte, the harness reads the letter A as the length instead. I'd keep a drawing like this one right beside the samples so I can read them correctly. There's even an empty file among the samples for this function. Where does the harness get the length when there isn't a first byte? It handles that case separately, asking for zero bytes and passing an empty string.",
   "cues": [
    "That first byte with a",
    "The two bytes left over",
@@ -724,7 +724,7 @@
   "section": 7,
   "part": "The run",
   "title": "Each target gets an output folder",
-  "text": "That command at the top starts a timed run in the lab container. We're asking libFuzzer to exercise the function that reads an access control list from text. The package is ACL, and the last part of the command names the target. Look under that target's output folder for the current log. Beside it there's a working directory called corpus. That's where the driver can put new examples it wants to keep. If you want to compare two runs, save the log before you start the second one. The lab opens a fresh log under the same name, but it leaves the examples in that working directory for the driver to use again. There's also room here for a file whose name starts with stop. Check whether it's new. The folder can outlive the run, and the lab actually takes an inventory before it starts so it can tell the difference.",
+  "text": "That command at the top starts a timed run in the lab container. We're asking libFuzzer to exercise the function that reads an access control list from text. The package is ACL, and the last part of the command names the target. Look under that target's output folder for the current log. Beside it there's a working directory called corpus. That's where the fuzzer can put new examples it wants to keep. If you want to compare two runs, save the log before you start the second one. The lab opens a fresh log under the same name, but it leaves the examples in that working directory for the fuzzer to use again. There's also room here for a file whose name starts with stop. Check whether it's new. The folder can outlive the run, and the lab actually takes an inventory before it starts so it can tell the difference.",
   "cues": [
    "That command at the top",
    "Beside it there's a working",
@@ -738,9 +738,9 @@
   "section": 7,
   "part": "The run",
   "title": "Files on disk, entries in memory",
-  "text": "The driver counted seventy-six seed files for this run. If you open the folder in our kit, you'll find seventy-seven. One of them is empty, and the smallest file in the log is one byte long. The working directory started out empty too. Near the top of the full log, you'll see zero files in the working directory and seventy-six in the kit. Let's go back to the two rows on the slide. Now look at the second row. The abbreviation means initialization is complete. By this point the driver has tried the starting examples and put together a collection in memory that it can use to make more inputs. How many entries are in that collection? Fifty. Should I go looking for twenty-six missing files? I'd leave the directory alone. These numbers answer different questions, and neither line tells me which particular file made it into memory or why another one didn't. We still have the original examples on disk.",
+  "text": "The fuzzer counted seventy-six seed files for this run. If you open the folder in our kit, you'll find seventy-seven. One of them is empty, and the smallest file in the log is one byte long. The working directory started out empty too. Near the top of the full log, you'll see zero files in the working directory and seventy-six in the kit. Let's go back to the two rows on the slide. Now look at the second row. The abbreviation means initialization is complete. By this point the fuzzer has tried the starting examples and put together a collection in memory that it can use to make more inputs. How many entries are in that collection? Fifty. Should I go looking for twenty-six missing files? I'd leave the directory alone. These numbers answer different questions, and neither line tells me which particular file made it into memory or why another one didn't. We still have the original examples on disk.",
   "cues": [
-   "The driver counted seventy-six seed",
+   "The fuzzer counted seventy-six seed",
    "Now look at the second",
    "How many entries are in"
   ],
@@ -754,7 +754,7 @@
   "section": 7,
   "part": "The run",
   "title": "Which field answers your question?",
-  "text": "See the fork in the road and the arrow going around beside it? The road is cov, the coverage count. It tells you how many blocks or connections the instrumented program has visited. The arrow is ft, the feature count. A loop can run more times and give us a new feature without reaching any new code. That's why those two numbers can move at different times. The stack of paper is corp, the corpus in memory. You'll see two numbers there with a slash between them. The first is how many entries we've got, and the second tells us how much space their contents take up. The dial on the end is executions per second. I glance at that one when I'm trying to work out how much testing will fit into a lunch break. It's surprisingly easy to confuse a busy machine with a growing collection of examples.",
+  "text": "See the fork in the road and the arrow going around beside it? The road stands for coverage. That's cov in the log. It tells you how many blocks or edges the instrumented program has visited. The arrow stands for the feature count, labeled ft. A loop can run more times and give us a new feature without reaching any new code. That's why those two numbers can move at different times. The stack of paper is the corpus in memory. Look for corp. You'll see two numbers there with a slash between them. The first is how many entries we've got, and the second tells us how much space their contents take up. The dial on the end is executions per second. I glance at that one when I'm trying to work out how much testing will fit into a lunch break. It's surprisingly easy to confuse a busy machine with a growing collection of examples.",
   "cues": [
    "See the fork in the",
    "The stack of paper is",
@@ -770,7 +770,7 @@
   "section": 7,
   "part": "The run",
   "title": "DONE marks the end of the run",
-  "text": "I'd go straight to the word done if somebody handed me this log and I had ten seconds to get my bearings. The driver has reached the end of its run. The big number on the left tells you which execution we're up to. Look at the pair beside the corpus label. We've got four hundred seventy-three entries in memory, and the number after the slash is their combined size. If I'm planning to replay that collection, that's a useful thing to know. Now try reading five hundred fifty-nine as a fraction of something. Where's the bottom half of the fraction? There isn't one here. That's a coverage count from the driver. To ask how much of a particular source file we reached, I'd want a report that actually names the file and counts the lines in it.",
+  "text": "I'd go straight to the word done if somebody handed me this log and I had ten seconds to get my bearings. The fuzzer has reached the end of its run. The big number on the left tells you which execution we're up to. Look at the pair beside the corpus label. We've got four hundred seventy-three entries in memory, and the number after the slash is their combined size. If I'm planning to replay that collection, that's a useful thing to know. Now try reading five hundred fifty-nine as a fraction of something. Where's the bottom half of the fraction? There isn't one here. That's a coverage count from the fuzzer. To ask how much of a particular source file we reached, I'd want a report that actually names the file and counts the lines in it.",
   "cues": [
    "I'd go straight to the",
    "Look at the pair beside",
@@ -787,7 +787,7 @@
   "section": 7,
   "part": "The run",
   "title": "The summary measures work and speed",
-  "text": "Here's where I stop trying to read six-digit numbers out loud. Call it just under seven hundred eighty thousand executions. The exact count is right there if you're copying it into a run record. The clock says sixty-one seconds. You can do a rough check in your head by dividing by sixty. You'd expect something in the neighborhood of thirteen thousand executions a second. That's pretty close to the average the driver printed, twelve thousand seven hundred eighty-five. I'd use that to estimate how long a repeat on this machine might take. I wouldn't multiply it by an hour and call the answer an hour's worth of different test cases. The driver can run very similar inputs many times, and the mix can change as it goes.",
+  "text": "Here's where I stop trying to read six-digit numbers out loud. Call it just under seven hundred eighty thousand executions. The exact count is right there if you're copying it into a run record. The clock says sixty-one seconds. You can do a rough check in your head by dividing by sixty. You'd expect something in the neighborhood of thirteen thousand executions a second. That's pretty close to the average the fuzzer printed, twelve thousand seven hundred eighty-five. I'd use that to estimate how long a repeat on this machine might take. I wouldn't multiply it by an hour and call the answer an hour's worth of different test cases. The fuzzer can run very similar inputs many times, and the mix can change as it goes.",
   "cues": [
    "Here's where I stop trying",
    "The clock says sixty-one seconds.",
@@ -821,7 +821,7 @@
   "section": 7,
   "part": "The run",
   "title": "Is a finished run a correct run?",
-  "text": "Time's up. The last progress line says done, and below it there's a dictionary and a set of statistics. A minute of fuzzing without a stop proves nothing about whether the program gave the right answers. Here's a very specific reason. Open the ACL text harness and put your finger on the call to ACL check. When the parser gives us an object, the harness asks the library to check it. Now follow the return value. The harness explicitly discards it. The very next line releases the object. If you want to see what the parser built for one particular file, pause in the debugger just before that release, while you can still inspect it. Where would we put the answer we expected for a particular file? We'd have to supply one and write a comparison, perhaps in a separate test for that example. I can read every line of this log and I still won't find the result of a comparison we never made.",
+  "text": "Time's up. The last progress line says done, and below it there's a dictionary and a set of statistics. A minute of fuzzing with no crashes proves nothing about whether the program gave the right answers. Here's a very specific reason. Open the ACL text harness and put your finger on the call to ACL check. When the parser gives us an object, the harness asks the library to check it. Now follow the return value. The harness explicitly discards it. The very next line releases the object. If you want to see what the parser built for one particular file, pause in the debugger just before that release, while you can still inspect it. Where would we put the answer we expected for a particular file? We'd have to supply one and write a comparison, perhaps in a separate test for that example. I can read every line of this log and I still won't find the result of a comparison we never made.",
   "cues": [
    "Time's up. The last progress",
    "Open the ACL text harness",
@@ -888,7 +888,7 @@
   "section": 8,
   "part": "Coverage and the plateau",
   "title": "Coverage stalled, features grew",
-  "text": "Now I'm switching from the source report to a live fuzzing log for ACL text. The driver ran nearly four hundred thousand tests between those two marks. The fuzzer counts places it has reached in the running program, and those aren't lines of C. That's the top trace. The long flat stretch is what people call a plateau. The top trace sits at five hundred fifty-nine all the way across. You can check every progress row between those two marks and you'll keep getting the same number. Now read the corpus counts at the two ends. At the first mark the driver had three hundred eighty-seven entries in memory. At the second it had four hundred fifty-one. The collection grew while coverage stood still. Down below, the feature count climbs by over four hundred. It can pick up differences like extra trips around a loop. What would I change? Before I spent more time on the clock, I'd look at the actual examples and ask which kinds of entries they contain. A flat trace can't tell me that.",
+  "text": "Now I'm switching from the source report to a fuzzing log for ACL text. The fuzzer ran nearly four hundred thousand tests between those two marks. The fuzzer counts places it has reached in the running program, and those aren't lines of C. That's the top trace. The long flat stretch is what people call a plateau. The top trace sits at five hundred fifty-nine all the way across. You can check every progress row between those two marks and you'll keep getting the same number. Now read the corpus counts at the two ends. At the first mark the fuzzer had three hundred eighty-seven entries in memory. At the second it had four hundred fifty-one. The collection grew while coverage stood still. Down below, the feature count climbs by over four hundred. It can pick up differences like extra trips around a loop. What would I change? Before I gave the fuzzer more time, I'd look at the actual examples and ask which kinds of entries they contain. A flat trace can't tell me that.",
   "cues": [
    "Now I'm switching from the",
    "The top trace sits at",
@@ -935,8 +935,8 @@
   "id": "s61",
   "section": 9,
   "part": "When the run stops",
-  "title": "What should you save after a stop?",
-  "text": "The broken piece under the lens is the file that stopped our run. It belongs to an exercise called labels, a parser we wrote to read names and values. We put a mistake in that parser on purpose. The file is in the saved directory under the name stop first. I'd keep it exactly as it is. For a working copy, I like to check the byte count before I start. This one has a blank line in it and a line break after the very last word. Both are easy to miss if you copy the text by eye. Before touching the code, I'd also save the log and a record of how we built the program. Imagine sending just the file to somebody whose copy already includes a correction. You're going to have a very short and fairly confusing conversation about whether anything happened at all.",
+  "title": "What should you save after a crash?",
+  "text": "The broken piece under the lens is the file that stopped our run. It belongs to an exercise called labels, a parser we wrote to read names and values. We put a mistake in that parser on purpose. The file is in the saved directory under the name stop first. I'd keep it exactly as it is. For a working copy, I like to check the byte count before I start. This one has a blank line in it and a line break after the very last word. Both are easy to miss if you copy the text by eye. Before touching the code, I'd also save the log and a record of how we built the program. Imagine sending just the file to somebody whose copy already has the fix. You're going to have a very short and fairly confusing conversation about whether anything happened at all.",
   "cues": [
    "The broken piece under the",
    "Before touching the code, I'd"
@@ -948,8 +948,8 @@
   "id": "s62",
   "section": 9,
   "part": "When the run stops",
-  "title": "Does the outcome repeat?",
-  "text": "If you're starting here, run lab exercise labels first. That gives you a working copy with the saved input. The last argument on the screen is that file. It tells the driver to run the bytes we've saved, without making any changes to them. The lab starts a fresh process for each of three tries. That's a useful distinction if you're wondering whether something left over in memory played a part. The first thing the lab compares is the exit code from each process. If one finishes normally and two don't, that's worth knowing right away. Then it looks for summary lines in the diagnostic output. A memory address can change between runs, so the script strips out the hexadecimal digits in those addresses before it compares the lines. I'd still read the actual report from the first try. Three matching sets of numbers and summaries can tell me the result repeats under these conditions. I still need to understand it.",
+  "title": "Does it reproduce?",
+  "text": "If you're starting here, run lab exercise labels first. That gives you a working copy with the saved input. The last argument on the screen is that file. It tells the fuzzer to pass the bytes we've saved to the harness exactly as they are. The lab starts a fresh process for each of three tries. That helps if you're wondering whether something left over in memory played a part. The first thing the lab compares is the exit code from each process. If one finishes normally and two don't, that's worth knowing right away. Then it looks for summary lines in the diagnostic output. A memory address can change between runs, so the script strips out the hexadecimal digits in those addresses before it compares the lines. I'd still read the actual report from the first try. Three matching sets of numbers and summaries can tell me the result repeats under these conditions. I still need to understand it.",
   "cues": [
    "If you're starting here, run",
    "The last argument on the",
@@ -998,7 +998,7 @@
   "section": 9,
   "part": "When the run stops",
   "title": "Which side broke the contract?",
-  "text": "Follow the file through our harness. It gets a pointer and a length, makes a copy and calls the labels parser. If I'm trying to decide which piece of our code needs work, that call is where I'd put my finger. Is the length still the number of bytes we actually have? Does the parser require a final zero on the input? In this case it takes a length, so we can pass the bytes exactly as they came in. The harness also supplies a place for the counts. Take a file with just one label and a newline. Count that last byte on the way into the parser. Once you're inside, the line reader gets just the characters before it. Both lengths are right. Now take the lower route. Our ordinary tests call the parser directly with examples whose answers we know. If I can show the same mistake with one of those examples, I've got a much smaller piece of code to reason about. I can leave the driver out of the conversation altogether.",
+  "text": "Follow the file through our harness. It gets a pointer and a length, makes a copy and calls the labels parser. If I'm trying to decide which piece of our code needs work, that call is where I'd put my finger. Is the length still the number of bytes we actually have? Does the parser require a terminating zero on the input? In this case it takes a length, so we can pass the bytes exactly as they came in. The harness also supplies a place for the counts. Take a file with just one label and a newline. Count that last byte on the way into the parser. Once you're inside, the line reader gets just the characters before it. Both lengths are right. Now take the lower route. Our ordinary tests call the parser directly with examples whose answers we know. If I can show the same mistake with one of those examples, I've got a much smaller piece of code to reason about. I can leave the fuzzer out of the conversation altogether.",
   "cues": [
    "Follow the file through our",
    "Is the length still the",
@@ -1026,11 +1026,11 @@
   "section": 9,
   "part": "When the run stops",
   "title": "How will you catch a regression?",
-  "text": "Once you've made that change in your exercise copy, type lab verify labels. The verifier takes its expected answers from the original tests. That way, even if you've been tinkering with your own copy of the tests, you're still checking the original rule about which keys fit. The verifier waits for that set of tests to pass before it goes any further. If it reports a wrong answer, you can go straight to the example it names and work out what you expected by hand. It also rebuilds the test program and runs the saved examples, including the one that came with the exercise. Then the driver gets another fifteen seconds with the seeds. What would I keep in the project? The saved file belongs with the cases we replay, and the test with the expected error belongs right beside the one that accepts fifteen letters. That pair tells the next person why the comparison in the code is so particular.",
+  "text": "Once you've made that change in your exercise copy, type lab verify labels. The verifier takes its expected answers from the original tests. That way, even if you've been tinkering with your own copy of the tests, you're still checking the original rule about which keys fit. The verifier waits for that set of tests to pass before it goes any further. If it reports a wrong answer, you can go straight to the example it names and work out what you expected by hand. It also rebuilds the test program and runs the saved examples, including the one that came with the exercise. Then the fuzzer gets another fifteen seconds with the seeds. What would I keep in the project? The saved file belongs with the cases we replay, and the test with the expected error belongs right beside the one that accepts fifteen letters. That pair tells the next person why the comparison in the code is so particular.",
   "cues": [
    "Once you've made that change",
    "It also rebuilds the test",
-   "Then the driver gets another"
+   "Then the fuzzer gets another"
   ],
   "seconds": 65,
   "sources": [
@@ -1042,7 +1042,7 @@
   "section": 10,
   "part": "Harnesses that lie",
   "title": "Whose success did we just see?",
-  "text": "The lamp on the front of that machine is green. In our code, that's a zero coming back from the function we wrote to connect a fuzzer to our labels parser. Would you take that as a vote in favor of the file? Watch the other answer. I can hand the parser a line with no colon, get exactly the error I expect, and our wrapper drops that answer in the bin. The zero goes back to the driver either way. If the test is supposed to check that particular error, somebody has to catch the parser's answer and compare it. I'd ask to see that comparison before I signed off on the test.",
+  "text": "The lamp on the front of that machine is green. In our code, that's a zero coming back from the function we wrote to connect a fuzzer to our labels parser. Does that mean the parser accepted the file? Watch the other answer. I can hand the parser a line with no colon, get exactly the error I expect, and our wrapper throws that answer away. The zero goes back to the fuzzer either way. If the test is supposed to check that particular error, somebody has to catch the parser's answer and compare it. I'd ask to see that comparison before I signed off on the test.",
   "cues": [
    "The lamp on the front",
    "Watch the other answer. I",
@@ -1056,7 +1056,7 @@
   "section": 10,
   "part": "Harnesses that lie",
   "title": "The wrapper cuts the input short",
-  "text": "See the assignment to size? This is our deliberately weak wrapper for a JSON parser. The array called text has room for sixty-four bytes. Now imagine the test driver handing us a file three thousand bytes long, with an opening bracket at one end and a closing bracket at the other. The subtraction here brings the length down to sixty-three. Even a sixty-four-byte file loses its last byte. Now go back to our three-thousand-byte file. How many bytes do we keep? Just sixty-three. That's the number the copy actually uses. Where's the closing bracket? Still back in the driver's buffer, a very long way from the part we copied. The parser never got the complete example we put in the file. I can check that just by watching the arguments our wrapper passes along.",
+  "text": "See the assignment to size? This is our deliberately weak wrapper for a JSON parser. The array called text has room for sixty-four bytes. Now imagine the fuzzer handing us a file three thousand bytes long, with an opening bracket at one end and a closing bracket at the other. The subtraction here brings the length down to sixty-three. Even a sixty-four-byte file loses its last byte. Now go back to our three-thousand-byte file. How many bytes do we keep? Just sixty-three. That's the number the copy actually uses. Where's the closing bracket? Still back in the fuzzer's buffer, a very long way from the part we copied. The parser never got the complete example we put in the file. I can check that just by watching the arguments our wrapper passes along.",
   "cues": [
    "See the assignment to size?",
    "The subtraction here brings the",
@@ -1086,7 +1086,7 @@
   "section": 10,
   "part": "Harnesses that lie",
   "title": "Static state can outlive a call",
-  "text": "That word static means the array sticks around between calls. It starts out full of zeros. The first time we copy some short text into it, there's a zero waiting just beyond the end, and everything looks fine. Try a longer string and then a pair of empty brackets. We overwrite the first two bytes and leave the tail of the old string sitting right there behind the brackets. Our wrapper never writes a fresh terminator, so the parser can see some of that old text. The counter underneath sticks around too. When the JSON parser succeeds, it gives us a pointer to a tree. That's how it represents what it just read, and our wrapper has to free it. Every thousandth call our code returns before the cleanup. If the parser gave us a tree on that call, we've lost the pointer. Both mistakes belong to the wrapper.",
+  "text": "That word static means the array sticks around between calls. It starts out full of zeros. The first time we copy some short text into it, there's a zero waiting just beyond the end, and everything looks fine. Try a longer string and then a pair of empty brackets. We overwrite the first two bytes and leave the tail of the old string sitting right after the brackets. Our wrapper never writes a fresh terminator, so the parser can see some of that old text. The counter underneath sticks around too. When the JSON parser succeeds, it gives us a pointer to a tree. That's how it represents what it just read, and our wrapper has to free it. Every thousandth call our code returns before the cleanup. If the parser gave us a tree on that call, we've lost the pointer. Both mistakes belong to the wrapper.",
   "cues": [
    "That word static means the",
    "Try a longer string and",
@@ -1115,7 +1115,7 @@
   "section": 11,
   "part": "Fuzz Kit",
   "title": "What does Fuzz Kit deliver?",
-  "text": "A folder of source RPMs goes in. Those are the materials for building Linux packages. The program running this workshop is called Fuzz Kit. It puts together fuzz tests you can take away and run. Open the chest and you'll find the kits that passed the program's checks. For each one you get a script to build and run the test, along with a harness that calls the library and some examples to feed it. Keep the report handy too. That's where I'd look for what didn't make it into the folder. Take the ACL kit. There's a harness for reading text and another for reading a file attribute. Each has its own folder of examples. When you unpack a kit, match the name on the folder to the function you're interested in.",
+  "text": "A folder of source RPMs goes in. Those are the materials for building Linux packages. The program that does the work is called Fuzz Kit. It puts together fuzz tests you can take away and run. Open the chest and you'll find the kits that passed the program's checks. For each one you get a script to build and run the test, along with a harness that calls the library and some examples to feed it. Keep the report handy too. That's where I'd look for what didn't make it into the folder. Take the ACL kit. There's a harness for reading text and another for reading a file attribute. Each has its own folder of examples. When you unpack a kit, match the name on the folder to the function you're interested in.",
   "cues": [
    "A folder of source RPMs",
    "Open the chest and you'll"
@@ -1128,7 +1128,7 @@
   "section": 11,
   "part": "Fuzz Kit",
   "title": "One package, nine stations",
-  "text": "Look at the third station in the top row. Up to that point we've been following one package. The program has opened it up and built a copy with checks turned on. Now there's a choice of functions to test, and one package can give us several targets. Pick one of those functions and follow it across the middle row. It needs a harness, the bit of code that calls the function. The samples have to fit the way that harness reads its input. A trial can send us back for another try at either one. Down at the bottom there's a review, and the program puts the pieces together into a kit and delivers the result to a folder. If a trial goes back for another try, check which function it's working on. A second target can be at a different stage of the job.",
+  "text": "Look at the third station in the top row. Up to that point we've been following one package. The program has opened it up and built a copy with checks turned on. Now there's a choice of functions to test, and one package can give us several targets. Pick one of those functions and follow it across the middle row. It needs a harness, the bit of code that calls the function. The samples have to fit the way that harness reads its input. A trial can send us back for another try at either one. Down at the bottom there's a review, and the program puts the pieces together into a kit and delivers the result to a folder. If Fuzz Kit has to try again, check which function it's testing. A second target can be at a different stage of the job.",
   "cues": [
    "Look at the third station",
    "Pick one of those functions",

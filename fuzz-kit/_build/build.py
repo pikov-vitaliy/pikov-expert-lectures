@@ -11,11 +11,11 @@ import papers
 HERE = Path(__file__).resolve().parent
 SITE, URL = HERE.parent, "https://fuzz-kit.pikov.expert/"
 ABOUT = "A free training day about fuzzing operating system packages: a lecture and four practice sessions with the open-source tool Fuzz Kit, real openSUSE packages, and libFuzzer."
-DAY = [("09:30","11:00","Lecture: from a source package to a tested one","How a fuzzer thinks, what sensors see, how a harness and a corpus are made, and how to read a run. Ninety minutes, a new picture every minute or so."),
+DAY = [("09:30","11:00","Lecture: from a source package to a tested one","How a fuzzer thinks, what coverage and sanitizers show, how a harness and a corpus are made, and how to read a run. Ninety minutes, a new picture every minute or so."),
 ("11:10","12:40","Practice 1. Where does the input come from?","Open an openSUSE source package: the spec file, the archive, the patches. Find the places where outside data enters the program and choose the functions worth fuzzing."),
 ("12:40","13:30","Lunch","If you have a model of your own, Fuzz Kit keeps working on your package while you eat."),
-("13:30","15:00","Practice 2. What did the model put in the kit?","Read ready harnesses for acl and chrony line by line, check them against a list of questions, and repair a teaching copy with weak spots."),
-("15:10","16:40","Practice 3, part 1. Run a harness and read the results","Build a harness and run it for a minute. Read the log, open the coverage report, add an input that opens a new branch, and shrink the input that stops a small training parser."),
+("13:30","15:00","Practice 2. What did the model put in the kit?","Read prepared harnesses for acl and chrony line by line, check them against a list of questions, and fix a practice harness with weak spots."),
+("15:10","16:40","Practice 3, part 1. Run a harness and read the results","Build a harness and run it for a minute. Read the log, open the coverage report, add an input that reaches a new branch, and shrink the input that crashes a small training parser."),
 ("16:50","18:20","Practice 3, part 2. What can we tell from two runs?","Go through the results of both packages with the same list of questions: what we trust, what we do not know yet, what to check next. Then put a kit together for your own pipeline.")]
 ST = [("unpack","parcel-open","Unpack","Lecture"),("build","oven","Build","Practice 1"),("targets","target","Targets","Practice 1"),("harness","wrap","Harness","Lunch"),("samples","sample","Samples","Practice 2"),("trial","cracked","Trial","Practice 3"),("review","book","Review","Practice 3"),("kit","crane","Kit","Practice 3"),("folder","chest","Folder","Practice 3")]
 PAGES = ["lecture.html", "practice-1.html", "", "practice-2.html", "practice-3a.html", "practice-3b.html"]  # for each row of DAY; a page that is not ready yet is not linked
@@ -164,7 +164,7 @@ def practices():
         at = [x["id"] for x in d["practices"]].index(one["id"])
         links = "".join(f'<a href="{x["id"]}.html"{" aria-current=page" if x is one else ""}>{label}</a>\n' for x, label in zip(d["practices"], ("Practice 1", "Practice 2", "Practice 3, part 1", "Practice 3, part 2")))
         after = d["practices"][at + 1] if at + 1 < len(d["practices"]) else None
-        where, words = (f'{after["id"]}.html', f'Next: {rich(after["title"])}') if after else ("./", "Back to the day")
+        where, words = (f'{after["id"]}.html', f'Next: {rich(after["title"])}') if after else ("./", "Back to the overview")
         body += f'<p class="actions"><a class="button go" href="{where}">{words}</a></p></main>'
         shell(f'{one["id"]}.html', one["title"], one["goal"], body, ("practice.js", "copy.js", "sounds.js", "ground.js"), links)
 
@@ -182,7 +182,7 @@ def before():
 <h1 class="sign">Before the day</h1>
 <p class="sub">Do this the day before, on the computer you will bring. The build downloads 222 MB of packages, plus the openSUSE base image if Docker doesn’t have it yet.</p>
 <ol class="steps">{chr(10).join(parts)}</ol>
-<p class="actions"><a class="button go" href="practice-1.html">Practice 1</a><a class="button plain" href="./">Back to the day</a></p></main>""", ("page.js", "copy.js", "sounds.js", "ground.js"), '<a href="before.html" aria-current=page>Before the day</a>\n<a href="practice-1.html">Practice 1</a>')
+<p class="actions"><a class="button go" href="practice-1.html">Practice 1</a><a class="button plain" href="./">Back to the overview</a></p></main>""", ("page.js", "copy.js", "sounds.js", "ground.js"), '<a href="before.html" aria-current=page>Before the day</a>\n<a href="practice-1.html">Practice 1</a>')
 
 
 def lecture():
@@ -201,7 +201,7 @@ def lecture():
     wrong += [] if timing["speech"] == deck.version() else ["the video was made from another text"]
     assert not wrong, wrong
     slides = [{"n": n, "t": timing["slides"][one["id"]], "part": deck.curly(one["part"]), "title": deck.curly(one["title"]), "say": [deck.curly(x) for x in one["text"].split("\n\n")]} for n, one in enumerate(deck.LECTURE, 1)]
-    title, about = "From a source package to a tested one", "A 90-minute video lecture on fuzzing operating system packages: how a fuzzer thinks, sensors, harnesses, corpora, coverage, and how to read a result."
+    title, about = "From a source package to a tested one", "A 90-minute video lecture on fuzzing operating system packages: how a fuzzer thinks, coverage and sanitizers, harnesses, corpora, coverage, and how to read a result."
     lectures = json.dumps([{"id": 1, "title": title, "url": f"media/{timing['media']}", "dur": timing["seconds"], "slides": slides}], ensure_ascii=False, separators=(",", ":"))
     lectures = lectures.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     stamp = hashlib.sha256((lectures + (SITE / "assets/player.js").read_text(encoding="utf-8")).encode()).hexdigest()[:12]
@@ -243,8 +243,8 @@ def lecture():
 
 def around():
     links = '<a href="handout.html"{}>Handout</a>\n<a href="sources.html"{}>Sources</a>\n<a href="practice-1.html">Practice 1</a>'
-    shell("handout.html", "Handout of the fuzzing day", "Commands of the lab, words in a libFuzzer log, questions for a harness and steps after a stop, on two pages.", papers.handout(), ("page.js", "print.js", "sounds.js", "ground.js"), links.format(" aria-current=page", ""))
-    shell("sources.html", "Sources of the fuzzing day", "Documentation and projects behind the lecture and the practices of the fuzzing day.", papers.sources(json.loads((HERE / "lecture.json").read_text(encoding="utf-8"))), ("page.js", "sounds.js", "ground.js"), links.format("", " aria-current=page"))
+    shell("handout.html", "Fuzzing day handout", "Commands of the lab, words in a libFuzzer log, questions for a harness and steps after a crash, on two pages.", papers.handout(), ("page.js", "print.js", "sounds.js", "ground.js"), links.format(" aria-current=page", ""))
+    shell("sources.html", "Fuzzing day sources", "Documentation and projects behind the lecture and the practice sessions.", papers.sources(json.loads((HERE / "lecture.json").read_text(encoding="utf-8"))), ("page.js", "sounds.js", "ground.js"), links.format("", " aria-current=page"))
 
 
 def home():
@@ -269,7 +269,7 @@ def home():
 </div>
 <section id="timetable">
 <h2>The day, live</h2>
-<p class="sub">Moscow time. The cart in the workshop stops where the day is right now, whatever date you open this page.</p>
+<p class="sub">Moscow time. The cart shows how far along the day is right now, whatever date you open this page.</p>
 <div class="panel">
 <p id="now-text">09:30–18:20, Moscow time</p>
 <div class="day" id="day-bar" aria-hidden="true"></div>
@@ -281,7 +281,7 @@ def home():
 </section>
 <section class="rail">
 <h2>Nine stations</h2>
-<p class="sub">This is the road a package takes in Fuzz Kit. The sessions of the day follow it.</p>
+<p class="sub">This is the road a package takes in Fuzz Kit. The sessions follow it.</p>
 <div class="panel">
 <ol class="stations" aria-label="Stations">
 {road}
@@ -292,7 +292,7 @@ def home():
 <h2>What you do</h2>
 <div class="board">
 <article class="panel"><img src="pictures/harness.webp" width="1664" height="936" loading="lazy" alt="A funnel feeds one stone at a time into a workbench machine."><div><h3>Read a harness</h3><p>A harness is a short program that passes the fuzzer’s bytes to one function. Ten are ready for you, five for acl and five for chrony. You decide whether each one tests what it says it tests.</p></div></article>
-<article class="panel"><img src="pictures/seeds.webp" width="1664" height="936" loading="lazy" alt="An open box with six different stones in separate compartments."><div><h3>Choose the seeds</h3><p>The first inputs decide how far a run gets. You guess which branch an input should open, then check the guess against a measurement.</p></div></article>
+<article class="panel"><img src="pictures/seeds.webp" width="1664" height="936" loading="lazy" alt="An open box with six different stones in separate compartments."><div><h3>Choose the seeds</h3><p>The first inputs decide how far a run gets. You guess which branch an input should reach, then check the guess against a measurement.</p></div></article>
 <article class="panel"><img src="pictures/maze.webp" width="1664" height="936" loading="lazy" alt="A lantern robot leaves a glowing trail in a stone maze."><div><h3>Follow the coverage</h3><p>You run the fuzzer, see which lines it reached, find one it missed, and help it get there.</p></div></article>
 </div>
 </section>
@@ -302,8 +302,8 @@ def home():
 <div class="panel"><h3>On your computer</h3><ul>
 <li>Docker Desktop, or Docker Engine on Linux.</li>
 <li>The lab: clang 17, coverage tools and everything needed to build the packages. You build the image once. It downloads 222 MB of packages and takes 1.9 GB on disk.</li>
-<li><a href="downloads/fuzzing-day.zip">The folder of the day</a>, 1.6 MB: source packages, harnesses, inputs and exercises.</li>
-<li>For your own launches: Node.js, Fuzz Kit 1.0.5 and any model with an OpenAI-compatible or Anthropic-compatible API. You can do every exercise without a model.</li></ul>
+<li><a href="downloads/fuzzing-day.zip">The course folder</a>, 1.6 MB: source packages, harnesses, inputs and exercises.</li>
+<li>For your own runs: Node.js, Fuzz Kit 1.0.5 and any model with an OpenAI-compatible or Anthropic-compatible API. You can do every exercise without a model.</li></ul>
 <p class="actions"><a class="button" href="before.html">Step by step</a></p></div>
 <div class="panel"><h3>What you should know</h3><ul>
 <li>How to read simple C: functions, pointers, buffers.</li>
