@@ -164,10 +164,18 @@ try {
   const twin = await context.newPage();
   await twin.goto(page.url().split('#')[0]);
   await twin.waitForFunction(() => document.getElementById('v').readyState >= 1);
+  for (const one of [page, twin]) await one.evaluate(() => { window.started = 0; document.getElementById('v').addEventListener('play', () => { window.started++; }); });
   await Promise.all([page.evaluate(() => document.getElementById('pp').click()), twin.evaluate(() => document.getElementById('pp').click())]);
+  await until(async () => await page.evaluate(() => window.started) > 0 && await twin.evaluate(() => window.started) > 0, 'пущены обе вкладки');
   await until(async () => (await state(page, 'v')).paused !== (await state(twin, 'v')).paused, 'из двух вкладок, пущенных разом, играет одна');
   await page.waitForTimeout(500);
   ok((await state(page, 'v')).paused !== (await state(twin, 'v')).paused, 'и через полсекунды играет одна');
+  // остановленную вкладку сразу пускают кнопкой браузера, мимо пульта: замолкает другая
+  const quiet = (await state(page, 'v')).paused ? page : twin, loud = quiet === page ? twin : page;
+  await quiet.evaluate(() => document.getElementById('pp').click());
+  await until(async () => (await state(loud, 'v')).paused, 'пульт остановленной вкладки забирает звук');
+  await loud.evaluate(() => document.getElementById('v').play());
+  await until(async () => (await state(quiet, 'v')).paused && !(await state(loud, 'v')).paused, 'кнопка браузера сразу после этого тоже');
   await twin.close();
   await screenless.close();
   // конец и обрыв связи

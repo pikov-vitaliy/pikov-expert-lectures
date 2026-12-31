@@ -63,7 +63,7 @@ test('the main RBPO lecture is registered as an evergreen author resource', () =
   );
 
   // причина: каждая главная собрана на своём языке, поэтому название ищется на странице этого языка.
-  for (const [page, title] of [[english, 'Stop looking for a template: build secure development'], [russian, 'Не ищите шаблон: постройте безопасную разработку']]) {
+  for (const [page, title] of [[english, 'Skip the template and build your own secure development process'], [russian, 'Не ищите шаблон: постройте безопасную разработку']]) {
     const cards = page.cards().filter((card) => card.url === publicUrl);
     assert.deepEqual(cards.map((card) => card.title), [title], `${page.file}: main-rbpo card`);
   }

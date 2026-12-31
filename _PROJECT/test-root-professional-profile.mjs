@@ -149,14 +149,14 @@ function joinStockCompanies(html) {
 const HIDDEN_ATTR = /\shidden(?=[\s=>/]|$)|\sinert(?=[\s=>/]|$)|aria-hidden\s*=\s*["']?true|display\s*:\s*none|visibility\s*:\s*hidden|content-visibility\s*:\s*hidden/i;
 
 // Абзац о сервисе SCA/SBOM в «Обо мне»: виден, на языке страницы и с согласованными цифрами.
-const SERVICE_SENTENCE = { ru: /Единолично создал/, en: /I independently built/ };
+const SERVICE_SENTENCE = { ru: /Единолично создал/, en: /I designed, built, and deployed/ };
 function serviceParagraph(html, lang) {
   const sentence = SERVICE_SENTENCE[lang];
   const section = liveMarkup(html).replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ").match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
   if (!section) return { error: "about section not found" };
   if (HIDDEN_ATTR.test(section[0].match(/^<section\b[^>]*>/i)[0])) return { error: "about section is hidden" };
   const articles = [...section[1].matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/gi)];
-  const article = articles.find(a => /SCA\/SBOM/.test(a[2]) && sentence.test(a[2]));
+  const article = articles.find(a => /SCA(?:\/| and )SBOM/.test(a[2]) && sentence.test(a[2]));
   if (!article) return { error: "service article not found" };
   if (HIDDEN_ATTR.test(article[1])) return { error: "service article is hidden" };
   const paragraph = [...article[2].matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)].find(p => sentence.test(p[2]));
@@ -180,12 +180,13 @@ function serviceClaimProblems(html, lang) {
     expect(code.length === 1 && /^130 тыс\. строк кода$/.test(code[0].trim()), `ru: one code size «130 тыс. строк кода» (got ${JSON.stringify(code)})`);
     expect(/оценка поставщика сопоставимого on-prem-решения: порядка 18 млн ₽ в год/.test(p.text), "ru: amount is the vendor's estimate");
   } else {
-    expect(/I independently built and deployed an SCA\/SBOM service/.test(p.text), "en: achievement sentence");
+    // причина: английский текст главной переписан 31.12 по слову владельца; числа и оговорка те же.
+    expect(/I designed, built, and deployed an SCA and SBOM service on my own/.test(p.text), "en: achievement sentence");
     const money = p.text.match(/RUB\s*\d[\d\s,.]*\s*million[^.,;)]*/gi) ?? [];
-    const code = p.text.match(/\d[\d\s,.]*\s*lines of code/gi) ?? [];
+    const code = p.text.match(/\d[\d,.]*\s*(?:million\s+|thousand\s+)?lines of code\b[^.;)]*/gi) ?? [];
     expect(money.length === 1 && /^RUB 18 million a year$/.test(money[0].trim()), `en: one amount «RUB 18 million a year» (got ${JSON.stringify(money)})`);
     expect(code.length === 1 && /^130,000 lines of code$/.test(code[0].trim()), `en: one code size «130,000 lines of code» (got ${JSON.stringify(code)})`);
-    expect(/about RUB 18 million a year, vendor's estimate/.test(p.text), "en: amount is the vendor's estimate");
+    expect(/that the vendor estimated would cost about RUB 18 million a year/.test(p.text), "en: amount is the vendor's estimate");
   }
   return problems;
 }
@@ -208,7 +209,7 @@ test("public biography uses the approved neutral state-sector wording", () => {
   // Решение владельца 21.11.2026: биография совпадает с LinkedIn – государственная
   // компания, без «места службы» и испытательной лаборатории.
   assert.match(aboutText, /С 2001 по 2022 год работал в государственной компании/i);
-  assert.match(textOf(english.byId("about")), /From 2001 to 2022 I worked at a state-owned company/);
+  assert.match(textOf(english.byId("about")), /From 2001 to 2022, I worked at a state-owned company/);
   // причина: в данных поиска лежат запросы читателей, среди них «testing laboratory» у курса
   // для испытательных лабораторий; биографии там нет, остальная страница проверяется целиком.
   const outsideSearch = [english, russian].map(page => page.html.replace(page.byId("materials"), "")).join("\n");
@@ -496,7 +497,7 @@ test("every public page lists the same Microsoft certifications", () => {
     ]),
   ];
   for (const [label, html] of sources) {
-    const line = html.match(/Microsoft Certifi[^<]*<b>([^<]+)<\/b>/)?.[1];
+    const line = html.match(/Microsoft (?:Certifi|credentials include )[^<]*<b>([^<]+)<\/b>/)?.[1].replace("Microsoft Certified Trainer (MCT)", "MCT").replace(", and ", ", ");
     assert.ok(line, `${label}: no Microsoft certification list found`);
     const listed = line.split(/[,\s]+/).filter(Boolean);
     assert.deepEqual(listed, expected, `${label} lists ${listed.join(", ")}`);
@@ -506,7 +507,7 @@ test("every public page lists the same Microsoft certifications", () => {
 test("hero and Person schema use language-consistent professional positioning", () => {
   // Регалии – дословно по общему образцу (kamaz-ai, rubin), слово владельца 27.11.2026.
   const roleRu = "Архитектор информационной безопасности<br>• РБПО • DevSecOps • AppSec<br>Лектор и автор образовательных программ по ИБ и РБПО";
-  const roleEn = "Information security architect<br>• SSDLC • DevSecOps • AppSec<br>Lecturer and author of educational programmes in information security and SSDLC";
+  const roleEn = "Information security architect<br>• SSDLC • DevSecOps • AppSec<br>I design and teach courses on information security and secure software development.";
   const jobEn = "Information security architect";
   const personOf = page => page.json("ld-profile")["@graph"].find(node => node["@type"] === "Person");
   for (const [page, role] of [[russian, roleRu], [english, roleEn]]) {
@@ -578,18 +579,20 @@ test("former-employer guard catches disguised names and ignores look-alikes", ()
 test("service paragraph guard rejects hidden, commented and contradictory variants", () => {
   const good = { ru: russian.html, en: english.html };
   for (const lang of ["ru", "en"]) assert.deepEqual(serviceClaimProblems(good[lang], lang), [], `the published ${lang} page passes`);
-  const ruStart = "<p>Выстраиваю РБПО", enStart = "<p>I build a secure development lifecycle";
+  const ruStart = "<p>Выстраиваю РБПО", enStart = "<p>I set up secure development as a working engineering process";
   const variants = {
-    commentedEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<!-- $& -->"],
+    commentedEnglish: ["en", /<p>I set up secure development as a working engineering process[\s\S]*?<\/p>/, "<!-- $& -->"],
     innerTemplate: ["ru", /<p>Выстраиваю РБПО[\s\S]*?<\/p>/, "<template><template></template>$&</template>"],
-    noscriptEnglish: ["en", /<p>I build a secure development lifecycle[\s\S]*?<\/p>/, "<noscript>$&</noscript>"],
+    noscriptEnglish: ["en", /<p>I set up secure development as a working engineering process[\s\S]*?<\/p>/, "<noscript>$&</noscript>"],
     hiddenParagraph: ["ru", ruStart, "<p hidden>Выстраиваю РБПО"],
-    hiddenEnglish: ["en", enStart, "<p aria-hidden=\"true\">I build a secure development lifecycle"],
+    hiddenEnglish: ["en", enStart, "<p aria-hidden=\"true\">I set up secure development as a working engineering process"],
     hiddenAmount: ["ru", "порядка 18 млн ₽ в год", "<span hidden>порядка 18 млн ₽ в год</span>"],
     wrongAmountTooRu: ["ru", "порядка 18 млн ₽ в год)", "порядка 18 млн ₽ в год; позже 118 млн ₽ в месяц)"],
     wrongAmountEn: ["en", "about RUB 18 million a year", "about RUB 118 million a month"],
     extraCodeSize: ["ru", "около 130 тыс. строк кода", "около 130 тыс. строк кода, позже 230 тыс. строк кода"],
     wrongCodeEn: ["en", "about 130,000 lines of code", "about 13,000 lines of code"],
+    extraCodeEn: ["en", "about 130,000 lines of code", "about 130,000 lines of code, later 230,000 lines of code"],
+    noEstimateEn: ["en", "that the vendor estimated would cost", "that cost"],
   };
   for (const [name, [lang, from, to]] of Object.entries(variants)) {
     const html = good[lang].replace(from, to);

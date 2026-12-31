@@ -28,7 +28,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     try { solo = new BroadcastChannel('lecture-solo'); } catch (e) { solo = null; }
 
     // A closing window pauses its video by itself before anyone hears of it. Such a pause is not the viewer's choice.
-    var ours = false, cut = 0, asked = 0;
+    var ours = false, cut = 0, asked = 0, mine = false;
     function halt() { if (!video.paused) ours = true; video.pause(); }
 
     function L() { return D.lectures[plan[pi]]; }
@@ -62,7 +62,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     function settle() { if (pend && pend.done && !video.seeking && video.readyState >= 1) pend = null; }
     function play() {
       var g = gen, p = null;
-      blocked = false; asked = Date.now();
+      blocked = false; asked = Date.now(); mine = video.paused;
       try { p = video.play(); } catch (e) { p = null; }
       if (p && p.then) p.then(null, function (e) {
         if (g !== gen) return;
@@ -155,7 +155,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     });
     on('seeked', function () { settle(); if (video.readyState >= 3) waiting = false; emit(); });
     on('canplay', function () { waiting = false; settle(); emit(); });
-    on('play', function () { if (Date.now() - asked > 1000) asked = Date.now(); });  // started by the browser's own buttons
+    on('play', function () { if (!mine) asked = Date.now(); mine = false; });  // started by the browser's own buttons
     on('playing', function () {
       cut = 0;
       waiting = false; blocked = false;

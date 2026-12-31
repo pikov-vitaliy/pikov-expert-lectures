@@ -428,7 +428,7 @@ async function textRendered(page, mode) {
     const zeroFilter = f => !!f && f !== 'none' && /opacity\(\s*0(?:\.0*)?%?\s*\)/.test(f);
     const PSEUDO = /А[ОO]\s*[«"„“”'‘’‹›＂]\s*Альфа\s*[»"“”'’›＂‘]/;
     const candidates = m === 'service'
-      ? [...document.querySelectorAll('#about p')].filter(x => /Единолично создал|independently built and deployed/.test(x.textContent))
+      ? [...document.querySelectorAll('#about p')].filter(x => /Единолично создал|I designed, built, and deployed/.test(x.textContent))
       : [...document.querySelectorAll('body *')].filter(e => PSEUDO.test(e.textContent) && ![...children.call(e)].some(c => PSEUDO.test(c.textContent)));
     document.documentElement.style.scrollBehavior = 'auto';
     let last = {ok: false, why: 'not found'};
@@ -498,7 +498,7 @@ const CODE = /\d[\d\s.,]*\s*(?:(?:тыс\.?|тысяч\p{L}*)\s*)?строк\p{L
 const clean = s => s.replace(/\s+/g, ' ').trim();
 const EXPECTED = {
   ru: {claim: /Единолично создал и ввёл в эксплуатацию сервис SCA\/SBOM/, size: /около 130 тыс\. строк кода/, estimate: /\(оценка поставщика сопоставимого on-prem-решения: порядка 18 млн ₽ в год\)/, digits: ['130', '18'], money: ['18 млн ₽'], code: ['130 тыс. строк']},
-  en: {claim: /I independently built and deployed an SCA\/SBOM service/, size: /about 130,000 lines of code/, estimate: /\(about RUB 18 million a year, vendor's estimate\)/, digits: ['130,000', '18'], money: ['RUB 18 million'], code: ['130,000 lines of code']},
+  en: {claim: /I designed, built, and deployed an SCA and SBOM service on my own/, size: /about 130,000 lines of code/, estimate: /that the vendor estimated would cost about RUB 18 million a year/, digits: ['130,000', '18'], money: ['RUB 18 million'], code: ['130,000 lines of code']},
 };
 // pageLang – язык самой страницы: переключателя внутри неё нет, состояния data-lang и :lang её текст не меняют.
 async function serviceProblems(page, label, scheme, pageLang) {
@@ -509,13 +509,13 @@ async function serviceProblems(page, label, scheme, pageLang) {
     current = where;
     const structure = await page.evaluate(() => ({
       sections: document.querySelectorAll('[id="about"]').length,
-      paragraphs: [...document.querySelectorAll('#about p')].filter(p => /Единолично создал|independently built and deployed/.test(p.textContent)).length,
+      paragraphs: [...document.querySelectorAll('#about p')].filter(p => /Единолично создал|I designed, built, and deployed/.test(p.textContent)).length,
     }));
     if (structure.sections !== 1) problems.push(`${where}: sections id=about = ${structure.sections}`);
     if (structure.paragraphs !== 1) problems.push(`${where}: paragraphs with the service claim = ${structure.paragraphs}`);
     const r = await textRendered(page, 'service');
     if (!r.ok) problems.push(`${where}: service paragraph is not rendered (${JSON.stringify(r)})`);
-    await page.evaluate(() => [...document.querySelectorAll('#about p')].find(x => /Единолично создал|independently built and deployed/.test(x.textContent))?.setAttribute('data-qa-service', '1'));
+    await page.evaluate(() => [...document.querySelectorAll('#about p')].find(x => /Единолично создал|I designed, built, and deployed/.test(x.textContent))?.setAttribute('data-qa-service', '1'));
     const para = await page.evaluate(collectLayers, '[data-qa-service="1"]');
     await page.evaluate(() => document.querySelector('[data-qa-service]')?.removeAttribute('data-qa-service'));
     const section = await page.evaluate(collectLayers, '#about');
@@ -715,7 +715,7 @@ try {
   }
   // Абзац о сервисе: каждая подмена в копии страницы своего языка должна дать свою диагностику.
   const source = {ru: fs.readFileSync(path.join(root, 'ru', 'index.html'), 'utf8'), en: fs.readFileSync(path.join(root, 'index.html'), 'utf8')};
-  const anchor = {ru: '<p>Выстраиваю РБПО', en: '<p>I build a secure development lifecycle'};
+  const anchor = {ru: '<p>Выстраиваю РБПО', en: '<p>I set up secure development as a working engineering process'};
   for (const lang of ['ru', 'en']) assert.equal(source[lang].split(anchor[lang]).length, 2, `service paragraph anchor in the ${lang} page`);
   const ru = change => ['ru', change(source.ru)], en = change => ['en', change(source.en)];
   const styled = style => ru(html => html.replace(anchor.ru, anchor.ru.replace('<p>', `<p style="${style}">`)));
@@ -729,8 +729,8 @@ try {
     darkHides: [ru(html => html.replace('</head>', '<style>:root[data-theme="dark"] #about .about-block p{display:none}</style></head>')), HIDDEN],
     darkHidesEn: [en(html => html.replace('</head>', '<style>:root[data-theme="dark"] #about .about-block p{display:none}</style></head>')), HIDDEN],
     wrongCodeRu: [ru(html => html.replace('около 130 тыс. строк кода', 'около 230 тыс. строк кода')), /code size is not in the visible paragraph/],
-    unitMovedOut: [en(html => html.replace('the service comprises about 130,000 lines of code', 'the service comprises about 130,000 tests')), /code size is not in the visible paragraph/],
-    otherLanguage: [en(html => html.replace(/<p>I build a secure development lifecycle[\s\S]*?<\/p>/, source.ru.match(/<p>Выстраиваю РБПО[\s\S]*?<\/p>/)[0])), /achievement sentence is not in the visible paragraph/],
+    unitMovedOut: [en(html => html.replace('The service has about 130,000 lines of code', 'The service has about 130,000 tests')), /code size is not in the visible paragraph/],
+    otherLanguage: [en(html => html.replace(/<p>I set up secure development as a working engineering process[\s\S]*?<\/p>/, source.ru.match(/<p>Выстраиваю РБПО[\s\S]*?<\/p>/)[0])), /achievement sentence is not in the visible paragraph/],
     duplicate: [ru(html => beside(html, 'ru', 'Единолично создал и ввёл в эксплуатацию сервис SCA/SBOM (дубль)')), /paragraphs with the service claim = 2/],
     amountUsd: [extra('Annual cost: 28,000,000 USD.'), /amounts in the section/],
     amountDollarWords: [extra('Annual cost: 28 million dollars.'), /amounts in the section/],
