@@ -373,6 +373,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     var label = s.ended ? 'Start over' : s.failed ? 'Try again' : s.paused ? 'Play' : 'Pause';
     if ($('pp').textContent !== label) $('pp').textContent = label;
     frame.classList.toggle('paused', s.paused);
+    frame.classList.toggle('cover', s.slide === 0 && !s.ended);
     var quiet = s.muted || s.volume === 0, ml = quiet ? 'Sound off' : 'Sound on';
     if ($('mute').textContent !== ml) $('mute').textContent = ml;
     $('mute').setAttribute('aria-pressed', quiet ? 'false' : 'true');
