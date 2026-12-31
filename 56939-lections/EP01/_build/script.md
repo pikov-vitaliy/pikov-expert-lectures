@@ -1,16 +1,16 @@
 # Our analyzer flagged the parser. Who investigates before we ship?
 
 ## 01. Our analyzer flagged the parser. Who investigates before we ship?
-Time: 0:00–0:40  
-Part: Can we ship?  
+Time: 0:00–0:40
+Part: Can we ship?
 Type: Opening ticket
 
 On screen:
 
-Our analyzer flagged the parser. Who investigates before we ship?  
-Friday's release  
-Possible memory error in the C++ parser  
-Assigned to ______  
+Our analyzer flagged the parser. Who investigates before we ship?
+Friday's release
+Possible memory error in the C++ parser
+Assigned to ______
 
 Visual: Use a wide ticket with the question as its heading. Set the warning in a single outlined row. Reveal the empty assignment line as the call goes quiet.
 
@@ -25,15 +25,15 @@ I'd give them a second to finish that thought. “I can take a look Monday morni
 Source: teaching example
 
 ## 02. What did you just hear?
-Time: 0:40–1:18  
-Part: Can we ship?  
+Time: 0:40–1:18
+Part: Can we ship?
 Type: Conversation
 
 On screen:
 
-Developer   “What did the tool flag?”  
-Security   “Do we ship that code?”  
-Release owner   “Is there time for a fix?”  
+Developer   “What did the tool flag?”
+Security   “Do we ship that code?”
+Release owner   “Is there time for a fix?”
 
 Visual: Stagger three speech bubbles down the page. Put each role above its bubble. Bring in one voice at a time and leave all three visible.
 
@@ -46,19 +46,19 @@ The developer wants to see exactly where the analyzer thinks something could go 
 Source: teaching example
 
 ## 03. Two jobs on the same page
-Time: 1:18–1:58  
-Part: Can we ship?  
+Time: 1:18–1:58
+Part: Can we ship?
 Type: Split worksheet
 
 On screen:
 
-Friday's release  
-Who can investigate today?  
+Friday's release
+Who can investigate today?
 
-Next 90 days  
-How will we check the next build?  
+Next 90 days
+How will we check the next build?
 
-Teaching example  
+Teaching example
 
 Visual: Stack two equal paper strips. Reveal the lower strip when the speaker turns to the next build. Place the example label beside the time horizon.
 
@@ -73,17 +73,17 @@ I've given our team ninety days for that work. That's just for this exercise. We
 Source: teaching example
 
 ## 04. Which parser are we talking about?
-Time: 1:58–2:40  
-Part: What's in the build?  
+Time: 1:58–2:40
+Part: What's in the build?
 Type: Component diagram
 
 On screen:
 
-Importer 2.0  
-C++ parser  
-Service API  
-Libraries we ship  
-Release candidate  ?  
+Importer 2.0
+C++ parser
+Service API
+Libraries we ship
+Release candidate  ?
 
 Visual: Enclose the three components in a frame labeled with the product version. Outside it, draw a package with a dotted connector to the parser. Keep the question mark visible.
 
@@ -96,14 +96,14 @@ The developer sends you a link to the parser in the repository. You click it, an
 Source: teaching example
 
 ## 05. Can you match the run to the build?
-Time: 2:40–3:21  
-Part: What's in the build?  
+Time: 2:40–3:21
+Part: What's in the build?
 Type: Log excerpt
 
 On screen:
 
-Release build     commit ?   target ?   configuration ?  
-Analyzer run      commit ?   target ?   configuration ?  
+Release build     commit ?   target ?   configuration ?
+Analyzer run      commit ?   target ?   configuration ?
 
 Visual: Use two aligned monospace lines. Box both commit fields together, then highlight the pairs to their right. Question marks mean the comparison is still open.
 
@@ -118,16 +118,16 @@ The build job in our continuous integration system, or C I, tells us which targe
 Source: teaching example
 
 ## 06. Can we leave the prototype out?
-Time: 3:21–4:02  
-Part: What's in the build?  
+Time: 3:21–4:02
+Part: What's in the build?
 Type: Decision diagram
 
 On screen:
 
-Old prototype  
-Any code or dependencies in this build?  
-Yes or unknown   Keep checking  
-No   Show why we can leave it out  
+Old prototype
+Any code or dependencies in this build?
+Yes or unknown   Keep checking
+No   Show why we can leave it out
 
 Visual: Draw a folder above a fork. Keep the left branch outlined while the answer is unknown. Show a document icon at the end of the right branch.
 
@@ -142,17 +142,17 @@ What's the first thing you'd be tempted to leave out of your product?
 Source: teaching example
 
 ## 07. Where would you draw the line?
-Time: 4:02–4:57  
-Part: What's in the build?  
+Time: 4:02–4:57
+Part: What's in the build?
 Type: Writing prompt
 
 On screen:
 
-45 seconds  
-Product and version ______  
-Component ______  
-Proposed exclusion ______  
-What would justify it? ______  
+45 seconds
+Product and version ______
+Component ______
+Proposed exclusion ______
+What would justify it? ______
 
 Visual: Show all fields at once. Start an unnumbered progress bar with the pause. Keep the fields stationary until the cut.
 
@@ -164,16 +164,16 @@ Take forty-five seconds. Write down your product, version, and one component. Pi
 Source: teaching example
 
 ## 08. What can we recover from the last run?
-Time: 4:57–5:33  
-Part: Who takes the warning?  
+Time: 4:57–5:33
+Part: Who takes the warning?
 Type: Status table
 
 On screen:
 
-Importer 2.0 | What we know  
-Last known run | Started manually  
-Targets and configurations | Unclear  
-Past decisions | Some records missing  
+Importer 2.0 | What we know
+Last known run | Started manually
+Targets and configurations | Unclear
+Past decisions | Some records missing
 
 Visual: Use a two-column table with a header and three rows. Underline the two gaps as the speaker differentiates them.
 
@@ -186,16 +186,16 @@ There's a difference between “nobody reviewed this” and “I can't find the 
 Source: teaching example
 
 ## 09. Who can take it today?
-Time: 5:33–6:11  
-Part: Who takes the warning?  
+Time: 5:33–6:11
+Part: Who takes the warning?
 Type: Ticket
 
 On screen:
 
-Investigator   Unassigned  
-Time available   Unknown  
-First step   Match the report to the candidate  
-Report back by   ______  
+Investigator   Unassigned
+Time available   Unknown
+First step   Match the report to the candidate
+Report back by   ______
 
 Visual: Crop the opening ticket to its assignment area. Add the first step, leaving the time fields visibly unresolved.
 
@@ -208,16 +208,16 @@ Even “I'm still trying to find the build settings” would help. I'm asking fo
 Source: teaching example
 
 ## 10. What would change your mind?
-Time: 6:11–6:46  
-Part: Who takes the warning?  
+Time: 6:11–6:46
+Part: Who takes the warning?
 Type: Review note
 
 On screen:
 
-Application security (AppSec)  
-What makes the warning credible?  
-What would rule it out for this build?  
-What's still unknown?  
+Application security (AppSec)
+What makes the warning credible?
+What would rule it out for this build?
+What's still unknown?
 
 Visual: Place the role on the tab of a paper note. Reveal the questions in pairs, with the last one on a separate line below a rule.
 
@@ -230,18 +230,18 @@ If we're relying on a build setting to rule this out, can we show which setting 
 Source: teaching example
 
 ## 11. Who can make the call?
-Time: 6:46–7:21  
-Part: Who takes the warning?  
+Time: 6:46–7:21
+Part: Who takes the warning?
 Type: Policy and ticket
 
 On screen:
 
-Release policy  
-Who can approve this release?  
+Release policy
+Who can approve this release?
 
-Release ticket  
-Decision, reason, approver, investigation link  
-Recorded by the release owner  
+Release ticket
+Decision, reason, approver, investigation link
+Recorded by the release owner
 
 Visual: Put a policy document on the left and a ticket on the right. Connect the authority question to the approver field with a thin line. Leave both unsigned.
 
@@ -254,15 +254,15 @@ In our example, the release owner looks up who has that authority under the team
 Source: teaching example
 
 ## 12. What if everyone's booked?
-Time: 7:21–7:53  
-Part: Who takes the warning?  
+Time: 7:21–7:53
+Part: Who takes the warning?
 Type: Callout
 
 On screen:
 
-“Which work can we move?”  
-Sponsor   Resolve competing priorities  
-Engineering lead   Confirm who's available  
+“Which work can we move?”
+Sponsor   Resolve competing priorities
+Engineering lead   Confirm who's available
 
 Visual: Set the question in large type over two small role labels. Reveal the sponsor first, then the engineering lead. Do not show a completed assignment.
 
@@ -275,17 +275,17 @@ If the sponsor frees somebody up, the lead confirms when they can start. If not,
 Source: teaching example
 
 ## 13. Why look at the process?
-Time: 7:53–8:27  
-Part: What does the standard ask for?  
+Time: 7:53–8:27
+Part: What does the standard ask for?
 Type: Paired questions
 
 On screen:
 
-Russian national standard 56939-2024  
-§ 5.1   Planning  
+Russian national standard 56939-2024
+§ 5.1   Planning
 
-Is this build ready?  
-Could we repeat the check?  
+Is this build ready?
+Could we repeat the check?
 
 Visual: Set the standard and section as a small reference above the two questions. Fade in the second question beside the first. Keep both at equal weight.
 
@@ -298,15 +298,15 @@ Let's use the planning section of the Russian national standard on secure softwa
 Source: Russian national standard 56939-2024, 4.14, 4.15, 5.1.1, teaching example
 
 ## 14. Which edition did the checklist come from?
-Time: 8:27–9:03  
-Part: What does the standard ask for?  
+Time: 8:27–9:03
+Part: What does the standard ask for?
 Type: Comparison table
 
 On screen:
 
-Edition | Section 5 | Same Russian verb  
-2016 | 9 groups of measures | Recommendation (§ 4.2)  
-2024 | 25 processes | Requirement (§ 4.7)  
+Edition | Section 5 | Same Russian verb
+2016 | 9 groups of measures | Recommendation (§ 4.2)
+2024 | 25 processes | Requirement (§ 4.7)
 
 Visual: Align the editions in two rows. Emphasize the middle column first, then outline the last column. Use words as well as color for the distinction.
 
@@ -321,16 +321,16 @@ Even the wording can trip you up. One Russian verb that signaled a recommendatio
 Source: Russian national standard 56939-2016, 4.2, 5.1–5.9, Russian national standard 56939-2024, 4.7, 4.8, 5.1–5.25, teaching example
 
 ## 15. How would we show it?
-Time: 9:03–9:37  
-Part: What does the standard ask for?  
+Time: 9:03–9:37
+Part: What does the standard ask for?
 Type: Annotated excerpt
 
 On screen:
 
-Planning  
-Goal   Have the resources we need  
-Requirement   Review resource needs periodically  
-Evidence   May include estimates by process  
+Planning
+Goal   Have the resources we need
+Requirement   Review resource needs periodically
+Evidence   May include estimates by process
 
 Visual: Stack three lines below the heading. Circle “periodically” first. Underline “May include” only on the evidence line. Use no quotation marks around the paraphrase.
 
@@ -343,17 +343,17 @@ The standard requires us to review those needs periodically. The record of that 
 Source: Russian national standard 56939-2024, 4.7–4.11, 5.1.1.1, 5.1.2.2, 5.1.3.2, teaching example
 
 ## 16. What should a teammate be able to find?
-Time: 9:37–10:17  
-Part: What does the standard ask for?  
+Time: 9:37–10:17
+Part: What does the standard ask for?
 Type: Five paired cards
 
 On screen:
 
-Scope / Components and reasons  
-Periodic process assessment / What's in place, what's missing  
-Periodic resource review / What we need  
-Process development plan / Priorities and rollout order  
-Implementation plan / Who does what, when, and with what resources  
+Scope / Components and reasons
+Periodic process assessment / What's in place, what's missing
+Periodic resource review / What we need
+Process development plan / Priorities and rollout order
+Implementation plan / Who does what, when, and with what resources
 
 Visual: Show five paired cards. Highlight scope first. Group the two reviews together, then highlight both plans. Use a shared bracket to show that each plan draws on both reviews.
 
@@ -368,17 +368,17 @@ We revisit that assessment regularly. Together with the resource review, it shap
 Source: Russian national standard 56939-2024, 5.1.2.1–5.1.2.5, 5.1.3.1–5.1.3.5, teaching example
 
 ## 17. Where would you look first?
-Time: 10:17–10:54  
-Part: What does the standard ask for?  
+Time: 10:17–10:54
+Part: What does the standard ask for?
 Type: Tracker sketch
 
 On screen:
 
-Release ticket  
-Build record   Analyzer report  
-Planning task  
-Scope and rationale   Process assessment   Resource review  
-Process development plan   Implementation plan  
+Release ticket
+Build record   Analyzer report
+Planning task
+Scope and rationale   Process assessment   Resource review
+Process development plan   Implementation plan
 
 Visual: Show two offset ticket outlines with underlined link labels below each heading. Highlight the analyzer report, then the process assessment. No status icons.
 
@@ -391,17 +391,17 @@ Once we find that original report, we can link to it from Friday's ticket. If yo
 Source: Russian national standard 56939-2024, 4.11, 5.1.3.1–5.1.3.5, teaching example
 
 ## 18. Which change comes first?
-Time: 10:54–11:31  
-Part: What can we commit to?  
+Time: 10:54–11:31
+Part: What can we commit to?
 Type: Priority list
 
 On screen:
 
-Process development plan (excerpt)  
-First   Make parser checks repeatable  
-Save the build settings for each run  
-Agree on how to review findings  
-Next   Consider expanding to the rest of the repository  
+Process development plan (excerpt)
+First   Make parser checks repeatable
+Save the build settings for each run
+Agree on how to review findings
+Next   Consider expanding to the rest of the repository
 
 Visual: Put the first priority and its two steps above a divider. Keep the possible expansion below it in lighter type.
 
@@ -416,21 +416,21 @@ That's why I'd give the parser priority in the process development plan. We can 
 Source: Russian national standard 56939-2024, 5.1.2.3, 5.1.3.1–5.1.3.3, teaching example
 
 ## 19. What can we put on the calendar?
-Time: 11:31–12:12  
-Part: What can we commit to?  
+Time: 11:31–12:12
+Part: What can we commit to?
 Type: Linked tickets
 
 On screen:
 
-Process development plan (excerpt)  
-Repeatable parser checks  
+Process development plan (excerpt)
+Repeatable parser checks
 
-Implementation plan (draft)  
-CI setup by day 60  
-Every release candidate and every parser change  
-Owner   Engineering lead  
-Assigned to   Pending confirmation by the engineering lead  
-Review two releases during days 61–90  
+Implementation plan (draft)
+CI setup by day 60
+Every release candidate and every parser change
+Owner   Engineering lead
+Assigned to   Pending confirmation by the engineering lead
+Review two releases during days 61–90
 
 Visual: Link the priority on the left to a draft task on the right. Keep the two dates next to their respective stages. Highlight the open assignment last.
 
@@ -443,18 +443,18 @@ We'll need time from engineering and App Sec, plus enough capacity on the build 
 Source: Russian national standard 56939-2024, 5.1.2.3–5.1.2.4, 5.1.3.3–5.1.3.4, teaching example
 
 ## 20. How much work are we estimating?
-Time: 12:12–12:48  
-Part: What can we commit to?  
+Time: 12:12–12:48
+Part: What can we commit to?
 Type: Effort table
 
 On screen:
 
-Sample 90-day estimate  
-Work | Person-hours  
-Engineering | 60  
-AppSec | 24  
-Release coordination and sponsor decisions combined | 12  
-Total | 96  
+Sample 90-day estimate
+Work | Person-hours
+Engineering | 60
+AppSec | 24
+Release coordination and sponsor decisions combined | 12
+Total | 96
 
 Visual: Set the period above a two-column table. Right-align hours in four body rows. Bracket the combined allocation as one line. Reveal the total last.
 
@@ -467,18 +467,18 @@ If I asked you to sign off on that estimate, you might push back. “Do those si
 Source: teaching example
 
 ## 21. What happens after setup?
-Time: 12:48–13:30  
-Part: What can we commit to?  
+Time: 12:48–13:30
+Part: What can we commit to?
 Type: Calendar sketch
 
 On screen:
 
-Setup  
-Review findings  
-Maintain the job  
-Train a teammate  
+Setup
+Review findings
+Maintain the job
+Train a teammate
 
-Separate estimates   Tools, infrastructure, extra training  
+Separate estimates   Tools, infrastructure, extra training
 
 Visual: Use a short setup block followed by recurring blocks for review and maintenance. Put training on its own row and the separate estimates below the calendar. No numeric scale.
 
@@ -491,17 +491,17 @@ I meant those sixty hours to cover setup, review, and maintenance. We'll have to
 Source: teaching example
 
 ## 22. When can the build engineer help?
-Time: 13:30–14:09  
-Part: What can we commit to?  
+Time: 13:30–14:09
+Part: What can we commit to?
 Type: Scheduling question
 
 On screen:
 
-“I'm booked for the first month.”  
+“I'm booked for the first month.”
 
-Which date would you double-check?  
-Day 30   Scope and estimates  
-Day 60   CI integration  
+Which date would you double-check?
+Day 30   Scope and estimates
+Day 60   CI integration
 
 Visual: Set the quote on a calendar page. Place two date tabs under the question. Leave both unmarked until the speaker gives a reason to check the earlier one.
 
@@ -514,15 +514,15 @@ My first thought was day sixty. That's when I need the job to work. But remember
 Source: teaching example
 
 ## 23. What would make the date credible?
-Time: 14:09–14:51  
-Part: What can we commit to?  
+Time: 14:09–14:51
+Part: What can we commit to?
 Type: Planning note
 
 On screen:
 
-Needed now   Confirm what ships  
-Possible backup for packaging   Release engineer  
-At risk   Day 30 scope decision and day 60 CI setup  
+Needed now   Confirm what ships
+Possible backup for packaging   Release engineer
+At risk   Day 30 scope decision and day 60 CI setup
 
 Visual: Pin the proposed backup beneath the immediate need. Draw an open checkbox next to the last line. Keep the backup visibly tentative.
 
@@ -535,19 +535,19 @@ If we can't get help, the sponsor needs to know that both dates are at risk and 
 Source: teaching example
 
 ## 24. Days 1–30. What do we know?
-Time: 14:51–15:29  
-Part: Write the first ticket  
+Time: 14:51–15:29
+Part: Write the first ticket
 Type: Worksheet excerpt
 
 On screen:
 
-Today   Release owner checks who can approve Friday's release  
-Sample timeline   Days 1–30  
-Scope   Importer 2.0 and shipped components  
-Last known run   Manual  
-Targets and configurations unclear  
-Some decisions missing from the records  
-Confirm   Resources and assignments  
+Today   Release owner checks who can approve Friday's release
+Sample timeline   Days 1–30
+Scope   Importer 2.0 and shipped components
+Last known run   Manual
+Targets and configurations unclear
+Some decisions missing from the records
+Confirm   Resources and assignments
 
 Visual: Use a clipped copy of the worksheet. Put the date strip across the top. Underline the provisional items in the last line as the sponsor comes up.
 
@@ -560,17 +560,17 @@ The sponsor gets that list along with the estimate, so we can work out who's ava
 Source: teaching example
 
 ## 25. Days 31–60. How will we test the job?
-Time: 15:29–16:13  
-Part: Write the first ticket  
+Time: 15:29–16:13
+Part: Write the first ticket
 Type: Proposed log
 
 On screen:
 
-Days 31–60   Proposed CI check  
-Triggers   Every release candidate and every parser change  
-Build      commit, target, configuration  
-Analysis   commit, target, configuration, run link  
-Each finding   reviewer, decision, rationale  
+Days 31–60   Proposed CI check
+Triggers   Every release candidate and every parser change
+Build      commit, target, configuration
+Analysis   commit, target, configuration, run link
+Each finding   reviewer, decision, rationale
 
 Visual: Set the period and proposal label above a monospaced block. Reveal each row as a field specification. Use no fabricated values or success marks.
 
@@ -583,16 +583,16 @@ Compare release records and parser commits with the job history. Did C I miss an
 Source: teaching example
 
 ## 26. Days 61–90. Did it work twice?
-Time: 16:13–16:50  
-Part: Write the first ticket  
+Time: 16:13–16:50
+Part: Write the first ticket
 Type: Review grid
 
 On screen:
 
-Days 61–90   Two planned releases  
-Release | Right build checked? | Decisions recorded? | Enough time?  
-First | Open | Open | Open  
-Second | Open | Open | Open  
+Days 61–90   Two planned releases
+Release | Right build checked? | Decisions recorded? | Enough time?
+First | Open | Open | Open
+Second | Open | Open | Open
 
 Visual: Give each release its own row. Label all cells as open. Outline the second row with a dashed border when the speaker discusses a missing release.
 
@@ -605,20 +605,20 @@ What if we only shipped once? I'd review the release we have, mark the second re
 Source: teaching example
 
 ## 27. What counts as done?
-Time: 16:50–17:20  
-Part: Write the first ticket  
+Time: 16:50–17:20
+Part: Write the first ticket
 Type: Task ticket
 
 On screen:
 
-Set up parser checks in CI by day 60  
-Owner   Engineering lead  
-Assigned to   Pending confirmation by the engineering lead  
-Done when a teammate can verify  
-• Both triggers start a run  
-• Each report matches its build  
-• Each finding has a reviewer, a decision, and a reason  
-Still to confirm   Build engineer's availability  
+Set up parser checks in CI by day 60
+Owner   Engineering lead
+Assigned to   Pending confirmation by the engineering lead
+Done when a teammate can verify
+• Both triggers start a run
+• Each report matches its build
+• Each finding has a reviewer, a decision, and a reason
+Still to confirm   Build engineer's availability
 
 Visual: Show a compact ticket with a bold task line. Box the acceptance test. Reveal the scheduling question at the bottom. Keep the date visible.
 
@@ -631,19 +631,19 @@ Estimate the time you'll need and give a teammate a way to check the result. In 
 Source: teaching example
 
 ## 28. Write your ticket
-Time: 17:20–18:10  
-Part: Write the first ticket  
+Time: 17:20–18:10
+Part: Write the first ticket
 Type: Writing prompt
 
 On screen:
 
-90 seconds   One ticket  
-Change ______  
-Owner ______   Assigned to ______  
-Target date ______  
-Time needed ______  
-Done when ______  
-Still to confirm ______  
+90 seconds   One ticket
+Change ______
+Owner ______   Assigned to ______
+Target date ______
+Time needed ______
+Done when ______
+Still to confirm ______
 
 Visual: Start a continuous bar at 17:25 after the spoken prompt. Show all fields from the start. At 18:10 cut silently to the next layout with the bar halfway across.
 
@@ -655,19 +655,19 @@ You've got ninety seconds. Start with the change you want to make.
 Source: teaching example
 
 ## 29. Could a teammate check it?
-Time: 18:10–19:00  
-Part: Write the first ticket  
+Time: 18:10–19:00
+Part: Write the first ticket
 Type: Worksheet close-up
 
 On screen:
 
-Change ______  
-Owner ______   Assigned to ______  
-Target date ______  
-Time needed ______  
+Change ______
+Owner ______   Assigned to ______
+Target date ______
+Time needed ______
 
-Done when ______  
-Still to confirm ______  
+Done when ______
+Still to confirm ______
 
 Visual: Continue the same silent writing interval for its remaining 45 seconds. Keep the first four rows fixed and enlarge the last two. End the bar at 18:55. Speak only after it ends.
 
@@ -678,15 +678,15 @@ Which ticket fields could you fill in from your team's list of roles?
 Source: teaching example
 
 ## 30. Can we reuse a list of roles?
-Time: 19:00–19:41  
-Part: What transfers from SSDF and SAMM?  
+Time: 19:00–19:41
+Part: What transfers from SSDF and SAMM?
 Type: Comparison table
 
 On screen:
 
-Partial match  
-NIST SSDF 1.1 • PO.2.1 | Create roles and adjust responsibilities as needed across the entire software development life cycle. Review both periodically and update as needed.  
-Russian national standard • § 5.1.3.4 | Identify employees responsible for implementation.  
+Partial match
+NIST SSDF 1.1 • PO.2.1 | Create roles and adjust responsibilities as needed across the entire software development life cycle. Review both periodically and update as needed.
+Russian national standard • § 5.1.3.4 | Identify employees responsible for implementation.
 
 Visual: Show two rows with the source on the left and its focus on the right. Highlight “responsibilities” and “responsible” together. Keep the partial match label above the rows.
 
@@ -699,19 +699,19 @@ On our team, the engineering lead owns changes to build jobs. That tells us who 
 Source: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=15, Russian national standard 56939-2024, 5.1.3.4, teaching example
 
 ## 31. Try covering up the rest of the ticket
-Time: 19:41–20:25  
-Part: What transfers from SSDF and SAMM?  
+Time: 19:41–20:25
+Part: What transfers from SSDF and SAMM?
 Type: Reveal
 
 On screen:
 
-Engineering lead   Owns integration  
-Assigned to   ?  
+Engineering lead   Owns integration
+Assigned to   ?
 
-Goal   Repeatable parser checks  
-CI setup   By day 60  
-Review two releases   Days 61–90  
-Resources   Staff time and build capacity  
+Goal   Repeatable parser checks
+CI setup   By day 60
+Review two releases   Days 61–90
+Resources   Staff time and build capacity
 
 Visual: Show only the top two lines. Unmask the lower block as the speaker tests the role list. Keep the question mark on the engineer line.
 
@@ -724,19 +724,19 @@ Now uncover the rest. On our draft, day sixty is the target for getting the job 
 Source: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=15, Russian national standard 56939-2024, 5.1.3.4, teaching example
 
 ## 32. Can we reuse a roadmap?
-Time: 20:25–21:07  
-Part: What transfers from SSDF and SAMM?  
+Time: 20:25–21:07
+Part: What transfers from SSDF and SAMM?
 Type: Roadmap
 
 On screen:
 
-Partial match  
-OWASP SAMM • Strategy and Metrics • G-SM-A-2  
-Publish a unified strategy for application security  
-1–3 years • Budget and measurable milestones  
+Partial match
+OWASP SAMM • Strategy and Metrics • G-SM-A-2
+Publish a unified strategy for application security
+1–3 years • Budget and measurable milestones
 
-Russian national standard • §§ 5.1.2.3 and 5.1.3.3  
-Process development plan based on the process assessment and resource review  
+Russian national standard • §§ 5.1.2.3 and 5.1.3.3
+Process development plan based on the process assessment and resource review
 
 Visual: Show a roadmap above a separate strip for the process development plan. Highlight the budget and milestones, then the two inputs to the plan.
 
@@ -749,17 +749,17 @@ I'd reuse that work. But can we explain why the parser comes first? The process 
 Source: https://owaspsamm.org/about/, https://owaspsamm.org/model/governance/strategy-and-metrics/, https://owaspsamm.org/model/governance/strategy-and-metrics/stream-a/, Russian national standard 56939-2024, 5.1.2.3, 5.1.3.1–5.1.3.3, teaching example
 
 ## 33. Back on the call
-Time: 21:07–21:40  
-Part: Hand it to a teammate  
+Time: 21:07–21:40
+Part: Hand it to a teammate
 Type: Friday ticket
 
 On screen:
 
-Friday's release   Importer 2.0  
-Analyzer warning   Open  
-Code in candidate?   Unknown  
-Investigator   Unassigned  
-Release decision   Pending  
+Friday's release   Importer 2.0
+Analyzer warning   Open
+Code in candidate?   Unknown
+Investigator   Unassigned
+Release decision   Pending
 
 Visual: Return to the ticket from the opening. Add the product version. Keep the unknown build match and unassigned investigator prominent. Leave the decision row neutral.
 
@@ -772,17 +772,17 @@ We know who's responsible for getting the check into C I. We still don't know wh
 Source: teaching example
 
 ## 34. Can you find the next step?
-Time: 21:40–22:29  
-Part: Hand it to a teammate  
+Time: 21:40–22:29
+Part: Hand it to a teammate
 Type: Writing prompt
 
 On screen:
 
-30 seconds   Your release  
-Product and version ______  
-Investigator ______  
-Next action ______  
-Circle any blank field. Who can help fill it in?  
+30 seconds   Your release
+Product and version ______
+Investigator ______
+Next action ______
+Circle any blank field. Who can help fill it in?
 
 Visual: Show a blank crop of the “Your release” column. Draw an unnumbered progress bar for the pause. Leave the fields on screen until the full interval ends.
 
@@ -794,14 +794,14 @@ Go back to the warning you picked at the start. In the “Your release” column
 Source: teaching example
 
 ## 35. What if there's no name?
-Time: 22:29–22:59  
-Part: Hand it to a teammate  
+Time: 22:29–22:59
+Part: Hand it to a teammate
 Type: Handoff note
 
 On screen:
 
-To the engineering lead  
-“Who can compare the report with the release build today? When can we expect an update?”  
+To the engineering lead
+“Who can compare the report with the release build today? When can we expect an update?”
 
 Visual: Show a single unsent note. Underline the recipient, then the request for an update. Do not add a reply.
 
@@ -814,15 +814,15 @@ If you circled the empty version field instead, start with the person who cut th
 Source: teaching example
 
 ## 36. When should we revisit the plan?
-Time: 22:59–23:27  
-Part: Hand it to a teammate  
+Time: 22:59–23:27
+Part: Hand it to a teammate
 Type: Calendar and change note
 
 On screen:
 
-Review on day 90  
-Reopen sooner if we add a parser  
-Check scope, job settings, and review time  
+Review on day 90
+Reopen sooner if we add a parser
+Check scope, job settings, and review time
 
 Visual: Put a single date tile next to a file tab labeled with the earlier trigger. Unfold a shared checklist beneath them.
 
@@ -835,14 +835,14 @@ Compare the component list with the settings in the build job. Ask the people re
 Source: teaching example
 
 ## 37. Who knows what happens next?
-Time: 23:27–24:00  
-Part: Hand it to a teammate  
+Time: 23:27–24:00
+Part: Hand it to a teammate
 Type: Closing question
 
 On screen:
 
-Show “Your release” to someone who missed the call.  
-Can they tell what happens next?  
+Show “Your release” to someone who missed the call.
+Can they tell what happens next?
 
 Visual: Slide the Friday ticket out of frame, leaving only its outline. Place the handoff instruction inside it. Reveal the final question in larger type and hold through the last word.
 

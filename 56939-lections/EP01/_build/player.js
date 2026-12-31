@@ -155,10 +155,11 @@ picture, time and text come from its snapshots. The remote has no video of its o
     });
     on('seeked', function () { settle(); if (video.readyState >= 3) waiting = false; emit(); });
     on('canplay', function () { waiting = false; settle(); emit(); });
+    on('play', function () { if (Date.now() - asked > 1000) asked = Date.now(); });  // started by the browser's own buttons
     on('playing', function () {
       cut = 0;
       waiting = false; blocked = false;
-      if (solo) solo.postMessage({ id: id, at: Date.now() });
+      if (solo) solo.postMessage({ id: id, at: asked });
       emit();
     });
     on('pause', function () { if (!ours) cut = Date.now(); ours = false; waiting = false; emit(); });
@@ -178,8 +179,13 @@ picture, time and text come from its snapshots. The remote has no video of its o
     });
     video.ownerDocument.addEventListener('fullscreenchange', emit);
     // Sound from one place only: pause here if the same video starts in another tab.
-    // A message sent before this video was asked to play is late: a window that has just been closed must not stop it.
-    if (solo) solo.onmessage = function (e) { if (e.data && e.data.id !== id && e.data.at > asked && has() && !video.paused) halt(); };
+    // The video that was asked to play last goes on; of two asked at the same moment, the one with the greater id. So a late
+    // message from a window that has just been closed stops nothing. A page opened before this rule sends no time and wins.
+    if (solo) solo.onmessage = function (e) {
+      var other = e.data;
+      if (!other || other.id === id || !has() || video.paused) return;
+      if (other.at == null || other.at > asked || (other.at === asked && other.id > id)) halt();
+    };
 
     return {
       snapshot: snapshot, toggle: toggle, step: step, seekTo: seekTo, seekGlobal: seekGlobal,
@@ -409,7 +415,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     // The page has already said that this window is not responding, and the viewer may be watching here.
     if (!pending && !rv.started()) return false;
     // The page that was in this window before the new one has loaded.
-    if (pending && w.location.search.indexOf('&a=' + pending.id) < 0) return false;
+    if (pending && new URLSearchParams(w.location.search).get('a') !== pending.id) return false;
     var s = local.snapshot();
     pending = null; win = w; remote = rv; hold = 0;
     local.suspend();

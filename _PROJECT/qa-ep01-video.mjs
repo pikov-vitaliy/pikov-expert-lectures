@@ -148,7 +148,7 @@ try {
   await third.evaluate(() => { document.getElementById('sv').pause(); setTimeout(() => window.close(), 50); });
   await until(async () => !await page.evaluate(() => document.body.classList.contains('console')) && !(await state(page, 'v')).paused, 'пауза от самого браузера при закрытии не останавливает лекцию');
   // другая вкладка просит замолчать: просьба, отправленная до пуска этого видео, опоздала
-  const ask = at => screenless.evaluate(x => { const c = new BroadcastChannel('lecture-solo'); c.postMessage({ id: 'other', at: Date.now() + x }); setTimeout(() => c.close(), 100); }, at);
+  const ask = at => screenless.evaluate(x => { const c = new BroadcastChannel('lecture-solo'); c.postMessage({ id: 'other', at: x === null ? undefined : Date.now() + x }); setTimeout(() => c.close(), 100); }, at);
   const screenless = await context.newPage();
   await screenless.goto(url + 'sources.html');
   await ask(-60000);
@@ -156,6 +156,19 @@ try {
   ok(!(await state(page, 'v')).paused, 'запоздалая просьба не останавливает видео');
   await ask(0);
   await until(async () => (await state(page, 'v')).paused, 'видео в другой вкладке останавливает это');
+  await page.click('#pp');
+  await until(async () => !(await state(page, 'v')).paused, 'и его можно пустить снова');
+  await ask(null);
+  await until(async () => (await state(page, 'v')).paused, 'страница, открытая до обновления, тоже останавливает');
+  // две вкладки пущены почти вместе: замолкает ровно одна
+  const twin = await context.newPage();
+  await twin.goto(page.url().split('#')[0]);
+  await twin.waitForFunction(() => document.getElementById('v').readyState >= 1);
+  await Promise.all([page.evaluate(() => document.getElementById('pp').click()), twin.evaluate(() => document.getElementById('pp').click())]);
+  await until(async () => (await state(page, 'v')).paused !== (await state(twin, 'v')).paused, 'из двух вкладок, пущенных разом, играет одна');
+  await page.waitForTimeout(500);
+  ok((await state(page, 'v')).paused !== (await state(twin, 'v')).paused, 'и через полсекунды играет одна');
+  await twin.close();
   await screenless.close();
   // конец и обрыв связи
   if (await text(page, 'pp') === 'Pause') await page.click('#pp');
