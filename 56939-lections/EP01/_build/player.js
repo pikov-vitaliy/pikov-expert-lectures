@@ -27,6 +27,10 @@ picture, time and text come from its snapshots. The remote has no video of its o
     var gen = 0, listener = null, id = Math.random().toString(36).slice(2), solo = null;
     try { solo = new BroadcastChannel('lecture-solo'); } catch (e) { solo = null; }
 
+    // A closing window pauses its video by itself before anyone hears of it. Such a pause is not the viewer's choice.
+    var ours = false, cut = 0;
+    function halt() { if (!video.paused) ours = true; video.pause(); }
+
     function L() { return D.lectures[plan[pi]]; }
     function offset(k) { var s = 0; for (var i = 0; i < k; i++) s += D.lectures[plan[i]].dur; return s; }
     function has() { return !!video.getAttribute('src'); }
@@ -36,13 +40,14 @@ picture, time and text come from its snapshots. The remote has no video of its o
       if (has() && video.readyState >= 1 && !failed) return Math.min(video.currentTime, L().dur);
       return lastT;
     }
-    function slideAt(t) { var s = L().slides, i = 0; while (i + 1 < s.length && s[i + 1].t <= t + 0.05) i++; return i; }
+    function slideAt(t) { var s = L().slides, i = 0; while (i + 1 < s.length && s[i + 1].t <= t + 0.001) i++; return i; }
     function snapshot() {
       var t = time();
       return {
         build: BUILD, role: role, mode: mode, plan: plan.slice(), pi: pi, lec: L().id,
         t: t, g: offset(pi) + t, total: offset(plan.length), slide: slideAt(t),
         paused: video.paused || ended || failed || !has(), ended: ended, failed: failed, blocked: blocked,
+        cut: video.paused && Date.now() - cut < 1000,
         waiting: !failed && !ended && has() && (waiting || video.seeking || video.readyState < 1),
         volume: video.volume, muted: video.muted, full: !!video.ownerDocument.fullscreenElement
       };
@@ -74,7 +79,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
       lastT = pend.t;
       if (fresh) video.src = url;
       applyPend();
-      if (autoplay) play(); else if (!video.paused) video.pause();
+      if (autoplay) play(); else if (!video.paused) halt();
       emit();
     }
     function seekTo(k, t) {
@@ -109,7 +114,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
       if (failed) { load(pi, lastT, true); return; }
       if (ended) { load(0, 0, true); return; }
       if (!has()) return;
-      if (video.paused) play(); else video.pause();
+      if (video.paused) play(); else halt();
       emit();
     }
     // A change of playlist keeps the time and play/pause if the current lecture is in the new one.
@@ -134,7 +139,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     function suspend() {
       gen++;
       pend = null; ended = false; failed = false; waiting = false; blocked = false;
-      video.pause();
+      halt();
       video.removeAttribute('src');
       video.load();
     }
@@ -151,17 +156,18 @@ picture, time and text come from its snapshots. The remote has no video of its o
     on('seeked', function () { settle(); if (video.readyState >= 3) waiting = false; emit(); });
     on('canplay', function () { waiting = false; settle(); emit(); });
     on('playing', function () {
+      cut = 0;
       waiting = false; blocked = false;
       if (solo) solo.postMessage({ id: id });
       emit();
     });
-    on('pause', function () { waiting = false; emit(); });
+    on('pause', function () { if (!ours) cut = Date.now(); ours = false; waiting = false; emit(); });
     on('waiting', function () { if (!video.paused) waiting = true; emit(); });
     on('stalled', function () { if (!video.paused && video.readyState < 3) waiting = true; emit(); });
     on('ended', function () {
       if (!video.ended || !has()) return;
       if (pi + 1 < plan.length) { load(pi + 1, 0, true); return; }
-      video.pause();
+      halt();
       pend = null; ended = true;
       emit();
     });
@@ -172,12 +178,12 @@ picture, time and text come from its snapshots. The remote has no video of its o
     });
     video.ownerDocument.addEventListener('fullscreenchange', emit);
     // Sound from one place only: pause here if the same video starts in another tab.
-    if (solo) solo.onmessage = function (e) { if (e.data && e.data.id !== id && has() && !video.paused) video.pause(); };
+    if (solo) solo.onmessage = function (e) { if (e.data && e.data.id !== id && has() && !video.paused) halt(); };
 
     return {
       snapshot: snapshot, toggle: toggle, step: step, seekTo: seekTo, seekGlobal: seekGlobal,
       setMode: setMode, open: open, goTo: goTo, suspend: suspend, video: video,
-      stop: function () { video.pause(); },
+      stop: function () { halt(); },
       setVolume: function (x) {
         x = clamp(+x || 0, 0, 1);
         video.volume = x;
@@ -399,6 +405,8 @@ picture, time and text come from its snapshots. The remote has no video of its o
     }
     var bind = function () { rv.attach(function (snap) { if (remote === rv) render(snap); }, function (snap) { if (remote === rv) back(snap, false); }); };
     if (remote) { if (win !== w) return false; bind(); return true; }
+    // The page has already said that this window is not responding, and the viewer may be watching here.
+    if (!pending && !rv.started()) return false;
     var s = local.snapshot();
     pending = null; win = w; remote = rv; hold = 0;
     local.suspend();
@@ -416,7 +424,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
     if (rv && w && !w.closed) { rv.detach(); rv.stop(); }
     if (closeWin && w && !w.closed) w.close();
     local.setVolume(s.volume); local.setMuted(s.muted);
-    local.open(s.mode, s.pi, s.t, !s.paused, s.ended);
+    local.open(s.mode, s.pi, s.t, !s.paused || s.cut, s.ended);
     shownKey = '';
     render(local.snapshot());
   }
@@ -517,6 +525,8 @@ picture, time and text come from its snapshots. The remote has no video of its o
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    // The text of the slide scrolls with its own keys.
+    if ($('say').contains(e.target) && (e.code === 'Space' || e.key === 'PageDown' || e.key === 'PageUp')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { E().step(1); e.preventDefault(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { E().step(-1); e.preventDefault(); }
     else if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') { toggle(); e.preventDefault(); }
@@ -534,10 +544,15 @@ picture, time and text come from its snapshots. The remote has no video of its o
     var mode = m[1] && MODES[m[1]].indexOf(hit.li) >= 0 ? m[1] : 'l' + (hit.li + 1);
     return { mode: mode, pi: MODES[mode].indexOf(hit.li), t: hit.t, slide: true };
   }
+  // A link to a slide works once; after that the place of the viewer counts, also after a reload.
+  function dropSlide() {
+    // reason: the browser may refuse to change the address; then a reload opens the slide of the link
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* see the reason above */ }
+  }
   function savePlace() {
     if (!lastS) return;
     // reason: storage may be off or full; the page then forgets the place, the player works as usual
-    try { sessionStorage.setItem(KEY, JSON.stringify({ mode: lastS.mode, pi: lastS.pi, t: Math.round(lastS.t * 100) / 100, ended: !!lastS.ended, live: !!remote || Date.now() < hold })); } catch (e) { /* see the reason above */ }
+    try { sessionStorage.setItem(KEY, JSON.stringify({ mode: lastS.mode, pi: lastS.pi, t: lastS.t, ended: !!lastS.ended, live: !!remote || Date.now() < hold })); } catch (e) { /* see the reason above */ }
   }
   function savedPlace() {
     try {
@@ -551,7 +566,7 @@ picture, time and text come from its snapshots. The remote has no video of its o
   window.addEventListener('hashchange', function () {
     var h = fromHash();
     if (!h) return;
-    if (h.slide) E().goTo(h.mode, h.pi, h.t); else E().setMode(h.mode);
+    if (h.slide) { E().goTo(h.mode, h.pi, h.t); dropSlide(); } else E().setMode(h.mode);
   });
   local.listen(function (s) { if (!remote) render(s); });
   var h0 = fromHash(), s0 = savedPlace(), start = h0 && h0.slide ? h0 : null;
@@ -567,4 +582,5 @@ picture, time and text come from its snapshots. The remote has no video of its o
     setTimeout(function () { if (!remote && $('pophelp').textContent === 'Looking for the other window…') help(''); }, 2500);
   }
   local.open(start.mode, start.pi, start.t, false, !!start.ended);
+  if (start === h0) dropSlide();
 })();

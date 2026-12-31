@@ -2,7 +2,7 @@
 
 frames – every state of every slide as a picture for the video. check – cues are in the speech, nothing sticks out of a slide.
 """
-import html, json, re, sys
+import hashlib, html, json, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -15,6 +15,11 @@ def speech():
     for part in re.split(r"(?m)^## (?=\d\d\. )", (HERE / "script.md").read_text(encoding="utf-8"))[1:]:
         found[int(part[:2])] = re.search(r"Speech:\s*(.*?)\n\s*Source:", part, re.S)[1]
     return found
+
+
+def version():
+    """A mark of the speech: the video and the page must be made from the same text."""
+    return hashlib.sha256(json.dumps([[n, text.split()] for n, text in sorted(speech().items())]).encode()).hexdigest()[:12]
 
 
 def body(one, states=True):

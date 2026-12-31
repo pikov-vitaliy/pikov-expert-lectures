@@ -325,7 +325,7 @@ test('typing mistakes are repaired and the repaired query is named', () => {
 /* Настоящие слова, похожие на слова сайта: программы, фамилии, обычные слова. Перечень записан отдельно от словаря, чтобы пропажу слова из него было видно. */
 const APART = [
   'activex', 'analytics', 'attach', 'audio', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'flags', 'incidental', 'isso', 'kb', 'later',
-  'older', 'phase', 'processor', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'samm', 'space', 'stdio', 'systemd',
+  'older', 'phase', 'processor', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'space', 'stdio', 'systemd',
   'thread', 'waiting', 'wording', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'контейнер', 'надстройка',
   'поверить', 'поверка', 'поколение', 'понижение', 'предложений', 'представление', 'приостановление', 'проектора', 'профессор', 'процентов', 'рабин', 'реакции', 'робин',
   'рубан', 'рубен', 'рудин', 'русин', 'рябин', 'сетки', 'среза', 'упражнение', 'форматирование', 'частота', 'эргономика'
@@ -338,7 +338,7 @@ test('a real word that looks like a word of the site is not taken for a mistake'
     assert.ok(without.search(word, '').word || without.search(`sast ${word}`, '').word, `«${word}» и так не исправляется: в списке лишнее`);
     for (const lang of LANGS) assert.deepEqual([ask(word, lang).mode, ask(word, lang).word], ['none', ''], `${lang}: «${word}»`);
   }
-  for (const query of ['контейнеры', 'безопасность контейнеров', 'threads', 'предложения', 'owasp samm', 'Windows RRAS', 'Рудину', 'sast ещё', 'защита беру', 'astra xfce', 'windows dc']) assert.equal(ask(query).word, '', query);
+  for (const query of ['контейнеры', 'безопасность контейнеров', 'threads', 'предложения', 'Windows RRAS', 'Рудину', 'sast ещё', 'защита беру', 'astra xfce', 'windows dc']) assert.equal(ask(query).word, '', query);
 });
 
 /* Одна и та же клавиша в двух раскладках, без Shift и с ним: таблица записана отдельно от поиска. */
@@ -643,6 +643,8 @@ test('word forms, abbreviations and synonyms', () => {
   }
   assert.deepEqual([...ask('ИИ').list].sort(), ['isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
   assert.deepEqual(ask('dast').list, ['dast']);
+  // причина: раньше такой темы на сайте не было; в новой лекции есть раздел об OWASP SAMM.
+  for (const query of ['samm', 'OWASP SAMM']) for (const lang of LANGS) assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', ['56939-lections']], `${lang}: «${query}»`);
   assert.deepEqual(ask('ии для инженеров').list, ['kamaz-ai']);
   for (const query of ['декомпиляция', 'decompilation']) assert.deepEqual(ask(query).list, ['reverse'], query);
   for (const query of ['испытательными лабораториями', 'testing laboratories']) assert.deepEqual([...ask(query, 'ru', 'practice').list].sort(), ['reverse', 'seclab'], query);

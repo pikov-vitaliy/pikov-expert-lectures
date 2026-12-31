@@ -25,13 +25,13 @@
 
 Рекомендуемое название: **Secure Software Development in Practice**.
 
-Подзаголовок: **25 Processes from GOST R 56939 Compared with Global Practices**.
+Подзаголовок: **25 Processes from Russian National Standard 56939 Compared with Global Practices**.
 
 Краткое описание на английском:
 
-> A practical series on building and operating secure software development processes. In each episode, we examine one process from GOST R 56939-2024, compare it with established international approaches, and work through an engineering example. You will see what transfers, what differs, and what evidence a team can produce in everyday development.
+> A practical series on building and operating secure software development processes. In each episode, we examine one process from Russian national standard 56939-2024, compare it with established international approaches, and work through an engineering example. You will see what transfers, what differs, and what evidence a team can produce in everyday development.
 
-Название отдельного видео начинается с инженерной задачи, затем содержит маркировку серии: `Threat Modeling That Changes Design | GOST 56939 #07`. Код стандарта остаётся видимым для заинтересованной аудитории, а смысл темы понятен зрителю, который о ГОСТ ещё не слышал. Не заявлять в названии ни доказанную уникальность стандарта, ни его полную эквивалентность NIST/OWASP.
+Название отдельного видео начинается с инженерной задачи, затем содержит маркировку серии: `Threat Modeling That Changes Design | Standard 56939 #07`. Код стандарта остаётся видимым для заинтересованной аудитории, а смысл темы понятен зрителю, который о ГОСТ ещё не слышал. Не заявлять в названии ни доказанную уникальность стандарта, ни его полную эквивалентность NIST/OWASP.
 
 Личная цель улучшить английский остаётся важной частью работы автора. Публичное обещание серии — полезное содержание и понятное объяснение. Краткое личное вступление допустимо в трейлере; извинения за акцент в каждом выпуске не нужны.
 
@@ -95,7 +95,7 @@
 - Формат 16:9; проверка читаемости в итоговом видео 1080p и уменьшенном окне. Светлый фон `#F7F8FA`, основной текст `#17212B`, синий акцент `#2356A8`; янтарный `#9A5700` для ограничений. Цвет всегда сопровождается подписью.
 - Заголовок формулирует вывод или вопрос; основной текст около 28–32 pt, заголовок 40–48 pt. Длинная таблица соответствия остаётся в Markdown; на слайде сравниваются 2–3 конкретных положения.
 - Четыре повторяющихся типа слайда: проблема; схема процесса/угроз; сопоставление требований; демонстрация результата и его проверки.
-- На слайде сравнения есть подписи `GOST requirement`, `International reference`, `Our implementation`, `Remaining difference`. Источник и версия указаны читаемо, полный URL — в материалах.
+- На слайде сравнения есть подписи `Russian standard`, `International reference`, `Our implementation`, `Remaining difference`. Источник и версия указаны читаемо, полный URL — в материалах.
 - Код и отчёты показываются крупно, только релевантный участок. Текст окна терминала должен читаться без остановки видео. Сначала видим ошибку или задачу, затем действие и результат проверки.
 - Камера ведущего — при вступлении, переходах и выводах; во время сложной схемы или кода освободить полезную площадь. Декоративная анимация и длинные заставки не нужны.
 

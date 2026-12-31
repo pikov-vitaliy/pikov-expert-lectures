@@ -1,9 +1,9 @@
 """Builds the pages of EP01: index.html (the video), slides.html, worksheet.html, sources.html.
 
 python -X utf8 pages.py [--check]   --check builds again and compares with the files on disk.
-Needs the markdown package. timing.json comes from the video build: {"seconds", "slides": {"1": 0.0, …}, "media", "bytes"}.
+Needs the markdown package. timing.json comes from the video build: {"seconds", "slides": {"1": 0.0, …}, "media", "bytes", "speech"}.
 """
-import hashlib, html, json, re, sys
+import copy, hashlib, html, json, re, sys
 from pathlib import Path
 
 import markdown
@@ -11,7 +11,7 @@ import markdown
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent
 sys.path.insert(0, str(HERE))
-from build import body, cued, speech  # noqa: E402  reason: the folder is not a package
+from build import body, cued, speech, version  # noqa: E402  reason: the folder is not a package
 from slides import SLIDES  # noqa: E402
 
 URL = "https://56939-lections.pikov.expert/EP01/"
@@ -86,12 +86,43 @@ def page(name, title, about, css, inside, *, wide=False, tail=""):
 """
 
 
+def refused(timing):
+    """What is wrong with timing.json; an empty list means the page can be built from it."""
+    whole = lambda x: isinstance(x, int) and not isinstance(x, bool)  # noqa: E731  reason: one line, used here only
+    number = lambda x: (whole(x) or isinstance(x, float)) and 0 <= x < 36000  # noqa: E731
+    if not isinstance(timing, dict) or not isinstance(timing.get("slides"), dict):
+        return ["timing.json has no slides"]
+    names, starts, wrong = list(timing["slides"]), list(timing["slides"].values()), []
+    if names != [str(one["n"]) for one in SLIDES]:
+        wrong.append("the slides of timing.json and slides.py differ")
+    if not all(number(at) for at in [*starts, timing.get("seconds")]):
+        wrong.append("a time in timing.json is not a number of seconds")
+    elif not starts or starts[0] != 0 or not all(a < b for a, b in zip(starts, [*starts[1:], timing["seconds"]])):
+        wrong.append("the times in timing.json do not go up from zero")
+    if not re.fullmatch(r"ep01-who-investigates-[0-9a-f]{12}\.mp4", str(timing.get("media"))):
+        wrong.append(f"timing.json names no finished video: {timing.get('media')}")
+    if not whole(timing.get("bytes")) or timing["bytes"] < 1_000_000:
+        wrong.append("timing.json has no size of the video")
+    if timing.get("speech") != version():
+        wrong.append("the video was made from another version of script.md")
+    return wrong
+
+
+def refuses(timing):
+    """The check of timing.json catches what it must: every spoiled copy is refused."""
+    spoiled = []
+    for key, value in [("media", ""), ("media", None), ("media", "draft.mp4"), ("bytes", 0), ("speech", "0" * 12), ("seconds", timing["slides"]["37"]), ("seconds", float("nan")), ("slides", {})]:
+        spoiled.append(timing | {key: value})
+    for n, at in [("5", timing["slides"]["6"]), ("1", 0.5), ("9", "9"), ("9", None)]:
+        spoiled.append(copy.deepcopy(timing))
+        spoiled[-1]["slides"][n] = at
+    return [f"a spoiled timing.json was accepted: {number}" for number, one in enumerate(spoiled) if not refused(one)]
+
+
 def index(timing):
     starts = {int(n): at for n, at in timing["slides"].items()}
-    assert sorted(starts) == [one["n"] for one in SLIDES], "timing.json and slides.py differ"
     slides = [{"n": one["n"], "t": starts[one["n"]], "part": esc(one["part"]).replace("&amp;", "&"), "title": esc(one["title"]).replace("&amp;", "&"),
                "say": [html.unescape(text) for text in said(one["n"])]} for one in SLIDES]
-    assert slides[0]["t"] == 0 and all(a["t"] < b["t"] for a, b in zip(slides, slides[1:])) and slides[-1]["t"] < timing["seconds"]
     js, css = read("player.js"), read("site.css") + read("player.css")
     assert "</script" not in js.lower()
     lecture = json.dumps([{"id": 1, "title": NAME, "url": f"../media/ep01/{timing['media']}", "dur": timing["seconds"], "slides": slides}], ensure_ascii=False, separators=(",", ":"))
@@ -129,7 +160,7 @@ def deck():
     for one in SLIDES:
         text = "".join(f"<p>{line}</p>" for line in said(one["n"]))
         shown.append(f'<article class="card"><div class="hold">{body(one, states=False)}</div><details open><summary>What I say here</summary>{text}</details></article>')
-    script = """(function(){var list=[].slice.call(document.querySelectorAll('.card')),body=document.body,at=0;
+    script = """(function(){var list=[].slice.call(document.querySelectorAll('main>.card')),body=document.body,at=0;
 var fit=function(){document.querySelectorAll('.hold').forEach(function(h){h.style.setProperty('--z',h.clientWidth/1920)})};
 new ResizeObserver(fit).observe(document.getElementById('main'));fit();
 var go=function(i){at=Math.max(0,Math.min(list.length-1,i));list.forEach(function(c,k){c.classList.toggle('on',k===at)});if(!body.classList.contains('show'))list[at].scrollIntoView();fit()};
@@ -137,8 +168,8 @@ var show=function(on){if(on){var y=list.findIndex(function(c){return c.getBoundi
 document.getElementById('present').addEventListener('click',function(){show(true)});
 document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&body.classList.contains('show'))show(false);fit()});
 document.addEventListener('keydown',function(e){if(!body.classList.contains('show')||e.ctrlKey||e.altKey||e.metaKey)return;var k=e.key;if(k==='Escape')show(false);else if(k==='ArrowRight'||k==='PageDown'||k===' ')go(at+1);else if(k==='ArrowLeft'||k==='PageUp')go(at-1);else if(k==='Home')go(0);else if(k==='End')go(list.length-1);else return;e.preventDefault()});
-document.addEventListener('click',function(e){if(body.classList.contains('show')&&e.target.closest('.card'))go(at+(e.clientX<innerWidth/3?-1:1))});
-var all=document.getElementById('text');all.addEventListener('click',function(){var on=all.getAttribute('aria-expanded')!=='true';all.setAttribute('aria-expanded',on);all.textContent=on?'Hide the text':'Show the text';document.querySelectorAll('.card details').forEach(function(d){d.open=on})})})();"""
+document.addEventListener('click',function(e){if(body.classList.contains('show')&&e.target.closest('main>.card'))go(at+(e.clientX<innerWidth/3?-1:1))});
+var all=document.getElementById('text');all.addEventListener('click',function(){var on=all.getAttribute('aria-expanded')!=='true';all.setAttribute('aria-expanded',on);all.textContent=on?'Hide the text':'Show the text';document.querySelectorAll('main>.card>details').forEach(function(d){d.open=on})})})();"""
     css = read("site.css") + read("slides.css").replace("url(fonts/", "url(assets/fonts/") + read("deck.css")
     inside = f"""<h1>Slides</h1><p class="lead">{esc(NAME)} Every slide comes with the text of the lecture, so you can read it from start to finish.</p>
 <p class="tools"><button id="present" type="button">Present the slides</button><button id="text" type="button" aria-expanded="true">Hide the text</button></p>
@@ -156,9 +187,11 @@ def article(name, source, title, about, extra=""):
 
 
 def main():
-    wrong = cued()
-    assert not wrong, wrong
-    made = {"index.html": index(json.loads(read("timing.json"))), "slides.html": deck(),
+    timing = json.loads(read("timing.json"))
+    if wrong := [*cued(), *(refused(timing) or refuses(timing))]:
+        print(*wrong, sep="\n")
+        return 1
+    made = {"index.html": index(timing), "slides.html": deck(),
             "worksheet.html": article("worksheet.html", "worksheet.md", f"Worksheet | {NAME}", "A one-ticket worksheet for the lecture: Friday's release, the next 90 days, and what the standards ask you to keep.",
                                       '<p class="tools"><button type="button" onclick="print()">Print the worksheet</button></p>'),
             "sources.html": article("sources.html", "sources.md", f"Sources | {NAME}", "Clauses of Russian national standard 56939, NIST SSDF 1.1, and OWASP SAMM behind each slide of the lecture.")}

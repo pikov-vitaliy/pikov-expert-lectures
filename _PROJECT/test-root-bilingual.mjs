@@ -109,10 +109,12 @@ test("English copy uses the agreed rendering of Russian regulatory terms", () =>
   // причина: решение 31.12.2026, слова GOST в английском тексте нет: стандарт называется словами, номер остаётся.
   assert.match(english, /Russian national standard 56939-2024/);
   // Видимый текст и описания для поисковиков; адреса ссылок и ключевые слова поиска по сайту сюда не входят.
-  const page = pages.find(item => item.lang === "en"), said = `${textOf(page.live)} ${[...page.html.matchAll(/<(?:title|meta)[^>]*(?:content="([^"]*)"|>([^<]*))/g)].map(match => match[1] ?? match[2]).join(" ")}`;
+  const page = pages.find(item => item.lang === "en"), described = html => [...html.matchAll(/<title>([^<]*)|<meta\b[^>]*?\bcontent="([^"]*)"/g)].map(match => match[1] ?? match[2]).join(" ");
+  const said = `${textOf(page.live)} ${described(page.html)}`;
   assert.ok(said.length > 10000, "видимый текст прочитан");
   assert.doesNotMatch(said, /\bGOST\b|\bRBPO\b/);
   assert.match(textOf(page.live.replace("56939-2024", "GOST R")), /\bGOST\b/);
+  assert.match(described(page.html.replace(/(<meta name="description" content=")/, "$1GOST R ")), /\bGOST\b/);
   assert.match(english, /FSTEC/);
   assert.doesNotMatch(english, /ГОСТ|ФСТЭК/);
   // Аббревиатуры, непонятные без расшифровки, должны быть раскрыты хотя бы раз.

@@ -27,10 +27,11 @@ LINE = '<i class="line"></i>'
 OPEN, UNKNOWN = '<span class="tag">Unassigned</span>', '<span class="tag">Unknown</span>'
 
 
-def prompt(seconds, head, *fields, note="", tight=""):
+def prompt(seconds, head, *fields, note="", tight="", left=None):
+    left = seconds if left is None else left
     rows = "".join(row(one, LINE) if isinstance(one, str) else f'<div class="row pair">{"".join(f"<span class=k>{half}</span><span class=v>{LINE}</span>" for half in one)}</div>' for one in fields)
-    return (f'<div class="body col {tight}" style="justify-content:flex-start;gap:0">{ticket(head, f"<b class=clock>{seconds // 60}:{seconds % 60:02d}</b>", rows, style="--k:560px;flex:none")}{note}'
-            '<div class="bar"><i></i></div></div>')
+    return (f'<div class="body col {tight}" style="justify-content:flex-start;gap:0">{ticket(head, f"<b class=clock>{left // 60}:{left % 60:02d}</b>", rows, style="--k:560px;flex:none")}{note}'
+            f'<div class="bar"><i{f" style=width:{100 * (seconds - left) // seconds}%" if left < seconds else ""}></i></div></div>')
 
 
 slide(1, "Our analyzer flagged the parser. Who investigates before we ship?", f"""
@@ -196,7 +197,7 @@ slide(27, "What counts as done?", f"""
 
 TICKET = ("Change", ("Owner", "Assigned to"), "Target date", "Time needed", "Done when", "Still to confirm")
 slide(28, "Write your ticket", prompt(90, "One ticket", *TICKET, tight="tight"))
-slide(29, "Could a teammate check it?", prompt(90, "One ticket", *TICKET, tight="tight last"))
+slide(29, "Could a teammate check it?", prompt(90, "One ticket", *TICKET, tight="tight last", left=45))
 
 slide(30, "Can we reuse a list of roles?", """
 <div class="body col" style="gap:32px"><p><span class="tag" style="font-size:40px">Partial match</span></p><div class="card" data-s="1" style="padding:46px 56px"><p class="k">NIST SSDF 1.1 · PO.2.1</p><p class="big">Create roles and adjust <span class="hl" data-h="4">responsibilities</span> as needed throughout the life cycle</p><p data-s="2">Review both periodically and update them as needed.</p></div>
