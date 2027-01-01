@@ -1,7 +1,7 @@
 const root=document.documentElement,btn=document.getElementById('theme');function paint(){const d=root.dataset.theme==='dark';btn.textContent=d?'☀':'☾'}paint();
 function edge(){const n=new Date(),e=new Date(n);e.setMinutes(0,0,0);const h=n.getHours();if(h<7)e.setHours(7);else if(h<20)e.setHours(20);else{e.setDate(e.getDate()+1);e.setHours(7)}return +e}
 function follow(){let s;try{s=JSON.parse(localStorage.getItem('livestt-theme'))}catch(e){}const n=new Date().getHours(),t=s&&s.until>Date.now()?s.v:n>=20||n<7?'dark':'light';if(t!==root.dataset.theme){root.dataset.theme=t;paint()}}setInterval(follow,60000);document.addEventListener('visibilitychange',()=>document.hidden||follow());
-document.getElementById('film-video').src=JSON.parse(document.getElementById('vdata').textContent).url;
+const film=document.getElementById('film-video'),play1=document.getElementById('film-play');play1.hidden=false;play1.onclick=()=>{film.src=JSON.parse(document.getElementById('vdata').textContent).url;film.controls=true;play1.hidden=true;film.focus();film.play()};
 btn.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('livestt-theme',JSON.stringify({v:root.dataset.theme,until:edge()}))}catch(e){}paint()};
 for(const [i,x] of [['st-computer-label','КОМПЬЮТЕР'],['st-mic-label','МИКРОФОН']]){const e=document.getElementById(i);e.textContent=x;e.setAttribute('font-size',9.5)}
 const room=document.getElementById('room'),words=['С Новым','С Новым годом!','С Новым годом, коллеги!'],calm=matchMedia('(prefers-reduced-motion:reduce)');let n=0;
