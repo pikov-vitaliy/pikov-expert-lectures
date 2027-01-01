@@ -214,6 +214,19 @@ test('different spellings of one topic give the same workshops', () => {
     assert.deepEqual(ask(query, lang, 'practice').list.filter(url => want.includes(url)), want, `${lang}, практикумы: «${query}»`);
   }
 });
+/* «Видеолекция по безопасной разработке на русском» до 01.01.2027 не находила ничего. */
+test('a video lecture is found in the language asked for', () => {
+  for (const lang of LANGS) {
+    for (const query of ['видеолекция по безопасной разработке на русском', 'видеолекция рбпо на русском языке', 'русская видеолекция по безопасной разработке'])
+      assert.deepEqual(ask(query, lang).list, ['gost56939-webinars'], `${lang}: «${query}»`);
+    for (const query of ['видеолекция по безопасной разработке', 'видеолекция рбпо']) assert.equal(ask(query, lang).list[0], '56939-lections/EP01', `${lang}: «${query}»`);
+    assert.equal(ask('видеолекция по фаззингу', lang).list[0], 'fuzz-kit', lang);
+    // Слово о видео не заменяет тему: другие материалы остаются на своих местах, а чего нет, то не находится.
+    for (const query of ['video lecture on triage in Russian', 'video lecture on OWASP Juice Shop in Russian']) assert.equal(ask(query, lang).list[0], 'local-triage', `${lang}: «${query}»`);
+    assert.equal(ask('видеоурок по Astra Linux', lang).list[0], 'astra-intro', lang);
+    assert.deepEqual(ask('видеоурок по математике', lang).list, [], lang);
+  }
+});
 /* Слово владельца 31.12.2026: вебинар на английском должен находиться и русскими словами, и сразу сам, а не через страницу серии. */
 test('the English webinar is found in Russian and opens directly', () => {
   eachQuery({
