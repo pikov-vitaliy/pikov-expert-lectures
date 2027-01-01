@@ -311,7 +311,8 @@ test("the search inside each page answers a question in either language with the
   // Равенства запросов на двух языках, которых нет в test-home-search.mjs. Движок и данные
   // берутся из готовой страницы: проверяется то, что получит читатель.
   // причина: 31.12.2026 в каталог добавлен учебный день fuzz-kit на английском, модель пишет в нём обёртки.
-  const ai = ["fuzz-kit", "isprasopen-2026-day-01", "isprasopen-2026-day-02", "kamaz-ai", "local-triage", "neural-network-digit-recognition", "rubin"];
+  // причина: 01.01.2027 добавлена программа Pikov LiveSTT, речь распознают локальные модели.
+  const ai = ["fuzz-kit", "isprasopen-2026-day-01", "isprasopen-2026-day-02", "kamaz-ai", "local-triage", "neural-network-digit-recognition", "pikov-live-stt", "rubin"];
   const astra = ["astra-hardening", "astra-intro", "astralinux01", "astralinux02", "komrad"];
   const pentest = ["new-courses/#pentest01", "new-courses/pentest-02.html", "pentest"];
   const exact = [

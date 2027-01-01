@@ -362,6 +362,10 @@ $script:QuarantinedNestedDirectories = @{
   'fuzz-kit' = @(
     'media'
   )
+  # pikov-live-stt: the demo video, the same arrangement.
+  'pikov-live-stt' = @(
+    'media'
+  )
   'appsec-lections' = @(
     'downloads\day-01\lab-results',
     'downloads\day-01\participant-materials',
