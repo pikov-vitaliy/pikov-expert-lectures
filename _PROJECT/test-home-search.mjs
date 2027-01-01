@@ -224,7 +224,7 @@ test('a video lecture is found in the language asked for', () => {
     // Слово о видео не заменяет тему: другие материалы остаются на своих местах, а чего нет, то не находится.
     for (const query of ['video lecture on triage in Russian', 'video lecture on OWASP Juice Shop in Russian']) assert.equal(ask(query, lang).list[0], 'local-triage', `${lang}: «${query}»`);
     assert.equal(ask('видеоурок по Astra Linux', lang).list[0], 'astra-intro', lang);
-    assert.deepEqual(ask('видеоурок по математике', lang).list, [], lang);
+    for (const query of ['видеолекция по математике', 'видеоурок по математике']) assert.deepEqual(ask(query, lang).list, [], `${lang}: «${query}»`);
   }
 });
 /* Слово владельца 31.12.2026: вебинар на английском должен находиться и русскими словами, и сразу сам, а не через страницу серии. */
