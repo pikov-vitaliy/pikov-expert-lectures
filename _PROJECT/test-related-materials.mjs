@@ -78,7 +78,7 @@ test('В блоке три-четыре разных материала с по�
   for (const [name, found] of placed) {
     for (const { page, title, cards, all, links } of found) {
       const en = /<html[^>]*\blang="en/.test(page);
-      assert.equal(en, ['56939-lections/index.html', 'neural-network-digit-recognition/index.html'].includes(name), `${name}: язык`);
+      assert.equal(en, ['56939-lections/index.html', 'fuzz-kit/index.html', 'neural-network-digit-recognition/index.html'].includes(name), `${name}: язык`);
       assert.equal(title, en ? 'What next' : 'Что дальше', name);
       assert.deepEqual(all, en ? ['https://pikov.expert/', 'All materials'] : ['https://pikov.expert/ru/', 'Все материалы'], name);
       assert.ok(cards.length === 3 || cards.length === 4, `${name}: материалов ${cards.length}`);
@@ -170,6 +170,7 @@ const OWN_WORDS = {
 const ENGLISH = {
   'gost56939-webinars': 'Webinars on all 25 processes in the standard, with materials you can download. In Russian.',
   'webinars-en': 'A webinar series in English. The first one follows a team with an analyzer warning in its release ticket.',
+  'fuzz-kit': 'A video lecture and hands-on practice with real openSUSE packages.',
   'local-triage': 'How to decide whether a finding is real, with hints from a local or cloud language model. In Russian.',
   'kamaz-ai': 'Five days of practice with language models on engineering tasks, no programming. In Russian.',
   'rubin': 'A seminar for managers: AI projects that worked, AI projects that failed and how to choose a process. In Russian.',
@@ -177,6 +178,7 @@ const ENGLISH = {
 /* И наоборот: русские подписи к английским страницам. Содержание страницы сверяют слова proof. */
 const RUSSIAN = {
   'webinars-en': 'Серия Secure Software Development in Practice: процессы стандарта сравниваются с NIST SSDF и OWASP SAMM.',
+  'fuzz-kit': 'Видеолекция и практика на пакетах openSUSE, на английском.',
   'ep01': 'На английском, 27 минут: предупреждение пришло в пятницу перед выпуском, команда решает, кто его разберёт.',
 };
 /** Текст, который увидит читатель по ссылке: вся страница, а у адреса с якорем – только этот раздел. */

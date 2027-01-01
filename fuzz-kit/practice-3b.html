@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What can we tell from two runs? | Vitaliy Pikov</title>
+<meta name="description" content="Check a claim against the files behind it and leave a teammate enough information to repeat the check.">
+<meta name="author" content="Vitaliy Pikov">
+<link rel="canonical" href="https://fuzz-kit.pikov.expert/practice-3b.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="What can we tell from two runs?">
+<meta property="og:description" content="Check a claim against the files behind it and leave a teammate enough information to repeat the check.">
+<meta property="og:url" content="https://fuzz-kit.pikov.expert/practice-3b.html">
+<meta property="og:image" content="https://fuzz-kit.pikov.expert/pictures/cover-day.webp">
+<script src="assets/theme.js"></script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/workshop.css">
+<link rel="stylesheet" href="assets/day.css">
+<script src="assets/practice.js" defer></script>
+<script src="assets/copy.js" defer></script>
+<script src="assets/sounds.js" defer></script>
+<script src="assets/ground.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "What can we tell from two runs?", "description": "Check a claim against the files behind it and leave a teammate enough information to repeat the check.", "inLanguage": "en", "url": "https://fuzz-kit.pikov.expert/practice-3b.html", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "Fuzzing operating system packages: a training day with Fuzz Kit", "url": "https://fuzz-kit.pikov.expert/"}}</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="brand" href="./"><span class="logo" aria-hidden="true"></span>Fuzzing day</a>
+<nav aria-label="Sections">
+<a href="practice-1.html">Practice 1</a>
+<a href="practice-2.html">Practice 2</a>
+<a href="practice-3a.html">Practice 3, part 1</a>
+<a href="practice-3b.html" aria-current=page>Practice 3, part 2</a>
+
+</nav>
+<div class="right">
+<a class="brand-back" href="https://pikov.expert/">All materials</a>
+
+<button type="button" id="sound" class="plain" aria-pressed="false" aria-label="Sounds of the workshop" title="Sounds of the workshop"><i class="icon i-speaker" aria-hidden="true"></i></button>
+<button type="button" id="theme" class="plain" aria-label="Switch theme" title="Switch theme"><i class="icon i-moon" aria-hidden="true"></i><i class="icon i-sun" aria-hidden="true"></i></button>
+</div>
+</header>
+<main id="main" class="free lesson" data-page="practice-3b" data-from="16:50" data-to="18:20">
+<h1 class="sign">What can we tell from two runs?</h1>
+<p class="sub">Check a claim against the files behind it and leave a teammate enough information to repeat the check.</p>
+<section class="panel hand"><p id="lesson-clock">16:50–18:20, Moscow time. The exercises take 80 minutes, leaving 10 to spare.</p><div class="day" id="lesson-bar" aria-hidden="true"></div>
+<h2>What you hand in</h2><ul><li>Two inventories and one question sheet per package</li><li>A group conclusion with its limits</li><li>A file list and a next step for your pipeline</li></ul>
+<div class="actions"><button type="button" class="go" id="save-answers">Download my answers</button><span class="hint" id="saved" role="status">Your answers stay in this browser.</span></div></section>
+<ol class="steps"><li class="panel step" id="p3b-1" data-minutes="10"><div class="step-head"><span class="slot"><b>1</b></span><h3>Take inventory before comparing runs</h3><small>10 min</small></div><p class="why">What can you check from a kit folder alone?</p>
+<ol><li>Make one table per package, with a row for each target in its script.</li><li>Match each name to a C file, a corpus directory and a file in runs/. Compare file names only; you’ll read two of the logs in the next steps. Mark each item present, missing or unchecked. If something is missing, give a reason only when you have one.</li><li>Keep a separate column for your local run. If an optional app result is ready, add its package version and report path. Don’t wait for it.</li></ol>
+<div class="run"><pre tabindex="0"><code>ls -1 kits/acl/targets/acl kits/chrony/targets/chrony</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">kits/acl/targets/acl:
+MANIFEST.sha256
+acl.sh
+…
+corpus_acl_acl_from_text
+…
+fuzz_acl_acl_from_text.c
+…
+kits/chrony/targets/chrony:
+MANIFEST.sha256
+chrony.sh
+corpus_chrony_cps_parsentpsourceadd
+…
+fuzz_chrony_cps_parsentpsourceadd.c</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Compare <code>kits/acl/targets/acl/acl.sh:24-25</code> and <code>kits/chrony/targets/chrony/chrony.sh:24-25</code> with ls runs. The class excerpts use <code>runs/PACKAGE-TARGET.txt</code>. A local log uses <code>out/PACKAGE/TARGET/run.log</code>.</li><li>If you made a kit in the app, which decisions can you document from <code>REPORT.md</code> in its result folder? Can you tie it to the same build?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Two inventories with target names, available files and the source of each result</span><textarea name="p3b-1-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can point to the evidence for each mark in your inventory.</span></p>
+<details><summary>Stuck?</summary><p>If runs/ isn’t mounted, use the excerpts in the next two steps. Leave other rows unchecked.</p></details>
+<label class="done"><input type="checkbox" name="p3b-1-done">Done</label></li>
+<li class="panel step" id="p3b-2" data-minutes="20"><div class="step-head"><span class="slot"><b>2</b></span><h3>Work through acl together</h3><small>20 min</small></div><p class="why">What would you say about the run if the log were the only file you had?</p>
+<ol><li>Make a copy of the question sheet for acl. With your instructor, check the target list, then work through the remaining questions for <code>acl_from_text</code>.</li><li>Read the class excerpt and your own <code>run.log</code> side by side. Pick two progress rows from the same run for each comparison. Label the source of every quote.</li><li>Return to the installed program. Which expression supplies the argument? Compare that expression with the harness call. Record what you can establish and what you still need.</li></ol>
+<div class="run"><pre tabindex="0"><code>sed -n '8,14p' runs/acl-acl_from_text.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">#79	INITED cov: 506 ft: 1349 corp: 50/129Kb exec/s: 0 rss: 35Mb
+#95	NEW    cov: 506 ft: 1351 corp: 51/129Kb lim: 65536 exec/s: 0 rss: 36Mb L: 41/65536 MS: 1 CrossOver-
+…
+#122	NEW    cov: 507 ft: 1400 corp: 53/130Kb lim: 65536 exec/s: 0 rss: 36Mb L: 98/65536 MS: 1 CopyPart-
+…
+#305	NEW    cov: 508 ft: 1404 corp: 55/130Kb lim: 65536 exec/s: 0 rss: 38Mb L: 79/65536 MS: 1 CopyPart-</pre>
+<div class="run"><pre tabindex="0"><code>sed -n '49,55p' runs/acl-acl_from_text.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">Done 779927 runs in 61 second(s)
+stat::number_of_executed_units: 779927
+stat::average_exec_per_sec:     12785</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>kits/acl/targets/acl/acl.sh:134-148</code> and 193-202. Which fields would distinguish a target’s status from a count of runs?</li><li><code>runs/acl-acl_from_text.txt:8-14</code> and 49-55, and <code>out/acl/acl_from_text/run.log</code>. Which intervals can you actually compare? Where does the excerpt skip ahead?</li><li>Read <code>out/acl/source/tools/chacl.c:155-185</code> alongside <code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:24-38</code>. What does each call receive?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>acl question sheet, with a source for each answer</span><textarea name="p3b-2-a1" rows="4"></textarea></label><label class="ask wide"><span>One comparison you could make only with the full log</span><textarea name="p3b-2-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Your sheet distinguishes the class excerpt, your measurement and any app result.</span></p>
+<details><summary>Stuck?</summary><p>If the last progress row is missing, quote the last visible one. Don’t fill in a final coverage count from the execution total.</p></details>
+<label class="done"><input type="checkbox" name="p3b-2-done">Done</label></li>
+<li class="panel step" id="p3b-3" data-minutes="20"><div class="step-head"><span class="slot"><b>3</b></span><h3>Read chrony on your own</h3><small>20 min</small></div><p class="why">Can a feature count change while another counter stays the same?</p>
+<ol><li>Use a fresh question sheet. Check the chrony inventory and focus on <code>cps_parsentpsourceadd</code>. Read the beginning and the end separately.</li><li>Choose two visible rows. Write down their execution numbers before comparing cov, ft and corp. Mark any gap you can’t fill.</li><li>Find the call in the program, then read the harness. Does each one start with a whole directive or part of one? Cite a line for your answer.</li><li>Choose one more chrony entry from the inventory. Which answers would need a different log or caller?</li></ol>
+<div class="run"><pre tabindex="0"><code>sed -n '8,14p' runs/chrony-cps_parsentpsourceadd.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">#100	INITED cov: 259 ft: 424 corp: 65/2285b exec/s: 0 rss: 39Mb
+#136	NEW    cov: 259 ft: 432 corp: 66/2550b lim: 341 exec/s: 0 rss: 39Mb L: 265/341 MS: 1 ShuffleBytes-
+…
+#169	REDUCE cov: 259 ft: 438 corp: 67/2571b lim: 341 exec/s: 0 rss: 40Mb L: 18/341 MS: 2 CMP-EraseBytes- DE: "123ibur"-
+…
+#194	NEW    cov: 259 ft: 456 corp: 70/3002b lim: 341 exec/s: 0 rss: 40Mb L: 272/341 MS: 1 PersAutoDict- DE: "123ibur"-</pre>
+<div class="run"><pre tabindex="0"><code>sed -n '49,55p' runs/chrony-cps_parsentpsourceadd.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">Done 2656152 runs in 61 second(s)
+stat::number_of_executed_units: 2656152
+stat::average_exec_per_sec:     43543</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>runs/chrony-cps_parsentpsourceadd.txt:8-14</code> and 49-55. Which lines describe work done, and which give you a reason for how it ended?</li><li><code>kits/chrony/targets/chrony/chrony.sh:24-27</code> and 193-202. What would count as a recorded decision for this target?</li><li>In <code>out/chrony/source/conf.c:531-541</code>, 708-709 and 781-804, what text reaches the call? Compare <code>kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:23-41</code>.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>chrony question sheet, with a source for each answer</span><textarea name="p3b-3-a1" rows="4"></textarea></label><label class="ask wide"><span>Second target and which answers would need a different log or caller</span><textarea name="p3b-3-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> A partner could check your answers without borrowing any figures from acl.</span></p>
+<details><summary>Stuck?</summary><p>Use the filename on the excerpt to recover the target name. For the caller, start at <code>conf.c:803</code> and follow the argument backward.</p></details>
+<label class="done"><input type="checkbox" name="p3b-3-done">Done</label></li>
+<li class="panel step" id="p3b-4" data-minutes="20"><div class="step-head"><span class="slot"><b>4</b></span><h3>Compare what the evidence supports</h3><small>20 min</small></div><p class="why">Two people can read the same number and draw different conclusions. Which wording survives a second look?</p>
+<ol><li>In pairs, trade sheets. Read one observation aloud without the conclusion. Ask your partner what the cited line establishes.</li><li>Pick one point of disagreement. Check that you used the same package version, target, input set and time interval. If you didn’t, narrow the statement.</li><li>As a group, agree on one observation, one unanswered question and the smallest check that could answer it. Say what result would change your mind.</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Return to the original row, source line or report entry. Are you comparing two measurements from one run, or different builds and inputs?</li><li>Check units. Is the number a count of executions, features, source lines or branch outcomes?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Group observation and citation</span><textarea name="p3b-4-a1" rows="4"></textarea></label><label class="ask wide"><span>Open question, next check and what would change your conclusion</span><textarea name="p3b-4-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Another group can verify the observation and explain the limit you put on it.</span></p>
+<details><summary>Stuck?</summary><p>If everyone agrees, try removing the filename from a claim. Put back just enough information to make the claim checkable.</p></details>
+<label class="done"><input type="checkbox" name="p3b-4-done">Done</label></li>
+<li class="panel step" id="p3b-5" data-minutes="10"><div class="step-head"><span class="slot"><b>5</b></span><h3>Prepare a handoff for your build pipeline</h3><small>10 min</small></div><p class="why">What would a teammate need to repeat one check on the next build?</p>
+<ol><li>In your notes, list the files a pipeline job would need for one package. Include the exact source RPM and the entire <code>targets/acl</code> or <code>targets/chrony</code> directory. Keep the script, manifest, hidden files, harnesses and seeds together.</li><li>Add the build environment, target, time limit and command you used. List the log, coverage report or check result you’d keep separately.</li><li>Write one next step and how you’ll judge it. This is a local handoff exercise. Leave the pipeline unchanged.</li></ol>
+<div class="run"><pre tabindex="0"><code>ls -1 kits/acl/targets/acl</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">MANIFEST.sha256
+acl.sh
+…
+corpus_acl_acl_from_text
+…
+fuzz_acl_acl_from_text.c</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Check the version against the spec. Read <code>MANIFEST.sha256</code> in the kit directory, starting at line 1. Which paths refer to files outside that directory? Which hidden files appear in <code>ls -a</code> but not in the example listing?</li><li>Compare your proposed check with the evidence on the sheet. Which result would have to come from the pipeline itself?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Source, kit paths, environment, command and outputs to retain</span><textarea name="p3b-5-a1" rows="4"></textarea></label><label class="ask wide"><span>Next check and what would count as success</span><input type="text" name="p3b-5-a2"></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> A teammate could identify the inputs, repeat the check and know which output to keep.</span></p>
+<details><summary>Stuck?</summary><p>Start with your package card and the kit map. If a pipeline setting is unknown, name it as a prerequisite.</p></details>
+<label class="done"><input type="checkbox" name="p3b-5-done">Done</label></li></ol><section><h2>If you have time left</h2><ol class="steps"><li class="panel step" id="p3b-x1" data-minutes="10"><div class="step-head"><span class="slot"><i class="icon lg i-gem" aria-hidden="true"></i></span><h3>Try the handoff on a partner</h3><small>10 min</small></div><p class="why">A quick read by someone else can reveal a missing step.</p>
+<ol><li>Trade file lists. Ask your partner to find the script, the exact seed folder and the result you’d keep.</li><li>Without running anything, identify the first instruction that needs clarification. Revise it or explain how your partner checked it.</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Compare the paths with the actual directory listing and the target name on your sheet.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>One instruction checked or revised, with the supporting path</span><textarea name="p3b-x1-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Both of you can locate the inputs and agree on the output to inspect.</span></p>
+<details><summary>Stuck?</summary><p>If you’re working alone, cover your package card and try to locate the same files from the handoff alone.</p></details>
+<label class="done"><input type="checkbox" name="p3b-x1-done">Done</label></li></ol></section><section><h2>Question sheet</h2><div class="panel sheet"><table><thead><tr><th>Question</th><th>Where to look</th><th>If there is no data</th></tr></thead><tbody><tr><td>Which harnesses were accepted, which were left out, and which decisions are unknown?</td><td data-label="Where to look">Check GOALS at line 24 of the kit’s .sh file. Compare the list with <code>REPORT.md</code> from your own app run if you have one. For a full kit script run, look for targets, status and reason in <code>RESULT.json</code>. Label each decision by its source.</td><td data-label="If there is no data">There is not enough data to tell which harnesses were accepted or rejected. List the files you can see and name the missing report.</td></tr><tr><td>Which counters changed, and over what interval?</td><td data-label="Where to look">In <code>runs/PACKAGE-TARGET.txt</code> or <code>out/PACKAGE/TARGET/run.log</code>, compare cov, ft and corp on two numbered lines from the same run. Look for INITED, NEW, REDUCE, pulse or DONE.</td><td data-label="If there is no data">There is not enough data to describe the interval. Give the rows you do have and say which endpoint is missing.</td></tr><tr><td>How did this run end?</td><td data-label="Where to look">Read the last progress row, the Done line and the final statistics. Compare them with the lab’s terminal summary or a recorded exit code. Check which of these actually gives a reason.</td><td data-label="If there is no data">The ending is unclear. Quote the last visible line and say whether you’re missing the exit status, the summary or the end of the log.</td></tr><tr><td>If a run stopped on an input, did the same outcome occur again?</td><td data-label="Where to look">Look for an input identified by that run and a matching replay record. Compare all three exit codes and SUMMARY lines if available. Check the build and input identity before comparing.</td><td data-label="If there is no data">If no crash was recorded, write “No crash recorded in the material I read.” If an input or replay is missing, write “Repeatability unknown” and name the missing item.</td></tr><tr><td>Who calls the function in the installed program, and what gets passed in?</td><td data-label="Where to look">Start at <code>%files</code> in the spec. For the class examples, follow <code>out/acl/source/tools/chacl.c:61</code> and 155-185 or <code>out/chrony/source/conf.c:708-709</code> and 781-804. Check the actual call expression and its enclosing function.</td><td data-label="If there is no data">Caller unconfirmed. Name the source files you checked and where the trail ends. A harness call alone doesn’t identify the program’s caller.</td></tr><tr><td>What would you need before drawing a broader conclusion?</td><td data-label="Where to look">Compare the package version, build options, input paths, log interval and coverage report with the exact claim. Which part can someone else check from those files?</td><td data-label="If there is no data">There is not enough data. State the missing observation and one way to get it, or explain why you don’t yet know what to measure.</td></tr></tbody></table></div></section><p class="actions"><a class="button go" href="./">Back to the overview</a></p></main>
+<p class="made">By <a href="https://pikov.expert/">Vitaliy Pikov</a>. Tool: <a href="https://www.npmjs.com/package/fuzz-kit">Fuzz Kit</a>, MIT license.</p>
+<div class="ground" aria-hidden="true"></div>
+</body>
+</html>

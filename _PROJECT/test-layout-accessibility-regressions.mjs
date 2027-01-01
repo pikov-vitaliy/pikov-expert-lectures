@@ -181,7 +181,7 @@ try {
     // Каталог на pikov.expert двуязычный и по умолчанию открывается на
     // английском (вход с LinkedIn); сами лекции остаются русскими.
     // «Цифра» с версии 2.0 и серия вебинаров тоже начинаются с английского, русские страницы – на /ru/.
-    const expectedLang = target.folder && !["neural-network-digit-recognition", "56939-lections"].includes(target.folder) ? "ru" : "en";
+    const expectedLang = target.folder && !["neural-network-digit-recognition", "56939-lections", "fuzz-kit"].includes(target.folder) ? "ru" : "en";
     check(semantics.lang === expectedLang, `${target.domain}: expected html lang=${expectedLang}, got ${JSON.stringify(semantics.lang)}`);
     const confirmedPatterns = confirmedContrastText.get(target.domain) || [];
     const confirmedFailures = semantics.contrastFailures.filter((failure) => confirmedPatterns.some((pattern) => failure.text.includes(pattern)));

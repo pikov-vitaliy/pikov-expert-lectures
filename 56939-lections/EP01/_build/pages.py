@@ -134,7 +134,7 @@ def index(timing):
 <p class="console-note">The video is playing in the other window, and so is the sound. Use the buttons, the time bar, and the keys here to control it. Close that window to bring the video back.</p>
 <div class="stage">
 <div class="player" id="player">
-<div class="frame paused" id="frame"><video id="v" preload="metadata" poster="assets/cover.png" playsinline></video><canvas id="mirror" width="640" height="360" aria-label="Picture from the other window, no sound"></canvas><span class="tag" id="tag"></span></div>
+<div class="frame paused cover" id="frame"><video id="v" preload="metadata" poster="assets/cover.png" playsinline></video><canvas id="mirror" width="640" height="360" aria-label="Picture from the other window, no sound"></canvas><span class="tag" id="tag"></span></div>
 <div class="ctl" id="ctl">
 <input class="seek" id="seek" type="range" min="0" max="{int(timing["seconds"])}" step="1" value="0" aria-label="Position in the lecture">
 <div class="bar"><button id="prev" type="button" aria-label="Previous slide">‹ Slide</button><button id="pp" type="button">Play</button><button id="next-b" type="button" aria-label="Next slide">Slide ›</button><span class="time" id="tm">0:00</span><span class="goto" id="goto" hidden></span><button id="mute" type="button" aria-pressed="true">Sound on</button><input class="vol" id="vol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"><button id="fs" type="button">Full screen</button><button id="tofront" type="button">Show the window</button><button id="pop" type="button">Open in a separate window</button></div>

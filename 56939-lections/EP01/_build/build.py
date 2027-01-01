@@ -71,7 +71,7 @@ def frames(out):
         page = browser.new_page(viewport={"width": 1920, "height": 1080})
         blank = out / "slide.html"
         for one in SLIDES:
-            blank.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><style>body{{margin:0}}{css}</style>{body(one)}</html>', encoding="utf-8")
+            blank.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><style>body{{margin:0}}{css}</style>{body(one)}</html>'.replace('src="assets/', f'src="{(HERE.parent / "assets").as_uri()}/'), encoding="utf-8")
             page.goto(blank.as_uri())
             page.evaluate("document.fonts.ready")
             for k in range(len(one["cues"]) + 1):

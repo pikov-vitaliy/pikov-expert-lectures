@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run a harness and read the results | Vitaliy Pikov</title>
+<meta name="description" content="Use a log, a replay and a coverage report to answer different questions, then verify a fix in the training parser.">
+<meta name="author" content="Vitaliy Pikov">
+<link rel="canonical" href="https://fuzz-kit.pikov.expert/practice-3a.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Run a harness and read the results">
+<meta property="og:description" content="Use a log, a replay and a coverage report to answer different questions, then verify a fix in the training parser.">
+<meta property="og:url" content="https://fuzz-kit.pikov.expert/practice-3a.html">
+<meta property="og:image" content="https://fuzz-kit.pikov.expert/pictures/cover-day.webp">
+<script src="assets/theme.js"></script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/workshop.css">
+<link rel="stylesheet" href="assets/day.css">
+<script src="assets/practice.js" defer></script>
+<script src="assets/copy.js" defer></script>
+<script src="assets/sounds.js" defer></script>
+<script src="assets/ground.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Run a harness and read the results", "description": "Use a log, a replay and a coverage report to answer different questions, then verify a fix in the training parser.", "inLanguage": "en", "url": "https://fuzz-kit.pikov.expert/practice-3a.html", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "Fuzzing operating system packages: a training day with Fuzz Kit", "url": "https://fuzz-kit.pikov.expert/"}}</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="brand" href="./"><span class="logo" aria-hidden="true"></span>Fuzzing day</a>
+<nav aria-label="Sections">
+<a href="practice-1.html">Practice 1</a>
+<a href="practice-2.html">Practice 2</a>
+<a href="practice-3a.html" aria-current=page>Practice 3, part 1</a>
+<a href="practice-3b.html">Practice 3, part 2</a>
+
+</nav>
+<div class="right">
+<a class="brand-back" href="https://pikov.expert/">All materials</a>
+
+<button type="button" id="sound" class="plain" aria-pressed="false" aria-label="Sounds of the workshop" title="Sounds of the workshop"><i class="icon i-speaker" aria-hidden="true"></i></button>
+<button type="button" id="theme" class="plain" aria-label="Switch theme" title="Switch theme"><i class="icon i-moon" aria-hidden="true"></i><i class="icon i-sun" aria-hidden="true"></i></button>
+</div>
+</header>
+<main id="main" class="free lesson" data-page="practice-3a" data-from="15:10" data-to="16:40">
+<h1 class="sign">Run a harness and read the results</h1>
+<p class="sub">Use a log, a replay and a coverage report to answer different questions, then verify a fix in the training parser.</p>
+<section class="panel hand"><p id="lesson-clock">15:10–16:40, Moscow time. The exercises take 80 minutes, leaving 10 to spare.</p><div class="day" id="lesson-bar" aria-hidden="true"></div>
+<h2>What you hand in</h2><ul><li>A one-minute log, four progress rows and a replay note</li><li>Three predictions with single-input coverage measurements</li><li>The reduced labels input if available, your edit and the before-and-after checks</li></ul>
+<div class="actions"><button type="button" class="go" id="save-answers">Download my answers</button><span class="hint" id="saved" role="status">Your answers stay in this browser.</span></div></section>
+<ol class="steps"><li class="panel step" id="p3a-1" data-minutes="5"><div class="step-head"><span class="slot"><b>1</b></span><h3>Set up a page for each package</h3><small>5 min</small></div><p class="why">You’ll need to tell your own measurements apart from the examples when the class compares notes.</p>
+<ol><li>Start two pages of notes. Put the package, version, kit path and selected target at the top.</li><li>Use <code>acl_from_text</code> with the instructor. Mark <code>cps_parsentpsourceadd</code> for your independent chrony review.</li><li>If you want your own model to prepare chrony too, select it on the Launch page now. Continue with the prepared kits while it runs.</li></ol>
+<div class="run"><pre tabindex="0"><code>ls -1 kits/acl/targets/acl kits/chrony/targets/chrony</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">kits/acl/targets/acl:
+MANIFEST.sha256
+acl.sh
+…
+corpus_acl_acl_from_text
+…
+fuzz_acl_acl_from_text.c
+…
+kits/chrony/targets/chrony:
+MANIFEST.sha256
+chrony.sh
+corpus_chrony_cps_parsentpsourceadd
+…
+fuzz_chrony_cps_parsentpsourceadd.c</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Check line 24 of <code>kits/acl/targets/acl/acl.sh</code> and <code>kits/chrony/targets/chrony/chrony.sh</code> against the directory names. Which files and seed directories go together?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Two packages, versions, targets and kit paths</span><input type="text" name="p3a-1-a1"></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Both pages say which kit you’re using.</span></p>
+<details><summary>Stuck?</summary><p>Use the version fields on your package cards. You don’t need an app result.</p></details>
+<label class="done"><input type="checkbox" name="p3a-1-done">Done</label></li>
+<li class="panel step" id="p3a-2" data-minutes="15"><div class="step-head"><span class="slot"><b>2</b></span><h3>Build and watch a one-minute run</h3><small>15 min</small></div><p class="why">A fuzzer makes variations of the seed inputs. What changes as it runs?</p>
+<ol><li>Build the selected target. Once you see “built,” run the second command. Its 60-second limit applies to fuzzing, so allow a little extra time for setup.</li><li>Follow the first few progress lines. After the line that starts with “The log:”, the lab says how the run ended. Copy that line and the path to the log. A minute without a crash doesn’t prove that the package is correct.</li><li>Keep the log for the group discussion. Another run replaces <code>run.log</code> and can reuse inputs from the previous run. Times, seed numbers and counters vary across computers and runs.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab build acl acl_from_text</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">built</pre>
+<div class="run"><pre tabindex="0"><code>lab fuzz acl acl_from_text --seconds 60</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">INFO:       76 files found in /work/kits/acl/targets/acl/corpus_acl_acl_from_text
+INFO: seed corpus: files: 76 min: 1b max: 65536b total: 134045b rss: 31Mb
+#79	INITED cov: 506 ft: 1349 corp: 50/129Kb exec/s: 0 rss: 35Mb
+…
+Done 779927 runs in 61 second(s)
+stat::number_of_executed_units: 779927</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Which source and libraries appear in the compiler and linker commands? If the package build ran, look in <code>out/acl/build-fuzz.log</code>.</li><li>Run <code>less -N out/acl/acl_from_text/run.log</code>. Where do the starting samples come from? Compare the last progress line with the terminal summary. The lab prints its own summary after closing the log.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Build result and log path</span><input type="text" name="p3a-2-a1"></label><label class="ask wide"><span>How did the run end? Quote the line you used and say where you saw it.</span><textarea name="p3a-2-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You have a log and a reason for your answer, or a note about the last completed step.</span></p>
+<details><summary>Stuck?</summary><p>If the build stops, save the first error. Use <code>runs/acl-acl_from_text.txt</code> or the four rows in the next step for the reading exercise. Label them as a class example.</p></details>
+<label class="done"><input type="checkbox" name="p3a-2-done">Done</label></li>
+<li class="panel step" id="p3a-3" data-minutes="15"><div class="step-head"><span class="slot"><b>3</b></span><h3>Read four lines and replay one seed</h3><small>15 min</small></div><p class="why">A log describes many inputs. Replay asks a narrower question about one file.</p>
+<ol><li>The first command lists the progress lines of your own run. Your log has thousands of them, so they open in less: g goes to the first line, G to the last, q quits. Pick the first line, two in between and the last one.</li><li>Make a row for each. Copy the execution number, cov, ft and corp. Compare adjacent rows. Which numbers changed together? Where did one stay flat?</li><li>Run replay once on the named seed. The lab executes it three times. Record the three exit codes and whether the outcomes agree. Only the first run’s detailed output is printed.</li></ol>
+<div class="run"><pre tabindex="0"><code>grep -nE '^#[0-9]+[[:space:]]+(INITED|NEW|REDUCE|pulse|DONE)' out/acl/acl_from_text/run.log | less</code></pre><button type="button" class="plain copy">Copy</button></div>
+<p class="hint">Class example, if you have no log of your own:</p><div class="run"><pre tabindex="0"><code>sed -n '8,11p' runs/acl-acl_from_text.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">#79	INITED cov: 506 ft: 1349 corp: 50/129Kb exec/s: 0 rss: 35Mb
+#95	NEW    cov: 506 ft: 1351 corp: 51/129Kb lim: 65536 exec/s: 0 rss: 36Mb L: 41/65536 MS: 1 CrossOver-
+#106	NEW    cov: 506 ft: 1353 corp: 52/129Kb lim: 65536 exec/s: 0 rss: 36Mb L: 51/65536 MS: 1 CMP- DE: "\000\000"-
+#122	NEW    cov: 507 ft: 1400 corp: 53/130Kb lim: 65536 exec/s: 0 rss: 36Mb L: 98/65536 MS: 1 CopyPart-</pre>
+<div class="run"><pre tabindex="0"><code>lab replay acl acl_from_text kits/acl/targets/acl/corpus_acl_acl_from_text/valid-named-user-root-c6d309959bee</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">*** NOTE: fuzzing was not performed, you have only
+***       executed the target code on a fixed set of inputs.
+***</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>In <code>out/acl/acl_from_text/run.log</code>, # counts executions. An edge is a jump from one block of code to the next, and cov counts the edges reached so far. ft counts the signals the fuzzer compares inputs by: taking a familiar edge more often can add one without moving cov. corp gives the number of inputs kept and their total size. These aren’t source line counts.</li><li>In the last replay line, compare the codes and the lab’s verdict. The lab also compares SUMMARY lines after stripping hex addresses. What question does this leave open about the parsed result?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Four rows and one observation about the intervals you can see</span><textarea name="p3a-3-a1" rows="4"></textarea></label><label class="ask wide"><span>Seed path, three codes, agreement and what you still cannot tell</span><textarea name="p3a-3-a2" rows="4"></textarea></label><fieldset class="ask"><legend>Did all three replay outcomes agree?</legend><label><input type="radio" name="p3a-3-a3" value="Yes">Yes</label><label><input type="radio" name="p3a-3-a3" value="No">No</label><label><input type="radio" name="p3a-3-a3" value="There is not enough data">There is not enough data</label></fieldset></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Your observation names two rows, and your replay note names a single input.</span></p>
+<details><summary>Stuck?</summary><p>If runs/ is missing from <code>/work</code>, read the four example rows here. A gap in an excerpt tells you nothing about what happened in between. If replay is unavailable, leave that part open.</p></details>
+<label class="done"><input type="checkbox" name="p3a-3-done">Done</label></li>
+<li class="panel step" id="p3a-4" data-minutes="20"><div class="step-head"><span class="slot"><b>4</b></span><h3>Predict a branch before you measure it</h3><small>20 min</small></div><p class="why">Which lines would run if you added a named user and a mask to the same access control list?</p>
+<ol><li>Before looking at the sample output, read <code>out/acl/source/libacl/acl_from_text.c:205-255</code>. Compare “<code>user::rwx,group::r-x,other::r--</code>” with “<code>user::rwx,user:1000:rw-,group::r-x,mask::rwx,other::r--</code>”. Pick one condition and write down which way you expect it to go for each input.</li><li>Create the two files in <code>/work</code> with the first two commands. The format <code>%s</code> keeps printf from adding a newline. Run the first coverage command by itself.</li><li>Open <code>out/acl/acl_from_text/coverage/index.html</code> in your shared folder. Choose <code>acl_from_text.c</code>. Record a branch count at your condition and the file’s line and branch totals. Now run the second measurement and reopen the report. It replaces the first one.</li><li>Make a prediction of your own. Change one field or spelling in a copy of the first file. Save it as <code>out/third.txt</code> in your editor without a trailing newline. Record the exact text and your prediction before running the last command. What did you observe?</li></ol>
+<div class="run"><pre tabindex="0"><code>printf '%s' 'user::rwx,group::r-x,other::r--' &gt; out/first.txt</code></pre><button type="button" class="plain copy">Copy</button></div>
+<div class="run"><pre tabindex="0"><code>printf '%s' 'user::rwx,user:1000:rw-,group::r-x,mask::rwx,other::r--' &gt; out/second.txt</code></pre><button type="button" class="plain copy">Copy</button></div>
+<div class="run"><pre tabindex="0"><code>lab coverage acl acl_from_text --only out/first.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">file                                                  lines         branches
+acl_from_text.c                                 103 / 207         82 / 218
+…
+Line by line: out/acl/acl_from_text/coverage/index.html</pre>
+<div class="run"><pre tabindex="0"><code>lab coverage acl acl_from_text --only out/second.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">file                                                  lines         branches
+acl_from_text.c                                 133 / 207         99 / 218
+…
+Line by line: out/acl/acl_from_text/coverage/index.html</pre>
+<div class="run"><pre tabindex="0"><code>lab coverage acl acl_from_text --only out/third.txt</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">Line by line: out/acl/acl_from_text/coverage/index.html</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>At lines 212-224, what controls the choice of user entry? At 246-255, where is the mask handled? Find a branch that wasn’t taken in the first run. Was it taken in the second?</li><li>Compare the same row and the same branch in all three reports. The totals count covered lines and branch outcomes out of those available. Your measurements may differ from the examples.</li><li>The second input changes two things. Can you attribute a change to just one of them? Use your third measurement to test one idea.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Before measuring, name a line and predict both outcomes.</span><textarea name="p3a-4-a1" rows="4"></textarea></label><label class="ask wide"><span>First and second inputs, observed branch counts and file totals</span><textarea name="p3a-4-a2" rows="4"></textarea></label><label class="ask wide"><span>Your third input, prediction, measured counts and conclusion</span><textarea name="p3a-4-a3" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You have a prediction made in advance and a measurement for each input. An unchanged count is a result too.</span></p>
+<details><summary>Stuck?</summary><p>Check the paths and the <code>--only</code> option. Under <code>kits/acl/targets/acl/corpus_acl_acl_from_text</code>, compare the valid-base-full and valid-named-user-root seeds with your two files. If you have only totals, leave the branch outcome unknown.</p></details>
+<label class="done"><input type="checkbox" name="p3a-4-done">Done</label></li>
+<li class="panel step" id="p3a-5" data-minutes="25"><div class="step-head"><span class="slot"><b>5</b></span><h3>Fix the planted bug in labels</h3><small>25 min</small></div><p class="why">The training parser has a written rule about key length. Use it to decide what the code should do, even after the original input stops producing a diagnostic.</p>
+<ol><li>Make a copy and replay <code>saved/stop-first</code>. Save the first source location in <code>read_line</code>, the input size and the three codes. The replay command can finish successfully even when the program it ran stopped.</li><li>Ask the lab for a smaller input. If it produces <code>out/labels/smaller</code>, run <code>lab replay labels out/labels/smaller</code> before editing. Compare the diagnostic and source line with the original. Keep both inputs.</li><li>Open <code>out/labels/labels.c</code> with less -N and compare it with <code>out/labels/labels.h</code>. Count the bytes for the key and its terminating NUL. Edit only <code>out/labels/labels.c</code> to honor the header.</li><li>Repeat <code>lab replay labels out/labels/saved/stop-first</code> on the unchanged original. Replay the smaller file too if you have one. Finish with <code>lab verify labels</code> and keep the result.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab exercise labels</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">your copy: out/labels</pre>
+<div class="run"><pre tabindex="0"><code>lab replay labels out/labels/saved/stop-first</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">labels.c:18:3: runtime error: index 16 out of bounds for type 'char[16]'
+…
+SUMMARY: AddressSanitizer: stack-buffer-overflow /work/out/labels/labels.c:18:19 in read_line
+…
+188 bytes, codes 1, 1, 1: the same outcome three times</pre>
+<div class="run"><pre tabindex="0"><code>lab shrink labels out/labels/saved/stop-first</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">188 bytes -&gt; 17 bytes: out/labels/smaller</pre>
+<div class="run"><pre tabindex="0"><code>lab verify labels</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">not yet: the parser does not keep what labels.h promises</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Compare <code>out/labels/fuzz_labels.c:6-14</code>, <code>labels.c:8-18</code> and 31-40, and <code>labels.h:6-14</code> in that same folder. Which line makes the decision? Which one does the write?</li><li>Read <code>exercises/labels/check_labels.c:28-30</code>. Which lengths should pass? The last command’s excerpt shows an unsuccessful check. Your final result should say the fix passed. The smaller input can vary.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Original and reduced sizes, matching diagnostic, and reduced text or file path</span><textarea name="p3a-5-a1" rows="4"></textarea></label><label class="ask wide"><span>Decision line, write line and your change</span><textarea name="p3a-5-a2" rows="4"></textarea></label><label class="ask wide"><span>Replay before and after, then the verification result</span><textarea name="p3a-5-a3" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> The same file runs three times after the edit, and the contract checks, saved inputs and short follow-up run pass. Record any part you couldn’t verify.</span></p>
+<details><summary>Stuck?</summary><p>If shrinking produces no file or a different diagnostic, keep working with <code>saved/stop-first</code>. If verification fails, compare the three key lengths in the checks before changing anything else.</p></details>
+<details><summary>Show the answer</summary><p>Replace the guard at <code>labels.c:16</code> with this line.</p><pre tabindex="0">if (key_length &gt;= sizeof key) return LABELS_LONG_KEY;</pre><p>The 16-byte array holds at most 15 key bytes plus the terminating NUL. With 16 key bytes, line 18 writes at index 16. In our run, the minimized input was region-of-origin: (17 bytes). A different input is fine if it reproduces the same crash. Check lengths 15, 16 and 17, then verify the original input again.</p></details>
+<label class="done"><input type="checkbox" name="p3a-5-done">Done</label></li></ol><section><h2>If you have time left</h2><ol class="steps"><li class="panel step" id="p3a-x1" data-minutes="10"><div class="step-head"><span class="slot"><i class="icon lg i-gem" aria-hidden="true"></i></span><h3>Sort the evidence cards</h3><small>10 min</small></div><p class="why">The last function in a log may be only part of the story.</p>
+<ol><li>Read the invented cards below without looking at the answers. Pick harness, library or not enough data for each.</li><li>Underline the line that decided it for you. Compare with a partner, then read the explanations.</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>For each card, compare the stated contract with the arguments and the result. If you can’t tell what crossed the boundary, say what you’d need to see.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Card numbers, choices and one reason per card</span><textarea name="p3a-x1-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Every choice has a line of evidence or a specific missing fact.</span></p>
+<details><summary>Stuck?</summary><p>Start with what the caller promised to send. Check whether the card actually shows that call.</p></details>
+<label class="done"><input type="checkbox" name="p3a-x1-done">Done</label></li></ol></section><section><h2>Harness or library?</h2><p class="sub">Decide first, then open the card.</p><div class="cards"><article class="panel"><pre tabindex="0">// The harness must pass all bytes to count_bytes.
+size_t n = 12;
+size_t sent = n &gt; 8 ? 8 : n;
+size_t got = count_bytes(data, sent);
+// got == 8</pre><details><summary>Open</summary><p><b>Harness.</b> The harness chose eight before the call. The library saw exactly the number of bytes it counted.</p></details></article><article class="panel"><pre tabindex="0">// Library contract: count every comma in n bytes.
+size_t commas(const char *p, size_t n) {
+    size_t count = 0;
+    for (size_t i = 1; i &lt; n; ++i)
+        count += p[i] == ',';
+    return count;
+}
+// commas(",a", 2) returned 0.</pre><details><summary>Open</summary><p><b>Library.</b> The call supplies both bytes. The library starts at index 1, so it skips the comma at index 0.</p></details></article><article class="panel"><pre tabindex="0">test: count words in "red blue"
+expected: 2
+observed: 1
+last function logged: word_count</pre><details><summary>Open</summary><p><b>Not enough data.</b> We don’t know the length passed to <code>word_count</code> or how it defines a word. Check the arguments and the contract first.</p></details></article><article class="panel"><pre tabindex="0">// Each test must start with an empty list.
+static struct list items;
+int test_one(const char *s) {
+    list_append(&amp;items, s);
+    return list_size(&amp;items);
+}
+// Same text twice. Sizes were 1 and 2.</pre><details><summary>Open</summary><p><b>Harness.</b> The harness reuses a static list. The second call starts with the first item still in it.</p></details></article><article class="panel"><pre tabindex="0">// Return the larger of two integers.
+int larger(int a, int b) {
+    return a &gt; b ? b : a;
+}
+// larger(4, 9) returned 4.</pre><details><summary>Open</summary><p><b>Library.</b> The arguments are visible and the contract is explicit. The function returns the smaller integer.</p></details></article><article class="panel"><pre tabindex="0">case: same file, two runs
+run 1: accepted
+run 2: skipped
+build IDs: unavailable
+arguments: unavailable</pre><details><summary>Open</summary><p><b>Not enough data.</b> A shared filename doesn’t establish that the builds or the bytes passed to the function were the same.</p></details></article></div></section><p class="actions"><a class="button go" href="practice-3b.html">Next: What can we tell from two runs?</a></p></main>
+<p class="made">By <a href="https://pikov.expert/">Vitaliy Pikov</a>. Tool: <a href="https://www.npmjs.com/package/fuzz-kit">Fuzz Kit</a>, MIT license.</p>
+<div class="ground" aria-hidden="true"></div>
+</body>
+</html>

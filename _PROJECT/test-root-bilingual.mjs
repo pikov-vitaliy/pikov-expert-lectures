@@ -253,7 +253,7 @@ test("both pages lead to the English webinar series, and every card names its la
   for (const [page, series, words] of [[english, "https://56939-lections.pikov.expert/", /Webinar series[^]*First webinar/], [russian, "https://56939-lections.pikov.expert/ru/", /Серия вебинаров[^]*Первый вебинар/]]) {
     const available = page.byId("english");
     assert.match(textOf(available), words, page.file);
-    assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), [series, "https://56939-lections.pikov.expert/EP01/", "https://neural-network-digit-recognition.pikov.expert/"], page.file);
+    assert.deepEqual([...available.matchAll(/<a class="btn[^"]*" href="([^"]+)"/g)].map(match => match[1]), [series, "https://56939-lections.pikov.expert/EP01/", "https://fuzz-kit.pikov.expert/", "https://neural-network-digit-recognition.pikov.expert/"], page.file);
   }
   const deck = readFileSync(resolve(siteRoot, "56939-lections/EP01/index.html"), "utf8");
   assert.match(deck, /<html lang="en">/, "лекция по ссылке должна быть на английском");
@@ -310,7 +310,8 @@ test("the page of one language carries no parts of the other", () => {
 test("the search inside each page answers a question in either language with the same materials", t => {
   // Равенства запросов на двух языках, которых нет в test-home-search.mjs. Движок и данные
   // берутся из готовой страницы: проверяется то, что получит читатель.
-  const ai = ["isprasopen-2026-day-01", "isprasopen-2026-day-02", "kamaz-ai", "local-triage", "neural-network-digit-recognition", "rubin"];
+  // причина: 31.12.2026 в каталог добавлен учебный день fuzz-kit на английском, модель пишет в нём обёртки.
+  const ai = ["fuzz-kit", "isprasopen-2026-day-01", "isprasopen-2026-day-02", "kamaz-ai", "local-triage", "neural-network-digit-recognition", "rubin"];
   const astra = ["astra-hardening", "astra-intro", "astralinux01", "astralinux02", "komrad"];
   const pentest = ["new-courses/#pentest01", "new-courses/pentest-02.html", "pentest"];
   const exact = [

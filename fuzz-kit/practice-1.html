@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does the input come from? | Vitaliy Pikov</title>
+<meta name="description" content="Trace a program&#x27;s input to C functions you can test, first with the class and then on your own.">
+<meta name="author" content="Vitaliy Pikov">
+<link rel="canonical" href="https://fuzz-kit.pikov.expert/practice-1.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Where does the input come from?">
+<meta property="og:description" content="Trace a program&#x27;s input to C functions you can test, first with the class and then on your own.">
+<meta property="og:url" content="https://fuzz-kit.pikov.expert/practice-1.html">
+<meta property="og:image" content="https://fuzz-kit.pikov.expert/pictures/cover-day.webp">
+<script src="assets/theme.js"></script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/workshop.css">
+<link rel="stylesheet" href="assets/day.css">
+<script src="assets/practice.js" defer></script>
+<script src="assets/copy.js" defer></script>
+<script src="assets/sounds.js" defer></script>
+<script src="assets/ground.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Where does the input come from?", "description": "Trace a program's input to C functions you can test, first with the class and then on your own.", "inLanguage": "en", "url": "https://fuzz-kit.pikov.expert/practice-1.html", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "Fuzzing operating system packages: a training day with Fuzz Kit", "url": "https://fuzz-kit.pikov.expert/"}}</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="brand" href="./"><span class="logo" aria-hidden="true"></span>Fuzzing day</a>
+<nav aria-label="Sections">
+<a href="practice-1.html" aria-current=page>Practice 1</a>
+<a href="practice-2.html">Practice 2</a>
+<a href="practice-3a.html">Practice 3, part 1</a>
+<a href="practice-3b.html">Practice 3, part 2</a>
+
+</nav>
+<div class="right">
+<a class="brand-back" href="https://pikov.expert/">All materials</a>
+
+<button type="button" id="sound" class="plain" aria-pressed="false" aria-label="Sounds of the workshop" title="Sounds of the workshop"><i class="icon i-speaker" aria-hidden="true"></i></button>
+<button type="button" id="theme" class="plain" aria-label="Switch theme" title="Switch theme"><i class="icon i-moon" aria-hidden="true"></i><i class="icon i-sun" aria-hidden="true"></i></button>
+</div>
+</header>
+<main id="main" class="free lesson" data-page="practice-1" data-from="11:10" data-to="12:40">
+<h1 class="sign">Where does the input come from?</h1>
+<p class="sub">Trace a program’s input to C functions you can test, first with the class and then on your own.</p>
+<section class="panel hand"><p id="lesson-clock">11:10–12:40, Moscow time. The exercises take 80 minutes, leaving 10 to spare.</p><div class="day" id="lesson-bar" aria-hidden="true"></div>
+<h2>What you hand in</h2><ul><li>Two readiness notes and a package card for each RPM</li><li>Six acl functions in your order and three chrony choices with callers</li><li>One note for each of the first two Fuzz Kit stations</li></ul>
+<div class="actions"><button type="button" class="go" id="save-answers">Download my answers</button><span class="hint" id="saved" role="status">Your answers stay in this browser.</span></div></section>
+<ol class="steps"><li class="panel step" id="p1-1" data-minutes="5"><div class="step-head"><span class="slot"><b>1</b></span><h3>Check your work folder</h3><small>5 min</small></div><p class="why">We’ll use the prepared kits from Fuzz Kit, an open-source tool for testing Linux packages. You can do every exercise without a model.</p>
+<ol><li>Run the check inside the container from <code>/work</code>. Use that directory for every lab command today.</li><li>Write two lines. On the first, record the lab result. On the second, say whether you plan to use your own model, have a connection check to report, or are skipping the app.</li><li>On any page, “There is not enough data” is a good answer. Say where you looked and what was missing.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab ready</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">lab ready: 717 files checked, clang 17.0.6</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Look for the line that starts with “<code>lab ready</code>:”. A timing line may follow it. The file count and compiler version may differ. The check covers tools, file checksums, disk space and write access to out. It doesn’t test your model.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Lab status and the line you saw</span><input type="text" name="p1-1-a1"></label><label class="ask wide"><span>Optional app status or reason for skipping</span><input type="text" name="p1-1-a2"></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You know whether you can work in <code>/work</code> and where your results will go.</span></p>
+<details><summary>Stuck?</summary><p>Read the first item under “lab not ready”. Check the folder mount and free space with your instructor. Follow along on a partner’s screen while you sort it out.</p></details>
+<label class="done"><input type="checkbox" name="p1-1-done">Done</label></li>
+<li class="panel step" id="p1-2" data-minutes="20"><div class="step-head"><span class="slot"><b>2</b></span><h3>Read the package recipe together</h3><small>20 min</small></div><p class="why">A source RPM bundles a build recipe, an archive and other files. Which parts of the recipe tell you what ends up on disk?</p>
+<ol><li>Open acl with your instructor. List the files with ls <code>out/acl/package</code> and read the recipe with <code>less -N out/acl/package/acl.spec</code>. In less, type 132g to jump to line 132, /<code>%build</code> to search, and q to get back to the prompt.</li><li>Match Name, Version and Release to the RPM. Expand the name and version in Source, then match one Patch number to its use in <code>%prep</code>. Look at the first file header in that patch.</li><li>Read <code>%build</code>, <code>%install</code> and <code>%files</code> in order. Pick one installed program. Which build rule names its C file? Write a short package card.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab open acl</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">The package:  out/acl/package   (the spec file, the archive, the patches)
+The sources:  out/acl/source    (patches applied)</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>In <code>acl.spec</code>, compare lines 22-78 with the <code>%prep</code> section at 132-170. Pick one patch and match its declaration to the line that applies it. What goes into the prepared tree?</li><li>At lines 172-190, which commands configure and compile the code? What gets installed at 202-209 and listed at 215-234?</li><li>In <code>out/acl/source/tools/Makemodule.am:3-23</code>, which source files belong to each program?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Package, version, release, archive, patch and file it touches</span><textarea name="p1-2-a1" rows="4"></textarea></label><label class="ask wide"><span>Build command, installed program and its C source, with line numbers</span><textarea name="p1-2-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> A partner can follow your card from the archive to a program in <code>%files</code>.</span></p>
+<details><summary>Stuck?</summary><p>Search for <code>%build</code> and <code>%files</code> in the spec. If opening the RPM failed, use the instructor’s prepared tree and mark the source of your notes.</p></details>
+<label class="done"><input type="checkbox" name="p1-2-done">Done</label></li>
+<li class="panel step" id="p1-3" data-minutes="20"><div class="step-head"><span class="slot"><b>3</b></span><h3>Follow a command-line argument into C</h3><small>20 min</small></div><p class="why">Which function would you test first? The caller tells you what you have to supply.</p>
+<ol><li>Start with the usage text. What can a person type, and when can the program read a file? Compare the three tools before you pick an example.</li><li>Run <code>less -N out/acl/source/tools/chacl.c</code> and read the file with the class. For each of the six names, find a call and trace one argument back to its source.</li><li>Check the definitions with <code>grep -nE '^(acl_check|acl_from_text|acl_get_entry|acl_get_file|acl_get_tag_type|acl_to_any_text)\(' out/acl/source/libacl/*.c</code>.</li><li>Put the six in the order you’d test them. Compare the input format, how much setup each needs, whether it touches the filesystem and how you’d check the return value. Explain one close call. If two are tied, say why.</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Under <code>out/acl/source/tools</code>, read <code>chacl.c:44-57</code>, <code>getfacl.c:570-576</code> and <code>setfacl.c:268-281</code>. Which option takes text? Which takes a filename?</li><li>In <code>chacl.c:155-185</code>, 218-238 and 252-278, which arguments come from argv? Which ones come from earlier calls?</li><li>In <code>out/acl/source/libacl</code>, read the matching .c files. Start at <code>acl_check.c:44</code>, <code>acl_from_text.c:44</code>, <code>acl_get_entry.c:27</code>, <code>acl_get_file.c:36</code>, <code>acl_get_tag_type.c:27</code> and <code>acl_to_any_text.c:31</code>.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><fieldset class="ask"><legend>Your order for a first round of tests</legend><label><select name="p1-3-a1-1" data-label="acl_check"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><code>acl_check</code></label><label><select name="p1-3-a1-2" data-label="acl_from_text"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><code>acl_from_text</code></label><label><select name="p1-3-a1-3" data-label="acl_get_entry"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><code>acl_get_entry</code></label><label><select name="p1-3-a1-4" data-label="acl_get_file"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><code>acl_get_file</code></label><label><select name="p1-3-a1-5" data-label="acl_get_tag_type"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><code>acl_get_tag_type</code></label><label><select name="p1-3-a1-6" data-label="acl_to_any_text"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><code>acl_to_any_text</code></label></fieldset><label class="ask wide"><span>One caller and input per function, then the reason for one comparison or tie</span><textarea name="p1-3-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can point to the call site for each name and explain what shaped your order.</span></p>
+<details><summary>Stuck?</summary><p>Take one line with an assignment. Find the next use of the variable on the left. If a link is missing, mark that comparison as undecided.</p></details>
+<label class="done"><input type="checkbox" name="p1-3-done">Done</label></li>
+<li class="panel step" id="p1-4" data-minutes="20"><div class="step-head"><span class="slot"><b>4</b></span><h3>Choose three functions in chrony on your own</h3><small>20 min</small></div><p class="why">Can you follow an ordinary configuration line from a program’s help text to a function call?</p>
+<ol><li>Open chrony. Make a second package card. Find the archive, one patch, the build commands and the installed programs.</li><li>Read the usage text for both programs. Pick a configuration directive or a command and follow the text through the source. Don’t run the programs.</li><li>Choose three functions for tests. For each, record the caller, the argument you would supply, any setup and one result you could check. Apply the same criteria you used for acl.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab open chrony</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">The package:  out/chrony/package   (the spec file, the archive, the patches)
+The sources:  out/chrony/source    (patches applied)</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>In <code>out/chrony/package/chrony.spec</code>, what do lines 39-65, 174-201 and 287-310 tell you? Compare <code>out/chrony/source/Makefile.in:38-45</code> and 58-62.</li><li>Under <code>out/chrony/source</code>, read <code>main.c:378-385</code> and 565-575, then <code>client.c:3473-3483</code>. Where does each kind of text come from?</li><li>Try <code>less -N out/chrony/source/conf.c</code>. What happens at 493-541, 681-709 and 781-804? Compare calls with definitions in <code>cmdparse.c:43</code>, 185, 221 and 253. For the client, try <code>client.c:3216-3225</code>.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Package card and one path from input to code</span><textarea name="p1-4-a1" rows="4"></textarea></label><label class="ask wide"><span>Three functions, each with a call site, input and reason</span><textarea name="p1-4-a2" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Each choice has a source reference and a question you could answer with a test.</span></p>
+<details><summary>Stuck?</summary><p>Start at a call in <code>conf.c:531-541</code>. Search for that exact name in <code>cmdparse.c</code>. Work back one step at a time.</p></details>
+<label class="done"><input type="checkbox" name="p1-4-done">Done</label></li>
+<li class="panel step" id="p1-5" data-minutes="15"><div class="step-head"><span class="slot"><b>5</b></span><h3>Match the first two stations to files</h3><small>15 min</small></div><p class="why">Fuzz Kit starts by unpacking the sources and building with sanitizers. A sanitizer adds runtime checks to a build.</p>
+<ol><li>Find both prepared kits. Keep working with these copies even if you start the optional app.</li><li>Match “Unpacking the sources” to the paths printed by <code>lab open</code>. For “Building with sanitizers,” compare the acl build settings with the spec. What would show that a build actually ran?</li><li>If you’ve already set up your own model and want a comparison, open Launch, enter acl and click Launch. Note the current station and move on immediately. You can skip this entirely.</li></ol>
+<div class="run"><pre tabindex="0"><code>ls -1 kits/acl/targets/acl kits/chrony/targets/chrony</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">kits/acl/targets/acl:
+MANIFEST.sha256
+acl.sh
+…
+corpus_acl_acl_from_text
+…
+fuzz_acl_acl_from_text.c
+…
+kits/chrony/targets/chrony:
+MANIFEST.sha256
+chrony.sh
+corpus_chrony_cps_parsentpsourceadd
+…
+fuzz_chrony_cps_parsentpsourceadd.c</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Which files in <code>out/acl/package</code> and <code>out/acl/source</code> would you expect after unpacking?</li><li>Compare <code>out/acl/package/acl.spec:183-190</code> with <code>kits/acl/targets/acl/acl.sh:19-23</code>. Which libraries does the kit request? What could you confirm from a compiler line or a build log?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>For each station, give its input, intended output and the evidence you have so far.</span><textarea name="p1-5-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can explain the two jobs and distinguish a build recipe from evidence of a completed build.</span></p>
+<details><summary>Stuck?</summary><p>If the app isn’t available, use the directory listing and build settings. Leave the launch status unknown.</p></details>
+<label class="done"><input type="checkbox" name="p1-5-done">Done</label></li></ol><section><h2>If you have time left</h2><ol class="steps"><li class="panel step" id="p1-x1" data-minutes="10"><div class="step-head"><span class="slot"><i class="icon lg i-gem" aria-hidden="true"></i></span><h3>Count decisions in two functions</h3><small>10 min</small></div><p class="why">A count can help you estimate how many examples you’ll need to explain a function.</p>
+<ol><li>Pick two of the six definitions. Count each if, loop and nondefault case once. Use the same rule for both.</li><li>Choose one decision and describe the two outcomes. Would that change your order?</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Read just the two function bodies under <code>out/acl/source/libacl</code>. Mark the first and last line you counted.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Functions, line ranges, counts and one decision worth testing</span><textarea name="p1-x1-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Someone else could reproduce both counts with your rule.</span></p>
+<details><summary>Stuck?</summary><p>If a macro hides a decision, leave it out and note that choice.</p></details>
+<label class="done"><input type="checkbox" name="p1-x1-done">Done</label></li></ol></section><p class="actions"><a class="button go" href="practice-2.html">Next: What did the model put in the kit?</a></p></main>
+<p class="made">By <a href="https://pikov.expert/">Vitaliy Pikov</a>. Tool: <a href="https://www.npmjs.com/package/fuzz-kit">Fuzz Kit</a>, MIT license.</p>
+<div class="ground" aria-hidden="true"></div>
+</body>
+</html>

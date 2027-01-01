@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What did the model put in the kit? | Vitaliy Pikov</title>
+<meta name="description" content="Read a generated harness, check your predictions with individual seeds and fix the harness we wrote for practice.">
+<meta name="author" content="Vitaliy Pikov">
+<link rel="canonical" href="https://fuzz-kit.pikov.expert/practice-2.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="What did the model put in the kit?">
+<meta property="og:description" content="Read a generated harness, check your predictions with individual seeds and fix the harness we wrote for practice.">
+<meta property="og:url" content="https://fuzz-kit.pikov.expert/practice-2.html">
+<meta property="og:image" content="https://fuzz-kit.pikov.expert/pictures/cover-day.webp">
+<script src="assets/theme.js"></script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/workshop.css">
+<link rel="stylesheet" href="assets/day.css">
+<script src="assets/practice.js" defer></script>
+<script src="assets/copy.js" defer></script>
+<script src="assets/sounds.js" defer></script>
+<script src="assets/ground.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "What did the model put in the kit?", "description": "Read a generated harness, check your predictions with individual seeds and fix the harness we wrote for practice.", "inLanguage": "en", "url": "https://fuzz-kit.pikov.expert/practice-2.html", "author": {"@type": "Person", "name": "Vitaliy Pikov", "url": "https://pikov.expert/"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "Fuzzing operating system packages: a training day with Fuzz Kit", "url": "https://fuzz-kit.pikov.expert/"}}</script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=109116119','ym');ym(109116119,'init',{ssr:true,webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="brand" href="./"><span class="logo" aria-hidden="true"></span>Fuzzing day</a>
+<nav aria-label="Sections">
+<a href="practice-1.html">Practice 1</a>
+<a href="practice-2.html" aria-current=page>Practice 2</a>
+<a href="practice-3a.html">Practice 3, part 1</a>
+<a href="practice-3b.html">Practice 3, part 2</a>
+
+</nav>
+<div class="right">
+<a class="brand-back" href="https://pikov.expert/">All materials</a>
+
+<button type="button" id="sound" class="plain" aria-pressed="false" aria-label="Sounds of the workshop" title="Sounds of the workshop"><i class="icon i-speaker" aria-hidden="true"></i></button>
+<button type="button" id="theme" class="plain" aria-label="Switch theme" title="Switch theme"><i class="icon i-moon" aria-hidden="true"></i><i class="icon i-sun" aria-hidden="true"></i></button>
+</div>
+</header>
+<main id="main" class="free lesson" data-page="practice-2" data-from="13:30" data-to="15:00">
+<h1 class="sign">What did the model put in the kit?</h1>
+<p class="sub">Read a generated harness, check your predictions with individual seeds and fix the harness we wrote for practice.</p>
+<section class="panel hand"><p id="lesson-clock">13:30–15:00, Moscow time. The exercises take 80 minutes, leaving 10 to spare.</p><div class="day" id="lesson-bar" aria-hidden="true"></div>
+<h2>What you hand in</h2><ul><li>One comparison and an annotated kit map</li><li>Two call traces with line numbers and three seed measurements</li><li>Your edited <code>fuzz_weak.c</code> and the verification result</li></ul>
+<div class="actions"><button type="button" class="go" id="save-answers">Download my answers</button><span class="hint" id="saved" role="status">Your answers stay in this browser.</span></div></section>
+<ol class="steps"><li class="panel step" id="p2-1" data-minutes="10"><div class="step-head"><span class="slot"><b>1</b></span><h3>Compare your list with the prepared kits</h3><small>10 min</small></div><p class="why">A harness is the small piece of C code that passes one input to the function under test. How closely do the kit’s choices match yours?</p>
+<ol><li>Keep your lists from Practice 1 handy.</li><li>Read line 24 of each script. Pick one name that overlaps or one you expected to see. Check the actual call before you decide whether it matches.</li><li>Explain the comparison in terms of input and setup. Separate your reasoning from anything the files say about why the model chose a function.</li></ol>
+<div class="run"><pre tabindex="0"><code>ls -1 kits/acl/targets/acl kits/chrony/targets/chrony</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">kits/acl/targets/acl:
+MANIFEST.sha256
+acl.sh
+…
+corpus_acl_acl_from_text
+…
+fuzz_acl_acl_from_text.c
+…
+kits/chrony/targets/chrony:
+MANIFEST.sha256
+chrony.sh
+corpus_chrony_cps_parsentpsourceadd
+…
+fuzz_chrony_cps_parsentpsourceadd.c</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>kits/acl/targets/acl/acl.sh:24-27</code> and <code>kits/chrony/targets/chrony/chrony.sh:24-27</code>. Which file goes with the first goal in each list?</li><li><code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:32-35</code> and <code>kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:33-41</code>. Which C functions do those files call?</li><li><code>kits/acl/targets/acl/fuzz_acl_get_token.c:2-5</code> and 37. How would you count an indirect call?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>One match or difference, the file and line, and your explanation</span><textarea name="p2-1-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can support the comparison with a call site or identify the missing evidence.</span></p>
+<details><summary>Stuck?</summary><p>Start with the first name on either list. If the spelling differs, compare the C calls, including capitalization.</p></details>
+<label class="done"><input type="checkbox" name="p2-1-done">Done</label></li>
+<li class="panel step" id="p2-2" data-minutes="10"><div class="step-head"><span class="slot"><b>2</b></span><h3>Map one kit from input to result</h3><small>10 min</small></div><p class="why">When a script says a target passed, what did it check?</p>
+<ol><li>Open <code>kits/acl/targets/acl/acl.sh</code> with less -N. Use the first goal as your example.</li><li>Label the script, harness, sample directory and checksum list. The set of starting inputs is called the seed corpus.</li><li>Read the compile command and the result writer. What files go in, what should come out, and which fields would you need to confirm success? Keep the script’s results separate from the shorter lab commands.</li></ol>
+<div class="run"><pre tabindex="0"><code>ls -1 kits/acl/targets/acl</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">MANIFEST.sha256
+acl.sh
+…
+corpus_acl_acl_from_text
+…
+fuzz_acl_acl_from_text.c</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>kits/acl/targets/acl/acl.sh:22-34</code> and 78-82. Where do the source file, libraries and seeds come from?</li><li><code>kits/acl/targets/acl/acl.sh:407-427</code>. What does the last test check about the output file?</li><li><code>kits/acl/targets/acl/acl.sh:591-609</code> and 181-202. What has to happen before REASON becomes ok? The call at line 181 runs findings, lines 554-589. Can it still change the reason? The function <code>write_result</code> is at lines 138-147. Where does it save the result and the reason?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Kit map with paths, build check and evidence of a target passing</span><textarea name="p2-2-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can show which lines describe the check and say whether you have a result from it.</span></p>
+<details><summary>Stuck?</summary><p>Start at FILE on line 27. Find $FILE on line 424. Read the output test on line 426 separately from the status logic on line 135.</p></details>
+<label class="done"><input type="checkbox" name="p2-2-done">Done</label></li>
+<li class="panel step" id="p2-3" data-minutes="25"><div class="step-head"><span class="slot"><b>3</b></span><h3>Trace one call, then a second</h3><small>25 min</small></div><p class="why">The fuzzer supplies bytes and a length. What does the package function actually receive?</p>
+<ol><li>Open <code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c</code> with less -N. Walk through the code together with a pencil. Sketch a three-byte input, then try the same sketch with size zero.</li><li>Follow each return path. Write down who owns each allocation and when the function releases it.</li><li>Now read <code>less -N kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c</code> on your own. Repeat the sketch for a line of configuration text. Use the line references below for your answers.</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:18-30</code>. Which bytes get copied? Where does the C string end if a zero byte occurs in the middle? What happens if allocation fails?</li><li><code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:32-39</code>. Which call runs first? What controls the next call? Which return values does the harness use, and what does it return to the fuzzer?</li><li><code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:20-26</code> and 33-39. Which objects need cleanup on each path? What state, if any, can you see the harness keeping between calls?</li><li><code>kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:4-13</code> and 23-38. Does the call take the directive keyword too? What makes the string writable? Which fields start at zero?</li><li><code>kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:37-42</code>. How long can the code use the name in src? What can the final return value tell you about the parser’s decision?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>acl input, length, terminator and allocation failure</span><textarea name="p2-3-a1" rows="4"></textarea></label><label class="ask wide"><span>acl calls, results, cleanup and state across calls</span><textarea name="p2-3-a2" rows="4"></textarea></label><label class="ask wide"><span>chrony input, setup, lifetime and return value</span><textarea name="p2-3-a3" rows="4"></textarea></label><label class="ask wide"><span>One thing you would need to observe at runtime, with a reason</span><textarea name="p2-3-a4" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can trace each buffer from allocation to its last use and cite a line for each answer.</span></p>
+<details><summary>Stuck?</summary><p>Underline data and size first. Circle the argument at <code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:32</code> or <code>kits/chrony/targets/chrony/fuzz_chrony_cps_parsentpsourceadd.c:38</code>. Trace that variable backward.</p></details>
+<label class="done"><input type="checkbox" name="p2-3-done">Done</label></li>
+<li class="panel step" id="p2-4" data-minutes="15"><div class="step-head"><span class="slot"><b>4</b></span><h3>Try three seeds, one at a time</h3><small>15 min</small></div><p class="why">Can a shorter spelling change which lines run? Predict before you measure.</p>
+<ol><li>Use less to read the three files named after <code>--only</code> below. Start with the full tags, then try the abbreviations, then the entry with a mask.</li><li>For each seed, jot down the text, pick a condition and predict whether it will be true or false. Finish all three predictions first.</li><li>Run each command below separately. In the report, select <code>acl_from_text.c</code> and record the true and false counts shown under your condition. If you picked a statement inside a branch, record how many times it ran. Copy the file’s line and branch totals too. The next measurement replaces the report.</li><li>Compare your predictions with your notes. Use only a result tied to that exact input. If you have just a whole-run log, say which measurement is missing.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab coverage acl acl_from_text --only kits/acl/targets/acl/corpus_acl_acl_from_text/valid-base-full-0ef80b9a4c9b</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">Line by line: out/acl/acl_from_text/coverage/index.html</pre>
+<div class="run"><pre tabindex="0"><code>lab coverage acl acl_from_text --only kits/acl/targets/acl/corpus_acl_acl_from_text/valid-base-abbrev-3a9e5b73479d</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">Line by line: out/acl/acl_from_text/coverage/index.html</pre>
+<div class="run"><pre tabindex="0"><code>lab coverage acl acl_from_text --only kits/acl/targets/acl/corpus_acl_acl_from_text/valid-mask-full-268b3a7a4ca8</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">Line by line: out/acl/acl_from_text/coverage/index.html</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>kits/acl/targets/acl/fuzz_acl_acl_from_text.c:28-34</code>. Which part of the file reaches the call?</li><li>In <code>out/acl/source/libacl/acl_from_text.c:77-98</code> and 205-255, which tests distinguish the tag spellings or handle a mask?</li><li>Open <code>out/acl/acl_from_text/coverage/index.html</code> from your shared folder after each command. A file total alone can’t tell you which branch ran.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Full tags (text, predicted line, observed count and totals)</span><textarea name="p2-4-a1" rows="4"></textarea></label><label class="ask wide"><span>Abbreviations (text, predicted line, observed count and totals)</span><textarea name="p2-4-a2" rows="4"></textarea></label><label class="ask wide"><span>Mask (text, predicted line, observed count and totals)</span><textarea name="p2-4-a3" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> Each seed has a prediction and its own measurement or a note about missing data.</span></p>
+<details><summary>Stuck?</summary><p>If a path doesn’t match, list the directory with ls <code>kits/acl/targets/acl/corpus_acl_acl_from_text/</code>. If you overwrote a report, rerun just that seed.</p></details>
+<label class="done"><input type="checkbox" name="p2-4-done">Done</label></li>
+<li class="panel step" id="p2-5" data-minutes="20"><div class="step-head"><span class="slot"><b>5</b></span><h3>Repair the training harness</h3><small>20 min</small></div><p class="why">Our weak-harness exercise checks what crosses the boundary between the harness and the library. You can change that behavior in one file.</p>
+<ol><li>Take a working copy. Run the check once before editing and save the names of the checks that need work.</li><li>Open <code>out/weak-harness/fuzz_weak.c</code> with less -N. In your editor, change only that file. Make each call depend on the current input alone. Preserve the full text, exercise both option values and release every tree.</li><li>Run <code>lab verify weak-harness</code> after each edit. Compare each changed result with the line you edited. Keep the final check output.</li></ol>
+<div class="run"><pre tabindex="0"><code>lab exercise weak-harness</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">your copy: out/weak-harness</pre>
+<div class="run"><pre tabindex="0"><code>lab verify weak-harness</code></pre><button type="button" class="plain copy">Copy</button></div><p class="hint">You see something like this:</p><pre class="shows" tabindex="0">ok     the library is called
+WRONG  the same input gives the same call - something other than the input decides what is passed
+WRONG  a 3000-byte input reaches the library whole - the input is cut before the call
+…
+ok     the input reaches both values of require_null_terminated
+4 of 6 checks wrong
+…
+not yet</pre>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li><code>out/weak-harness/fuzz_weak.c:7-12</code>. How much text survives a long input? Where does a short string end after a longer one?</li><li><code>out/weak-harness/fuzz_weak.c:14-18</code>. What picks the option? Which path skips cleanup?</li><li>In <code>exercises/weak-harness/check_harness.c:74-109</code>, what do the repeat, length, cleanup and option checks observe? The excerpt shows a check before editing.</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Original line numbers, the change for each and the final check result</span><textarea name="p2-5-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> All six checks pass and you can explain why. If the check couldn’t run, record the exact blocker and leave the result open.</span></p>
+<details><summary>Stuck?</summary><p>If a copy already exists, keep working in it. For a failed check, match its name to <code>exercises/weak-harness/check_harness.c:80-109</code>. If the build can’t find the cJSON source RPM, ask the instructor to check the course folder.</p></details>
+<details><summary>Show the answer</summary><p>Remove the two static variables and the periodic return. Inside LLVMFuzzerTestOneInput, one possible replacement is</p><pre tabindex="0">if (size == SIZE_MAX) return 0;
+char *text = malloc(size + 1);
+if (!text) return 0;
+if (size) memcpy(text, data, size);
+text[size] = '\0';
+const char *end = NULL;
+int strict = size &amp;&amp; (data[0] &amp; 1);
+cJSON *tree = cJSON_ParseWithOpts(text, &amp;end, strict);
+if (tree) cJSON_Delete(tree);
+free(text);
+return 0;</pre><p>The first byte selects the option without being removed from the text. Each call owns its copy and releases the tree before the buffer.</p></details>
+<label class="done"><input type="checkbox" name="p2-5-done">Done</label></li></ol><section><h2>If you have time left</h2><ol class="steps"><li class="panel step" id="p2-x1" data-minutes="10"><div class="step-head"><span class="slot"><i class="icon lg i-gem" aria-hidden="true"></i></span><h3>Explain two checks to a partner</h3><small>10 min</small></div><p class="why">A repeat test and a cleanup test answer different questions.</p>
+<ol><li>Take the original exercise file and your corrected copy. Run <code>diff exercises/weak-harness/fuzz_weak.c</code> <code>out/weak-harness/fuzz_weak.c</code>.</li><li>Explain why a single short call might miss two of the planted mistakes. Match each to the sequence of calls that checks it.</li></ol>
+<div class="look"><h4><i class="icon i-lens" aria-hidden="true"></i>Look here</h4><ul><li>Compare <code>exercises/weak-harness/fuzz_weak.c:7-18</code> with <code>exercises/weak-harness/check_harness.c:89-97</code>. Why change input length? Why make so many calls?</li></ul></div>
+<div class="answers"><h4><i class="icon i-scroll" aria-hidden="true"></i>Write it down</h4><label class="ask wide"><span>Two test sequences and what each can reveal</span><textarea name="p2-x1-a1" rows="4"></textarea></label></div>
+<p class="checkpoint"><i class="icon i-flag" aria-hidden="true"></i><span><b>Checkpoint.</b> You can explain why the order or number of calls matters in each test.</span></p>
+<details><summary>Stuck?</summary><p>Look for the two-byte string at <code>check_harness.c:90</code> and the loop bound at line 96.</p></details>
+<details><summary>Show the answer</summary><p>The static buffer can retain a previous suffix when a short input follows a long one. The early return on every thousandth call can skip deletion. The checks compare the recorded length and the counts of created and deleted trees.</p></details>
+<label class="done"><input type="checkbox" name="p2-x1-done">Done</label></li></ol></section><p class="actions"><a class="button go" href="practice-3a.html">Next: Run a harness and read the results</a></p></main>
+<p class="made">By <a href="https://pikov.expert/">Vitaliy Pikov</a>. Tool: <a href="https://www.npmjs.com/package/fuzz-kit">Fuzz Kit</a>, MIT license.</p>
+<div class="ground" aria-hidden="true"></div>
+</body>
+</html>
