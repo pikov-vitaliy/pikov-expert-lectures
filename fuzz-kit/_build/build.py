@@ -332,6 +332,16 @@ def home():
 <p>We work with open-source software in a container on your own computer. The packages come from openSUSE Leap 15.6, which reached the <a href="https://news.opensuse.org/2026/04/01/leap-15-eol/">end of support</a> in April 2026. Its source packages are still available, and the versions used here are pinned, so everyone gets the same results to discuss.</p></div>
 </div>
 </section>
+<section class="author" id="instructor">
+<h2>Your instructor</h2>
+<div class="panel">
+<div class="portrait"><img src="pictures/pikov.webp" width="636" height="432" alt="Vitaliy Pikov"></div>
+<div><h3>Vitaliy Pikov</h3>
+<p>I design and teach courses on secure software development. I’ve worked in IT for more than 25 years and taught for more than 10.</p>
+<p>I also built Fuzz Kit, the tool you’ll use during the day.</p>
+<p class="actions"><a class="button plain" href="https://pikov.expert/">More about me</a></p></div>
+</div>
+</section>
 </main>""", ("day.js", "sounds.js", "ground.js", "music.js", "world.js"), nav)
 
 

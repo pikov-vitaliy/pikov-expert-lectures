@@ -154,3 +154,54 @@ input[type="range"] { padding: 0; border: 0; background: none; box-shadow: none;
 @media print { .peek { display: none !important; } }
 .heard { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 @media print { .desk, .prompter > .sub { display: none !important; } .turn, .turn:not(.on) { background: #fff !important; box-shadow: none; border-top: 1px solid #999; break-inside: avoid; } .turn :is(h2, small, p), .turn > header b { color: #000 !important; } .turn p { font-size: 12pt; } }
+
+/* The instructor: a photo in a drawn window */
+@media print { .author { break-inside: avoid; } .author .panel { background: #fff; color: #000; box-shadow: none; } .author .portrait { print-color-adjust: exact; } }
+.author .panel {
+  display: grid;
+  grid-template-columns: min(45%, 420px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 3.5vw, 52px);
+  margin-top: 20px;
+}
+
+.author .portrait {
+  position: relative;
+  aspect-ratio: 7 / 5;
+  background: url("../pictures/instructor-frame.webp") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+/* The inner sill begins at row 132 of the 210 by 150 artwork. */
+.author .portrait img {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(159 / 210 * 100%);
+  height: auto;
+  image-rendering: auto;
+}
+
+.author h3 {
+  margin: 0 0 12px;
+  font-size: 1.65rem;
+}
+
+.author p {
+  max-width: 64ch;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  text-wrap: pretty;
+}
+
+@media (max-width: 740px) {
+  .author .panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .author .portrait {
+    width: min(100%, 420px, 84svh);
+    justify-self: center;
+  }
+}
