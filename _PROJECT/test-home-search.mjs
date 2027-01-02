@@ -39,7 +39,7 @@ function eachQuery(groups, count, check) {
 const firstIs = (answer, want, name) => assert.equal(answer.list[0], want, `${name} ${answer.mode}`);
 
 test('the catalogue gives the search everything it reads', () => {
-  assert.equal(materials.length, 57);
+  assert.equal(materials.length, 58);
   for (const item of materials) {
     for (const lang of LANGS) assert.ok(Array.isArray(item.queries?.[lang]), `${short(item.url)}: queries.${lang}`);
     assert.ok(item.queries.ru.length + item.queries.en.length > 0, `${short(item.url)}: no queries`);
@@ -367,7 +367,7 @@ test('typing mistakes are repaired and the repaired query is named', () => {
 
 /* Настоящие слова, похожие на слова сайта: программы, фамилии, обычные слова. Перечень записан отдельно от словаря, чтобы пропажу слова из него было видно. */
 const APART = [
-  'activex', 'analytics', 'attach', 'audio', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'incidental', 'isso', 'kb', 'later',
+  'activex', 'analytics', 'attach', 'basis', 'competition', 'compositor', 'confidence', 'confluence', 'drift', 'fictional', 'incidental', 'isso', 'kb', 'later',
   'older', 'phase', 'processor', 'production', 'projector', 'protector', 'raas', 'reserve', 'responder', 'rras', 'space', 'stdio', 'systemd',
   'thread', 'waiting', 'wording', 'xfce', 'ведение', 'видел', 'виден', 'видно', 'графа', 'заседание', 'здание', 'инспекция', 'конвертер', 'конкуренция', 'надстройка',
   'поверить', 'поверка', 'поколение', 'понижение', 'предложений', 'представление', 'приостановление', 'проектора', 'профессор', 'процентов', 'рабин', 'реакции', 'робин',
@@ -465,7 +465,7 @@ test('a query typed in the other keyboard layout is understood', () => {
   assert.deepEqual([...kept].sort(), ['вс']);
   for (const [query, word] of [['sast екшфпу', 'sast triage'], ['rehc C++', 'курс c++'], ['Курс, gj sbom!', 'курс по sbom']]) for (const lang of LANGS) assert.equal(ask(query, lang).word, word, `${lang}: «${query}»`);
   // Короткое слово рядом с понятным остаётся собой: KB – не «ли», DC – не «ВС», DS – не «вы», «мы» – не vs.
-  for (const [query, first, count] of [['Windows 10 KB', 'windows', 1], ['защита Windows DC', 'windows', 1], ['Мы и ИИ', 'kamaz-ai', 7], ['как мы внедряем SAST', 'sast', 4]]) for (const lang of LANGS) {
+  for (const [query, first, count] of [['Windows 10 KB', 'windows', 1], ['защита Windows DC', 'windows', 1], ['Мы и ИИ', 'kamaz-ai', 8], ['как мы внедряем SAST', 'sast', 4]]) for (const lang of LANGS) {
     const { word, list } = ask(query, lang);
     assert.deepEqual([word, list[0], list.length], ['', first, count], `${lang}: «${query}»`);
   }
@@ -655,6 +655,14 @@ test('the fuzzing day is found by Russian and English questions', () => {
   }
 });
 
+test('the meeting recorder is found by Russian and English questions', () => {
+  for (const query of ['записать встречу', 'речь в текст', 'протокол встречи', 'распознавание речи', 'pikov live stt', 'speech to text', 'meeting transcription', 'audio to text']) {
+    for (const lang of LANGS) assert.ok(ask(query, lang).list.slice(0, 3).includes('pikov-live-stt'), `${lang}: «${query}» – ${ask(query, lang).list.slice(0, 5)}`);
+  }
+  // «audio» больше не стоит в списке похожих слов: оно есть в карточке и находится само, без исправления.
+  for (const lang of LANGS) assert.deepEqual([ask('audio', lang).word, ask('audio', lang).mode, ask('audio', lang).list.includes('pikov-live-stt')], ['', 'exact', true], lang);
+});
+
 test('a pasted address opens its material and a foreign one does not', () => {
   const address = {
     'rubin.pikov.expert': ['rubin'], 'https://kamaz-ai.pikov.expert/': ['kamaz-ai'], 'https://tests.pikov.expert/': ['tests'], 'https://www.sast.pikov.expert/': ['sast'], 'https://kapo.pikov.expert/lesson/': ['kapo'],
@@ -701,7 +709,7 @@ test('word forms, abbreviations and synonyms', () => {
   for (const [query, list] of [['information security certification', ['cert']], ['information security threats', ['threats-kii', 'pentest']], ['information security vulnerabilities', ['threats-kii']], ['информационная безопасность сертификация', ['tests']]]) for (const lang of LANGS) {
     assert.deepEqual([ask(query, lang).mode, ask(query, lang).list], ['exact', list], `${lang}: «${query}»`);
   }
-  assert.deepEqual([...ask('ИИ').list].sort(), ['fuzz-kit', 'isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'rubin']);
+  assert.deepEqual([...ask('ИИ').list].sort(), ['fuzz-kit', 'isprasopen-2026-day-01', 'isprasopen-2026-day-02', 'kamaz-ai', 'local-triage', 'neural-network-digit-recognition', 'pikov-live-stt', 'rubin']);
   assert.deepEqual(ask('dast').list, ['dast']);
   // причина: раньше такой темы на сайте не было; в новой лекции есть раздел об OWASP SAMM.
   // Теперь о нём говорят три материала: серия вебинаров, русская лекция и первый вебинар.

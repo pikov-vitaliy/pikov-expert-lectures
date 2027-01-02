@@ -1,0 +1,1 @@
+(()=>{let t;try{const s=JSON.parse(localStorage.getItem('livestt-theme'));if(s&&s.until>Date.now())t=s.v}catch(e){}const h=new Date().getHours();document.documentElement.dataset.theme=t||(h>=20||h<7?'dark':'light')})()

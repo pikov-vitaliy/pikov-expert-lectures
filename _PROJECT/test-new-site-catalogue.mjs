@@ -219,7 +219,7 @@ test('the kind written in a card agrees with its visible label', () => {
     '27001.pikov.expert/': 'lecture', 'appsec-lections.pikov.expert/': 'course', 'is.pikov.expert/': 'course', 'vkr.pikov.expert/': 'lecture',
     'rubin.pikov.expert/': 'lecture', 'rbpo-bpmn.pikov.expert/': 'reference', 'isprasopen-2026-day-01.pikov.expert/': 'reference',
     'isprasopen-2026-day-02.pikov.expert/': 'reference', 'gost56939-webinars.pikov.expert/': 'lecture', 'reverse.pikov.expert/': 'practice',
-    '56939-lections.pikov.expert/': 'course', '56939-lections.pikov.expert/EP01/': 'lecture', 'fuzz-kit.pikov.expert/': 'course',
+    '56939-lections.pikov.expert/': 'course', '56939-lections.pikov.expert/EP01/': 'lecture', 'fuzz-kit.pikov.expert/': 'course', 'pikov-live-stt.pikov.expert/': 'reference',
   };
   const labels = [[/\breference\b|\bguide\b/i, 'reference'], [/\bworkshop\b/i, 'practice'], [/\bcourse\b/i, 'course'], [/\blecture\b|\b(?:teaching|training) day\b/i, 'lecture']];
   const checked = new Set();
